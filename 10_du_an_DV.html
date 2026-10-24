@@ -1,0 +1,768 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Mười dự án DV</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: technical dossier, sticky contents rail left, reading column right; accent echoes a waveform-viewer cyan */
+:root{--bg:#f6f8f8;--surface:#ffffff;--fg:#17201f;--muted:#5a6866;--line:#d5dedc;--accent:#0b7f86;--accent-soft:#e1f1f1;
+--display:"Be Vietnam Pro",system-ui,sans-serif;--body:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1514;--surface:#151d1c;--fg:#e2eae8;--muted:#93a39f;--line:#2a3735;--accent:#4fc3c9;--accent-soft:#18302f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1514;--surface:#151d1c;--fg:#e2eae8;--muted:#93a39f;--line:#2a3735;--accent:#4fc3c9;--accent-soft:#18302f;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.65;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:260px minmax(0,1fr);gap:48px}
+header.top{grid-column:1/-1;border-bottom:1px solid var(--line);padding-bottom:24px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,4vw,42px);line-height:1.15;margin:8px 0 10px;text-wrap:balance}
+.sub{font-family:var(--display);color:var(--muted);font-size:15px;margin:0}
+nav{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-family:var(--display);font-size:13.5px}
+nav ol{list-style:none;padding:0;margin:0;display:grid;gap:2px}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:5px 10px;border-left:2px solid var(--line);line-height:1.35}
+nav a:hover,nav a:focus-visible{color:var(--accent);border-left-color:var(--accent);outline:none}
+nav .l3 a{padding-left:22px;font-size:13px}
+main{min-width:0;max-width:72ch}
+main h2{font-family:var(--display);font-weight:600;font-size:25px;line-height:1.3;margin:48px 0 12px;text-wrap:balance;scroll-margin-top:16px}
+main h3{font-family:var(--display);font-weight:600;font-size:19px;line-height:1.35;margin:36px 0 8px;padding:14px 16px;background:var(--accent-soft);border-radius:6px;scroll-margin-top:16px;text-wrap:balance}
+main p,main li{margin:0 0 14px}
+main ul,main ol{padding-left:22px}
+a{color:var(--accent);text-underline-offset:2px;overflow-wrap:anywhere}
+strong{font-weight:600}
+code{font-family:var(--mono);font-size:.86em;background:var(--accent-soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.tw{overflow-x:auto;margin:16px 0 24px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-family:var(--display);font-size:13.5px;line-height:1.45;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+blockquote{margin:16px 0;padding:4px 16px;border-left:3px solid var(--accent);color:var(--muted)}
+@media (max-width:860px){.wrap{grid-template-columns:1fr;gap:24px}nav{position:static;max-height:none;border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--surface)}main{max-width:none}}
+</style>
+<div class="wrap">
+<header class="top"><div class="eyebrow">Design Verification · Nghiên cứu 23/10/2026</div><h1>Mười dự án DV giải những bài toán còn mở</h1><p class="sub">Đề xuất cho Phạm Anh Quân (2353011), hướng tới thạc sĩ IC tại Đài Loan. Mỗi dự án gắn với một issue, RFC hoặc future work có nguồn.</p></header>
+<nav aria-label="Mục lục"><ol><li class="l2"><a href="#s1">Kết luận</a></li></ol></nav>
+<main><p>Phạm Anh Quân (2353011) nên chọn dự án DV gắn với một issue, một RFC hoặc một mục "future
+work" đang mở và có thể kiểm chứng công khai. Một testbench mẫu khác thì
+không đủ. Theo các ghi chú nghiên cứu (cập nhật đến 23/10/2026), những
+chỗ còn mở rõ nhất trong năm 2026 là bốn mảng sau. Thứ nhất là
+<strong>bộ test kiến trúc RISC-V ACT4</strong>: hai issue review lớn
+liệt kê hàng trăm lỗ hổng testplan và coverpoint chưa ai nhận. Thứ hai
+là <strong>công cụ mã nguồn mở</strong>: Verilator vừa có covergroup ở
+bản 5.050 (07/2026) và chạy chính thức UVM 2020-3.2 ở bản 5.052, nhưng
+chưa có luồng coverage/UCIS mở hoàn chỉnh. Thứ ba là <strong>formal
+mở</strong>: Yosys không có Verific vẫn chưa hỗ trợ concurrent SVA. Thứ
+tư là <strong>AI cho verification</strong>: trong CVDP, mô hình tốt nhất
+chỉ đạt <strong>11% ở bài sinh checker và 23% ở bài sinh
+assertion</strong>, và hầu hết benchmark đều cần Jasper, Xcelium hoặc
+VCS. Báo cáo đề xuất 10 dự án nằm trên các khe hở đó. Mỗi dự án có
+nguồn, các phase, độ khó, effort ước tính và đầu ra kiểm chứng được. Ba
+dự án nên ưu tiên cho Quân là: (1) <strong>đóng các lỗ hổng FP/privileged
+trong ACT4</strong>, tận dụng kinh nghiệm FP32; (2) <strong>harness đánh
+giá LLM-SVA chạy bằng công cụ mở, có metric vacuity/redundancy</strong>,
+tận dụng nền AI và có thể thành bài workshop; (3) <strong>mở rộng
+riscv-formal sang extension mới và một core thứ hai</strong>, hợp với
+hướng formal verification ở các lab EDA Đài Loan. Về sở thích của từng
+lab Đài Loan, bằng chứng còn rất mỏng: ghi chú chỉ xác nhận được vài
+giáo sư và một bài báo có tài trợ Đài Loan, chưa có tuyên bố nào của lab
+về DV. Vì vậy phần "vì sao gây ấn tượng" là suy luận và cần Quân kiểm tra
+trực tiếp.</p>
+<h2 id="bức-tranh-2026-có-ba-nút-thắt-và-cả-ba-đều-cần-người-làm">Bức
+tranh 2026 có ba nút thắt, và cả ba đều cần người làm</h2>
+<p>Nút thắt thứ nhất là <strong>tính đúng của ISA RISC-V</strong>. ACT4
+(riscv-arch-test 4.0.0, phát hành 16/04/2026) thay thế RISCOF. Nó dùng
+Sail làm reference model và có SystemVerilog functional coverage ánh xạ
+vào các rule của ISA manual. Bản thân README vẫn ghi nhiều mục "coming
+soon": script ví dụ để chạy ELF trên DUT, tài liệu
+principles-of-operation, và việc tự sinh
+<code>sail.json</code>/<code>rvtest_config</code> từ UDB (<a
+href="https://github.com/riscv/riscv-arch-test/blob/act4/README.md">ACT4
+README</a>). <strong>Issue #2687</strong> (mở 02/10/2026, chưa có
+assignee) đã review 160 testplan và thấy <strong>113 testplan có ít nhất
+một lỗ hổng "Important"</strong> (<a
+href="https://github.com/riscv/riscv-arch-test/issues/2687">Issue
+#2687</a>). <strong>Issue #2644</strong> liệt kê các lỗi cụ thể như
+store bị drop mà vẫn pass, kiểm tra NaN-boxing pass một cách tầm thường,
+RV64 thiếu mẫu INT32_MIN, và chưa test Sv48/Sv57 (<a
+href="https://github.com/riscv/riscv-arch-test/issues/2644">Issue
+#2644</a>). Sail cũng có lỗi: bài RVVTS (RISC-V Summit Europe 2026) tìm
+được <strong>1.803 trường hợp "invalid accept"</strong> và một bug xác
+nhận là <code>vssubu</code> không set <code>vxsat</code> (<a
+href="https://ics.jku.at/files/2026RISC-V_Summit_Europe_RVVTS_SailRV_Spike.pdf">RVVTS
+paper</a>). Phía formal, riscv-formal mới chỉ có binding cho PicoRV32 và
+chỉ hỗ trợ <code>csr_spec 1.12</code>; nó chưa có model cho S-mode, MMU,
+A hay F (<a
+href="https://yosyshq.readthedocs.io/projects/riscv-formal/en/latest/procedure.html">riscv-formal
+docs</a>; <a
+href="https://github.com/YosysHQ/riscv-formal">YosysHQ/riscv-formal</a>).</p>
+<p>Nút thắt thứ hai là <strong>luồng verification hoàn toàn mở</strong>.
+Theo tracking issue #1538, Verilator hiện build được toàn bộ 658 test
+UVM và pass 632 test (96%). Maintainer vẫn liệt kê các blocker như code
+chạy sau <code>$finish</code>, virtual interface có clocking, và
+<code>kill()</code>. Ông cũng nói rõ cần <strong>testcase rút gọn, không
+phụ thuộc UVM</strong> (<a
+href="https://github.com/verilator/verilator/issues/1538">verilator#1538</a>).
+Covergroup chỉ mới vào release ở bản 5.050 (<a
+href="https://www.veripool.org/guide/latest/changes.html">Verilator
+changes</a>). OpenTitan vẫn ghi rằng regression DV "cannot be
+accomplished" trong CI công khai vì phụ thuộc VCS (<a
+href="https://opentitan.org/book/doc/contributing/dv/methodology/index.html">OpenTitan
+DV methodology</a>). Caliptra vẫn dựa vào Mentor QVIP và Avery VIP (<a
+href="https://github.com/chipsalliance/caliptra-rtl">caliptra-rtl</a>).</p>
+<p>Nút thắt thứ ba là <strong>AI và fuzzing chưa có thước đo
+tốt</strong>. Một survey năm 2026 đánh giá AssertLLM và AssertionForge:
+chỉ khoảng <strong>11,6% và 10,6%</strong> số assertion sinh ra là đúng
+cả cú pháp lẫn ngữ nghĩa, và <strong>22-36% là vacuous</strong> trên một
+số design. Survey này cũng nêu rõ hướng tiếp theo là cần metric vacuity
+và cần loại bỏ assertion dư thừa (<a
+href="https://arxiv.org/pdf/2607.07444">arXiv 2607.07444</a>). Trong
+fuzzing CPU, Encarsia cho thấy các fuzzer hàng đầu chỉ tìm được
+<strong>khoảng 40% số bug được cấy vào trong 24 giờ</strong>, và
+structural coverage không giúp tìm bug (<a
+href="https://comsec-files.ethz.ch/papers/encarsia_sec25.pdf">Encarsia
+paper</a>).</p>
+<p>Kế hoạch trước của Quân là môi trường UVM cơ bản cho PicoRV32. Kế
+hoạch đó dừng ở mức "biết dùng UVM". Cả 10 dự án dưới đây đi xa hơn theo
+cùng một hướng: mỗi dự án tạo ra thứ mà một maintainer hoặc reviewer bên
+ngoài có thể merge, chạy lại, hoặc trích dẫn.</p>
+<h2 id="mười-dự-án-mỗi-dự-án-gắn-với-một-lỗ-hổng-có-địa-chỉ">Mười dự án,
+mỗi dự án gắn với một lỗ hổng có địa chỉ</h2>
+<p>Thang độ khó: 1 là dễ, 5 là rất khó. Effort tính theo tuần, với
+khoảng 15-20 giờ mỗi tuần. Đây là ước tính của người viết dựa trên phạm
+vi công việc, không lấy từ nguồn nào.</p>
+<h3
+id="dự-án-1-đóng-lỗ-hổng-fp-và-privileged-trong-act4-rồi-đưa-upstream">Dự
+án 1: Đóng lỗ hổng FP và privileged trong ACT4 rồi đưa upstream</h3>
+<p><strong>Vấn đề thật.</strong> Issue #2687 xếp nhiều mục vào Tier 1,
+tức testplan có thể đánh trượt một DUT hợp lệ. Ví dụ là Zicntr/Zihpm
+(testplan giả định bit counter-enable ghi được), SmF/SmV và Zkr. Tier 2
+là những thứ còn thiếu hẳn: ZfbfminD chưa có testplan, compressed
+FP/D/Zfh/Q với FS=Off, InterruptsS chưa có covergroup (<a
+href="https://github.com/riscv/riscv-arch-test/issues/2687">Issue
+#2687</a>). Issue #2644 bổ sung các lỗi sau: NaN-boxing check pass tầm
+thường; store check yếu khiến store bị drop vẫn pass; RV64 thiếu
+INT32_MIN nên các W-op bị test thiếu; Zbb clz/ctz chỉ đạt khoảng 8-11
+giá trị kết quả; Sstc không test <code>stimecmp</code> theo cổng STCE/TM
+(<a href="https://github.com/riscv/riscv-arch-test/issues/2644" target="_blank" rel="noopener">Issue
+#2644</a>). Hai issue đều đang ở trạng thái <code>needs-triage</code>.
+Harvey Mudd cũng có nhóm sinh viên clinic đóng góp vào hướng này (<a
+href="https://www.hmc.edu/clinic/2025/risc-v-architectural-functional-verification/">HMC
+Clinic 2025</a>), nên đây là việc mà sinh viên đã làm được.</p>
+<p><strong>Cách làm.</strong> Phase 0 (1-2 tuần): dựng ACT4 với GCC 15
+và Sail, chạy được trên Spike. Comment vào #2687/#2644 để claim 2-3 mục
+thuộc mảng FP: NaN-boxing, FS=Off cho Zcf/Zcd, testplan ZfbfminD. Phase
+1: sửa testplan và coverpoint, viết test, chạy với Sail để sinh expected
+value, rồi gửi PR nhỏ cho từng mục. Phase 2: mở rộng sang một mục
+privileged khó hơn, ví dụ Sstc STCE/TM gating hoặc Sv48. Phase 3: viết
+luôn script mẫu chạy ELF trên DUT, vì README còn để "coming soon". Có
+thể chạy trên Spike và trên một core Verilator như PicoRV32, tận dụng
+phần việc cũ.</p>
+<p><strong>Công cụ.</strong> riscv-gnu-toolchain, Sail, Spike và
+Verilator đều miễn phí. <strong>Lưu ý về "make coverage"</strong>: ghi
+chú RISC-V viết rằng covergroup của Verilator "chưa hoàn chỉnh" và có
+thể cần simulator thương mại. Ghi chú về công cụ mở lại cho biết
+Verilator 5.050/5.052 đã có covergroup, coverpoint, bin và cross (<a
+href="https://www.veripool.org/guide/latest/changes.html">Verilator
+changes</a>). Hai ghi chú lệch nhau, và chưa ai thử chạy coverage của
+ACT4 trên Verilator 5.052. Quân nên tự thử; bản thân việc đó có thể là
+một đóng góp (xem phần kết hợp).</p>
+<p><strong>Độ khó 3/5. Effort 10-16 tuần.</strong> <strong>Đầu ra kiểm
+chứng được:</strong> các PR merge vào riscv/riscv-arch-test có tham
+chiếu #2644/#2687, cùng script DUT-run. <strong>Rủi ro:</strong> repo
+thay đổi rất nhanh (README và trang gốc còn ghi phiên bản Sail khác
+nhau, 0.15 và 0.16); mục đã chọn có thể bị người khác làm trước nếu
+không claim sớm; mailing list của ACT SIG chỉ dành cho thành viên
+RISC-V, dù issue và PR vẫn công khai (<a
+href="https://github.com/riscv/riscv-arch-test">repo</a>). <strong>Vì
+sao gây ấn tượng:</strong> PR được merge vào bộ test chuẩn hóa của
+RISC-V International là bằng chứng mạnh nhất mà một sinh viên năm 4 có
+thể có. Nó cho thấy Quân đọc được spec ở mức rule chuẩn hóa. Đây là suy
+luận; ghi chú không có nguồn nói lab nào ở Đài Loan tuyển theo tiêu chí
+này.</p>
+<h3
+id="dự-án-2-differential-testing-sail-và-spike-cho-fp-và-csr-legality">Dự
+án 2: Differential testing Sail và Spike cho FP và CSR legality</h3>
+<p><strong>Vấn đề thật.</strong> RVVTS đã chứng minh rằng so sánh Sail
+với Spike tìm được bug thật. Trên vector, nhóm tác giả đo được tỷ lệ
+lệch 3,73% với negative test, 1.038 trường hợp Sail chạm internal
+assertion thay vì trap, và kết luận là legality check của Sail "need
+more work" (<a
+href="https://ics.jku.at/files/2026RISC-V_Summit_Europe_RVVTS_SailRV_Spike.pdf">RVVTS
+paper</a>; <a
+href="https://github.com/ics-jku/RVVTS_SailRV_Spike">repo</a>). Ghi chú
+gợi ý làm tương tự cho các vùng còn ít người kiểm: Zfh/Zfa, Zvk* (vector
+crypto), và CSR legality qua nhiều cấu hình. Sail lại là reference của
+ACT4, nên một bug trong Sail cũng làm sai expected value của ACT4 (<a
+href="https://github.com/riscv/riscv-arch-test/blob/act4/README.md">ACT4
+README</a>).</p>
+<p><strong>Cách làm.</strong> Phase 1: viết generator Python sinh chuỗi
+lệnh FP ngẫu nhiên có ràng buộc, nhắm vào biên IEEE như subnormal, NaN
+signaling/quiet, các rounding mode và fflags. Phase 2: chạy song song
+trên Sail và Spike, so sánh trạng thái kiến trúc gồm thanh ghi, fflags
+và trap cause. Phase 3: phân loại các điểm lệch thành bug Sail, bug
+Spike, hoặc hành vi spec cho phép. Bước này quan trọng vì Cascade đã
+cảnh báo rằng một số "bug" được báo trước đây thật ra là hành vi spec
+cho phép (<a
+href="https://usenix.org/system/files/usenixsecurity24-solt.pdf">Cascade</a>).
+Phase 4: nộp issue hoặc PR sửa lỗi lên sail-riscv và Spike. Nếu còn thời
+gian, thêm một core RTL có FPU làm bên thứ ba trong phép so sánh.</p>
+<p><strong>Công cụ.</strong> Sail, Spike và Python, tất cả miễn phí.
+<strong>Độ khó 3/5. Effort 10-14 tuần.</strong> <strong>Đầu ra:</strong>
+issue/PR upstream có thể dẫn link, một repo generator, và một bản tóm
+tắt nộp RISC-V Summit theo đúng mô hình của RVVTS. <strong>Rủi
+ro:</strong> FP scalar có thể đã được kiểm kỹ hơn vector nên ít bug hơn.
+Nếu sau 4 tuần chưa có điểm lệch nào, chuyển sang CSR legality hoặc
+Zvk*. Để đọc và sửa Sail cần thời gian làm quen với ngôn ngữ Sail.
+<strong>Vì sao gây ấn tượng:</strong> dự án nối trực tiếp với FSM FP32
+solver mà Quân đã làm, nên câu chuyện "từ thiết kế FP sang verification
+FP" khi phỏng vấn sẽ liền mạch.</p>
+<h3
+id="dự-án-3-mở-rộng-riscv-formal-với-extension-mới-và-core-thứ-hai">Dự
+án 3: Mở rộng riscv-formal với extension mới và core thứ hai</h3>
+<p><strong>Vấn đề thật.</strong> riscv-formal hỗ trợ RV32/64 I, C, M,
+B/Zbk* và các check CSR M-mode. Phần privileged không phải là một ISA
+module, <code>csr_spec</code> chỉ có "1.12", CSR check "may not work
+correctly" khi có nhiều kênh cùng sửa một CSR, và việc kết hợp nhiều
+extension "currently limited" (<a
+href="https://yosyshq.readthedocs.io/projects/riscv-formal/en/latest/procedure.html">riscv-formal
+docs</a>). Repo tự nhận là "work in progress" và chỉ có binding mẫu cho
+PicoRV32 (<a
+href="https://github.com/YosysHQ/riscv-formal">YosysHQ/riscv-formal</a>).</p>
+<p><strong>Cách làm.</strong> Phase 1: chạy riscv-formal trên PicoRV32,
+tận dụng kiến thức từ kế hoạch cũ, để quen với RVFI và SBY. Phase 2:
+viết instruction model cho Zicond hoặc Zcb. Đây là các extension nhỏ, tổ
+hợp thuần, rất hợp để học cách viết spec module. Phase 3: viết RVFI
+binding cho core thứ hai (Ibex, SERV, CV32E40P hoặc cvw) và chạy toàn bộ
+check. Phase 4, phần khó, là bắt đầu model A (LR/SC, AMO) hoặc
+<code>csr_spec</code> 1.13.</p>
+<p><strong>Công cụ.</strong> Yosys, SymbiYosys và các solver
+Bitwuzla/Boolector đều miễn phí. Ghi chú cảnh báo rằng frontend Yosys mở
+chỉ hỗ trợ immediate assertion và
+<code>$past</code>/<code>$rose</code>/<code>$fell</code>/<code>$stable</code>.
+Concurrent SVA và <code>bind</code> cần frontend Verific thương mại
+(Tabby CAD) (<a
+href="https://yosyshq.readthedocs.io/projects/sby/en/latest/verilog.html">SBY
+docs</a>). riscv-formal viết bằng phong cách immediate assertion nên
+không bị chặn bởi giới hạn này, nhưng core thứ hai viết bằng
+SystemVerilog nhiều tính năng có thể khó đọc vào Yosys. Có thể thử
+yosys-slang/sv-elab (<a
+href="https://github.com/povik/yosys-slang">povik/yosys-slang</a>).</p>
+<p><strong>Độ khó 4/5. Effort 16-24 tuần.</strong> <strong>Đầu
+ra:</strong> PR vào YosysHQ/riscv-formal (instruction model mới, binding
+mới) và log SBY pass/fail trong CI công khai. <strong>Rủi ro:</strong>
+repo có ít hoạt động (khoảng 8 issue, 7 PR), nên PR có thể chờ review
+lâu. Có thể giảm rủi ro bằng cách giữ một fork có CI chạy được.
+<strong>Vì sao gây ấn tượng:</strong> ghi chú xác nhận GS Jie-Hong
+Roland Jiang (NTU EE) làm logic synthesis và formal verification (<a
+href="https://ee.ntu.edu.tw/en/article/teacher.person/jobSN/3/navSN/356/webSN/385/teacherSN/12">NTU
+profile</a>; <a
+href="https://scholar.google.com/citations?user=p2V7WagAAAAJ&amp;hl=en">Google
+Scholar</a>). Một dự án formal model checking trên core thật là chủ đề
+chung để mở đầu khi liên hệ. Ghi chú không tìm thấy bài nào của nhóm ông
+về RISC-V formal, nên đây chỉ là sự phù hợp về chủ đề.</p>
+<h3
+id="dự-án-4-kiểm-chứng-pmp-của-ibex-bằng-formal-và-coverage-định-hướng">Dự
+án 4: Kiểm chứng PMP của Ibex bằng formal và coverage định hướng</h3>
+<p><strong>Vấn đề thật.</strong> Trang verification stages của Ibex ghi
+<code>pmp_full_random_test</code> là "inefficient", ghi "better
+approaches are future work", và ghi formal cho PMP là future work. Chỉ
+cấu hình <code>opentitan</code> đạt V2S. Mọi mục V3, gồm 100%
+code/functional/FPV coverage và X-prop, đều "Not Started" (<a
+href="https://ibex-core.readthedocs.io/en/latest/03_reference/verification_stages.html">Ibex
+verification stages</a>). PMP cũng là nơi bug bảo mật nặng xuất hiện:
+GenHuzz báo một lỗi bypass PMP NA4 trong CVA6 với CVSS 9.3 (<a
+href="https://www.usenix.org/system/files/usenixsecurity25-wu-lichao.pdf">GenHuzz</a>).</p>
+<p><strong>Cách làm.</strong> Phase 1: viết property cho module PMP của
+Ibex, chạy riêng module đó. Các property gồm: khớp vùng TOR/NA4/NAPOT,
+bit lock, thứ tự ưu tiên entry, và quyền truy cập theo privilege mode.
+Phase 2: kiểm bằng SBY (BMC và k-induction) và báo cáo phần nào chứng
+minh được, phần nào chỉ bounded. Phase 3: thiết kế bộ test directed và
+constrained-random có coverage model (cross giữa mode, kiểu khớp, lock,
+privilege) để thay test random kém hiệu quả, và đo xem cần ít test hơn
+bao nhiêu để đạt cùng coverage. Phase 4: viết báo cáo so sánh formal và
+simulation trên cùng các bug cấy vào.</p>
+<p><strong>Công cụ.</strong> Phần formal dùng SBY, miễn phí. <strong>Cờ
+thương mại:</strong> môi trường DV chuẩn của Ibex dựa trên riscv-dv, mà
+README của riscv-dv chỉ nêu VCS, Xcelium, Questa và Riviera-PRO (<a
+href="https://github.com/chipsalliance/riscv-dv">riscv-dv</a>). Phần
+simulation vì vậy nên làm bằng cocotb với Verilator, hoặc thử UVM trên
+Verilator 5.052. Không nên định chạy lại toàn bộ flow chuẩn của
+Ibex.</p>
+<p><strong>Độ khó 4/5. Effort 14-20 tuần.</strong> <strong>Đầu
+ra:</strong> PR hoặc issue vào lowRISC/ibex kèm property PMP và
+testplan, cùng một repo tái lập được. <strong>Rủi ro:</strong> Ibex viết
+bằng SystemVerilog nhiều package, nên đọc vào Yosys mở có thể khó. Nên
+bắt đầu bằng cách tách riêng module PMP. Trước khi làm cần hỏi lowRISC
+xem có ai đang làm formal cho PMP chưa. Ghi chú có nhắc CHERIoT Ibex có
+công việc formal năm 2025 (<a
+href="https://riscv.org/ecosystem-news/2025/02/groundbreaking-formal-verification-further-enhances-the-quality-of-cheriot-ibex">riscv.org
+news</a>), nhưng chưa đọc nội dung, nên có thể đã trùng một phần.
+<strong>Vì sao gây ấn tượng:</strong> dự án kết hợp formal, coverage
+closure và security. Đây là kiểu bài toán sát với chip thật hơn so với
+một testbench UVM.</p>
+<h3
+id="dự-án-5-bộ-conformance-cho-covergroup-của-verilator-và-rút-gọn-các-bug-uvm">Dự
+án 5: Bộ conformance cho covergroup của Verilator và rút gọn các bug
+UVM</h3>
+<p><strong>Vấn đề thật.</strong> Covergroup, coverpoint và bin chỉ có
+runtime model từ Verilator 5.050 (01/07/2026). Bản 5.052 thêm tham chiếu
+member, clocking event và đối số class handle (<a
+href="https://www.veripool.org/guide/latest/changes.html">Verilator
+changes</a>). Tính năng mới như vậy hầu như chắc chắn còn edge case.
+Song song đó, maintainer ở #1538 cần testcase rút gọn không dùng UVM cho
+các blocker #7213, #7688, #8332 và 26 test UVM còn fail (<a
+href="https://github.com/verilator/verilator/issues/1538">verilator#1538</a>).
+Trên dashboard sv-tests, Verilator pass 155/169 test "uvm" (<a
+href="https://chipsalliance.github.io/sv-tests-results/">sv-tests
+results</a>).</p>
+<p><strong>Cách làm.</strong> Phase 1: lập ma trận test covergroup bám
+theo LRM. Ma trận gồm bin tự động, explicit, wildcard, illegal/ignore;
+<code>cross</code> với <code>binsof</code>/<code>intersect</code>;
+<code>option.*</code> và <code>type_option.*</code>;
+<code>sample()</code> có đối số; <code>get_coverage()</code> và
+<code>get_inst_coverage()</code>; guard <code>iff</code>. Phase 2: chạy
+từng test, so kết quả với giá trị tính tay theo LRM. Nếu có trường đại
+học cấp license simulator thương mại thì so thêm với simulator đó. Phase
+3: nộp issue rút gọn, sửa các lỗi đơn giản bằng C++, và gửi test vào
+<code>test_regress</code> cùng sv-tests. Phase 4, song song: chọn một
+blocker UVM, rút gọn thành testcase không dùng UVM rồi nộp.</p>
+<p><strong>Công cụ.</strong> Verilator, miễn phí. Có thể dùng simulator
+thương mại để đối chiếu, nhưng không bắt buộc. <strong>Độ khó 3/5 nếu
+chỉ viết test và rút gọn, 4-5/5 nếu sửa scheduler C++. Effort 10-16
+tuần.</strong> <strong>Đầu ra:</strong> issue và PR trên
+verilator/verilator, PR vào chipsalliance/sv-tests, và một bảng theo dõi
+công khai. <strong>Rủi ro:</strong> maintainer đã yêu cầu không nộp thêm
+bug UVM cho tới khi các blocker được sửa, nên phải đóng góp đúng kiểu họ
+cần. Nhiều bug của covergroup có thể được sửa nhanh bởi chính Antmicro.
+<strong>Vì sao gây ấn tượng:</strong> kết quả cho thấy Quân hiểu
+functional coverage ở mức ngữ nghĩa LRM, không chỉ ở mức người dùng. Đây
+cũng là kỹ năng nền cho mọi dự án coverage khác trong danh sách.</p>
+<h3 id="dự-án-6-luồng-coverage-mở-từ-verilator-đến-ucis-và-vplan">Dự án
+6: Luồng coverage mở từ Verilator đến UCIS và vPlan</h3>
+<p><strong>Vấn đề thật.</strong> Ghi chú kết luận chưa có luồng
+functional-coverage database mã nguồn mở nào hoàn chỉnh. pyucis có
+<code>convert</code>/<code>merge</code>/<code>report</code> quanh định
+dạng XML nhưng tài liệu không nhắc đến Verilator hay cocotb-coverage (<a
+href="https://pyucis.readthedocs.io/en/latest/commands.html">pyucis
+commands</a>). OpenTitan dùng VCS và Verdi để đóng coverage. cocotb#5684
+ghi nhận <code>--coverage-per-instance</code> không có tác dụng dưới
+harness Verilator của cocotb (<a
+href="https://github.com/cocotb/cocotb/issues">cocotb issues</a>). dvsim
+có các issue mở #251 (khai báo nguồn coverage cho vPlan) và #252
+(annotate vPlan từ kết quả formal) (<a
+href="https://github.com/lowRISC/dvsim/issues">lowRISC/dvsim
+issues</a>).</p>
+<p><strong>Cách làm.</strong> Phase 1, khởi động trong dưới một tháng:
+sửa cocotb#5684. Phase 2: viết bộ chuyển <code>coverage.dat</code> của
+Verilator (line, toggle, expression, FSM và bin covergroup) sang UCIS
+XML qua pyucis. Phase 3: merge với coverage từ cocotb-coverage, sinh báo
+cáo HTML, và annotate một testplan Hjson kiểu OpenTitan. Phase 4: demo
+trên một IP nhỏ của OpenTitan hoặc Caliptra và đề xuất hook cho
+dvsim#251.</p>
+<p><strong>Công cụ.</strong> Verilator, pyucis, cocotb và dvsim, tất cả
+miễn phí. <strong>Độ khó 3/5. Effort 10-14 tuần.</strong> <strong>Đầu
+ra:</strong> PR vào cocotb (#5684), plugin hoặc PR cho pyucis, PR vào
+lowRISC/dvsim, và một repo demo. <strong>Rủi ro:</strong> ghi chú chưa
+xác định được bin covergroup của Verilator 5.050+ được xuất ra
+<code>coverage.dat</code> hay ra định dạng khác. Cũng chưa kiểm tra được
+pyucis đã có importer cho Verilator hay chưa. Cả hai phải được kiểm ngay
+trong tuần đầu. Ngoài ra, khả năng tương thích của cocotb-coverage với
+cocotb 2.x chưa được xác minh. <strong>Vì sao gây ấn tượng:</strong>
+nhiều sinh viên biết viết covergroup, ít người làm được hạ tầng coverage
+closure. Dự án này cho thấy tư duy methodology, phần mà kỹ sư DV trong
+công nghiệp dành nhiều thời gian nhất.</p>
+<h3 id="dự-án-7-hoàn-thiện-register-abstraction-layer-cho-pyuvm">Dự án
+7: Hoàn thiện Register Abstraction Layer cho pyuvm</h3>
+<p><strong>Vấn đề thật.</strong> RFC pyuvm#399 (07/2026) cho biết
+package <code>_reg</code> "has many stubs". Phần còn thiếu là frontdoor
+qua <code>uvm_reg_map</code>/adapter, backdoor, <code>uvm_mem</code>,
+<code>uvm_reg_sequence</code> và <code>uvm_reg_predictor</code>. RFC đề
+xuất kế hoạch 9 PR theo từng giai đoạn, và maintainer ktbarrett nói một
+RAL đầy đủ "would be welcome" (<a
+href="https://github.com/pyuvm/pyuvm/issues/399">pyuvm#399</a>). pyuvm
+chỉ có 4 issue mở (<a href="https://github.com/pyuvm/pyuvm/issues" target="_blank" rel="noopener">pyuvm
+issues</a>), nghĩa là ít người tranh việc và maintainer dễ chú ý tới
+đóng góp mới.</p>
+<p><strong>Cách làm.</strong> Phase 1: đọc PR #392/#393 (memory map),
+thống nhất phạm vi với maintainer trên RFC. Phase 2: làm các stage
+frontdoor gồm map, adapter, bus_op và predictor, mỗi stage một PR có
+test. Phase 3: demo end-to-end, gồm một register block APB hoặc AXI-Lite
+sinh từ PeakRDL (SystemRDL), chạy trên cocotb với Verilator, có sequence
+RAL chuẩn (reset value, bit-bash). Phase 4, tùy chọn: thêm backdoor hoặc
+phần coverage.</p>
+<p><strong>Công cụ.</strong> pyuvm, cocotb, Verilator và PeakRDL, tất cả
+miễn phí. <strong>Độ khó 3/5. Effort 14-24 tuần.</strong> <strong>Đầu
+ra:</strong> chuỗi PR được merge vào pyuvm/pyuvm và một repo demo.
+<strong>Rủi ro:</strong> đây là phần mềm Python thuần, ít đụng đến phần
+cứng. Nếu đứng một mình, dự án có thể bị xem là "software engineering"
+hơn là DV, nên cần kèm demo trên một IP thật. Còn có rủi ro maintainer
+chậm review. <strong>Vì sao gây ấn tượng:</strong> RAL là phần UVM được
+dùng nhiều trong công nghiệp SoC. Hiểu sâu đến mức tự hiện thực được nó
+là tín hiệu tốt cho bất kỳ nhóm nào làm SoC verification.</p>
+<h3
+id="dự-án-8-chạy-môi-trường-uvm-của-một-ip-opentitan-trên-verilator">Dự
+án 8: Chạy môi trường UVM của một IP OpenTitan trên Verilator</h3>
+<p><strong>Vấn đề thật.</strong> OpenTitan viết rằng họ "promote other
+open source verification methodologies - Verilator, Yosys, cocoTB" và
+hướng tới việc các công cụ này đạt mức "signoff-grade". Hiện tại VCS vẫn
+là simulator chính và DV regression không thể chạy trong CI công khai
+(<a
+href="https://opentitan.org/book/doc/contributing/dv/methodology/index.html">OpenTitan
+DV methodology</a>). Verilator vừa chạy chính thức UVM 2020-3.2 (<a
+href="https://github.com/verilator/verilator/issues/1538">verilator#1538</a>).
+Ghi chú không tìm thấy tuyên bố công khai nào cho thấy môi trường UVM
+của OpenTitan đã chạy được trên Verilator. Lưu ý rằng không tìm thấy
+không có nghĩa là chưa ai làm. Một biến thể tương tự là Caliptra: unit
+bench của Caliptra cần QVIP AHB và Avery AXI, và công việc axi-vip của
+Antmicro được làm chính vì mục tiêu đưa Caliptra 2.0 lên luồng mở (<a
+href="https://github.com/chipsalliance/caliptra-rtl">caliptra-rtl</a>;
+<a
+href="https://antmicro.com/blog/2024/09/open-source-uvm-verification-axi-in-verilator">Antmicro
+2024-09</a>).</p>
+<p><strong>Cách làm.</strong> Phase 0: hỏi lowRISC xem đã có ai làm
+chưa. Khởi động bằng các bug "good first" của dvsim (#225 timeout, #226
+xóa thư mục hiện hành, #258) (<a
+href="https://github.com/lowRISC/dvsim/issues">lowRISC/dvsim
+issues</a>). Phase 1: chọn IP nhỏ như <code>uart</code>,
+<code>gpio</code> hoặc <code>rv_timer</code>, compile dv_lib, cip_lib và
+tl_agent trên Verilator 5.052. Phase 2: thêm cấu hình tool Verilator vào
+dvsim, chạy từng test, lập bảng pass/fail. Phase 3: rút gọn mỗi lỗi
+Verilator thành testcase không dùng UVM rồi nộp vào #1538, nối với dự án
+5. Phase 4: báo cáo khoảng cách còn lại để đạt mức signoff.</p>
+<p><strong>Công cụ.</strong> Verilator và dvsim, miễn phí. Muốn đối
+chiếu kết quả với VCS thì cần license thương mại. <strong>Độ khó 5/5.
+Effort 24-36 tuần.</strong> <strong>Đầu ra:</strong> fork có bảng kết
+quả, PR vào dvsim, và các issue Verilator. <strong>Rủi ro:</strong> rủi
+ro cao nhất trong danh sách. Thư viện DV của OpenTitan lớn và dùng nhiều
+tính năng SV; chỉ một blocker scheduler cũng có thể chặn toàn bộ.
+Antmicro hoặc lowRISC có thể đang làm nội bộ. Kết quả "chạy được 30% số
+test" vẫn có giá trị, nhưng khó kể thành câu chuyện thành công.
+<strong>Vì sao gây ấn tượng:</strong> OpenTitan và Caliptra là root of
+trust dùng trong công nghiệp. Việc đẩy chúng lên luồng mở nằm đúng chỗ
+giao nhau giữa mục tiêu của hai dự án lớn, và có độ nhận diện cao với
+bất kỳ ai trong ngành.</p>
+<h3
+id="dự-án-9-so-sánh-các-fuzzer-cpu-trên-encorpus-và-thêm-một-lớp-bug-mới">Dự
+án 9: So sánh các fuzzer CPU trên EnCorpus và thêm một lớp bug mới</h3>
+<p><strong>Vấn đề thật.</strong> Encarsia cấy bug vào Ibex, Rocket và
+BOOM, xác nhận bằng formal, và phát hành <strong>EnCorpus gồm 90
+bug</strong>. Trong 24 giờ, DifuzzRTL, ProcessorFuzz và Cascade lần lượt
+tìm được 41,67%, 41,67% và 40%; structural coverage không giúp tăng số
+bug tìm được. Phần future work ghi rõ: metric coverage kiến trúc/vi kiến
+trúc, coverage model chức năng dạng black-box, và kết hợp nhiều fuzzer
+(<a
+href="https://comsec-files.ethz.ch/papers/encarsia_sec25.pdf">Encarsia
+paper</a>; <a
+href="https://github.com/comsec-group/encarsia">GitHub</a>). Cascade đã
+tìm được bug trong PicoRV32 và chạy trên Verilator (<a
+href="https://usenix.org/system/files/usenixsecurity24-solt.pdf">Cascade</a>;
+<a href="https://comsec.ethz.ch/cascade" target="_blank" rel="noopener">artifact</a>). GenHuzz cần VCS
+và việc công khai code của nó còn mâu thuẫn ngay trong bài; TheHuzz thì
+không công khai (<a
+href="https://www.usenix.org/system/files/usenixsecurity25-wu-lichao.pdf">GenHuzz</a>).</p>
+<p><strong>Cách làm.</strong> Phase 1: tái lập Cascade và một fuzzer
+khác trên EnCorpus với một toolchain cố định (Verilator), và ghi lại mọi
+chỗ không tái lập được. Phase 2: thêm một lớp mutation mới vào Encarsia,
+ví dụ mutation riêng cho CSR/PMP hoặc cho chuyển trạng thái FSM, và đo
+tỷ lệ phát hiện của từng fuzzer. Phase 3, phần khó: cài vào Cascade một
+metric coverage vi kiến trúc như pipeline hazard hoặc chuyển trạng thái
+CSR, rồi kiểm xem metric đó có tương quan với số bug tìm được hay không.
+Phase 4: viết bài báo tái lập kèm artifact.</p>
+<p><strong>Công cụ.</strong> Verilator và Yosys, miễn phí. Cần máy chủ
+CPU nhiều nhân, không cần GPU. <strong>Cờ thương mại:</strong> Encarsia
+xác nhận bug bằng Jasper hoặc Yosys mở. Phía Yosys mở có tỷ lệ xác nhận
+formal thành công chỉ 2,3-45%, và Yosys hỗ trợ SystemVerilog chưa đầy đủ
+(<a
+href="https://comsec-files.ethz.ch/papers/encarsia_sec25.pdf">Encarsia
+paper</a>). <strong>Độ khó 4/5. Effort 16-24 tuần.</strong> <strong>Đầu
+ra:</strong> repo bake-off công khai, PR lớp mutation vào Encarsia, và
+một bài nộp workshop về hardware security. <strong>Rủi ro:</strong> chi
+phí tính toán (24 giờ cho mỗi lần chạy, nhân với số bug và số fuzzer);
+phân loại mismatch thủ công tốn thời gian. <strong>Vì sao gây ấn
+tượng:</strong> đây là hướng security verification đang nóng ở các hội
+nghị USENIX Security và CCS. Kinh nghiệm embedded/IoT của Quân giúp kể
+câu chuyện về mối đe dọa với chip thật. Ghi chú không có bằng chứng lab
+Đài Loan nào làm fuzzing CPU, nên đây là điểm cộng chung chứ không nhắm
+vào lab cụ thể.</p>
+<h3
+id="dự-án-10-harness-llm-sva-chạy-hoàn-toàn-bằng-công-cụ-mở-có-metric-vacuity">Dự
+án 10: Harness LLM-SVA chạy hoàn toàn bằng công cụ mở, có metric
+vacuity</h3>
+<p><strong>Vấn đề thật.</strong> FVEval của NVIDIA tự nhận chỉ là "the
+first step". Nó cần Cadence Jasper để kiểm cú pháp và kiểm equivalence,
+BLEU không tương quan với equivalence formal, và chưa đánh giá agent có
+phản hồi từ tool (<a href="https://arxiv.org/html/2410.23299v1" target="_blank" rel="noopener">arXiv
+2410.23299</a>; <a
+href="https://github.com/NVlabs/FVEval">NVlabs/FVEval</a>). CVDP gồm 783
+bài, nhưng các category cid12-14 (stimulus, checker, assertion) cần
+Xcelium (<a href="https://arxiv.org/html/2506.14074v1" target="_blank" rel="noopener">arXiv
+2506.14074</a>; <a
+href="https://github.com/NVlabs/cvdp_benchmark">NVlabs/cvdp_benchmark</a>).
+Survey về sinh assertion yêu cầu metric vacuity, ưu tiên theo
+cone-of-influence, loại assertion dư thừa bằng kiểm tra
+equivalence/strength, và một bước signal-mapping bắt buộc để chặn tên
+tín hiệu bịa ra. Survey cũng ghi rằng chưa có benchmark dùng chung (<a
+href="https://arxiv.org/pdf/2607.07444">arXiv 2607.07444</a>). Survey
+của USF xếp CVDP-cid14 vào nhóm "harness pass ≠ formal correctness" (<a
+href="https://arxiv.org/html/2610.10580v1">arXiv 2610.10580</a>).</p>
+<p><strong>Cách làm.</strong> Phase 1: lập bảng xem SBY (qua
+yosys-slang/sv-elab), circt-bmc và Verilator chấp nhận construct SVA
+nào, gồm <code>##[m:n]</code>, <code>throughout</code>,
+<code>s_eventually</code>, <code>disable iff</code>. Đây cũng là một
+benchmark nhỏ có giá trị riêng, vì chưa có danh sách chính thức về mức
+hỗ trợ SVA của yosys-slang (<a
+href="https://yosyshq.readthedocs.io/projects/sby/en/latest/verilog.html">SBY
+docs</a>; <a
+href="https://www.veripool.org/guide/latest/changes.html">Verilator
+changes</a>). Phase 2: port phần đánh giá equivalence của NL2SVA trong
+FVEval sang SBY hoặc EBMC, với những subset dùng được các construct mà
+luồng mở hỗ trợ. Phase 3: thêm bốn metric là vacuity (dùng cover trên
+antecedent), redundancy (kiểm implication giữa các cặp assertion),
+signal-grounding (lọc tên tín hiệu không tồn tại), và độ phủ theo COI.
+Phase 4: chạy 2-3 LLM qua API, có và không có vòng phản hồi lỗi từ
+formal, rồi báo cáo phần tăng thêm khi có vòng đó.</p>
+<p><strong>Công cụ.</strong> Yosys/SBY, EBMC, circt-bmc, Verilator và
+Python đều miễn phí. Cần trả phí API cho LLM, không cần GPU. <strong>Độ
+khó 3-4/5. Effort 14-20 tuần.</strong> <strong>Đầu ra:</strong> repo
+harness công khai, bảng kết quả so với số liệu gốc dùng Jasper, và bài
+nộp workshop như LAD, MLCAD hoặc DVCon. Ghi chú gợi ý các venue này
+nhưng chưa kiểm tra deadline. <strong>Rủi ro lớn nhất:</strong> luồng mở
+không hỗ trợ concurrent SVA đầy đủ, nên chỉ port được một phần FVEval.
+Phải nói rõ tập con nào không đánh giá được, không được báo cáo như thể
+đã port hết. Thêm nữa, lĩnh vực này đang có rất nhiều người làm (UVM²,
+UVMarvel, AgentDV, LLM4Cov...), nên phải định vị đóng góp là harness mở
+và metric, không phải "thêm một agent". <strong>Vì sao gây ấn
+tượng:</strong> đây là cầu nối trực tiếp giữa nền AI/CV của Quân và DV.
+Ghi chú tìm được một bài năm 2026 do Đài Loan tài trợ về sinh Verilog
+bằng LLM có tự động sinh testbench. Bài này ghi nhận dự án SiliconMind
+của Academia Sinica, các grant NSTC, và siêu máy tính NCHC Taipei-1 (<a
+href="https://arxiv.org/html/2604.15388v1">arXiv 2604.15388</a>). Theo
+mẫu mã grant (E-002, E-006), có khả năng nhóm tác giả thuộc NTU và NCKU,
+nhưng <strong>danh sách tác giả chưa được xác nhận</strong>.</p>
+<h2 id="bảng-so-sánh-cho-thấy-ba-nhóm-rủi-ro-khác-nhau">Bảng so sánh cho
+thấy ba nhóm rủi ro khác nhau</h2>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Dự án</th>
+<th>Lỗ hổng gốc</th>
+<th>Độ khó</th>
+<th>Effort (tuần)</th>
+<th>Phụ thuộc thương mại</th>
+<th>Đầu ra công khai chính</th>
+<th>Rủi ro chính</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>ACT4: lỗ hổng FP/privileged</td>
+<td><a
+href="https://github.com/riscv/riscv-arch-test/issues/2687">#2687</a>,
+<a
+href="https://github.com/riscv/riscv-arch-test/issues/2644">#2644</a></td>
+<td>3</td>
+<td>10-16</td>
+<td>Có thể có với "make coverage" (chưa xác minh trên Verilator
+5.052)</td>
+<td>PR merge vào riscv-arch-test</td>
+<td>Repo đổi nhanh, dễ bị làm trùng</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Sail và Spike, differential FP/CSR</td>
+<td><a
+href="https://ics.jku.at/files/2026RISC-V_Summit_Europe_RVVTS_SailRV_Spike.pdf">RVVTS</a></td>
+<td>3</td>
+<td>10-14</td>
+<td>Không</td>
+<td>Issue/PR Sail, Spike; bài Summit</td>
+<td>Có thể ít bug ở FP scalar</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>riscv-formal: extension mới, core mới</td>
+<td><a
+href="https://yosyshq.readthedocs.io/projects/riscv-formal/en/latest/procedure.html">docs</a></td>
+<td>4</td>
+<td>16-24</td>
+<td>Không (Verific nếu cần SVA)</td>
+<td>PR riscv-formal, CI SBY</td>
+<td>Review chậm, frontend SV</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Ibex PMP: formal và coverage</td>
+<td><a
+href="https://ibex-core.readthedocs.io/en/latest/03_reference/verification_stages.html">Ibex
+stages</a></td>
+<td>4</td>
+<td>14-20</td>
+<td>Flow DV chuẩn của Ibex cần sim thương mại</td>
+<td>Property và testplan PMP, PR Ibex</td>
+<td>Đọc SV vào Yosys, trùng CHERIoT</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Verilator: conformance covergroup, UVM</td>
+<td><a
+href="https://github.com/verilator/verilator/issues/1538">#1538</a></td>
+<td>3-4</td>
+<td>10-16</td>
+<td>Không</td>
+<td>Issue/PR Verilator, sv-tests</td>
+<td>Maintainer tự sửa nhanh</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Luồng coverage Verilator, UCIS, vPlan</td>
+<td><a href="https://github.com/cocotb/cocotb/issues" target="_blank" rel="noopener">cocotb#5684</a>,
+<a href="https://github.com/lowRISC/dvsim/issues" target="_blank" rel="noopener">dvsim</a></td>
+<td>3</td>
+<td>10-14</td>
+<td>Không</td>
+<td>PR cocotb, pyucis, dvsim</td>
+<td>Định dạng bin covergroup chưa rõ</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>pyuvm RAL</td>
+<td><a
+href="https://github.com/pyuvm/pyuvm/issues/399">pyuvm#399</a></td>
+<td>3</td>
+<td>14-24</td>
+<td>Không</td>
+<td>Chuỗi PR pyuvm</td>
+<td>Bị xem là software thuần</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td>OpenTitan/Caliptra UVM trên Verilator</td>
+<td><a
+href="https://opentitan.org/book/doc/contributing/dv/methodology/index.html">OT
+DV</a></td>
+<td>5</td>
+<td>24-36</td>
+<td>Cần VCS để đối chiếu</td>
+<td>Fork, bảng pass/fail, PR dvsim</td>
+<td>Blocker scheduler, làm trùng nội bộ</td>
+</tr>
+<tr class="odd">
+<td>9</td>
+<td>Fuzzer bake-off trên EnCorpus</td>
+<td><a
+href="https://comsec-files.ethz.ch/papers/encarsia_sec25.pdf">Encarsia</a></td>
+<td>4</td>
+<td>16-24</td>
+<td>Jasper nếu cần xác nhận formal mạnh</td>
+<td>Repo bake-off, PR mutation, bài workshop</td>
+<td>Tốn compute, phân loại thủ công</td>
+</tr>
+<tr class="even">
+<td>10</td>
+<td>Harness LLM-SVA mở có metric vacuity</td>
+<td><a href="https://arxiv.org/html/2410.23299v1" target="_blank" rel="noopener">FVEval</a>, <a
+href="https://arxiv.org/pdf/2607.07444">survey</a></td>
+<td>3-4</td>
+<td>14-20</td>
+<td>Bản gốc cần Jasper; bản port không cần</td>
+<td>Repo harness, bài LAD/MLCAD/DVCon</td>
+<td>Luồng mở thiếu concurrent SVA, lĩnh vực đông</td>
+</tr>
+</tbody>
+</table></div>
+<p>Bảng chia các dự án thành ba nhóm. Nhóm "upstream nhanh" (1, 2, 5, 6)
+có effort 10-16 tuần, ít phụ thuộc thương mại, và đầu ra là PR được
+merge. Đây là nhóm an toàn để có kết quả trước hạn nộp hồ sơ. Nhóm
+"formal và security" (3, 4, 9) khó hơn và cần 14-24 tuần, nhưng gần với
+chủ đề nghiên cứu cấp thạc sĩ. Nhóm "rủi ro cao, phần thưởng cao" gồm dự
+án 8 (hạ tầng lớn) và dự án 10 (lĩnh vực AI đông người làm). Dự án 7
+đứng riêng: chắc chắn được merge nhưng ít tính phần cứng.</p>
+<h2 id="ba-dự-án-nên-làm-trước-xếp-theo-nền-tảng-của-quân">Ba dự án nên
+làm trước, xếp theo nền tảng của Quân</h2>
+<p><strong>Ưu tiên 1 là dự án 1 (ACT4, nhắm vào FP).</strong> Lý do đầu
+tiên là sự trùng khớp: Quân đã thiết kế FSM FP32 solver, nên hiểu
+NaN-boxing, FS=Off, rounding và fflags sẽ nhanh hơn phần lớn người mới
+đóng góp. Các mục FP trong #2644/#2687 lại là những mục nhỏ, tách được,
+và đang chờ người nhận. Lý do thứ hai là thời gian: sau khoảng 10-16
+tuần, Quân có PR merge vào repo chuẩn của RISC-V International, kịp đưa
+vào hồ sơ. Lý do thứ ba là dự án này mở đường cho dự án 2 và dự án 3
+trên cùng nền Sail/Spike.</p>
+<p><strong>Ưu tiên 2 là dự án 10 (harness LLM-SVA mở).</strong> Quân có
+kinh nghiệm AI/CV. Đây là dự án duy nhất trong danh sách có đầu ra tự
+nhiên là một bài báo, và bài báo là thứ mà hội đồng tuyển thạc sĩ nghiên
+cứu thường coi trọng. Vấn đề được nhiều nguồn độc lập xác nhận: CVDP,
+FVEval và hai survey 2026 đều chỉ ra thiếu harness mở và thiếu metric
+vacuity/redundancy. Bằng chứng Đài Loan duy nhất có nguồn trong ghi chú
+(bài 2604.15388 với SiliconMind và NSTC) cũng thuộc mảng LLM cho thiết
+kế chip. Rủi ro hỗ trợ SVA được xử lý bằng chính Phase 1: bảng hỗ trợ
+construct tự nó đã là kết quả công bố được.</p>
+<p><strong>Ưu tiên 3 là dự án 3 (riscv-formal).</strong> Dự án này cho
+Quân chiều sâu formal mà hai dự án trên còn thiếu. Nó tận dụng PicoRV32
+từ kế hoạch cũ làm điểm khởi đầu thay vì bỏ đi, và hợp với hướng formal
+verification/logic synthesis đã xác nhận được ở NTU (GS Jie-Hong Roland
+Jiang). Nếu Quân thích công cụ simulation hơn formal, <strong>dự án 5
+(Verilator covergroup)</strong> là phương án thay thế: dễ hơn một bậc,
+ngắn hơn, và cũng mở khóa coverage cho dự án 1.</p>
+<p>Về các lab Đài Loan, cần nói thẳng: ghi chú <strong>không tìm thấy
+trang lab nào của NTHU hay NCKU, và không tìm thấy tuyên bố nào của
+TSMC, MediaTek hay Realtek</strong> về nhu cầu DV hoặc AI-for-EDA. Trang
+NTU EDA Lab không trả về nội dung. Ngoài GS Jiang, ghi chú có nhắc GS
+Mark Po-Hung Lin (NYCU, EDA) (<a
+href="https://sites.google.com/view/mphlin">homepage</a>) và GS
+Cheng-Wen Wu (NTHU/NCKU, test và verification) (<a
+href="https://en.wikipedia.org/wiki/Wu_Cheng-wen_(engineer)">Wikipedia</a>),
+nhưng chưa xác minh công việc LLM-DV của họ. Các cái tên như Chung-Yang
+(Ric) Huang hay Iris Hui-Ru Jiang ở NTU, và ý định dùng CAD Contest làm
+kênh tiếp cận, đều được đánh dấu <strong>chưa xác minh</strong>. Quân cần
+tự kiểm tra danh sách bài báo 2024-2026 của từng giáo sư trước khi viết
+email. Tín hiệu từ TSMC OIP 2025 chỉ cho thấy AI và chiplet được chú ý
+nhiều, chưa phải tín hiệu riêng cho DV (<a
+href="https://www.design-reuse.com/news/202529420-ai-and-chiplets-prominent-at-tsmc-oip-2025/">Design
+&amp; Reuse</a>).</p>
+<h2 id="ghép-dự-án-thành-ba-chuỗi-chung-một-nền">Ghép dự án thành ba
+chuỗi chung một nền</h2>
+<p><strong>Chuỗi "RISC-V correctness stack" (1, 2, 3, có thể thêm
+4).</strong> Cả bốn dùng chung toolchain, Sail, Spike và một core. Quân
+có thể chọn một core duy nhất, ví dụ Ibex hoặc PicoRV32, rồi chạy trên
+đó cả ba lớp kiểm chứng: ACT4 kiểm conformance, differential Sail/Spike
+kiểm reference model, riscv-formal chứng minh từng lệnh. Sản phẩm cuối
+là một repo "một core, ba lớp verification" có CI công khai. Với tổng
+effort khoảng 30-45 tuần, đây có thể thành đồ án tốt nghiệp kèm 3-6 PR
+upstream.</p>
+<p><strong>Chuỗi "luồng coverage mở" (5, sau đó 6, sau đó 1).</strong>
+Dự án 5 xác minh covergroup của Verilator hoạt động đúng. Dự án 6 đưa
+coverage đó vào UCIS và vPlan. Cuối cùng, thử chạy "make coverage" của
+ACT4 trên Verilator 5.052. Nếu chạy được, đó là bằng chứng rằng coverage
+của ACT4 không còn cần simulator thương mại, trả lời trực tiếp mâu thuẫn
+giữa hai ghi chú nêu ở dự án 1. Nếu không chạy được, mỗi lỗi gặp phải
+lại là một issue Verilator có giá trị.</p>
+<p><strong>Chuỗi "AI cộng formal" (bảng SVA của dự án 10, rồi dự án 10,
+có thể thêm 9).</strong> Bảng hỗ trợ construct SVA giữa các công cụ mở
+là nền cho harness LLM-SVA. EnCorpus của dự án 9 có thể làm tập bug thật
+để kiểm xem assertion do LLM sinh có bắt được bug cấy vào hay không. Như
+vậy metric không chỉ dừng ở "chứng minh được" mà đo được "bắt được bug",
+trả lời trực tiếp phê phán "harness pass ≠ formal correctness" của
+survey USF.</p>
+<p>Không nên ghép dự án 8 với bất kỳ dự án nào khác trong năm đầu. Phạm
+vi của nó đủ chiếm trọn thời gian, và rủi ro bị chặn bởi một bug
+scheduler là có thật.</p>
+<h2 id="s1">Kết luận</h2>
+<p>Các ghi chú cho thấy năm 2026 là thời điểm thuận lợi bất thường để
+đóng góp vào DV mã nguồn mở. ACT4, covergroup của Verilator, UVM 2020
+trên Verilator và RAL của pyuvm đều vừa xuất hiện hoặc vừa được review
+lại trong 6 tháng gần đây. Lỗ hổng còn nhiều và maintainer đang công
+khai xin loại đóng góp cụ thể. Lợi thế này mất dần theo thời gian, vì
+các mục trong #2644/#2687 sẽ được người khác nhận. Vì vậy, việc nên làm
+ngay tuần này là comment claim một mục ACT4 thuộc mảng FP, không cần chờ
+chọn xong cả lộ trình.</p>
+<p>Ưu thế cạnh tranh của Quân không nằm ở UVM, vì kỹ năng đó phổ biến. Ưu
+thế nằm ở sự kết hợp hiếm giữa thiết kế FP, formal mở và AI. Ba dự án ưu
+tiên được chọn để mỗi dự án dùng một trong ba thế mạnh đó, và để cả ba
+có thể kiểm chứng bằng link công khai thay vì lời tự mô tả trong CV.
+Điểm cần khiêm tốn là sự phù hợp với từng lab Đài Loan vẫn là giả
+thuyết. Bước tiếp theo đáng làm nhất ngoài kỹ thuật là đọc publication
+2024-2026 của 5-6 giáo sư mục tiêu, rồi điều chỉnh dự án thứ hai hoặc
+thứ ba cho khớp với hướng nghiên cứu của họ.</p>
+</main>
+</div>
+</body></html>
