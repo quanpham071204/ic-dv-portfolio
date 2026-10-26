@@ -57,6 +57,22 @@ Lỗi "NaN-boxing checks pass trivially" trong #2644 **đã được sửa** b�
 3. **D S4** (nâng cao): `fcvt.d.*` mới chỉ test với rm=000. Cần thêm các rounding mode khác bằng `.insn`.
 Mỗi mục là một PR riêng, tham chiếu tới #2644. Comment nhận cả 3 mục trên issue trước khi bắt đầu.
 
+## Đổi hướng (24/10/2026 tối)
+Quân đã comment nhận mục trên #2644 (09:01 UTC). David Harris từ chối (11:10 UTC): nhóm sẽ xử lý các mục này hàng loạt bằng AI, và không có người review từng PR lẻ. **Vì vậy không mở PR ZfbfminD / D S4 lên upstream ACT4.**
+
+Kế hoạch mới:
+- **(a)** Repo cá nhân `quanpham071204/act4-fp-mutation-study`: đưa ZfbfminD, D S4 và report tiếng Anh vào đây. Còn thiếu: kill matrix D S4 (M1..M4, trước và sau khi sửa).
+- **(b)** Upstream mới là **CVA6**: thêm config ACT4 cho `cv64a6_imafdc_sv39`, chạy F/D trên Verilator.
+
+Các mục bên dưới (mục tiêu đóng góp, việc cần làm tiếp) là kế hoạch cũ, chỉ giữ để tham khảo.
+
+## Trạng thái 24/10/2026 chiều (sau khi máy local hết quota)
+- **F S6:** đã được PR #2616 sửa. Thay bằng lỗi thật còn lại: `Vx.yaml` dòng 2808 `Vx16_vrgatherei16_vv_cg/cr_vl_lmul_sew16` (nên là `cr_vl_lmul_e16_sew16`). Kiểm tra lại trên `act4` @ `6da7a898d`: vẫn còn. Chi tiết: `research_notes/act4_F_S6.md`.
+- **ZfbfminD:** patch `zfbfmind/0001-ZfbfminD.patch` xong, áp sạch lên `act4` @ `6da7a898d`. Sail/Spike 12/12 PASS, mutation test bắt 2/2 lỗi. Chi tiết: `zfbfmind/TIEN_DO_bosung.md`.
+- **D S4:** nghiên cứu xong, prototype ở `~/work/act4-r-dS4` (11 file sửa, Spike rv32/rv64-max PASS), Spike mutant đã build ở `~/work/spike-mut-dS4`. Chi tiết: `d_s4/TIEN_DO_snippet.md`.
+- ⚠️ Upstream vừa merge #2962 "Remove support for Spike as a reference model". Cần kiểm tra Spike còn chạy được ở vai DUT không trước khi làm Bước 4 của `HUONG_DAN_TAI_HIEN.md`.
+- Repo `~/work/riscv-arch-test` đang chậm hơn `origin/act4` 17 commit.
+
 ## Việc cần làm tiếp
 1. Đọc spec: chương D, mục NaN-boxing (https://docs.riscv.org/reference/isa/v20260120/unpriv/d-st-ext.html#nanboxing)
 2. Đọc issue #2644 và PR #2618
