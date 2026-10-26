@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Báo cáo PR 3672</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1a1a1a; }
+  h1 { font-size: 18pt; margin: 0 0 4px; }
+  h2 { font-size: 13pt; border-bottom: 1.5px solid #2b5797; padding-bottom: 2px; margin-top: 20px; color: #2b5797; }
+  h3 { font-size: 11pt; margin-bottom: 4px; }
+  .meta { color: #555; font-size: 9.5pt; margin-bottom: 12px; }
+  code, pre { font-family: Consolas, "Courier New", monospace; font-size: 9pt; }
+  code { background: #f1f3f6; padding: 0 3px; border-radius: 3px; }
+  pre { background: #f6f8fa; border: 1px solid #dde1e6; border-radius: 4px; padding: 8px 10px; white-space: pre-wrap; word-break: break-all; }
+  .del { color: #b31d28; } .add { color: #22863a; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 9.5pt; }
+  th, td { border: 1px solid #cfd4da; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #eef2f7; }
+  .box { border-left: 4px solid #2b5797; background: #f3f6fb; padding: 6px 10px; margin: 8px 0; }
+  .warn { border-left-color: #c77700; background: #fff7e8; }
+  .pass { color: #22863a; font-weight: 600; } .fail { color: #b31d28; font-weight: 600; }
+  ul, ol { margin-top: 2px; padding-left: 20px; }
+  li { margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<h1>Báo cáo: Sửa đường dẫn linker script cho Sv39 smoke test của CVA6</h1>
+<div class="meta">
+  Người thực hiện: Phạm Anh Quân (2353011) · Ngày làm: 25/10/2026 · Ngày viết báo cáo: 26/10/2026<br>
+  Pull request: <b>openhwfoundation/cva6#3672</b> — https://github.com/openhwfoundation/cva6/pull/3672 (Open, ECA: pass, chưa có review)<br>
+  Commit: <code>e3a72caab</code> trên nhánh fork <code>quanpham071204:fix-sv39-linker-path</code>, base <code>master_candidate</code>
+</div>
+
+<h2>1. Tóm tắt</h2>
+<div class="box">
+  Bốn script smoke test Sv39 của CVA6 gọi linker script ở đường dẫn không còn tồn tại:
+  <code>../tests/custom/privtests/priv/config/link.ld</code>. File thật nằm ở
+  <code>../tests/custom/env/privtests/priv/config/link.ld</code> (thiếu thư mục <code>env/</code>).
+  Hậu quả: <b>cả 32 test Sv39 privileged trong smoke test không link được nên không chạy</b>, trong khi script vẫn chạy tiếp và
+  chỉ báo 6 test độc lập PASS, nên lỗi dễ bị bỏ qua.<br>
+  Sửa 1 dòng trong mỗi script (4 file). Sau khi sửa, trên target <code>cv64a6_imafdc_sv39_hpdcache_pmp_mmu_axi</code>
+  (Verilator testharness và Spike): <span class="pass">32/32 test Sv39 của smoke list PASS</span>.
+</div>
+
+<h2>2. Bối cảnh</h2>
+<ul>
+  <li><b>CVA6</b>: lõi RISC-V 64-bit, 6 tầng, của OpenHW. Các script <code>verif/regress/smoke-tests-*.sh</code> là bộ kiểm tra nhanh chạy trong CI.</li>
+  <li>Luồng của <code>verif/sim/cva6.py</code> cho mỗi test assembly:
+    <ol>
+      <li>biên dịch file <code>.S</code> bằng <code>riscv64-unknown-elf-gcc</code> với linker script truyền qua <code>--linker</code>;</li>
+      <li>chạy ELF trên Spike (ISS, mô hình tham chiếu) để lấy trace;</li>
+      <li>chạy ELF trên RTL (ở đây là <code>veri-testharness</code>, mô hình Verilator của <code>ariane_testharness</code>);</li>
+      <li>so sánh trace từng lệnh giữa RTL và Spike: <code>[PASSED]: N matched</code> nếu khớp.</li>
+    </ol></li>
+  <li>Script chạy từ <code>verif/sim/</code>, nên <code>../tests</code> trỏ tới <code>verif/tests/</code>.</li>
+  <li>Danh sách test Sv39 (<code>verif/tests/testlist_riscv-mmu-sv39-arch-test-cv64a6_imafdc_sv39_pmp.yaml</code>) đã dùng đường dẫn mới
+      <code>custom/env/privtests/priv/Sv/*.S</code>. Linker script ở đường dẫn mới có từ commit <code>85f5c1903</code>
+      (<i>Master candidate update</i>, #3449, 10/08/2026). Bốn script smoke không được cập nhật theo, nên trỏ tới đường dẫn cũ.</li>
+</ul>
+
+<h2>3. Triệu chứng (log trước khi sửa)</h2>
+<p>Log: <code>CVA6/cva6_smoke.log</code> (chạy 25/10/2026, 18:02 → 18:27, script <code>..._pmp_mmu_axi.sh</code>).</p>
+<pre>INFO  Compiling test: .../verif/tests/custom/env/privtests/priv/Sv/sv39_canonical_Smode.S
+INFO  .../riscv64-unknown-elf/bin/ld: cannot open linker script file
+      ../tests/custom/privtests/priv/config/link.ld: No such file or directory
+collect2: error: ld returned 1 exit status
+ERROR ERROR return code: True/1, cmd:.../riscv64-unknown-elf-gcc .../sv39_canonical_Smode.S ...</pre>
+<table>
+  <tr><th>Chỉ số trong log</th><th>Giá trị</th></tr>
+  <tr><td>Số dòng "cannot open linker script"</td><td class="fail">32 (đúng bằng số test trong mảng <code>SV39_PRIV_TESTS</code>)</td></tr>
+  <tr><td>Test Sv39 chạy tới bước so trace</td><td class="fail">0</td></tr>
+  <tr><td>Test độc lập phía sau (ADD, amoadd, …)</td><td>6 PASSED, 0 FAILED</td></tr>
+</table>
+<div class="box warn">Điểm nguy hiểm: script không dừng khi lỗi biên dịch, và dòng tổng kết cuối chỉ đếm các test chạy được.
+Người đọc chỉ xem phần cuối log sẽ thấy "6 PASSED, 0 FAILED" và nghĩ smoke test ổn.</div>
+
+<h2>4. Phân tích nguyên nhân</h2>
+<ol>
+  <li>Đọc lỗi: <code>ld</code> báo không mở được file, tức lỗi đường dẫn, không phải lỗi RTL hay test.</li>
+  <li>Kiểm tra cây thư mục: <code>verif/tests/custom/privtests</code> không tồn tại; <code>verif/tests/custom/env/privtests/priv/config/link.ld</code> tồn tại.</li>
+  <li>Đối chiếu testlist yaml: file <code>.S</code> đã được lấy từ <code>custom/env/privtests</code>, chỉ riêng tham số <code>--linker</code> trong script còn đường dẫn cũ.</li>
+  <li>Tìm toàn repo: đúng 4 script cùng mẫu lỗi, là các biến thể <code>{mmu,nommu}_{axi,obi}</code> của <code>cv64a6_imafdc_sv39_hpdcache_pmp</code>.</li>
+</ol>
+
+<h2>5. Thay đổi</h2>
+<p>Một dòng trong mỗi file (4 insertions, 4 deletions):</p>
+<pre>verif/regress/smoke-tests-cv64a6_imafdc_sv39_hpdcache_pmp_mmu_axi.sh
+verif/regress/smoke-tests-cv64a6_imafdc_sv39_hpdcache_pmp_mmu_obi.sh
+verif/regress/smoke-tests-cv64a6_imafdc_sv39_hpdcache_pmp_nommu_axi.sh
+verif/regress/smoke-tests-cv64a6_imafdc_sv39_hpdcache_pmp_nommu_obi.sh
+
+     --iss=$DV_SIMULATORS $DV_OPTS \
+<span class="del">-    --linker=../tests/custom/privtests/priv/config/link.ld</span>
+<span class="add">+    --linker=../tests/custom/env/privtests/priv/config/link.ld</span></pre>
+<p>Patch đầy đủ: <code>CVA6/0001-fix-sv39-linker-path.patch</code> (có <code>Signed-off-by</code>).</p>
+
+<h2>6. Kiểm chứng sau khi sửa</h2>
+<p>Môi trường: WSL Ubuntu, GCC 16.1.0, Spike 1.1.1-dev (4f3a15eb), Verilator 5.008; target
+<code>cv64a6_imafdc_sv39_hpdcache_pmp_mmu_axi</code>; simulator <code>veri-testharness,spike</code>. Log từng test: <code>CVA6/logs_sau_khi_sua/</code> (chạy 25/10/2026, 21:09 → 21:19).</p>
+<table>
+  <tr><th>Phạm vi</th><th>Số test</th><th>Kết quả</th></tr>
+  <tr><td>Test Sv39 trong smoke list (<code>SV39_PRIV_TESTS</code>)</td><td>32</td><td class="pass">32 PASS (trace RTL khớp Spike)</td></tr>
+  <tr><td>Toàn bộ testlist Sv39 yaml (thêm 2 test SBE ngoài smoke list)</td><td>34</td><td>32 PASS, 2 lỗi ở bước Spike</td></tr>
+</table>
+<p>Ví dụ log: <code>sv39_canonical_Smode → [PASSED]: 387 matched</code>.</p>
+<p>Hai test ngoài smoke list là <code>sv39_mstatus_sbe_set_Smode</code> và <code>sv39_mstatus_sbe_and_sum_set_Smode</code>.
+Chúng dừng ở bước Spike (<code>ERROR return code: True/2</code>). Lý do: các test này bật <code>mstatus.SBE</code> (S-mode big-endian), mà CVA6 và Spike
+chỉ hỗ trợ little-endian (<code>SBE</code> cố định bằng 0). PTE bị đọc với thứ tự byte sai, trap lặp lại và cuối cùng ghi đè <code>tohost</code>.
+Lỗi này không do bản sửa gây ra, và hai test này không nằm trong smoke list.</p>
+<div class="box warn">Giới hạn: mới chạy target <code>pmp_mmu_axi</code>. Ba script còn lại (<code>mmu_obi</code>, <code>nommu_axi</code>, <code>nommu_obi</code>) nhận cùng
+một dòng sửa nhưng chưa chạy. Điều này đã ghi rõ trong mô tả PR.</div>
+
+<h2>7. Quy trình đóng góp upstream</h2>
+<ul>
+  <li>Đọc <code>CONTRIBUTING.md</code> của CVA6: cần ký Eclipse Contributor Agreement (ECA), subject commit ≤ 50 ký tự, có <code>Signed-off-by</code>, và không chấp nhận PR do AI tự sinh.</li>
+  <li>Fork <code>openhwfoundation/cva6</code>, tạo nhánh <code>fix-sv39-linker-path</code> từ <code>master_candidate</code>, commit, push qua SSH lên fork.</li>
+  <li>Mở PR #3672 (25/10/2026). Mô tả gồm: các file bị ảnh hưởng, thông báo lỗi, cách kiểm chứng, giới hạn. Check <code>eclipsefdn/eca</code>: pass.</li>
+  <li>Trạng thái 26/10/2026: Open, chưa có review hay comment.</li>
+</ul>
+
+<h2>8. Cách tái hiện</h2>
+<pre>cd ~/work/cva6
+source ~/cva6_env.sh                       # venv, RISCV, Verilator 5.008
+source verif/sim/setup-env.sh
+export DV_SIMULATORS=veri-testharness,spike
+# Trước khi sửa (master_candidate): 32 lỗi "cannot open linker script"
+# Sau khi sửa (nhánh fix-sv39-linker-path):
+bash verif/regress/smoke-tests-cv64a6_imafdc_sv39_hpdcache_pmp_mmu_axi.sh
+grep -c "cannot open linker script" verif/regress/logs/*.log   # phải bằng 0
+grep "\[PASSED\]" verif/regress/logs/*.log | wc -l</pre>
+
+<h2>9. Bài học DV</h2>
+<ul>
+  <li><b>Đọc toàn bộ log, không chỉ dòng tổng kết.</b> "0 FAILED" chỉ nói về các test đã chạy. Cần đếm số test đã chạy so với số test dự kiến.</li>
+  <li><b>Lỗi hạ tầng che lỗi thiết kế.</b> Khi test không link được, mọi lỗi RTL mà 32 test này có thể bắt đều không được phát hiện.</li>
+  <li><b>Đổi cấu trúc thư mục phải cập nhật mọi nơi tham chiếu.</b> Testlist yaml đã được cập nhật nhưng tham số trong script thì chưa.</li>
+  <li><b>Báo cáo trung thực phạm vi kiểm chứng:</b> ghi rõ đã chạy 1/4 target và tách riêng 2 test SBE.</li>
+</ul>
+
+<h2>10. Tư liệu kèm theo (thư mục <code>CVA6/</code>)</h2>
+<table>
+  <tr><th>File</th><th>Nội dung</th></tr>
+  <tr><td><code>BaoCao_PR3672_LinkerPath.pdf</code></td><td>Báo cáo này</td></tr>
+  <tr><td><code>TU_LIEU_PR3672.md</code></td><td>Ghi chú kỹ thuật và lệnh tái hiện (dạng text)</td></tr>
+  <tr><td><code>0001-fix-sv39-linker-path.patch</code></td><td>Patch của commit e3a72caab</td></tr>
+  <tr><td><code>cva6_smoke.log</code></td><td>Log smoke test trước khi sửa (32 lỗi linker)</td></tr>
+  <tr><td><code>logs_sau_khi_sua/</code></td><td>34 log từng test Sv39 sau khi sửa</td></tr>
+  <tr><td><code>sv39_summary.txt</code></td><td>Bảng PASS theo từng test (34 dòng; 2 dòng SBE để trống)</td></tr>
+</table>
+
+</body>
+</html>
