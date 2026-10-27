@@ -73,6 +73,13 @@ Các mục bên dưới (mục tiêu đóng góp, việc cần làm tiếp) là 
 - ⚠️ Upstream vừa merge #2962 "Remove support for Spike as a reference model". Cần kiểm tra Spike còn chạy được ở vai DUT không trước khi làm Bước 4 của `HUONG_DAN_TAI_HIEN.md`.
 - Repo `~/work/riscv-arch-test` đang chậm hơn `origin/act4` 17 commit.
 
+## 27/10/2026: Study 5 (ACT4 priv trên CVA6) và kiểm tra PR #3592
+- Chạy cả 91 test priv (Sm, S, Sv, Sstvecd) trên CVA6 baseline: 81 PASS / 10 FAIL.
+- Cả 3 bug RTL tìm thấy đều đã có issue upstream: FS dirty (#3173), LR cause (#2455/#3394), CBO quyền W (#3431). Sm_mcsr_cntr-00 là lỗi phía test ACT4.
+- Kiểm tra PR #3592: phải sửa 3 lỗi build; Zicbo S-mode PASS, U-mode vẫn FAIL. Dùng `$display` xác nhận cờ CBO bị mất trong lúc PTW walk (`store=1 cbo=0 r=1 w=0`). Regression 82/91, không có regression.
+- Đã đăng review lên PR #3592 (2 comment). Sửa comment cũ trong config `cv64a6_study4` (commit `ef8150df0`, chỉ comment).
+- Chi tiết: `CVA6/study5/README.md`. Việc tiếp theo: chờ tác giả #3592; Quân tự viết fix #3173.
+
 ## Việc cần làm tiếp
 1. Đọc spec: chương D, mục NaN-boxing (https://docs.riscv.org/reference/isa/v20260120/unpriv/d-st-ext.html#nanboxing)
 2. Đọc issue #2644 và PR #2618
