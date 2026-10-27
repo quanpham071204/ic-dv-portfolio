@@ -1,0 +1,14 @@
+diff --git a/core/cva6_mmu/cva6_ptw.sv b/core/cva6_mmu/cva6_ptw.sv
+index 790d2d427..dbd084d0d 100644
+--- a/core/cva6_mmu/cva6_ptw.sv
++++ b/core/cva6_mmu/cva6_ptw.sv
+@@ -524,6 +524,9 @@ module cva6_ptw
+                   if ((CVA6Cfg.RVH && ((ptw_stage_q == G_FINAL_STAGE) || !en_ld_st_g_translation_i)) || !CVA6Cfg.RVH)
+                     shared_tlb_update_valid = 1'b1;
+                 end else begin
++                  $display("[PTW] time=%0t store=%0b cbo=%0b r=%0b w=%0b d=%0b u=%0b",
++                           $time, lsu_is_store_i, lsu_is_cbo_mgmt_i,
++                           pte.r, pte.w, pte.d, pte.u);
+                   state_d = PROPAGATE_ERROR;
+                   if (CVA6Cfg.RVH) ptw_stage_d = ptw_stage_q;
+                 end

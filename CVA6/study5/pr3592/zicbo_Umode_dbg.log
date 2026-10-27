@@ -1,0 +1,22 @@
+7:[PTW] time=10120 store=1 cbo=0 r=1 w=0 d=1 u=1
+8:[PTW] time=10120 store=1 cbo=0 r=1 w=0 d=1 u=1
+9:[PTW] time=10120 store=1 cbo=0 r=1 w=0 d=1 u=1
+11:RVCP-SUMMARY: TEST FAILED - Test File "Sv_Zicbo_sv39_zicbom_exceptions_Umode-00.S"
+13:RVCP: DEBUG INFORMATION FOLLOWS
+14:RVCP: Test Info: "Mismatch in sepc value! Trap was being handled in S-Mode."
+15:RVCP: ===== TRAP FAILURE DIAGNOSTICS =====
+16:RVCP: Failure: "Mismatch in sepc value! Trap was being handled in S-Mode."
+17:RVCP: Trap handler mode: S-mode
+18:RVCP: Mismatching field: XEPC (trap signature word 2)
+19:RVCP: Expected value: 0x0000000180000818
+20:RVCP: Actual value:   0x00000001800006d8
+21:RVCP: XEPC:    0x00000001800006d8
+22:RVCP: XCAUSE:  0x000000000000000f
+23:RVCP: XTVAL:   0x000000014000d000
+24:RVCP: XSTATUS: 0x8000000200006000
+25:RVCP: HINT: XEPC mismatch means the trap occurred at a different instruction.
+26:RVCP:       This could indicate: different code layout (linker issue), instruction
+27:RVCP:       alignment difference, or a preceding instruction causing an unexpected trap.
+28:RVCP: END OF DEBUG INFORMATION
+30:*** FAILED *** (tohost = 1)
+31:/home/quanpham071204/work/riscv-arch-test/work/cv64a6_study4/elfs/priv/Sv/Sv_Zicbo_sv39_zicbom_exceptions_Umode-00.elf *** FAILED *** (tohost = 1) after 35831 cycles

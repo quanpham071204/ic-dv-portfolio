@@ -1,0 +1,208 @@
+STUDY 5 - ACT4 priv (Sm,S,Sv,Sstvecd) trên CVA6 Variane_testharness - 27/10/2026
+Config: riscv-arch-test study4-cva6, config/cores/cva6/cv64a6_study4 (cache_block_size_exp=4)
+Tổng: 91 | PASS 81 | FAIL 10 | TIMEOUT 0
+Phân loại sơ bộ: (a) config mismatch, (b) lỗi test/Sail, (c) có thể là bug RTL.
+CHƯA sửa config nào. Wan quyết định.
+
+======================================================================
+NHÓM 1 - (c) có thể là bug RTL: FS không lên Dirty khi fcvt.w.s làm đổi fflags   [2 test]
+  S_F-00, Sm_F-00 (cùng test 155, cp_{s,m}status_FS_transition, bin fs1_fcvt.w.s)
+  Chuỗi lệnh: fsflags 0 -> đặt FS=Initial(01) -> fcvt.w.s xN, f5 -> csrr {s,m}status.
+  Expected 0x8000...6xxx (FS=11 Dirty, SD=1); RTL đọc ra 0x0000...2xxx (FS=01, SD=0).
+  Sail coi fcvt.w.s đã đổi fflags (từ 0 sang khác 0), nên FS phải lên Dirty.
+  RTL: core/include/ariane_pkg.sv fd_changes_rd_state() trả 0 cho FCVT_F2I/FMV_F2X/FCLASS,
+  nên commit_stage không set dirty_fp_state. Còn csr_regfile.sv (khoảng dòng 2155) OR fflags
+  vào fcsr nhưng không set mstatus.fs=Dirty.
+  Spec priv (mstatus.FS): FS phải chuyển sang Dirty khi trạng thái FP, kể cả fflags, thay đổi.
+  -> Vi phạm spec khi lệnh FP->int bật cờ (NV/NX). Nên kiểm tra giá trị f5 trong trace
+     (trace_rvfi_hart_00.dasm) để xác nhận fflags thực sự đổi.
+
+NHÓM 2 - (a) config mismatch: rdtime bị trap illegal                            [1 test]
+  Sm_mcsr_cntr-00, coverpoint cp_mtime_write: XEPC 0x80001d68, lệnh rdtime (0xc0102373),
+  mcause=2 (illegal instruction); test không chờ trap (0xdeadbeef).
+  Đoạn test này nằm trong #ifdef RVMODEL_MTIME_ADDRESS. cv64a6_study4.yaml (khoảng dòng 77-80)
+  ghi "time CSR không được xử lý trong csr_regfile, nên RVMODEL_MTIME_ADDRESS để undefined",
+  NHƯNG rvmodel_macros.h dòng 52 lại ĐỊNH NGHĨA RVMODEL_MTIME_ADDRESS 0x0200BFF8.
+  -> Mâu thuẫn trong config. CVA6 không có CSR time (trap là hợp lệ theo spec, vì time có thể
+     được emulate). Hướng sửa có thể: bỏ define RVMODEL_MTIME_ADDRESS. Wan quyết định.
+
+NHÓM 3 - (c) có thể là bug RTL: LR báo exception kiểu Store/AMO thay vì Load     [5 test]
+  Misaligned, expected cause 4 (load misaligned), actual 6 (store/AMO misaligned):
+    Sv_ExceptionsZalrsc_sv39_exceptions_Zalrsc_Smode-00   (lr.w @0x80000414, tval 0x140009002)
+    Sv_ExceptionsZalrsc_sv39_exceptions_Zalrsc_Umode-00
+    Sv_ExceptionsZalrscSm_sv39_exceptions_Zalrsc_mprv_S_Mmode-00
+  Page fault, expected 0xd (load page fault), actual 0xf (store/AMO page fault):
+    Sv_ExceptionsZalrscSm_sv39_medeleg_Zalrsc_Smode-00    (lr.w @VA 0x180000458, tval 0x1c0009000)
+    Sv_ExceptionsZalrscSm_sv39_medeleg_Zalrsc_Umode-00
+  Mọi test lỗi đều ở nhãn *_lr (lr.w); các nhãn *_sc tương ứng không thấy lỗi.
+  RTL: CVA6 đưa LR qua đường AMO/STORE trong LSU. load_store_unit.sv (khoảng dòng 704-750) chọn
+  cause theo lsu_ctrl.fu (LOAD/STORE), còn cva6_mmu.sv (khoảng dòng 651, 718) gán
+  STORE_PAGE_FAULT cho mọi truy cập không phải load, gồm cả LR.
+  Sail/Spike báo exception kiểu load cho LR. UDB/Sail không có tham số nào chọn load hay store
+  cause cho LR (LRSC_MISALIGNED_BEHAVIOR và sail "lrsc" chỉ chọn misaligned hay access-fault).
+  -> Không sửa được bằng config. Độ tin cậy trung bình-cao, nên đối chiếu lại câu chữ trong spec
+     A/priv và các issue CVA6 đã có trước khi báo cáo.
+
+NHÓM 4 - (c) có thể là bug RTL: cbo.clean/flush gây store page fault trên trang R=1, W=0   [2 test]
+  Sv_Zicbo_sv39_zicbom_exceptions_Smode-00: trap tại 0x800006d0 (cbo.clean, nhãn
+    cp_PTE_r_set_w_unset_zicbom_s_test4_clean), scause=0xf, stval 0x14000d000.
+    Sail không trap ở đây; trap đầu tiên Sail chờ là 0x80000970 (test6 upage_sumunset).
+  Sv_Zicbo_sv39_zicbom_exceptions_Umode-00: tương tự, trap tại 0x800006d8
+    (cp_PTE_r_set_w_unset_zicbom_u_test4_clean), Sail chờ 0x80000818 (test5).
+  Spec Zicbom: cbo.clean/cbo.flush được phép khi load HOẶC store được phép truy cập.
+  Trang R=1, W=0 cho load, nên không được fault. CVA6 đi đường store nên kiểm tra W.
+  -> Có thể là bug RTL (kiểm tra quyền của CBO). Không thấy tham số UDB nào mô tả hành vi
+     "CBO cần quyền W".
+
+======================================================================
+TÓM TẮT: (a) 1 test | (b) 0 | (c) 9 test, thuộc 3 hành vi RTL:
+  FS dirty với FP->int, kiểu exception của LR, quyền truy cập của CBO.
+Log: ~/study5/all/<test>.log | Kết quả: ~/study5/all_results.txt
+
+======================================================================
+KHỐI RVCP DEBUG NGUYÊN BẢN
+---- S_F-00
+RVCP: DEBUG INFORMATION FOLLOWS
+RVCP: Test Info: "test: 155; cg: S_F_cg; cp: cp_sstatus_FS_transition; bin: fs1_fcvt.w.s x14, f5"
+RVCP: Instruction: 0xc002f753
+RVCP: Approximate address (failure may be slightly after this): 0x00000000800026e4
+RVCP: Register: x14
+RVCP: Bad Value:      0x0000000200002020
+RVCP: Expected Value: 0x8000000200006020
+RVCP: END OF DEBUG INFORMATION
+---- Sm_F-00
+RVCP: DEBUG INFORMATION FOLLOWS
+RVCP: Test Info: "test: 155; cg: Sm_F_cg; cp: cp_mstatus_FS_transition; bin: fs1_fcvt.w.s x9, f5"
+RVCP: Instruction: 0xc002f4d3
+RVCP: Approximate address (failure may be slightly after this): 0x00000000800026e4
+RVCP: Register: x9
+RVCP: Bad Value:      0x0000000a00002080
+RVCP: Expected Value: 0x8000000a00006080
+RVCP: END OF DEBUG INFORMATION
+---- Sm_mcsr_cntr-00
+RVCP: DEBUG INFORMATION FOLLOWS
+RVCP: Test Info: "Mismatch in trap signature! Trap was being handled in M-Mode."
+RVCP: ===== TRAP FAILURE DIAGNOSTICS =====
+RVCP: Failure: "Mismatch in trap signature! Trap was being handled in M-Mode."
+RVCP: Trap handler mode: M-mode
+RVCP: Mismatching field: Vector+Mode+Status word (trap signature word 0)
+RVCP: Expected value: 0xdeadbeefdeadbeef
+RVCP: Actual value:   0x0000000003000663
+RVCP: XEPC:    0x0000000080001d68
+RVCP: XCAUSE:  0x0000000000000002
+RVCP: XTVAL:   0x00000000c0102373
+RVCP: XSTATUS: 0x8000000a00007800
+RVCP: END OF DEBUG INFORMATION
+---- Sv_ExceptionsZalrscSm_sv39_exceptions_Zalrsc_mprv_S_Mmode-00
+RVCP: DEBUG INFORMATION FOLLOWS
+RVCP: Test Info: "Mismatch in mcause value! Trap was being handled in M-Mode."
+RVCP: ===== TRAP FAILURE DIAGNOSTICS =====
+RVCP: Failure: "Mismatch in mcause value! Trap was being handled in M-Mode."
+RVCP: Trap handler mode: M-mode
+RVCP: Mismatching field: XCAUSE (trap signature word 1)
+RVCP: Expected value: 0x0000000000000004
+RVCP: Actual value:   0x0000000000000006
+RVCP: Expected cause: Load address misaligned
+RVCP: Actual cause:   Store/AMO address misaligned
+RVCP: XEPC:    0x000000008000049c
+RVCP: XCAUSE:  0x0000000000000006
+RVCP: XTVAL:   0x0000000140009002
+RVCP: XSTATUS: 0x8000000a00027800
+RVCP: END OF DEBUG INFORMATION
+---- Sv_ExceptionsZalrscSm_sv39_medeleg_Zalrsc_Smode-00
+RVCP: DEBUG INFORMATION FOLLOWS
+RVCP: Test Info: "Mismatch in mcause value! Trap was being handled in M-Mode."
+RVCP: ===== TRAP FAILURE DIAGNOSTICS =====
+RVCP: Failure: "Mismatch in mcause value! Trap was being handled in M-Mode."
+RVCP: Trap handler mode: M-mode
+RVCP: Mismatching field: XCAUSE (trap signature word 1)
+RVCP: Expected value: 0x000000000000000d
+RVCP: Actual value:   0x000000000000000f
+RVCP: Expected cause: Load page fault
+RVCP: Actual cause:   Store/AMO page fault
+RVCP: XEPC:    0x0000000180000458
+RVCP: XCAUSE:  0x000000000000000f
+RVCP: XTVAL:   0x00000001c0009000
+RVCP: XSTATUS: 0x8000000a00006800
+RVCP: END OF DEBUG INFORMATION
+---- Sv_ExceptionsZalrscSm_sv39_medeleg_Zalrsc_Umode-00
+RVCP: DEBUG INFORMATION FOLLOWS
+RVCP: Test Info: "Mismatch in mcause value! Trap was being handled in M-Mode."
+RVCP: ===== TRAP FAILURE DIAGNOSTICS =====
+RVCP: Failure: "Mismatch in mcause value! Trap was being handled in M-Mode."
+RVCP: Trap handler mode: M-mode
+RVCP: Mismatching field: XCAUSE (trap signature word 1)
+RVCP: Expected value: 0x000000000000000d
+RVCP: Actual value:   0x000000000000000f
+RVCP: Expected cause: Load page fault
+RVCP: Actual cause:   Store/AMO page fault
+RVCP: XEPC:    0x0000000180000458
+RVCP: XCAUSE:  0x000000000000000f
+RVCP: XTVAL:   0x00000001c0009000
+RVCP: XSTATUS: 0x8000000a00006000
+RVCP: END OF DEBUG INFORMATION
+---- Sv_ExceptionsZalrsc_sv39_exceptions_Zalrsc_Smode-00
+RVCP: DEBUG INFORMATION FOLLOWS
+RVCP: Test Info: "Mismatch in scause value! Trap was being handled in S-Mode."
+RVCP: ===== TRAP FAILURE DIAGNOSTICS =====
+RVCP: Failure: "Mismatch in scause value! Trap was being handled in S-Mode."
+RVCP: Trap handler mode: S-mode
+RVCP: Mismatching field: XCAUSE (trap signature word 1)
+RVCP: Expected value: 0x0000000000000004
+RVCP: Actual value:   0x0000000000000006
+RVCP: Expected cause: Load address misaligned
+RVCP: Actual cause:   Store/AMO address misaligned
+RVCP: XEPC:    0x0000000080000414
+RVCP: XCAUSE:  0x0000000000000006
+RVCP: XTVAL:   0x0000000140009002
+RVCP: XSTATUS: 0x8000000200006100
+RVCP: END OF DEBUG INFORMATION
+---- Sv_ExceptionsZalrsc_sv39_exceptions_Zalrsc_Umode-00
+RVCP: DEBUG INFORMATION FOLLOWS
+RVCP: Test Info: "Mismatch in scause value! Trap was being handled in S-Mode."
+RVCP: ===== TRAP FAILURE DIAGNOSTICS =====
+RVCP: Failure: "Mismatch in scause value! Trap was being handled in S-Mode."
+RVCP: Trap handler mode: S-mode
+RVCP: Mismatching field: XCAUSE (trap signature word 1)
+RVCP: Expected value: 0x0000000000000004
+RVCP: Actual value:   0x0000000000000006
+RVCP: Expected cause: Load address misaligned
+RVCP: Actual cause:   Store/AMO address misaligned
+RVCP: XEPC:    0x000000018000041c
+RVCP: XCAUSE:  0x0000000000000006
+RVCP: XTVAL:   0x0000000140009002
+RVCP: XSTATUS: 0x8000000200006000
+RVCP: END OF DEBUG INFORMATION
+---- Sv_Zicbo_sv39_zicbom_exceptions_Smode-00
+RVCP: DEBUG INFORMATION FOLLOWS
+RVCP: Test Info: "Mismatch in sepc value! Trap was being handled in S-Mode."
+RVCP: ===== TRAP FAILURE DIAGNOSTICS =====
+RVCP: Failure: "Mismatch in sepc value! Trap was being handled in S-Mode."
+RVCP: Trap handler mode: S-mode
+RVCP: Mismatching field: XEPC (trap signature word 2)
+RVCP: Expected value: 0x0000000080000970
+RVCP: Actual value:   0x00000000800006d0
+RVCP: XEPC:    0x00000000800006d0
+RVCP: XCAUSE:  0x000000000000000f
+RVCP: XTVAL:   0x000000014000d000
+RVCP: XSTATUS: 0x8000000200006100
+RVCP: END OF DEBUG INFORMATION
+---- Sv_Zicbo_sv39_zicbom_exceptions_Umode-00
+RVCP: DEBUG INFORMATION FOLLOWS
+RVCP: Test Info: "Mismatch in sepc value! Trap was being handled in S-Mode."
+RVCP: ===== TRAP FAILURE DIAGNOSTICS =====
+RVCP: Failure: "Mismatch in sepc value! Trap was being handled in S-Mode."
+RVCP: Trap handler mode: S-mode
+RVCP: Mismatching field: XEPC (trap signature word 2)
+RVCP: Expected value: 0x0000000180000818
+RVCP: Actual value:   0x00000001800006d8
+RVCP: XEPC:    0x00000001800006d8
+RVCP: XCAUSE:  0x000000000000000f
+RVCP: XTVAL:   0x000000014000d000
+RVCP: XSTATUS: 0x8000000200006000
+RVCP: END OF DEBUG INFORMATION
+
+======================================================================
+CAP NHAT 27/10 (sau xac minh, xem verify_report.md):
+- Sm_mcsr_cntr-00: doi (a) -> (b) loi test. Bo RVMODEL_MTIME_ADDRESS lam build fail (check_defines.h, MTI_INTR_IMPL=true); define dung, comment yaml 77-80 sai. Test chi guard bang RVMODEL_MTIME_ADDRESS, thieu guard Zicntr/time CSR.
+- Nhom FS: trung #3173. Nhom LR: trung #2455, #3394 (lien quan #3606). Nhom CBO: trung #3431, PR #3592.
