@@ -1,5 +1,5 @@
-# Ghi chú project: Self-Project
+# Project: Self-Project
 
-Bối cảnh project dùng chung với Codex/ChatGPT nằm trong `AGENTS.md` và được nạp bên dưới. Muốn cập nhật bối cảnh thì sửa `AGENTS.md`, không sửa file này.
+Bối cảnh dùng chung Claude/Codex nằm trong `AI/AGENTS.md` (nạp bên dưới); nhật ký ở `AI/NOTES.md`. Sửa bối cảnh trong `AI/AGENTS.md`, không sửa file này.
 
-@AGENTS.md
+@AI/AGENTS.md
