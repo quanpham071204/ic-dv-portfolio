@@ -1,6 +1,9 @@
 # Specification: RISC-V SoC with a custom CNN accelerator
 
-Status: v0.2 (2026-11-11). v0.1 approved by Phạm Anh Quân; v0.2 fixes the
+Status: v0.3 (2026-11-11). v0.3 adds three points from the GPT review of the
+learning notebook (task T017): exact accumulator width, the memory assumption
+behind the formal progress proof, and soft-reset behaviour on the memory port.
+v0.1 approved by Phạm Anh Quân; v0.2 fixes the
 gaps found in the Gemini review (task T016): CPU stack moved out of the shared
 RAM, exact arithmetic and memory layout, register bit fields, memory-port
 protocol, error conditions, measurement conditions.
@@ -125,7 +128,11 @@ Function of one run:
 
 1. Read the input feature map, weights and biases from the tensor RAM.
 2. For every output position and channel, accumulate
-   `acc = bias + sum(input * weight)` in signed 32 bits.
+   `acc = bias + sum(input * weight)`. This and the rounding addition of step
+   3 are computed exactly, with no wrap-around. The sum of products needs at
+   most 28 signed bits (9 x 512 x 128 x 128 = 75,497,472) and the bias is 32
+   bits, so the hardware uses a 34-bit signed accumulator. The C model uses
+   64-bit integers.
 3. Round and shift: if `shift > 0`, `v = (acc + (1 << (shift-1))) >>> shift`
    (arithmetic shift, half rounds up); if `shift == 0`, `v = acc`.
 4. Saturate `v` to signed int8, range -128 to 127.
@@ -197,7 +204,9 @@ Other required behaviour:
 - Writes to the configuration registers and to `start` while busy are ignored.
 - Soft reset while busy returns the engine to idle and releases the tensor RAM
   within 4 clock cycles; `done` and `error` are cleared and the output memory
-  may be partly written.
+  may be partly written. A memory request that is still waiting is withdrawn
+  (`mem_valid` goes low without `mem_ready`); this is the only case where the
+  NNA drops a request, and the memory must tolerate it.
 
 ## 6. Workloads
 
@@ -255,6 +264,9 @@ Formal (SymbiYosys):
 - "A start always reaches `done`" is proven on a reduced configuration
   (height, width, channels at most 4), because the full-size state space is
   too large to prove. The full-size case is covered by simulation.
+- The progress proof holds under two stated assumptions: every memory request
+  is answered within a fixed number of cycles (the bound is a parameter of
+  the proof), and no soft reset is issued during the run.
 
 System level (Verilator): the real firmware runs on the full SoC RTL; UART
 output and tensor RAM contents are compared with the golden model.

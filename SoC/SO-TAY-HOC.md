@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-11 (sau việc T017 phần Gemini: rà chính sổ này). Người giữ sổ: Claude.
+Cập nhật lần cuối: 2026-11-11 (sau việc T017, cả Gemini và GPT đã rà sổ; đặc tả v0.3). Người giữ sổ: Claude.
 
 ## 0. Sổ này dùng thế nào
 
@@ -21,7 +21,7 @@ nguồn. Quy tắc giảng:
 
   > Why was the CPU stack moved out of the RAM shared with the accelerator?
   > A. The stack was too large to fit beside the weights in that memory.
-  > B. The CPU could not run reset code while the accelerator held it.
+  > B. A blocked stack access could stop firmware from issuing a reset.
   > C. The accelerator overwrote stack frames when writing its outputs.
   > D. The shared memory was too slow for function calls and returns.
   >
@@ -38,6 +38,22 @@ lần sửa, chép sổ ra `Desktop\SoC-So-tay\`.
 **Quy ước đã chốt với Quân (2026-11-11):** giữ sổ trong một file cho đến hết
 mốc M3, sau đó mới xét tách theo mốc. Phần phỏng vấn (mục 8) viết song ngữ
 Việt và Anh.
+
+**Giữ sổ gọn:** chỉ mở mã lỗi mới khi có bài học riêng; lỗi cùng nguyên nhân
+thì gộp vào mục đã có. Sổ chỉ giữ ví dụ nhỏ; log đầy đủ và waveform để ở
+đường dẫn dẫn chứng.
+
+**Bản đồ cho người mới.** Cả dự án xoay quanh ba đường tín hiệu:
+
+```
+(1) CPU --APB--> thanh ghi của bộ tăng tốc     CPU ra lệnh: làm lớp nào, ở đâu
+(2) bộ tăng tốc <--cổng nhớ--> tensor RAM      bộ tăng tốc tự đọc ảnh, ghi kết quả
+(3) CPU <--STATUS / ngắt-- bộ tăng tốc         CPU biết khi nào xong
+```
+
+Đường học đề nghị: xem bản đồ này, làm bài tự tính ở mục 7.5, chỉ ra thời
+điểm "xong" trên hình ở mục 7.1 và 7.2, rồi thử kể lại lỗi L01 bằng lời mình.
+Sơ đồ đầy đủ nằm ở `SPEC.md` mục 4.
 
 ## 1. Quy trình tạo ra thành phẩm
 
@@ -82,7 +98,8 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 | 2026-11-11 | Chốt hướng dự án, viết đặc tả v0.1 | Quân duyệt |
 | 2026-11-11 | Kiểm tra môi trường (T015) | Verilator, Yosys, SymbiYosys, GCC RISC-V, Vivado có sẵn; cài thêm PyTorch |
 | 2026-11-11 | Gemini Argon rà đặc tả (T016) | 15 phát hiện; đều đưa vào đặc tả v0.2, trong đó 1 phát hiện bị nói quá mức (L01) |
-| 2026-11-11 | Gemini Argon rà sổ tay này (T017) | 10 đề xuất: nhận 8, nhận một nửa 1 (nửa kia sai), 1 chờ Quân quyết; phần của GPT chưa có |
+| 2026-11-11 | Gemini Argon rà sổ tay này (T017) | 10 đề xuất: nhận 8, nhận một nửa 1 (nửa kia sai), 1 do Quân quyết (giữ một file đến M3) |
+| 2026-11-11 | GPT rà sổ tay này (T017) | 10 đề xuất, nhận cả 10; hai cái là lỗ hổng thật của đặc tả (L08, L09), đã sửa thành đặc tả v0.3 |
 
 Mốc hiện tại: chưa bắt đầu M0.
 
@@ -132,7 +149,8 @@ Mỗi lỗi ghi theo cùng một khuôn. Mã lỗi `Lxx` dùng để nhắc lạ
 - **Vì sao sinh ra:** người viết chỉ nghĩ đến dữ liệu của mạng nơ-ron (ảnh,
   trọng số) mà quên rằng *stack* của CPU cũng nằm trong RAM dữ liệu. Stack là
   vùng nhớ chương trình C dùng để lưu biến cục bộ và địa chỉ quay về mỗi lần
-  gọi hàm, nên gần như lệnh nào cũng đụng tới.
+  gọi hàm. Không phải lệnh nào cũng đụng stack (biến có thể nằm trong thanh
+  ghi của CPU), nhưng chỉ cần một lần gọi hàm là đủ để CPU cần tới nó.
 - **Xung đột:**
 
   ```
@@ -181,7 +199,7 @@ Mỗi lỗi ghi theo cùng một khuôn. Mã lỗi `Lxx` dùng để nhắc lạ
   -116, tức một điểm rất sáng biến thành rất tối.
 - **Ví dụ bằng số** (`shift = 1`, tức chia 2):
 
-  | acc | Cắt cụt `acc >>> 1` | Cộng nửa rồi dịch `(acc + 1) >>> 1` |
+  | acc | Dịch số học, lấy sàn `acc >>> 1` | Cộng nửa rồi dịch `(acc + 1) >>> 1` |
   |---|---|---|
   | 5 | 2 | 3 |
   | -5 | -3 | -2 |
@@ -251,8 +269,9 @@ Mỗi lỗi ghi theo cùng một khuôn. Mã lỗi `Lxx` dùng để nhắc lạ
 - **Hiện tượng:** v0.1 đòi chứng minh "mọi lần start đều kết thúc" cho cấu
   hình lớn nhất.
 - **Lý thuyết:** công cụ formal xét *mọi* trạng thái mạch có thể rơi vào. Một
-  lần chạy lớn nhất có tới hàng chục triệu bước, số trạng thái tăng nhanh đến
-  mức công cụ không xét nổi (gọi là *bùng nổ không gian trạng thái*).
+  lần chạy lớn nhất (ảnh 32x32, 512 kênh vào, 32 kênh ra, kernel 3x3) cần
+  30 x 30 x 32 x 9 x 512 = 132.710.400 phép nhân-cộng, số trạng thái tăng
+  nhanh đến mức công cụ không xét nổi (gọi là *bùng nổ không gian trạng thái*).
 - **Cách sửa (v0.2, mục 8):** chứng minh đầy đủ cho phần nhỏ (giao thức APB,
   đường soft reset); phần "start luôn kết thúc" chứng minh trên cấu hình thu
   nhỏ (mỗi chiều tối đa 4), còn cấu hình lớn để mô phỏng lo.
@@ -270,9 +289,64 @@ Mỗi lỗi ghi theo cùng một khuôn. Mã lỗi `Lxx` dùng để nhắc lạ
   lỗi trước khi kết luận. Lần đầu lệnh này báo thiếu gần hết công cụ, trong khi
   thực tế chúng đã được cài sẵn ở thư mục riêng.
 
-### Tự phát hiện và kể lại từng lỗi
+### Khuôn ghi lỗi từ L08 trở đi
 
-Từ lỗi L08 trở đi, hai trường này ghi ngay trong mục lỗi.
+Ngoài các trường của L01–L07, mỗi lỗi mới ghi thêm: phiên bản hoặc commit;
+loại phát hiện (rà đặc tả hay lỗi khi chạy); lệnh hoặc bước tái hiện; mong đợi
+và quan sát được; ca kiểm lại sau khi sửa; cách tự phát hiện; câu trả lời khi
+bị hỏi phỏng vấn. Lỗi tìm ra từ đặc tả thì ghi mục liên quan và một phản ví dụ.
+
+### L08 — Phép cộng làm tròn có thể tràn 32 bit
+
+- **Phát hiện bởi:** GPT, khi rà sổ này (T017). **Loại:** rà đặc tả.
+  **Phiên bản:** đặc tả v0.2, mục 5.
+- **Hiện tượng:** v0.2 ghi cộng dồn "trong 32 bit" rồi mới cộng nửa để làm
+  tròn, nhưng không nói phép cộng đó rộng bao nhiêu bit.
+- **Vì sao sinh ra:** khi sửa L02, mình chỉ chốt *kiểu* làm tròn mà quên hỏi
+  "kết quả trung gian lớn nhất là bao nhiêu".
+- **Phản ví dụ** (GPT đã tính bằng PowerShell): `acc = 2147483647`, `shift =
+  1`. Cộng đủ rộng: (2147483647 + 1) / 2 = 1073741824, kẹp về 127. Cộng trong
+  32 bit: tổng cuộn thành số âm, dịch ra -1073741824, kẹp về -128. Cùng một
+  đầu vào mà hai cách hiện thực ra hai biên ngược nhau.
+- **Lý thuyết:** số có dấu N bit chứa được từ -2^(N-1) đến 2^(N-1) - 1. Cộng
+  hai số N bit có thể cần N + 1 bit. Người thiết kế phải tính giá trị lớn nhất
+  ở *từng bước*, không chỉ ở kết quả cuối.
+- **Tính độ rộng:** tổng tích lớn nhất là 9 x 512 x 128 x 128 = 75.497.472,
+  cần 28 bit có dấu. Bias là 32 bit. Tổng hai thứ cần 33 bit, cộng thêm nửa
+  làm tròn cần 34 bit.
+- **Cách sửa (v0.3, mục 5):** quy định tính *chính xác, không cuộn*; phần cứng
+  dùng bộ cộng dồn 34 bit có dấu, mô hình C dùng số 64 bit.
+- **Kiểm lại sau sửa:** chưa chạy. Phản ví dụ trên sẽ thành test biên của mô
+  hình C (M1) và RTL (M2).
+- **Tự phát hiện:** với mỗi phép cộng hoặc nhân trong đặc tả, ghi giá trị lớn
+  nhất và nhỏ nhất của kết quả bên cạnh.
+- **Nếu bị hỏi:** đặc tả chưa ghi độ rộng trung gian; một đầu vào biên cho hai
+  kết quả ngược dấu tùy cách hiện thực; tôi tính độ rộng từng bước và chốt 34
+  bit; phản ví dụ thành test biên.
+
+### L09 — Chứng minh "luôn kết thúc" thiếu giả định về môi trường
+
+- **Phát hiện bởi:** GPT (T017). **Loại:** rà đặc tả. **Phiên bản:** v0.2,
+  mục 4 và 8.
+- **Hiện tượng:** mục 8 đòi chứng minh mọi lần start đều tới `done`, trong khi
+  mục 4 cho phép RAM chèn *bao nhiêu chu kỳ chờ cũng được*.
+- **Xung đột:** nếu RAM được phép không bao giờ trả lời thì bộ tăng tốc không
+  bao giờ xong, và tính chất cần chứng minh là sai ngay từ đề bài.
+- **Lý thuyết:** tính chất kiểu "cuối cùng sẽ xảy ra" gọi là *liveness*. Nó
+  chỉ chứng minh được khi kèm *giả định công bằng* về môi trường: bên kia rồi
+  cũng sẽ trả lời. Giả định phải ghi rõ, vì kết luận chỉ đúng khi nó đúng.
+- **Ví dụ đời thường:** "gọi món thì chắc chắn sẽ có đồ ăn" chỉ đúng nếu giả
+  định bếp không đóng cửa giữa chừng.
+- **Cách sửa (v0.3, mục 5 và 8):** ghi hai giả định: mỗi yêu cầu bộ nhớ được
+  trả lời trong một số chu kỳ giới hạn, và không có soft reset giữa chừng.
+  Đồng thời quy định khi soft reset, yêu cầu bộ nhớ đang chờ sẽ bị rút lại.
+- **Kiểm lại sau sửa:** chưa chạy; thuộc mốc M3.
+- **Tự phát hiện:** với mỗi tính chất "cuối cùng sẽ...", hỏi "nó dựa vào ai
+  khác phải làm gì", rồi ghi điều đó thành giả định.
+- **Nếu bị hỏi:** tính chất tiến triển mâu thuẫn với việc RAM được chờ vô hạn;
+  tôi thêm giả định RAM trả lời trong giới hạn và nêu rõ trong báo cáo.
+
+### Tự phát hiện và kể lại từng lỗi (L01–L07)
 
 | Lỗi | Cách tự phát hiện hoặc tái hiện | Nếu bị hỏi khi phỏng vấn (tình huống, xung đột, cách giải, kết quả) |
 |---|---|---|
@@ -292,6 +366,8 @@ Từ lỗi L08 trở đi, hai trường này ghi ngay trong mục lỗi.
 - [ ] Dữ liệu qua ranh giới hai khối: đã chốt thứ tự và căn chỉnh? (L04)
 - [ ] Mỗi tiêu chí thành công: dữ liệu vào và ra bằng đường nào? (L05)
 - [ ] Formal: phạm vi có đủ nhỏ để chứng minh được? (L06)
+- [ ] Mỗi phép cộng, nhân: đã tính giá trị lớn nhất ở từng bước trung gian? (L08)
+- [ ] Tính chất "cuối cùng sẽ...": đã ghi giả định về môi trường? (L09)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
 
@@ -313,7 +389,8 @@ Từ lỗi L08 trở đi, hai trường này ghi ngay trong mục lỗi.
 | Unbounded proof | Chứng minh formal đúng mãi mãi, không giới hạn số chu kỳ |
 | BMC (bounded model checking) | Formal chỉ kiểm trong N chu kỳ đầu; không thấy lỗi trong N chu kỳ chưa phải là chứng minh đầy đủ |
 | Code coverage | Công cụ tự đo: bao nhiêu dòng và nhánh RTL đã được chạy qua |
-| Functional coverage | Kỹ sư tự viết (`covergroup`): bao nhiêu tình huống trong đặc tả đã được kiểm |
+| Functional coverage | Kỹ sư tự viết (`covergroup`): bao nhiêu tình huống trong đặc tả đã được thử tới; không nói kết quả đúng hay sai |
+| Liveness | Tính chất kiểu "cuối cùng sẽ xảy ra"; cần giả định về môi trường mới chứng minh được (L09) |
 | DPI-C | Cách để SystemVerilog gọi thẳng hàm C; dự án dùng để scoreboard gọi mô hình chuẩn |
 | Bão hòa (saturation) | Kẹp giá trị vượt ngưỡng về biên thay vì để tràn số |
 | Backdoor load | Testbench ghi thẳng vào bộ nhớ mô phỏng, không đi qua bus của chip |
@@ -365,7 +442,8 @@ thanh ghi của bộ tăng tốc rồi ghi `CTRL.start`.
 ### 7.3 Một lần chạy của bộ tăng tốc
 
 1. CPU ghi các thanh ghi cấu hình, rồi ghi `start`.
-2. Bộ tăng tốc kiểm cấu hình; sai thì báo `error` và dừng, không đụng bộ nhớ.
+2. Bộ tăng tốc kiểm cấu hình; sai thì bật cả `error` lẫn `done` rồi dừng,
+   không đụng bộ nhớ. Firmware vì thế phải đọc cả hai cờ.
 3. Với mỗi điểm đầu ra: đọc ảnh và trọng số, nhân từng cặp, cộng dồn, cộng bias.
 4. Làm tròn và dịch (L02), bão hòa về int8, ReLU, gộp 2x2 (L03).
 5. Ghi kết quả vào tensor RAM, bật `done`. CPU đọc `STATUS` thấy `done`.
@@ -385,6 +463,39 @@ Sequence -> Driver -> [ DUT: bộ tăng tốc ] -> Monitor -> Scoreboard
 - Một *agent* là bộ driver, monitor, sequencer cho một giao diện. Bộ tăng tốc
   có hai giao diện nên cần hai agent: agent APB chủ động ghi thanh ghi; agent
   bộ nhớ đóng vai RAM, trả lời yêu cầu đọc ghi và chèn chu kỳ chờ ngẫu nhiên.
+- Theo một ca cụ thể (bài 7.5): sequence ghi cấu hình qua APB; agent bộ nhớ
+  chèn hai chu kỳ chờ; monitor ghi lại các lần truyền đã xong; scoreboard so
+  byte đầu ra với mô hình C; assertion kiểm địa chỉ không đổi trong lúc chờ.
+- Coverage không nói đúng hay sai. Nó chỉ ghi nhận tình huống nào *đã được
+  thử*. Tình huống "kernel 1x1, bật pool" có thể đã được thử mà scoreboard vẫn
+  báo sai byte. Đúng sai là việc của scoreboard và assertion.
+
+### 7.5 Bài tự tính (đáp án ở cuối mục)
+
+Một kênh vào, một kênh ra. Ảnh 2x2:
+
+```
+ 1  -5
+ 5   7
+```
+
+Kernel 1x1 có trọng số 2, bias -1, `shift = 1`, bật ReLU và pool.
+
+1. Tính giá trị cộng dồn `acc` của 4 điểm.
+2. Làm tròn và dịch theo công thức ở L02, rồi bão hòa về int8.
+3. Áp dụng ReLU, rồi gộp 2x2. Byte cuối cùng là bao nhiêu?
+4. CPU biết lúc nào được đọc byte đó?
+5. Nếu tắt ReLU thì kết quả có đổi không?
+
+Đáp án:
+
+1. `acc` = 2x1-1, 2x(-5)-1, 2x5-1, 2x7-1 = 1, -11, 9, 13.
+2. (1+1)>>>1 = 1; (-11+1)>>>1 = -5; (9+1)>>>1 = 5; (13+1)>>>1 = 7. Đều nằm
+   trong -128 đến 127 nên không bị kẹp.
+3. ReLU: 1, 0, 5, 7. Gộp lấy số lớn nhất: 7.
+4. Sau khi đọc `STATUS` thấy `done` = 1 và `error` = 0.
+5. Không: số lớn nhất vẫn là 7. ReLU chỉ đổi kết quả khi mọi giá trị trong ô
+   đều âm.
 
 ## 8. Chuẩn bị phỏng vấn từ dự án
 
@@ -418,19 +529,31 @@ Phần này viết song ngữ: tiếng Việt để hiểu, tiếng Anh để t�
 
 **Q4 — câu trả lời mẫu**
 
-- *Việt:* Công cụ formal phải xét mọi trạng thái mạch có thể rơi vào. Một lần
-  chạy ở cấu hình lớn nhất kéo dài hàng chục triệu bước, số trạng thái quá lớn
-  để chứng minh. Vì vậy tôi chứng minh đầy đủ cho phần điều khiển nhỏ (giao
-  thức APB và đường soft reset), chứng minh "start luôn kết thúc" trên cấu
-  hình thu nhỏ, và dùng mô phỏng cho cấu hình đầy đủ. Tôi ghi rõ phạm vi của
-  từng chứng minh. (Kết quả thật sẽ bổ sung sau mốc M3.)
-- *English:* A formal tool has to consider every state the design can reach.
-  One run at the largest configuration takes tens of millions of steps, so the
-  state space is too large to prove. I therefore prove the small control parts
-  completely (the APB protocol and the soft-reset path), prove "a start always
-  finishes" on a reduced configuration, and rely on simulation for the full
-  size. I state the scope of each proof explicitly. (Real results are added
-  after milestone M3.)
+Trạng thái: **dự kiến** (chưa chạy formal; đổi sang thì quá khứ sau mốc M3).
 
-Bài kể dự án trong 2 phút (song ngữ) sẽ viết khi có kết quả M3, để không kể
-điều chưa đo.
+- *Việt:* Công cụ formal phải xét mọi trạng thái mạch có thể rơi vào. Một lần
+  chạy ở cấu hình lớn nhất cần hơn 130 triệu phép nhân-cộng, số trạng thái quá
+  lớn để chứng minh. Vì vậy tôi dự định chứng minh đầy đủ cho phần điều khiển
+  nhỏ (giao thức APB và đường soft reset), chứng minh "start luôn kết thúc"
+  trên cấu hình thu nhỏ với giả định RAM trả lời trong giới hạn, và dùng mô
+  phỏng cho cấu hình đầy đủ.
+- *English:* A formal tool has to consider every state the design can reach.
+  One run at the largest configuration needs over 130 million multiply-adds,
+  so the state space is too large to prove. I plan to prove the small control
+  parts completely (the APB protocol and the soft-reset path), prove "a start
+  always finishes" on a reduced configuration under an explicit assumption
+  that the memory answers within a bound, and rely on simulation for the full
+  size.
+
+**Quy tắc khi tập trả lời.** Mỗi câu trả lời mang một trong ba nhãn: *đã chốt
+trong đặc tả*, *dự kiến*, hoặc *đã chạy, có log*. Việc chưa làm thì nói "tôi
+dự định" / "I plan to", không kể như đã xong. Q1 hiện ở nhãn *đã chốt trong
+đặc tả*.
+
+**Q7 — cách chuẩn bị.** Tập nêu ba thứ có thật: một phép tính Quân tự làm (ví
+dụ bài 7.5), một góp ý của AI mà Quân tự đối chiếu lại (ví dụ L01), và bằng
+chứng cho phần Quân đã duyệt.
+
+**Khung bài kể 2 phút (song ngữ, viết đầy đủ sau M3):** 20 giây mục tiêu; 35
+giây đường đi của dữ liệu; 35 giây giải thích một quyết định thiết kế; 30 giây
+phần tự kiểm và bước tiếp theo.
