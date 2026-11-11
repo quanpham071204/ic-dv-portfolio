@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-11 (đặc tả v0.5, rà vòng 2 không còn lỗi chặn; thêm 24 bài tập ở mục 9). Người giữ sổ: Claude.
+Cập nhật lần cuối: 2026-11-11 tối (xong mốc M0 và M1: mô hình chuẩn, MNIST 98,49%, khớp từng bit; thêm L11–L13, mục 7.6 và 7.7). Người giữ sổ: Claude.
 
 ## 0. Sổ này dùng thế nào
 
@@ -104,7 +104,22 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 | 2026-11-11 | Gemini Argon rà vòng 2 đặc tả v0.4 (T018) | KẾT QUẢ: PASS, 0 lỗi chặn, tính lại mọi con số không thấy sai; 5 điểm mơ hồ nhỏ, đã chốt cả 5 thành v0.5 |
 | 2026-11-11 | Gemini Argon soạn bài tập (T019) | 24 bài + 8 câu trắc nghiệm vào mục 9; Claude kiểm 49 đáp án số, sửa 1 đáp án sai |
 
-Mốc hiện tại: đặc tả đã sạch lỗi chặn; sắp giao M0 và M1.
+| 2026-11-11 | Gemini viết mô hình chuẩn C, mô hình Python độc lập, test, so chéo (T020); GPT chạy kiểm, Claude duyệt | 34/34 ca cố định; so chéo C với Python 3.300 ca ngẫu nhiên (5 seed) khớp hết; biên dịch RV32 không thiếu ký hiệu |
+| 2026-11-11 | Gemini viết script huấn luyện và lượng tử hóa MNIST (T022); GPT bắt 1 lỗi (L12), trả sửa 1 lần | Độ chính xác int8 9.849/10.000 = 98,49%; C và Python khớp 100.000/100.000 logit |
+| 2026-11-11 | Khung Verilator (T023) | `make hello` in PASS, `make lint` sạch |
+
+Mốc hiện tại: **M0 và M1 xong** (trừ CI, chờ tạo repo). Kế tiếp là M2: RTL của bộ tăng tốc.
+
+Kết quả đo được đến nay (lệnh chạy trong thư mục `SoC`, trên WSL):
+
+| Tiêu chí | Lệnh | Kết quả |
+|---|---|---|
+| Mô hình chuẩn đúng với đáp án tính tay | `make model-test` | 34/34 ca, 10 nhóm |
+| Hai mô hình viết độc lập cho cùng kết quả | `python3 model/random_diff.py --cli build/nna_cli --cases 500 --seed 4` | 3.300/3.300 ca qua seed 1–5 |
+| Mô hình C chạy được trên RV32 không cần thư viện | `make model-rv32` | 0 ký hiệu thiếu |
+| Độ chính xác MNIST int8 (tiêu chí 5, ngưỡng 97%) | `make train` | 98,49% (GPT chạy, khoảng 14 phút; Claude không chạy lại lệnh này) |
+| C khớp Python từng bit trên 10.000 ảnh | `make mnist-check` | 0 ảnh lệch |
+| Các con số trong đặc tả và bài tập | `make spec-check` | 35 + 49 phép kiểm đạt |
 
 ## 3. Xử lý kết quả rà soát của AI thế nào
 
@@ -381,6 +396,74 @@ bị hỏi phỏng vấn. Lỗi tìm ra từ đặc tả thì ghi mục liên qu
 - **Nếu bị hỏi:** tôi không tin số tính nhẩm trong đặc tả; tôi viết script
   kiểm 35 con số, nó bắt được 4 số sai, kể cả độ rộng bộ cộng dồn bị dư 1 bit.
 
+### L11 — Hai bên cùng build và dọn một thư mục
+
+- **Phát hiện bởi:** GPT và Claude, khi cùng kiểm T020. **Loại:** lỗi khi
+  chạy. **Phiên bản:** commit `43dfcdd` cộng file T020 chưa commit.
+- **Hiện tượng:** phía GPT: `FileNotFoundError: [Errno 2] No such file or
+  directory: 'build/nna_cli'`. Phía Claude: `OSError: [Errno 26] Text file
+  busy: './build/nna_cli'`. Chạy lại thì cả hai đều đạt.
+- **Vì sao sinh ra:** Claude chạy `make clean check` mà không biết GPT đã bắt
+  đầu chạy cùng lệnh trong cùng thư mục `SoC/build`. Lệnh `clean` của bên này
+  xóa file bên kia vừa build; bên kia thì chạy file trong lúc nó đang được ghi.
+- **Xung đột:** giống hệt L01, nhưng ở tầng công cụ: một tài nguyên dùng chung
+  (thư mục build), hai bên dùng, không ai phân xử.
+- **Lý thuyết:** lỗi kiểu này gọi là *race condition* (tranh đua): kết quả phụ
+  thuộc vào thứ tự thời gian giữa hai việc chạy song song. Dấu hiệu nhận biết:
+  chạy lại thì hết, và thông báo lỗi nói về file "không có" hoặc "đang bận"
+  chứ không nói về sai số.
+- **Chẩn đoán sai lúc đầu:** Claude đoán nguyên nhân là hệ file Windows gắn
+  trong WSL đóng file chậm. Đọc nhật ký của GPT mới thấy có lượt `make` thứ
+  hai chạy cùng lúc. Bài học phụ: tìm xem *ai khác* đang dùng tài nguyên trước
+  khi đổ cho môi trường.
+- **Cách sửa:** `Makefile` đổi thành `BUILD_DIR ?= build`, để mỗi bên truyền
+  thư mục riêng (`make BUILD_DIR=/tmp/ten-rieng check`). Quy ước: ghi vào nhật
+  ký chung trước khi chạy lệnh có `clean`.
+- **Kiểm lại sau sửa:** Claude chạy `make clean check` một mình: mã thoát 0.
+- **Nếu bị hỏi:** hai tiến trình kiểm chạy song song xóa file của nhau; tôi
+  nhận ra nhờ lỗi tự hết khi chạy lại và nhờ nhật ký của bên kia; sửa bằng
+  thư mục build riêng cho mỗi bên.
+
+### L12 — Lúc huấn luyện kẹp bias về 8 bit, lúc xuất lại dùng 32 bit
+
+- **Phát hiện bởi:** GPT, khi đọc và chạy thử `train_mnist.py` của Gemini
+  (T022). **Loại:** lỗi khi chạy. **Phiên bản:** bản T022 đầu tiên.
+- **Hiện tượng:** ca thử của GPT in `QAT bias integers: got [127, -128],
+  expected [4096, -4096]`.
+- **Vì sao sinh ra:** phần huấn luyện có tính đến lượng tử hóa (QAT) dùng
+  chung một hàm "làm tròn về int8" cho cả trọng số lẫn bias. Trọng số đúng là
+  int8, nhưng đặc tả mục 5 quy định bias là int32.
+- **Xung đột:** lúc huấn luyện mạng "nhìn thấy" bias bị kẹp trong -128 đến
+  127, còn lúc chạy thật bias là số lớn (ví dụ 4.096). Mạng được huấn luyện
+  cho một phép tính khác với phép tính phần cứng sẽ làm.
+- **Lý thuyết:** bias được cộng thẳng vào bộ cộng dồn, nên nó phải cùng thang
+  với tích `ảnh x trọng số`. Ảnh có thang 2^-fin, trọng số 2^-fw, nên tích và
+  bias có thang 2^-(fin+fw). Với fin + fw = 14, bias thực 0,25 thành số nguyên
+  0,25 x 2^14 = 4.096, vượt xa 127. Vì thế bias cần nhiều bit hơn trọng số.
+- **Cách sửa:** Gemini sửa một lần theo đề của GPT: giả lượng tử bias theo
+  int32 cho cả ba lớp.
+- **Kiểm lại sau sửa:** ca thử in `QAT int32 bias and STE PASS: [4096,
+  -4096]`. Lượt huấn luyện chính đạt 98,49% mà không cần bật QAT, nên đường
+  QAT mới được kiểm ở mức ca thử, chưa chạy huấn luyện đầy đủ.
+- **Tự phát hiện:** với mỗi đại lượng, hỏi "nó có thang bao nhiêu và cần mấy
+  bit", đừng dùng chung một hàm lượng tử cho mọi thứ.
+- **Nếu bị hỏi:** script huấn luyện kẹp bias về int8 trong khi phần cứng dùng
+  int32; một ca thử hai giá trị lộ ra ngay; sửa để huấn luyện và suy luận dùng
+  cùng một phép tính.
+
+### L13 — Git trong WSL không đọc được worktree do Windows tạo
+
+- **Phát hiện bởi:** GPT (T022). **Loại:** lỗi khi chạy, thuộc công cụ.
+- **Hiện tượng:** trong WSL, `git status` báo `fatal: not a git repository`,
+  dù cùng thư mục đó Git trên Windows chạy bình thường.
+- **Vì sao sinh ra:** thư mục làm việc này là một *worktree* (bản làm việc
+  phụ của repo). File `.git` của nó chỉ chứa một dòng trỏ về repo gốc, ghi
+  theo kiểu Windows (`D:/Hoc/...`). Git của Linux không hiểu `D:/` là ổ đĩa.
+- **Cách xử lý:** chạy các lệnh Git từ phía Windows; các lệnh build và test
+  vẫn chạy trong WSL. Không sửa file `.git`.
+- **Bài học:** lệnh kiểm phạm vi thất bại không có nghĩa là test thất bại;
+  tách bạch "công cụ hỏng" với "thiết kế sai" trước khi báo cáo.
+
 ### Tự phát hiện và kể lại từng lỗi (L01–L07)
 
 | Lỗi | Cách tự phát hiện hoặc tái hiện | Nếu bị hỏi khi phỏng vấn (tình huống, xung đột, cách giải, kết quả) |
@@ -404,6 +487,8 @@ bị hỏi phỏng vấn. Lỗi tìm ra từ đặc tả thì ghi mục liên qu
 - [ ] Mỗi phép cộng, nhân: đã tính giá trị lớn nhất ở từng bước trung gian? (L08)
 - [ ] Tính chất "cuối cùng sẽ...": đã ghi giả định về môi trường? (L09)
 - [ ] Con số trong tài liệu: đã có lệnh tính ra nó chưa? (L10)
+- [ ] Chạy song song: mỗi bên có thư mục build riêng chưa? (L11)
+- [ ] Mỗi đại lượng: thang bao nhiêu, cần mấy bit, lúc huấn luyện có giống lúc chạy thật? (L12)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
 
@@ -533,6 +618,56 @@ Kernel 1x1 có trọng số 2, bias -1, `shift = 1`, bật ReLU và pool.
 5. Không: số lớn nhất vẫn là 7. ReLU chỉ đổi kết quả khi mọi giá trị trong ô
    đều âm.
 
+### 7.6 Lượng tử hóa bằng lũy thừa của 2 (mốc M1)
+
+Mạng được huấn luyện bằng số thực, nhưng phần cứng chỉ làm việc với số
+nguyên. *Lượng tử hóa* là đổi mỗi số thực `x` thành số nguyên `x_q` theo một
+*thang* cố định: `x ≈ x_q x 2^-f`. Số `f` càng lớn thì càng mịn nhưng càng dễ
+tràn 8 bit.
+
+Trong một lớp có ba thang: đầu vào `2^-fin`, trọng số `2^-fw`, đầu ra
+`2^-fout`. Tích `ảnh x trọng số` có thang `2^-(fin+fw)`, bias cũng phải ở
+thang đó. Muốn đưa kết quả về thang đầu ra thì dịch phải
+`shift = fin + fw - fout` bit. Đó chính là trường `shift` của thanh ghi `CFG`.
+
+Số đo thật của mạng MNIST (script tự chọn `fw` và `fout` bằng cách thử trên
+1.000 ảnh huấn luyện):
+
+| Lớp | fin | fw | fout | shift = fin + fw - fout |
+|---|---|---|---|---|
+| 1 | 7 (ảnh vào = điểm ảnh chia 2, tức 0 đến 127) | 7 | 5 | 9 |
+| 2 | 5 | 7 | 3 | 9 |
+| 3 | 3 | 7 | 2 | 8 |
+
+Đầu ra lớp này là đầu vào lớp sau, nên `fout` của lớp 1 bằng `fin` của lớp 2.
+Chỉ dùng lũy thừa của 2 thì phần cứng chỉ cần bộ dịch bit, không cần bộ nhân
+thêm; đổi lại thang kém mịn hơn. Kết quả đo: 98,49%, vượt ngưỡng 97%.
+
+### 7.7 Cộng 33 bit bằng phép toán 32 bit (mốc M1)
+
+Theo L08, `bias + tổng tích + nửa làm tròn` cần 33 bit. Nhưng mô hình C phải
+chạy được trên CPU 32 bit không có thư viện hỗ trợ số 64 bit. Gemini dùng một
+đồng nhất thức để tính *một nửa của tổng* mà không bao giờ tràn:
+
+```
+half = (a & b) + ((a ^ b) >> 1)      // bằng đúng floor((a + b) / 2)
+```
+
+Vì sao đúng: ở mỗi vị trí bit, `a & b` là phần cả hai cùng có (đóng góp gấp
+đôi vào tổng, nên chia 2 còn đúng một lần), `a ^ b` là phần chỉ một bên có
+(chia 2 bằng cách dịch phải 1). Tổng cần 33 bit thì nửa của nó vừa 32 bit.
+
+Ví dụ với phản ví dụ của L08: `a = 2147483647`, `b = 1`. `a & b = 1`;
+`a ^ b = 2147483646`, dịch phải 1 còn 1073741823. `half = 1073741824`, đúng
+bằng (2147483647 + 1) / 2, và bão hòa về 127. Cộng thẳng trong 32 bit thì đã
+tràn thành số âm.
+
+Sau đó dịch tiếp `shift - 1` bit là được kết quả dịch `shift` bit. Một lưu ý
+khi bị hỏi: cách này dựa vào việc dịch phải số âm giữ dấu (dịch số học). Chuẩn
+C để điều đó cho trình biên dịch tự quyết; GCC thì luôn dịch số học. Hai mô
+hình viết độc lập (C dùng mẹo này, Python cộng thẳng số nguyên lớn) khớp nhau
+trên 3.300 ca ngẫu nhiên, gồm cả bias ở biên int32.
+
 ## 8. Chuẩn bị phỏng vấn từ dự án
 
 Câu trả lời chỉ được điền sau khi mốc tương ứng xong và có số đo thật.
@@ -542,7 +677,7 @@ Phần này viết song ngữ: tiếng Việt để hiểu, tiếng Anh để t�
 | # | Câu hỏi (Việt / English) | Trả lời dựa vào | Trạng thái |
 |---|---|---|---|
 | Q1 | Vì sao tách CPU RAM và tensor RAM? / Why did you split the CPU RAM from the tensor RAM? | L01 | Có câu trả lời mẫu |
-| Q2 | Làm sao biết phần cứng tính đúng? / How do you know the hardware computes the right result? | Mô hình chuẩn, so khớp từng bit (L02, L04) | Chờ M1–M3 |
+| Q2 | Làm sao biết phần cứng tính đúng? / How do you know the hardware computes the right result? | Mô hình chuẩn, so khớp từng bit (L02, L04); mục 7.6, 7.7 | Phần mô hình: đã chạy, có log (M1). Phần RTL: chờ M2–M3 |
 | Q3 | Vì sao chọn APB cho thanh ghi? / Why APB for the registers? | Mục 7.2; đặc tả mục 4 | Chờ M2 |
 | Q4 | Vì sao formal chỉ chạy cấu hình nhỏ? / Why is the formal proof limited to a small configuration? | L06 | Có câu trả lời mẫu |
 | Q5 | Functional coverage 100% mà code coverage chưa 100% thì sao? / What if functional coverage is 100% but code coverage is not? | Mục 6; kết quả M3 | Chờ M3 |
