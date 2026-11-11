@@ -1,6 +1,8 @@
 # Specification: RISC-V SoC with a custom CNN accelerator
 
-Status: v0.5 (2026-11-11). Second review round by Gemini (task T018) found no
+Status: v0.6 (2026-11-12). One clarification found while writing the RTL:
+`CYCLES` equals the number of clock cycles in which `busy` is 1.
+v0.5 (2026-11-11): second review round by Gemini (task T018) found no
 blocking issue and five minor ambiguities; v0.5 settles all five (`irq_en`
 on a soft-reset write, when `CYCLES` updates, the exact index formula, byte
 lanes and unused APB signals, the address-check parameter).
@@ -280,7 +282,9 @@ Other required behaviour:
   clock cycles from the cycle after the accepted `start` up to and including
   the cycle in which `done` is set, or 0 if the run ended in `error`. While
   busy it still shows the previous run's value, and a soft reset leaves it
-  unchanged.
+  unchanged. Stated another way: `busy` rises in the cycle after the accepted
+  `start` and falls in the cycle after the last output write completes, and
+  `CYCLES` is the number of cycles in which `busy` is 1.
 
 ## 6. Workloads
 

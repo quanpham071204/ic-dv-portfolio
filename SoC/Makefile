@@ -6,8 +6,13 @@ VERILATOR ?= verilator
 CFLAGS := -std=c99 -Wall -Wextra -Werror -O2
 BUILD_DIR ?= build
 HELLO_BUILD_DIR := $(BUILD_DIR)/hello
+NNA_BUILD_DIR := $(BUILD_DIR)/nna
+NNA_RTL := rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv
+NNA_SEED ?= 1
+NNA_RANDOM ?= 200
+NNA_IMAGES ?= 20
 
-.PHONY: all check model-test model-diff model-rv32 spec-check train mnist-check hello lint clean
+.PHONY: all check model-test model-diff model-rv32 spec-check train mnist-check hello lint clean rtl-test rtl-mnist
 
 all: check
 
@@ -53,10 +58,20 @@ mnist-check: $(BUILD_DIR)/mnist_host
 
 lint:
 	$(VERILATOR) --lint-only -Wall sim/hello/hello_counter.sv
+	$(VERILATOR) --lint-only -Wall --top-module nna $(NNA_RTL)
 
 hello: | $(BUILD_DIR)
 	$(VERILATOR) -Wall --cc --exe --build --Mdir $(HELLO_BUILD_DIR) sim/hello/hello_counter.sv $(CURDIR)/sim/hello/main.cpp
 	./$(HELLO_BUILD_DIR)/Vhello_counter
+
+$(NNA_BUILD_DIR)/Vnna: $(NNA_RTL) sim/nna/tb_nna.cpp model/nna_ref.c model/nna_ref.h | $(BUILD_DIR)
+	$(VERILATOR) -Wall --cc --exe --build -O2 --top-module nna --Mdir $(NNA_BUILD_DIR) 		-CFLAGS "-I$(CURDIR)/model -O2" 		$(NNA_RTL) $(CURDIR)/sim/nna/tb_nna.cpp $(CURDIR)/model/nna_ref.c
+
+rtl-test: $(NNA_BUILD_DIR)/Vnna
+	./$(NNA_BUILD_DIR)/Vnna --seed $(NNA_SEED) --random $(NNA_RANDOM)
+
+rtl-mnist: $(NNA_BUILD_DIR)/Vnna
+	./$(NNA_BUILD_DIR)/Vnna --seed $(NNA_SEED) --random 0 --mnist model/out --images $(NNA_IMAGES)
 
 check: model-test model-diff model-rv32 spec-check
 

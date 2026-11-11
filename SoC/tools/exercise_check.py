@@ -118,6 +118,15 @@ check("8.2 largest", 30 * 30 * 32 * 9 * 512, 132_710_400)
 check("8.2 reduced", 2 * 2 * 4 * 9 * 4, 576)
 check("8.3 weight bytes", 32 * 3 * 3 * 512, 147_456)
 
+# Group 10 (M2)
+l1, l2, l3 = 13 * 13 * 4 * 8 * 9 * 1, 5 * 5 * 4 * 16 * 9 * 8, 400 * 10
+check("10.1 MACs", [l1, l2, l3, l1 + l2 + l3], [48_672, 115_200, 4_000, 167_872])
+tot = 167_872 + 98_522 * 2 + 1_762 + 7_018 + 1_762
+check("10.2 cycles", tot, 375_458)
+check("10.2 memory share", (98_522 * 2 + 1_762) * 100 // tot, 52)
+check("10.3 max acc and out", [657 * 64 + 32, rs(657 * 64 + 32, 12)], [42_080, 10])
+check("10.3 visibility", [rs(600, 12), rs(640, 12), rs(600, 3), rs(640, 3)], [0, 0, 75, 80])
+
 print()
 if fails:
     print(f"{len(fails)} check(s) FAILED: {', '.join(fails)}")

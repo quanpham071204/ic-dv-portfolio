@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-11 tối (xong mốc M0 và M1: mô hình chuẩn, MNIST 98,49%, khớp từng bit; thêm L11–L13, mục 7.6 và 7.7). Người giữ sổ: Claude.
+Cập nhật lần cuối: 2026-11-12 (xong phần RTL của mốc M2: 3 file RTL, testbench Verilator, tiêm 29 lỗi; thêm L14–L17, mục 7.8 và 7.9, nhóm bài tập 9.10). Người giữ sổ: Claude.
 
 ## 0. Sổ này dùng thế nào
 
@@ -108,7 +108,12 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 | 2026-11-11 | Gemini viết script huấn luyện và lượng tử hóa MNIST (T022); GPT bắt 1 lỗi (L12), trả sửa 1 lần | Độ chính xác int8 9.849/10.000 = 98,49%; C và Python khớp 100.000/100.000 logit |
 | 2026-11-11 | Khung Verilator (T023) | `make hello` in PASS, `make lint` sạch |
 
-Mốc hiện tại: **M0 và M1 xong** (trừ CI, chờ tạo repo). Kế tiếp là M2: RTL của bộ tăng tốc.
+| 2026-11-11 | Hết gói Gemini Pro, mất model Argon; chuyển sang GPT 6.1 Sol mức suy luận high gọi qua 9router (`goi_gpt.py`) | GPT chỉ trả văn bản, không đọc file, không chạy lệnh; Claude đính kèm tài liệu vào đề, ghi file và chạy |
+| 2026-11-11 | Claude viết đề vi kiến trúc (T024); GPT 6.1 Sol viết RTL: `rtl/nna.sv`, `nna_regs.sv`, `nna_engine.sv` (665 dòng) | Lint Verilator sạch ngay lần đầu |
+| 2026-11-11 | GPT 6.1 Sol viết testbench C++ (T025, 1.220 dòng) từ cùng đặc tả, trong một lần gọi riêng không nhìn thấy RTL | 8 nhóm test qua ngay lần đầu |
+| 2026-11-12 | Claude tiêm 29 lỗi cố ý vào RTL để thử testbench (L14–L16) | Bắt 26, lọt 3; thêm 6 ca test, còn 1 lỗi lọt là lỗi tương đương (không đổi hành vi) |
+
+Mốc hiện tại: **M0, M1 xong; M2 xong phần RTL và test tự kiểm**, chờ Quân duyệt theo quy tắc cuối mỗi mốc. Kế tiếp là M3: UVM, assertion, formal, coverage.
 
 Kết quả đo được đến nay (lệnh chạy trong thư mục `SoC`, trên WSL):
 
@@ -119,7 +124,11 @@ Kết quả đo được đến nay (lệnh chạy trong thư mục `SoC`, trên
 | Mô hình C chạy được trên RV32 không cần thư viện | `make model-rv32` | 0 ký hiệu thiếu |
 | Độ chính xác MNIST int8 (tiêu chí 5, ngưỡng 97%) | `make train` | 98,49% (GPT chạy, khoảng 14 phút; Claude không chạy lại lệnh này) |
 | C khớp Python từng bit trên 10.000 ảnh | `make mnist-check` | 0 ảnh lệch |
-| Các con số trong đặc tả và bài tập | `make spec-check` | 35 + 49 phép kiểm đạt |
+| Các con số trong đặc tả và bài tập | `make spec-check` | 35 + 54 phép kiểm đạt |
+| RTL sạch cảnh báo | `make lint` | exit 0 |
+| RTL khớp mô hình C từng byte (mốc M2) | `make rtl-test NNA_SEED=1 NNA_RANDOM=500` (và seed 2, 3) | 8 nhóm qua; 500 lớp ngẫu nhiên mỗi seed (3 seed, tổng 1.500) cộng khoảng 120 lớp cố định mỗi lần chạy |
+| MNIST chạy trên RTL | `make rtl-mnist NNA_IMAGES=1000` | 3.000 lớp khớp mô hình C; đúng nhãn 981/1.000 (98,10%); ảnh đầu tốn 375.458 chu kỳ |
+| Testbench có bắt được lỗi không | tiêm 29 lỗi (script của Claude, chưa đưa vào repo) | 28 bị bắt, 1 lỗi tương đương |
 
 ## 3. Xử lý kết quả rà soát của AI thế nào
 
@@ -464,6 +473,82 @@ bị hỏi phỏng vấn. Lỗi tìm ra từ đặc tả thì ghi mục liên qu
 - **Bài học:** lệnh kiểm phạm vi thất bại không có nghĩa là test thất bại;
   tách bạch "công cụ hỏng" với "thiết kế sai" trước khi báo cáo.
 
+### L14 — Test qua hết ngay lần đầu chưa chứng minh được gì
+
+- **Phát hiện bởi:** Claude, khi duyệt T024/T025. **Loại:** lỗ hổng của bộ
+  test, không phải lỗi RTL.
+- **Hiện tượng:** RTL do GPT viết qua cả 8 nhóm test ngay lần chạy đầu. Có hai
+  khả năng: RTL đúng, hoặc bộ test quá yếu. Nhìn kết quả PASS thì không phân
+  biệt được.
+- **Lý thuyết:** muốn biết bộ test mạnh đến đâu thì *tiêm lỗi* (mutation
+  testing): cố ý sửa sai một chỗ trong RTL, chạy lại test. Test phải FAIL; nếu
+  vẫn PASS thì lỗi đó "lọt lưới" và bộ test có lỗ hổng đúng ở chỗ ấy.
+- **Ví dụ thật:** Claude tiêm 29 lỗi, mỗi lần một lỗi. Bắt được 26, lọt 3:
+  1. Đổi ngưỡng `cin > 512` thành `cin > 513`. Testbench chỉ thử `cin = 1023`
+     (giá trị lớn nhất của trường), không thử 513 (giá trị sai đầu tiên).
+  2. Cho bộ đệm so thẻ địa chỉ chỉ bằng 8 bit thấp thay vì 30 bit. Không ca
+     nào có hai lần đọc liên tiếp cách nhau đúng bội của 1.024 byte.
+  3. Bỏ điều kiện `!soft_reset` trong tín hiệu `finish`. Lỗi này không bao giờ
+     bị bắt vì khối thanh ghi vốn đã cho soft reset thắng `finish`: hành vi
+     nhìn từ ngoài không đổi. Gọi là *lỗi tương đương*.
+- **Cách sửa:** thêm ca `cin = 513` và năm ca có bước nhảy địa chỉ 1.024,
+  2.048, 4.096 byte. Sau đó 28/29 lỗi bị bắt.
+- **Bài học:** test ở biên phải thử *giá trị sai đầu tiên* (513), không chỉ
+  giá trị sai xa nhất (1023). Và kết quả "qua hết" chỉ có giá trị khi đã chứng
+  minh được bộ test biết FAIL.
+- **Nếu bị hỏi:** test qua ngay lần đầu nên tôi không tin; tiêm 29 lỗi, 3 lỗi
+  lọt, từ đó thêm test biên và test trùng địa chỉ; còn 1 lỗi chứng minh được
+  là tương đương.
+
+### L15 — Có ca test đúng chỗ mà vẫn không bắt được lỗi: đầu ra không "nhìn thấy" sai lệch
+
+- **Phát hiện bởi:** Claude, ngay sau L14. **Loại:** lỗ hổng của bộ test.
+- **Hiện tượng:** đã thêm ca làm lỗi bộ đệm (L14, lỗi 2) chắc chắn xảy ra,
+  nhưng test vẫn PASS. Đổi độ dịch `shift` từ 9 lên 12 thì càng không bắt được.
+- **Vì sao sinh ra:** dữ liệu thử nằm trong khoảng -8 đến 8. Một điểm đầu ra
+  cộng 657 tích, tổng thường chỉ cỡ vài trăm đến một nghìn. Dịch phải 12 bit
+  (chia 4.096) thì mọi đầu ra đều bằng 0. Lỗi làm tổng lệch vài chục đơn vị,
+  sau khi chia vẫn là 0: sai bên trong nhưng đầu ra y hệt.
+- **Lý thuyết:** để bắt một lỗi cần hai điều. *Kích hoạt*: ca test làm lỗi xảy
+  ra. *Quan sát được*: sai lệch truyền ra tới chỗ được so sánh. Bão hòa, làm
+  tròn, ReLU và lấy max đều có thể nuốt mất sai lệch.
+- **Cách sửa:** chọn `shift` 3 hoặc 4 để đầu ra trải trong khoảng ±75. Lỗi bị
+  bắt ngay: `expected=0xc2 actual=0xc5`.
+- **Bài học:** khi viết ca test, kiểm cả phân bố đầu ra mong đợi. Đầu ra toàn
+  0 hoặc toàn 127 là ca test gần như vô dụng.
+
+### L16 — Script đo báo "bắt được 29/29" trong khi chưa chạy test nào
+
+- **Phát hiện bởi:** Claude tự bắt lỗi của chính mình. **Loại:** lỗi công cụ đo.
+- **Hiện tượng:** lần chạy tiêm lỗi đầu tiên báo bắt được cả 29 lỗi.
+- **Vì sao sinh ra:** script coi "lệnh trả mã lỗi khác 0" là "test FAIL".
+  Nhưng lệnh thất bại ở bước build (thiếu thư mục `build`), testbench chưa hề
+  chạy. Mọi lỗi tiêm đều được tính là "bị bắt".
+- **Xung đột:** con số 29/29 trông rất đẹp và đúng điều mình mong, nên dễ ghi
+  luôn vào báo cáo.
+- **Cách sửa:** script in thêm lý do thất bại (dòng `FAIL` của nhóm test nào).
+  Cột lý do toàn `BUILD-ERROR` lộ ra ngay. Sửa xong chạy lại ra 26/29.
+- **Bài học:** phép đo cũng là code, cũng có lỗi. Kết quả đẹp bất thường phải
+  kiểm lại *vì sao* nó đẹp. "Thất bại" phải phân biệt theo lý do.
+
+### L17 — Nghi `width * cin` bị cắt còn 10 bit (nghi sai, nhưng đáng kiểm)
+
+- **Phát hiện bởi:** Claude khi đọc RTL. **Kết luận:** không phải lỗi.
+- **Hiện tượng:** RTL viết `row_stride <= 15'(width * cin)` với `width` 6 bit,
+  `cin` 10 bit. Tích lớn nhất 32 x 512 = 16.384 cần 15 bit.
+- **Lý thuyết:** trong Verilog, độ rộng của phép nhân *đứng một mình* bằng độ
+  rộng toán hạng lớn nhất (ở đây 10 bit), nên 16.384 sẽ bị cắt thành 0. Nhưng
+  khi phép nhân nằm ở vế phải một phép gán, nó được mở rộng theo vế trái trước
+  khi tính. Chuẩn SystemVerilog quy định ép kiểu kích thước `15'(...)` hành xử
+  như một phép gán, nên tích được tính đủ 15 bit.
+- **Cách kiểm:** ca test 3x3 với `width = 3`, `cin = 512` (tích 1.536, vượt 10
+  bit) khớp mô hình C. Verilator hiểu đúng.
+- **Chưa kiểm:** Yosys và Vivado có hiểu giống vậy không. Sẽ kiểm ở M3 (so
+  mô phỏng sau tổng hợp) trước khi tin hẳn.
+- **Bài học:** nghi thì kiểm bằng một ca test nhắm đúng chỗ, không sửa theo
+  cảm giác. Nghi sai vẫn đáng ghi, vì quy tắc độ rộng bit là câu hỏi phỏng vấn
+  quen thuộc.
+
 ### Tự phát hiện và kể lại từng lỗi (L01–L07)
 
 | Lỗi | Cách tự phát hiện hoặc tái hiện | Nếu bị hỏi khi phỏng vấn (tình huống, xung đột, cách giải, kết quả) |
@@ -489,6 +574,10 @@ bị hỏi phỏng vấn. Lỗi tìm ra từ đặc tả thì ghi mục liên qu
 - [ ] Con số trong tài liệu: đã có lệnh tính ra nó chưa? (L10)
 - [ ] Chạy song song: mỗi bên có thư mục build riêng chưa? (L11)
 - [ ] Mỗi đại lượng: thang bao nhiêu, cần mấy bit, lúc huấn luyện có giống lúc chạy thật? (L12)
+- [ ] Test qua hết: đã tiêm lỗi để chứng minh bộ test biết FAIL? (L14)
+- [ ] Test biên: đã thử giá trị sai đầu tiên, không chỉ giá trị sai xa nhất? (L14)
+- [ ] Ca test: đầu ra mong đợi có trải rộng, không toàn 0 hay toàn bão hòa? (L15)
+- [ ] Script đo: "thất bại" có ghi rõ lý do, tách lỗi build khỏi lỗi test? (L16)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
 
@@ -668,6 +757,75 @@ C để điều đó cho trình biên dịch tự quyết; GCC thì luôn dịch
 hình viết độc lập (C dùng mẹo này, Python cộng thẳng số nguyên lớn) khớp nhau
 trên 3.300 ca ngẫu nhiên, gồm cả bias ở biên int32.
 
+### 7.8 Vi kiến trúc của bộ tăng tốc (mốc M2)
+
+Ba file: `nna_regs.sv` (thanh ghi APB, kiểm cấu hình hợp lệ, đếm chu kỳ),
+`nna_engine.sv` (máy trạng thái và đường dữ liệu), `nna.sv` (nối hai khối).
+
+**Máy trạng thái của engine (7 trạng thái):**
+
+```
+IDLE --start--> BIAS --> MAC <--> RD_SRC / RD_WGT
+                 ^        |
+                 |        v
+               WRITE <-- POST --(pool, còn điểm con)--> MAC
+                 |
+                 +--(điểm cuối)--> IDLE
+```
+
+- `BIAS`: đọc bias của kênh ra hiện tại, nạp vào bộ cộng dồn.
+- `MAC`: mỗi chu kỳ một phép nhân-cộng, nếu byte cần dùng đã nằm trong bộ đệm.
+- `RD_SRC`, `RD_WGT`: đọc một từ 32 bit (4 byte) của ảnh hoặc trọng số vào
+  bộ đệm khi byte cần dùng chưa có.
+- `POST`: làm tròn, dịch, bão hòa, ReLU; khi pool thì giữ giá trị lớn nhất
+  qua 4 điểm con.
+- `WRITE`: ghi một byte kết quả.
+
+**Con trỏ thay cho phép nhân.** Công thức chỉ số trong đặc tả có ba phép nhân
+(`(oh + kh) * W`, `* Cin`...). Nhưng các vòng lặp đi qua bộ nhớ theo thứ tự
+đều đặn, nên địa chỉ kế tiếp luôn bằng địa chỉ trước cộng một hằng số: sang
+kênh kế thì +1, sang hàng kế của cửa sổ thì + `W * Cin`. Engine giữ vài con
+trỏ và chỉ cộng. Phép nhân duy nhất còn lại là `W * Cin`, tính một lần mỗi
+lượt chạy.
+
+**Bộ đệm một từ.** Cổng nhớ đọc mỗi lần 4 byte nhưng mỗi phép nhân chỉ cần 1
+byte. Engine giữ lại từ vừa đọc cùng "thẻ" là địa chỉ của nó; byte kế tiếp
+thường nằm trong cùng từ nên không phải đọc lại.
+
+**Sổ chu kỳ của một ảnh MNIST** (số đo thật, ảnh đầu, bộ nhớ trả lời ngay):
+
+| Việc | Số lần | Chu kỳ mỗi lần | Chu kỳ |
+|---|---|---|---|
+| Nhân-cộng | 167.872 | 1 | 167.872 |
+| Đọc từ vào bộ đệm (trượt) | 98.522 | 2 (1 phát hiện trượt + 1 đọc) | 197.044 |
+| Đọc bias | 1.762 | 1 | 1.762 |
+| Hậu xử lý (`POST`) | 7.018 | 1 | 7.018 |
+| Ghi kết quả | 1.762 | 1 | 1.762 |
+| **Tổng** | | | **375.458** |
+
+Tổng khớp đúng thanh ghi `CYCLES` cộng qua ba lớp. Bảng cho thấy hơn một nửa
+thời gian là đọc bộ nhớ, không phải tính toán. Đây là chỗ đầu tiên nên tối ưu
+nếu ở mốc M5 tốc độ chưa đạt mục tiêu. So với phần mềm thì **chưa đo**, phải
+chờ có SoC ở M4–M5.
+
+### 7.9 Tiêm lỗi để thử bộ test (mốc M2)
+
+Bộ test là một cái lưới; tiêm lỗi là cách đo mắt lưới. Mỗi lần sửa sai đúng
+một chỗ trong RTL (đổi `>` thành `<`, bỏ một điều kiện, đổi một hằng số), chạy
+lại test. Ba kết cục:
+
+| Kết cục | Ý nghĩa | Việc phải làm |
+|---|---|---|
+| Test FAIL | Lỗi bị bắt | Không cần làm gì |
+| Test PASS, hành vi có đổi | Lưới thủng | Thêm ca test (L14, L15) |
+| Test PASS, hành vi không đổi | Lỗi tương đương | Giải thích vì sao không đổi; cân nhắc bỏ đoạn code thừa |
+
+29 lỗi đã tiêm trải trên: làm tròn, bão hòa hai chiều, ReLU, pool, bốn con
+trỏ địa chỉ, mở rộng dấu của bias, bộ đệm, byte được ghi, soft reset, đếm chu
+kỳ, quy tắc khi busy, sáu điều kiện illegal, ngắt. Đây chưa phải code coverage
+hay functional coverage (để ở M3); nó trả lời một câu hỏi khác: "nếu RTL sai ở
+đây, test có kêu không".
+
 ## 8. Chuẩn bị phỏng vấn từ dự án
 
 Câu trả lời chỉ được điền sau khi mốc tương ứng xong và có số đo thật.
@@ -677,12 +835,14 @@ Phần này viết song ngữ: tiếng Việt để hiểu, tiếng Anh để t�
 | # | Câu hỏi (Việt / English) | Trả lời dựa vào | Trạng thái |
 |---|---|---|---|
 | Q1 | Vì sao tách CPU RAM và tensor RAM? / Why did you split the CPU RAM from the tensor RAM? | L01 | Có câu trả lời mẫu |
-| Q2 | Làm sao biết phần cứng tính đúng? / How do you know the hardware computes the right result? | Mô hình chuẩn, so khớp từng bit (L02, L04); mục 7.6, 7.7 | Phần mô hình: đã chạy, có log (M1). Phần RTL: chờ M2–M3 |
+| Q2 | Làm sao biết phần cứng tính đúng? / How do you know the hardware computes the right result? | Mô hình chuẩn, so khớp từng bit (L02, L04); mục 7.6, 7.7 | Phần mô hình: đã chạy, có log (M1). RTL so từng byte bằng test tự kiểm: đã chạy (M2). UVM: chờ M3 |
 | Q3 | Vì sao chọn APB cho thanh ghi? / Why APB for the registers? | Mục 7.2; đặc tả mục 4 | Chờ M2 |
 | Q4 | Vì sao formal chỉ chạy cấu hình nhỏ? / Why is the formal proof limited to a small configuration? | L06 | Có câu trả lời mẫu |
 | Q5 | Functional coverage 100% mà code coverage chưa 100% thì sao? / What if functional coverage is 100% but code coverage is not? | Mục 6; kết quả M3 | Chờ M3 |
 | Q6 | Nhanh hơn phần mềm bao nhiêu, đo thế nào? / How much faster than software, and how was it measured? | Đặc tả mục 10 | Chờ M5 |
 | Q7 | Code do AI viết, bạn đã làm gì? / The code was AI-written; what was your part? | Mục 1 và 3 | Bổ sung dần |
+| Q8 | Test qua hết thì đã đủ tin chưa? / All tests pass; is that enough to trust the design? | L14, L15, mục 7.9 | Đã chạy, có log (M2) |
+| Q9 | Bộ tăng tốc tốn thời gian ở đâu? / Where does the accelerator spend its time? | Mục 7.8 | Đã chạy, có log (M2) |
 
 **Q1 — câu trả lời mẫu**
 
@@ -715,6 +875,22 @@ Trạng thái: **dự kiến** (chưa chạy formal; đổi sang thì quá khứ
   always finishes" on a reduced configuration under an explicit assumption
   that the memory answers within a bound, and rely on simulation for the full
   size.
+
+**Q8 — câu trả lời mẫu** (nhãn: *đã chạy, có log*)
+
+- *Việt:* Chưa đủ. RTL qua hết test ngay lần đầu, nên tôi nghi bộ test trước.
+  Tôi tiêm 29 lỗi cố ý vào RTL, mỗi lần một lỗi. Bộ test bắt 26, lọt 3. Một
+  lỗi lọt vì test biên dùng giá trị sai xa nhất thay vì giá trị sai đầu tiên.
+  Một lỗi lọt vì đầu ra của ca test toàn bằng 0 nên che mất sai lệch. Lỗi thứ
+  ba là lỗi tương đương, không đổi hành vi. Sau khi thêm test, 28 trên 29 bị
+  bắt.
+- *English:* No. The RTL passed every test on the first run, so I doubted the
+  tests first. I injected 29 deliberate bugs into the RTL, one at a time. The
+  tests caught 26 and missed 3. One escaped because the boundary test used the
+  farthest illegal value instead of the first illegal value. One escaped
+  because the test's expected outputs were all zero, which masked the error.
+  The third was an equivalent mutant with no visible change. After adding
+  tests, 28 of 29 are caught.
 
 **Quy tắc khi tập trả lời.** Mỗi câu trả lời mang một trong ba nhãn: *đã chốt
 trong đặc tả*, *dự kiến*, hoặc *đã chạy, có log*. Việc chưa làm thì nói "tôi
@@ -849,6 +1025,11 @@ B. SymbiYosys cannot synthesize SystemVerilog assertions unless every clock cycl
 C. A bounded wait-state assumption reduces the 33-bit accumulator width down to 16 bits during formal runs.
 D. The APB slave interface drops `PREADY` permanently whenever the tensor RAM delays a read by two cycles.
 
+### 9.10 Vi kiến trúc và sức mạnh của bộ test (mốc M2)
+**Bài 10.1 (Dễ - mục 7.8):** Tính số phép nhân-cộng của từng lớp MNIST khi chạy trên bộ tăng tốc. Lưu ý lớp có pool phải tính đủ 4 điểm con cho mỗi đầu ra: lớp 1 ra `13 x 13 x 8`, kernel 3x3, `Cin = 1`; lớp 2 ra `5 x 5 x 16`, kernel 3x3, `Cin = 8`; lớp 3 là `400 -> 10`.
+**Bài 10.2 (Trung bình - mục 7.8):** Một ảnh MNIST cần `167.872` phép nhân-cộng, `98.522` lần đọc trượt bộ đệm (mỗi lần 2 chu kỳ), `1.762` lần đọc bias, `7.018` lần hậu xử lý và `1.762` lần ghi (mỗi việc 1 chu kỳ). (a) Tính tổng chu kỳ. (b) Đọc bộ nhớ (trượt bộ đệm + bias) chiếm bao nhiêu phần trăm, làm tròn xuống số nguyên?
+**Bài 10.3 (Khó - L15):** Một ca test có `657` tích trong mỗi điểm đầu ra, mỗi tích có trị tuyệt đối không quá `64`, bias không quá `32`. (a) Trị tuyệt đối lớn nhất của bộ cộng dồn là bao nhiêu? (b) Với `shift = 12`, đầu ra lớn nhất có thể là bao nhiêu (làm tròn half up)? (c) Một lỗi làm bộ cộng dồn lệch `+40` khi giá trị đúng là `600`: đầu ra với `shift = 12` và với `shift = 3` thay đổi thế nào?
+
 ### 9.9 Đáp án
 
 **Bài 1.1 (L08, L10):** Đáp án: nhỏ nhất `-16.256`, lớn nhất `16.384`, cần `16` bit có dấu.
@@ -956,3 +1137,14 @@ D. The APB slave interface drops `PREADY` permanently whenever the tensor RAM de
 - Nhận định (1) **Sai**: đối chiếu `SPEC.md` v0.1 (`6fadf9e`), code nằm ở RAM lệnh riêng, chỉ dữ liệu và `stack` dùng chung. Nhận định (2) **Sai**: thư viện OpenRAM sky130 có đủ các cỡ `1, 2, 4, 8 KB`, ghép ba macro `8 KB` hoàn toàn hợp lệ.
 - Nhận định (3) **Đúng một nửa**: số byte trọng số là `32 * 3 * 3 * 512 = 147.456` byte (`> 65.536` byte) và NNA không kiểm độ dài vùng nhớ, nhưng `Tensor RAM` chỉ giải mã 16 bit địa chỉ thấp nên truy cập sẽ cuộn vòng trong `Tensor RAM` chứ không tràn sang ngoại vi khác.
 **MCQ 8:** **A** — Nếu không giả định độ trễ bộ nhớ hữu hạn, RAM hợp lệ được quyền giữ `mem_ready = 0` mãi mãi, làm tính chất liveness sai ngay từ đề bài.
+
+**Bài 10.1 (mục 7.8):** Đáp án: `48.672`, `115.200`, `4.000`; tổng `167.872`.
+- Lớp 1: `13 * 13 * 4 * 8 * 9 * 1 = 48.672`. Lớp 2: `5 * 5 * 4 * 16 * 9 * 8 = 115.200`. Lớp 3: `400 * 10 = 4.000`.
+
+**Bài 10.2 (mục 7.8):** Đáp án: (a) `375.458` chu kỳ; (b) `52%`.
+- (a) `167.872 + 98.522 * 2 + 1.762 + 7.018 + 1.762 = 375.458`.
+- (b) `(197.044 + 1.762) / 375.458 = 198.806 / 375.458`, khoảng `52,9%`, làm tròn xuống `52%`.
+
+**Bài 10.3 (L15):** Đáp án: (a) `42.080`; (b) `10`; (c) `shift = 12`: `0 -> 0` (không đổi); `shift = 3`: `75 -> 80`.
+- (a) `657 * 64 + 32 = 42.080`. (b) `(42.080 + 2.048) >> 12 = 10`.
+- (c) `shift = 12`: `(600 + 2.048) >> 12 = 0` và `(640 + 2.048) >> 12 = 0`. `shift = 3`: `(600 + 4) >> 3 = 75` và `(640 + 4) >> 3 = 80`. Cùng một lỗi, ca test đầu không thấy, ca test sau thấy.
