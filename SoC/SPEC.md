@@ -1,6 +1,11 @@
 # Specification: RISC-V SoC with a custom CNN accelerator
 
-Status: v0.3 (2026-11-11). v0.3 adds three points from the GPT review of the
+Status: v0.4 (2026-11-11). v0.4 closes gaps found in Claude's own re-read
+before any code is written: clock and reset, where weights come from, memory
+region rules (the parameter ranges allow layers larger than the tensor RAM),
+soft reset when idle, how cycles are measured, and two more risks. The numbers
+in this file are checked by `tools/spec_check.py`.
+v0.3 adds three points from the GPT review of the
 learning notebook (task T017): exact accumulator width, the memory assumption
 behind the formal progress proof, and soft-reset behaviour on the memory port.
 v0.1 approved by Phạm Anh Quân; v0.2 fixes the
@@ -91,6 +96,15 @@ Out of scope:
   PicoRV32 `irq[3]`. Firmware polls `STATUS` by default; an interrupt-driven
   variant is optional.
 - All multi-byte values are little-endian.
+- One clock, `clk`. One reset, `resetn`, active low and synchronous (sampled
+  on the rising clock edge), the same convention as PicoRV32. Every register
+  takes its reset value while `resetn` is low.
+- PicoRV32 is built with `ENABLE_COUNTERS` so firmware can read the cycle
+  counter (`rdcycle`), and with `ENABLE_IRQ` for the optional interrupt path.
+- Weights and biases are part of the firmware image in the CPU RAM. At start
+  firmware copies them into the tensor RAM once. In simulation the test bench
+  may preload them instead, to save simulation time; both ways must give the
+  same result.
 
 Address map:
 
@@ -107,7 +121,9 @@ UART (transmit only, 8N1):
 |---|---|---|
 | `0x00` | `TXDATA` | bits 7:0, write starts transmission |
 | `0x04` | `STATUS` | bit 0 `tx_busy` (read only) |
-| `0x08` | `CLKDIV` | bits 15:0, clock cycles per bit |
+| `0x08` | `CLKDIV` | bits 15:0, clock cycles per bit; reset value 4; values below 2 behave as 2 |
+
+A write to `TXDATA` while `tx_busy` is 1 is ignored.
 
 NNA memory master port: the PicoRV32 native memory protocol (`mem_valid`,
 `mem_ready`, `mem_addr[31:0]`, `mem_wdata[31:0]`, `mem_wstrb[3:0]`,
@@ -131,7 +147,8 @@ Function of one run:
    `acc = bias + sum(input * weight)`. This and the rounding addition of step
    3 are computed exactly, with no wrap-around. The sum of products needs at
    most 28 signed bits (9 x 512 x 128 x 128 = 75,497,472) and the bias is 32
-   bits, so the hardware uses a 34-bit signed accumulator. The C model uses
+   bits. Bias plus sum plus the largest rounding term (2^30) stays inside a
+   33-bit signed range, so the hardware uses a 33-bit signed accumulator. The C model uses
    64-bit integers.
 3. Round and shift: if `shift > 0`, `v = (acc + (1 << (shift-1))) >>> shift`
    (arithmetic shift, half rounds up); if `shift == 0`, `v = acc`.
@@ -153,6 +170,19 @@ Memory layout:
 - Weights: one byte per value, order `[Cout][Kh][Kw][Cin]`.
 - Biases: one signed 32-bit word per output channel.
 - `SRC_ADDR`, `WGT_ADDR`, `BIAS_ADDR` and `DST_ADDR` must be multiples of 4.
+- Region sizes in bytes: input `H x W x Cin`; weights `Cout x Kh x Kw x Cin`;
+  biases `4 x Cout`; output `Hout x Wout x Cout`.
+- The register ranges allow layers far larger than the 64 KB tensor RAM (the
+  largest weight set alone is 32 x 9 x 512 = 147,456 bytes). The NNA checks
+  only the four start addresses, not the region lengths. Firmware is
+  responsible for making every region fit inside the tensor RAM and for
+  keeping the output region from overlapping the other three. If it does not,
+  the NNA still finishes and sets `done`, but the memory contents are
+  undefined. The tensor RAM decodes only the low 16 address bits, so an access
+  past its end wraps around instead of reaching another device.
+- The NNA reads and writes whole 32-bit words. Bytes of the last word of the
+  output region that lie beyond the region are left unchanged (their write
+  strobes stay 0).
 
 Parameters set per layer:
 
@@ -207,10 +237,17 @@ Other required behaviour:
   may be partly written. A memory request that is still waiting is withdrawn
   (`mem_valid` goes low without `mem_ready`); this is the only case where the
   NNA drops a request, and the memory must tolerate it.
+- Soft reset while idle only clears `done` and `error`. Configuration
+  registers and `irq_en` keep their values in both cases.
+- If `start` and `soft_reset` are written as 1 in the same write, soft reset
+  wins and no run starts.
+- `CYCLES` counts from the cycle after the accepted `start` up to and
+  including the cycle in which `done` is set. After a run that ends in
+  `error` it reads 0. A soft reset leaves it unchanged.
 
 ## 6. Workloads
 
-MNIST network (about 5.3 KB of parameters):
+MNIST network (5,224 weight bytes and 34 biases):
 
 | Layer | Operation | Output size |
 |---|---|---|
@@ -226,7 +263,12 @@ Image filtering: Sobel and box blur on a 28x28 or 32x32 grayscale image, one
 NNA run per filter, compared with the C version.
 
 Keyword spotting (stretch, only after everything else is done): a small 1-D
-CNN on precomputed audio features, using the 1x3 kernel mode.
+CNN on precomputed audio features, using the 1x3 kernel mode. The 2x2 pooling
+of version 1 cannot be used on a feature map of height 1, so this workload
+either runs without pooling or needs a 1x2 pooling mode added later.
+
+Tensor RAM use of the MNIST demo, in bytes: weights 5,224 and biases 136; input
+image 784; layer outputs 1,352, 400 and 10. Total 7,906 of 65,536.
 
 ## 7. Golden model
 
@@ -280,9 +322,10 @@ Lint and the Verilator system tests also run in GitHub Actions.
 - Level 1 (required): harden the NNA alone to GDS with clean DRC, LVS and
   timing.
 - Level 2 (target): harden the full SoC with sky130 SRAM macros. The open
-  sky130 macros are small (a few KB each), so this level uses reduced
-  memories, proposed 8 KB CPU RAM and 16 KB tensor RAM, and runs a smaller
-  demo. The exact sizes are fixed after checking the available macros.
+  sky130 OpenRAM macros come in 1, 2, 4 and 8 KB sizes, so this level uses
+  reduced memories, proposed 8 KB CPU RAM and 16 KB tensor RAM (three 8 KB
+  macros). The MNIST demo needs 7,906 bytes of tensor RAM and fits; whether
+  the firmware fits in 8 KB is checked at M4.
 - Timing is signed off at 50 MHz across the standard OpenLane corners; the
   typical corner is `tt_025C_1v80`. Power is estimated from the switching
   activity of one MNIST inference.
@@ -310,7 +353,10 @@ Criterion 7 is a target, not a promise: the real number is whatever the
 measurement gives, and it is reported either way. Measurement conditions:
 firmware built with `riscv64-unknown-elf-gcc -O2 -march=rv32im -mabi=ilp32`;
 cycles counted for the whole network from the first layer's start to the last
-layer's result, including the CPU's register writes and polling.
+layer's result, including the CPU's register writes and polling. Firmware
+reads the CPU cycle counter (`rdcycle`) before and after each of the two runs;
+the copy of weights into the tensor RAM is outside the measured interval for
+both.
 
 Criterion 4 means: every property listed in section 8 under "Formal" passes
 at the stated scope (unbounded or reduced configuration).
@@ -356,3 +402,5 @@ environment; OpenLane waits for Docker Desktop (needed only at M6).
 | Open-source formal tools support only part of SystemVerilog | Keep formal properties in a simple subset, in a separate bind file |
 | Speed-up below target | Report the measured value; the datapath can be widened in a later version |
 | Scope growth from the stretch workload | Keyword spotting starts only after M7 |
+| Power-of-two scaling costs accuracy and criterion 5 (97%) is missed | Try quantization-aware training first; if still short, report the measured accuracy and the reason |
+| Code coverage report from xsim (`xcrg`) has not yet worked on this machine | Try it early in M3; fall back to Verilator coverage of the same RTL |

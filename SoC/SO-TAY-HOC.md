@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-11 (sau việc T017, cả Gemini và GPT đã rà sổ; đặc tả v0.3). Người giữ sổ: Claude.
+Cập nhật lần cuối: 2026-11-11 (đặc tả v0.4; Claude tự soát và chạy script kiểm số). Người giữ sổ: Claude.
 
 ## 0. Sổ này dùng thế nào
 
@@ -100,6 +100,7 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 | 2026-11-11 | Gemini Argon rà đặc tả (T016) | 15 phát hiện; đều đưa vào đặc tả v0.2, trong đó 1 phát hiện bị nói quá mức (L01) |
 | 2026-11-11 | Gemini Argon rà sổ tay này (T017) | 10 đề xuất: nhận 8, nhận một nửa 1 (nửa kia sai), 1 do Quân quyết (giữ một file đến M3) |
 | 2026-11-11 | GPT rà sổ tay này (T017) | 10 đề xuất, nhận cả 10; hai cái là lỗ hổng thật của đặc tả (L08, L09), đã sửa thành đặc tả v0.3 |
+| 2026-11-11 | Claude tự soát đặc tả, viết `tools/spec_check.py` | Thêm 8 điểm còn thiếu (clock/reset, nguồn trọng số, quy tắc vùng nhớ...) thành v0.4; script bắt 4 con số sai (L10), sửa xong 35/35 PASS |
 
 Mốc hiện tại: chưa bắt đầu M0.
 
@@ -124,7 +125,7 @@ Kết quả phân loại T016:
 |---|---|---|
 | Chặn thiết kế | 3 | L01 chia RAM, L02 làm tròn, L03 kích thước lẻ |
 | Mơ hồ cần chốt | 9 | L04 bố cục bộ nhớ, vị trí bit thanh ghi, giao thức cổng nhớ |
-| Rủi ro | 3 | L06 formal, kích thước SRAM macro (chưa kiểm chứng) |
+| Rủi ro | 3 | L06 formal, kích thước SRAM macro (đã tra lại: có loại 1, 2, 4, 8 KB; Gemini nói tối đa 4 KB là thiếu) |
 | Bỏ qua | 0 | |
 
 Ví dụ thứ hai về AI nói sai (T017): khi rà sổ này, Gemini viết rằng ở đặc tả
@@ -312,16 +313,18 @@ bị hỏi phỏng vấn. Lỗi tìm ra từ đặc tả thì ghi mục liên qu
   hai số N bit có thể cần N + 1 bit. Người thiết kế phải tính giá trị lớn nhất
   ở *từng bước*, không chỉ ở kết quả cuối.
 - **Tính độ rộng:** tổng tích lớn nhất là 9 x 512 x 128 x 128 = 75.497.472,
-  cần 28 bit có dấu. Bias là 32 bit. Tổng hai thứ cần 33 bit, cộng thêm nửa
-  làm tròn cần 34 bit.
+  cần 28 bit có dấu. Bias là 32 bit. Bias cộng tổng tích cộng nửa làm
+  tròn lớn nhất (2^30) nằm trong khoảng -2.222.981.120 đến 3.296.722.943,
+  vừa trong số có dấu 33 bit (từ -2^32 đến 2^32 - 1).
 - **Cách sửa (v0.3, mục 5):** quy định tính *chính xác, không cuộn*; phần cứng
-  dùng bộ cộng dồn 34 bit có dấu, mô hình C dùng số 64 bit.
+  dùng bộ cộng dồn 33 bit có dấu, mô hình C dùng số 64 bit. (Bản v0.3 ghi 34
+  bit là tính ẩu; script kiểm số bắt được, xem L10.)
 - **Kiểm lại sau sửa:** chưa chạy. Phản ví dụ trên sẽ thành test biên của mô
   hình C (M1) và RTL (M2).
 - **Tự phát hiện:** với mỗi phép cộng hoặc nhân trong đặc tả, ghi giá trị lớn
   nhất và nhỏ nhất của kết quả bên cạnh.
 - **Nếu bị hỏi:** đặc tả chưa ghi độ rộng trung gian; một đầu vào biên cho hai
-  kết quả ngược dấu tùy cách hiện thực; tôi tính độ rộng từng bước và chốt 34
+  kết quả ngược dấu tùy cách hiện thực; tôi tính độ rộng từng bước và chốt 33
   bit; phản ví dụ thành test biên.
 
 ### L09 — Chứng minh "luôn kết thúc" thiếu giả định về môi trường
@@ -346,6 +349,36 @@ bị hỏi phỏng vấn. Lỗi tìm ra từ đặc tả thì ghi mục liên qu
 - **Nếu bị hỏi:** tính chất tiến triển mâu thuẫn với việc RAM được chờ vô hạn;
   tôi thêm giả định RAM trả lời trong giới hạn và nêu rõ trong báo cáo.
 
+### L10 — Con số trong đặc tả do tính nhẩm mà sai
+
+- **Phát hiện bởi:** script `tools/spec_check.py` do Claude viết để tự soát.
+  **Loại:** lỗi khi chạy lệnh. **Phiên bản:** đặc tả v0.3 và bản nháp v0.4.
+- **Hiện tượng:** lần chạy đầu, script báo 4 dòng FAIL trên 35 phép kiểm.
+
+  | Con số | Đặc tả ghi | Tính lại |
+  |---|---|---|
+  | Số byte trọng số MNIST | 5.232 | 72 + 1.152 + 4.000 = 5.224 |
+  | Trọng số cộng bias | 5.366 | 5.224 + 136 = 5.360 |
+  | Tensor RAM mà demo dùng | 7.912 | 7.906 |
+  | Độ rộng bộ cộng dồn | 34 bit | 33 bit |
+
+- **Vì sao sinh ra:** các số này do Claude tính nhẩm khi viết. Riêng độ rộng
+  34 bit là suy luận "cứ thêm một phép cộng là thêm một bit", đúng cho trường
+  hợp xấu nhất nói chung nhưng thừa ở đây vì hai số hạng thêm vào nhỏ hơn
+  nhiều so với bias.
+- **Lý thuyết:** độ rộng cần thiết quyết định bởi *khoảng giá trị thật*, không
+  phải bởi số phép cộng. Tính giá trị nhỏ nhất và lớn nhất rồi tìm N nhỏ nhất
+  sao cho khoảng đó nằm trong -2^(N-1) đến 2^(N-1) - 1.
+- **Cách sửa (v0.4):** sửa bốn con số; giữ script trong repo để mỗi lần đổi
+  đặc tả đều chạy lại.
+- **Tái hiện:** `python3 tools/spec_check.py` (trong thư mục `SoC`). Mong đợi
+  dòng cuối "All checks passed.".
+- **Kiểm lại sau sửa:** đã chạy lại, 35/35 PASS.
+- **Tự phát hiện:** con số nào trong tài liệu cũng nên có một dòng lệnh tính
+  ra nó. Tính nhẩm thì kể cả người (hay AI) viết đặc tả cũng sai.
+- **Nếu bị hỏi:** tôi không tin số tính nhẩm trong đặc tả; tôi viết script
+  kiểm 35 con số, nó bắt được 4 số sai, kể cả độ rộng bộ cộng dồn bị dư 1 bit.
+
 ### Tự phát hiện và kể lại từng lỗi (L01–L07)
 
 | Lỗi | Cách tự phát hiện hoặc tái hiện | Nếu bị hỏi khi phỏng vấn (tình huống, xung đột, cách giải, kết quả) |
@@ -368,6 +401,7 @@ bị hỏi phỏng vấn. Lỗi tìm ra từ đặc tả thì ghi mục liên qu
 - [ ] Formal: phạm vi có đủ nhỏ để chứng minh được? (L06)
 - [ ] Mỗi phép cộng, nhân: đã tính giá trị lớn nhất ở từng bước trung gian? (L08)
 - [ ] Tính chất "cuối cùng sẽ...": đã ghi giả định về môi trường? (L09)
+- [ ] Con số trong tài liệu: đã có lệnh tính ra nó chưa? (L10)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
 
