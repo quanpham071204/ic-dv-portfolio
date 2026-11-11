@@ -32,7 +32,12 @@ nguồn. Quy tắc giảng:
 **Quy tắc cập nhật (cho Claude):** sửa sổ này mỗi khi (a) một việc trong
 `AI/_nhom/TASKS.md` được duyệt, (b) một AI rà soát tìm ra lỗi, (c) một lệnh
 thật thất bại vì lý do đáng học, (d) xong một mốc. Mỗi lần sửa thì đổi dòng
-"Cập nhật lần cuối", thêm dòng vào mục 2 và thêm mục lỗi vào mục 4.
+"Cập nhật lần cuối", thêm dòng vào mục 2 và thêm mục lỗi vào mục 4. Sau mỗi
+lần sửa, chép sổ ra `Desktop\SoC-So-tay\`.
+
+**Quy ước đã chốt với Quân (2026-11-11):** giữ sổ trong một file cho đến hết
+mốc M3, sau đó mới xét tách theo mốc. Phần phỏng vấn (mục 8) viết song ngữ
+Việt và Anh.
 
 ## 1. Quy trình tạo ra thành phẩm
 
@@ -385,14 +390,47 @@ Sequence -> Driver -> [ DUT: bộ tăng tốc ] -> Monitor -> Scoreboard
 
 Câu trả lời chỉ được điền sau khi mốc tương ứng xong và có số đo thật.
 
-| Câu hỏi dễ gặp | Trả lời dựa vào | Trạng thái |
-|---|---|---|
-| Vì sao tách CPU RAM và tensor RAM? | L01 | Có thể trả lời |
-| Làm sao biết phần cứng tính đúng? | Mô hình chuẩn, so khớp từng bit (L02, L04) | Chờ M1–M3 |
-| Vì sao chọn APB cho thanh ghi? | Mục 7.2; đặc tả mục 4 | Chờ M2 |
-| Vì sao formal chỉ chạy cấu hình nhỏ? | L06 | Có thể trả lời |
-| Functional coverage 100% mà code coverage chưa 100% thì sao? | Mục 6; kết quả M3 | Chờ M3 |
-| Nhanh hơn phần mềm bao nhiêu, đo thế nào? | Đặc tả mục 10 | Chờ M5 |
-| Code do AI viết, bạn đã làm gì? | Mục 1 và 3: viết đặc tả, phân loại góp ý, duyệt bằng lệnh thật | Bổ sung dần |
+Phần này viết song ngữ: tiếng Việt để hiểu, tiếng Anh để tập nói.
 
-Bài kể dự án trong 2 phút sẽ viết khi có kết quả M3, để không kể điều chưa đo.
+| # | Câu hỏi (Việt / English) | Trả lời dựa vào | Trạng thái |
+|---|---|---|---|
+| Q1 | Vì sao tách CPU RAM và tensor RAM? / Why did you split the CPU RAM from the tensor RAM? | L01 | Có câu trả lời mẫu |
+| Q2 | Làm sao biết phần cứng tính đúng? / How do you know the hardware computes the right result? | Mô hình chuẩn, so khớp từng bit (L02, L04) | Chờ M1–M3 |
+| Q3 | Vì sao chọn APB cho thanh ghi? / Why APB for the registers? | Mục 7.2; đặc tả mục 4 | Chờ M2 |
+| Q4 | Vì sao formal chỉ chạy cấu hình nhỏ? / Why is the formal proof limited to a small configuration? | L06 | Có câu trả lời mẫu |
+| Q5 | Functional coverage 100% mà code coverage chưa 100% thì sao? / What if functional coverage is 100% but code coverage is not? | Mục 6; kết quả M3 | Chờ M3 |
+| Q6 | Nhanh hơn phần mềm bao nhiêu, đo thế nào? / How much faster than software, and how was it measured? | Đặc tả mục 10 | Chờ M5 |
+| Q7 | Code do AI viết, bạn đã làm gì? / The code was AI-written; what was your part? | Mục 1 và 3 | Bổ sung dần |
+
+**Q1 — câu trả lời mẫu**
+
+- *Việt:* Bản đặc tả đầu để CPU và bộ tăng tốc dùng chung một RAM dữ liệu, và
+  bộ tăng tốc giữ độc quyền RAM đó khi chạy. Stack của CPU cũng nằm trong RAM
+  ấy, nên CPU bị giữ lại cho đến khi bộ tăng tốc xong. Nếu bộ tăng tốc bị kẹt
+  thì CPU không chạy nổi lệnh reset. Tôi tách thành hai RAM: một cho code và
+  stack, một chỉ cho dữ liệu của mạng, để CPU luôn giữ được quyền điều khiển.
+- *English:* In the first spec the CPU and the accelerator shared one data
+  RAM, and the accelerator owned it exclusively while running. The CPU stack
+  lived in that same RAM, so the CPU stalled until the accelerator finished.
+  If the accelerator ever hung, the CPU could not even run the reset code. I
+  split the memory in two: one RAM for code and stack, one only for network
+  data, so the CPU always stays in control.
+
+**Q4 — câu trả lời mẫu**
+
+- *Việt:* Công cụ formal phải xét mọi trạng thái mạch có thể rơi vào. Một lần
+  chạy ở cấu hình lớn nhất kéo dài hàng chục triệu bước, số trạng thái quá lớn
+  để chứng minh. Vì vậy tôi chứng minh đầy đủ cho phần điều khiển nhỏ (giao
+  thức APB và đường soft reset), chứng minh "start luôn kết thúc" trên cấu
+  hình thu nhỏ, và dùng mô phỏng cho cấu hình đầy đủ. Tôi ghi rõ phạm vi của
+  từng chứng minh. (Kết quả thật sẽ bổ sung sau mốc M3.)
+- *English:* A formal tool has to consider every state the design can reach.
+  One run at the largest configuration takes tens of millions of steps, so the
+  state space is too large to prove. I therefore prove the small control parts
+  completely (the APB protocol and the soft-reset path), prove "a start always
+  finishes" on a reduced configuration, and rely on simulation for the full
+  size. I state the scope of each proof explicitly. (Real results are added
+  after milestone M3.)
+
+Bài kể dự án trong 2 phút (song ngữ) sẽ viết khi có kết quả M3, để không kể
+điều chưa đo.
