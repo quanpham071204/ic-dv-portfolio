@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-11 (sau việc T016, đặc tả v0.2). Người giữ sổ: Claude.
+Cập nhật lần cuối: 2026-11-11 (sau việc T017 phần Gemini: rà chính sổ này). Người giữ sổ: Claude.
 
 ## 0. Sổ này dùng thế nào
 
@@ -14,8 +14,18 @@ nguồn. Quy tắc giảng:
   bản, định nghĩa mọi thuật ngữ lần đầu xuất hiện.
 - Mỗi lỗi giảng theo đúng thứ tự trong mục 4: hiện tượng, vì sao sinh ra,
   xung đột với cái gì, lý thuyết đứng sau, ví dụ bằng số, cách sửa, bài học.
-- Có hình hoặc timing diagram khi nói về tín hiệu. Cuối mỗi phần hỏi lại 2–3
-  câu trắc nghiệm tiếng Anh để kiểm tra.
+- Có hình hoặc timing diagram khi nói về tín hiệu (mục 7 có sẵn vài hình).
+- Cuối mỗi phần hỏi lại 2–3 câu trắc nghiệm tiếng Anh, 4 lựa chọn A–D có độ
+  dài và cấu trúc tương đương nhau, xoáy vào bẫy thiết kế hoặc kiểm chứng.
+  Câu mẫu:
+
+  > Why was the CPU stack moved out of the RAM shared with the accelerator?
+  > A. The stack was too large to fit beside the weights in that memory.
+  > B. The CPU could not run reset code while the accelerator held it.
+  > C. The accelerator overwrote stack frames when writing its outputs.
+  > D. The shared memory was too slow for function calls and returns.
+  >
+  > Đáp án: B.
 - Chỉ nói những gì sổ này và `SPEC.md` ghi. Điều chưa có trong sổ thì nói rõ
   là chưa có, không tự bịa số liệu hay kết quả.
 
@@ -67,6 +77,7 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 | 2026-11-11 | Chốt hướng dự án, viết đặc tả v0.1 | Quân duyệt |
 | 2026-11-11 | Kiểm tra môi trường (T015) | Verilator, Yosys, SymbiYosys, GCC RISC-V, Vivado có sẵn; cài thêm PyTorch |
 | 2026-11-11 | Gemini Argon rà đặc tả (T016) | 15 phát hiện; đều đưa vào đặc tả v0.2, trong đó 1 phát hiện bị nói quá mức (L01) |
+| 2026-11-11 | Gemini Argon rà sổ tay này (T017) | 10 đề xuất: nhận 8, nhận một nửa 1 (nửa kia sai), 1 chờ Quân quyết; phần của GPT chưa có |
 
 Mốc hiện tại: chưa bắt đầu M0.
 
@@ -93,6 +104,12 @@ Kết quả phân loại T016:
 | Mơ hồ cần chốt | 9 | L04 bố cục bộ nhớ, vị trí bit thanh ghi, giao thức cổng nhớ |
 | Rủi ro | 3 | L06 formal, kích thước SRAM macro (chưa kiểm chứng) |
 | Bỏ qua | 0 | |
+
+Ví dụ thứ hai về AI nói sai (T017): khi rà sổ này, Gemini viết rằng ở đặc tả
+v0.1 "cả code lẫn stack đều nằm trong RAM dùng chung nên CPU kẹt ngay bước nạp
+lệnh". Đối chiếu lại `SPEC.md` v0.1 (commit `6fadf9e`) thì code nằm ở RAM lệnh
+riêng, chỉ dữ liệu và stack dùng chung. Đề xuất đó bị loại, kèm lý do. Cách
+kiểm: mở đúng phiên bản tài liệu mà AI đang nói tới, không dựa vào trí nhớ.
 
 Một quy tắc rút ra từ các kỳ trước của nhóm: AI viết code đúng nhưng hay tự
 tính sai đáp án test vì không chạy được lệnh. Vì vậy code của AI nào cũng phải
@@ -148,8 +165,15 @@ Mỗi lỗi ghi theo cùng một khuôn. Mã lỗi `Lxx` dùng để nhắc lạ
   1 đơn vị ở một lớp là mọi phép so sánh phía sau đều báo sai.
 - **Lý thuyết:** mạng dùng số nguyên 8 bit (lượng tử hóa int8). Sau khi nhân
   và cộng dồn, kết quả là số 32 bit, phải chia cho `2^shift` để về lại 8 bit.
-  Chia bằng dịch phải số học (`>>>`) thì luôn làm tròn *xuống*; muốn làm tròn
-  đến số gần nhất thì cộng thêm một nửa trước khi dịch.
+  Dịch phải số học (`>>>`) luôn làm tròn về phía âm vô cùng (*floor*): -2,5
+  thành -3. Công thức của dự án cộng thêm một nửa trước khi dịch; kiểu này gọi
+  là *round half up*: số nằm đúng giữa (phần lẻ 0,5) được làm tròn lên phía
+  dương vô cùng, nên -2,5 thành -2 và 2,5 thành 3. Khi phỏng vấn, nói rõ tên
+  kiểu làm tròn, đừng chỉ nói "làm tròn gần nhất".
+- **Bão hòa (saturation), bước ngay sau làm tròn:** kết quả phải nằm trong một
+  byte có dấu, từ -128 đến 127. Số vượt ngoài thì *kẹp* về biên: 140 thành
+  127, -150 thành -128. Nếu không kẹp mà chỉ cắt lấy 8 bit thấp thì 140 thành
+  -116, tức một điểm rất sáng biến thành rất tối.
 - **Ví dụ bằng số** (`shift = 1`, tức chia 2):
 
   | acc | Cắt cụt `acc >>> 1` | Cộng nửa rồi dịch `(acc + 1) >>> 1` |
@@ -184,8 +208,19 @@ Mỗi lỗi ghi theo cùng một khuôn. Mã lỗi `Lxx` dùng để nhắc lạ
 - **Xung đột:** script xuất trọng số (Python), firmware (C) và RTL do ba bên
   viết. Mỗi bên chọn một thứ tự thì dữ liệu đúng mà kết quả sai hoàn toàn, và
   rất khó lần ra.
-- **Lý thuyết:** ảnh cao H, rộng W, C kênh có thể xếp kiểu HWC (các kênh của
-  một điểm ảnh nằm cạnh nhau) hoặc CHW (hết kênh này mới đến kênh kia).
+- **Lý thuyết:** ảnh và trọng số là số 1 byte (int8); chỉ bias là số 4 byte
+  (int32). Ảnh cao H, rộng W, C kênh có thể xếp kiểu HWC (các kênh của một
+  điểm ảnh nằm cạnh nhau) hoặc CHW (hết kênh này mới đến kênh kia). Ví dụ ảnh
+  2x2 có 2 kênh a và b, điểm ảnh đánh số 0–3:
+
+  | Địa chỉ | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+  |---|---|---|---|---|---|---|---|---|
+  | HWC | a0 | b0 | a1 | b1 | a2 | b2 | a3 | b3 |
+  | CHW | a0 | a1 | a2 | a3 | b0 | b1 | b2 | b3 |
+
+  *Little-endian* nghĩa là byte thấp nằm ở địa chỉ thấp. Nó quyết định 4 byte
+  của một bias xếp thế nào, và byte ở địa chỉ nào nằm ở bit nào khi bộ tăng
+  tốc đọc cả từ 32 bit: byte địa chỉ thấp nhất nằm ở bit 7:0.
 - **Cách sửa (v0.2, mục 5):** chốt HWC, trọng số `[Cout][Kh][Kw][Cin]`, số
   nhiều byte theo little-endian, địa chỉ chia hết cho 4. Chọn HWC còn có lợi:
   đầu ra 5x5x16 của lớp 2 chính là dãy 400 phần tử cho lớp fully-connected,
@@ -230,6 +265,20 @@ Mỗi lỗi ghi theo cùng một khuôn. Mã lỗi `Lxx` dùng để nhắc lạ
   lỗi trước khi kết luận. Lần đầu lệnh này báo thiếu gần hết công cụ, trong khi
   thực tế chúng đã được cài sẵn ở thư mục riêng.
 
+### Tự phát hiện và kể lại từng lỗi
+
+Từ lỗi L08 trở đi, hai trường này ghi ngay trong mục lỗi.
+
+| Lỗi | Cách tự phát hiện hoặc tái hiện | Nếu bị hỏi khi phỏng vấn (tình huống, xung đột, cách giải, kết quả) |
+|---|---|---|
+| L01 | Vẽ bảng "tài nguyên x bên dùng", thêm cả stack và ngắt | RAM dùng chung chứa cả stack; CPU không chạy nổi lệnh reset khi bộ tăng tốc kẹt; tách CPU RAM và tensor RAM; CPU luôn giữ được quyền điều khiển |
+| L02 | Cho mô hình Python và mô hình C chạy cùng một số âm có phần lẻ 0,5 rồi so kết quả | Đặc tả chỉ ghi "làm tròn"; hai cách hiểu lệch 1 đơn vị làm hỏng so khớp từng bit; ghi công thức round half up; hai mô hình khớp |
+| L03 | Tính tay kích thước từng lớp: 28, 26, 13, 11, 5 | Đầu ra 11x11 không chia hết cho 2; chưa rõ phần dư; quy định bỏ hàng và cột cuối; phần cứng và mô hình cùng ra 5x5 |
+| L04 | Nạp ảnh thử có giá trị bằng chính địa chỉ của nó rồi xem phần cứng đọc ra thứ tự nào | Ba bên viết ba phần dễ chọn ba thứ tự; chốt HWC và little-endian bằng bảng; lớp cuối dùng thẳng đầu ra lớp trước |
+| L05 | Nhân số ảnh với kích thước ảnh, so với dung lượng RAM | 1.000 ảnh cần 784 KB, RAM có 64 KB; dùng testbench nạp thẳng từng ảnh; chip không phải thêm bộ nhớ chỉ để kiểm |
+| L06 | Ước số bước của một lần chạy lớn nhất trước khi viết property | Formal không xét nổi cấu hình lớn; chứng minh đủ cho khối điều khiển, thu nhỏ cho phần còn lại; nêu rõ phạm vi từng chứng minh |
+| L07 | Chạy `wsl -- bash -lc 'echo $HOME'` từ Git Bash và xem có in ra gì không | Kết quả kiểm tra rỗng do lớp shell ngoài nuốt biến; chuyển sang chạy file script; phát hiện công cụ thật ra đã cài sẵn |
+
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
 - [ ] Tài nguyên dùng chung: đã liệt kê mọi bên dùng, kể cả stack? (L01)
@@ -256,8 +305,94 @@ Mỗi lỗi ghi theo cùng một khuôn. Mã lỗi `Lxx` dùng để nhắc lạ
 | UVM | Phương pháp dựng môi trường kiểm chứng bằng SystemVerilog |
 | SVA | Assertion: câu khẳng định về tín hiệu mà mạch không được vi phạm |
 | Formal | Chứng minh bằng toán rằng một tính chất đúng với mọi trạng thái |
-| Coverage | Đo xem việc kiểm chứng đã chạm tới bao nhiêu tình huống |
+| Unbounded proof | Chứng minh formal đúng mãi mãi, không giới hạn số chu kỳ |
+| BMC (bounded model checking) | Formal chỉ kiểm trong N chu kỳ đầu; không thấy lỗi trong N chu kỳ chưa phải là chứng minh đầy đủ |
+| Code coverage | Công cụ tự đo: bao nhiêu dòng và nhánh RTL đã được chạy qua |
+| Functional coverage | Kỹ sư tự viết (`covergroup`): bao nhiêu tình huống trong đặc tả đã được kiểm |
+| DPI-C | Cách để SystemVerilog gọi thẳng hàm C; dự án dùng để scoreboard gọi mô hình chuẩn |
+| Bão hòa (saturation) | Kẹp giá trị vượt ngưỡng về biên thay vì để tràn số |
+| Backdoor load | Testbench ghi thẳng vào bộ nhớ mô phỏng, không đi qua bus của chip |
 | GDS | File hình học cuối cùng gửi cho nhà máy sản xuất chip |
 | DRC, LVS | Kiểm luật hình học của nhà máy; kiểm bản vẽ khớp với mạch |
 | Stack | Vùng nhớ lưu biến cục bộ và địa chỉ quay về khi gọi hàm |
 | Deadlock | Hai bên chờ nhau mãi, không bên nào tiến được |
+
+## 7. Kiến thức nền
+
+Phần này giảng trước những thứ mà sổ lỗi và code sẽ dùng tới. Mỗi mốc bổ sung
+thêm phần của mốc đó.
+
+### 7.1 Bắt tay valid/ready (cổng nhớ của bộ tăng tốc)
+
+Bên gửi yêu cầu (bộ tăng tốc) kéo `mem_valid` lên khi có yêu cầu. Bên trả lời
+(RAM) kéo `mem_ready` lên khi đã xong. Việc truyền chỉ tính là xong ở sườn lên
+của clock mà **cả hai** cùng bằng 1.
+
+```
+chu kỳ      |  C1   |  C2   |  C3   |  C4   |
+mem_valid  __/‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾\________
+mem_ready  __________________/‾‾‾‾‾‾\________
+mem_addr   --<  A, phải giữ nguyên  >--------
+                              ^ xong ở cuối C3
+```
+
+C1 và C2 là chu kỳ chờ: RAM chưa sẵn sàng. Trong lúc chờ, bên gửi phải giữ
+nguyên `mem_valid` và địa chỉ. Testbench sẽ cố ý chèn số chu kỳ chờ ngẫu
+nhiên để xem bộ tăng tốc có giữ đúng luật này không.
+
+### 7.2 Một lần ghi thanh ghi qua APB
+
+APB chia mỗi lần truy cập thành hai pha. Pha *setup*: `PSEL` = 1, `PENABLE` =
+0, địa chỉ và dữ liệu đã đặt sẵn. Pha *access*: `PENABLE` = 1; lần truy cập
+kết thúc ở chu kỳ mà `PREADY` = 1.
+
+```
+chu kỳ     | setup | access |
+PSEL     ___/‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾\___
+PENABLE  ___________/‾‾‾‾‾‾‾\___
+PREADY   ___________/‾‾‾‾‾‾‾\___   (giữ 0 nếu ngoại vi cần thêm thời gian)
+PADDR    --< địa chỉ giữ nguyên >--
+```
+
+CPU dùng APB để ghi cấu hình một lớp (địa chỉ, kích thước, kiểu nhân) vào
+thanh ghi của bộ tăng tốc rồi ghi `CTRL.start`.
+
+### 7.3 Một lần chạy của bộ tăng tốc
+
+1. CPU ghi các thanh ghi cấu hình, rồi ghi `start`.
+2. Bộ tăng tốc kiểm cấu hình; sai thì báo `error` và dừng, không đụng bộ nhớ.
+3. Với mỗi điểm đầu ra: đọc ảnh và trọng số, nhân từng cặp, cộng dồn, cộng bias.
+4. Làm tròn và dịch (L02), bão hòa về int8, ReLU, gộp 2x2 (L03).
+5. Ghi kết quả vào tensor RAM, bật `done`. CPU đọc `STATUS` thấy `done`.
+
+### 7.4 Khung UVM cho bộ tăng tốc (chi tiết bổ sung ở mốc M3)
+
+```
+Sequence -> Driver -> [ DUT: bộ tăng tốc ] -> Monitor -> Scoreboard
+(kịch bản)  (lái tín hiệu)                   (quan sát)   (so đáp án)
+                                                              ^
+                                             mô hình chuẩn bằng C, gọi qua DPI-C
+```
+
+- *DUT* là thiết kế đang được kiểm. *Sequence* là kịch bản thử; *driver* biến
+  kịch bản thành tín hiệu; *monitor* chỉ quan sát; *scoreboard* so kết quả
+  với mô hình chuẩn.
+- Một *agent* là bộ driver, monitor, sequencer cho một giao diện. Bộ tăng tốc
+  có hai giao diện nên cần hai agent: agent APB chủ động ghi thanh ghi; agent
+  bộ nhớ đóng vai RAM, trả lời yêu cầu đọc ghi và chèn chu kỳ chờ ngẫu nhiên.
+
+## 8. Chuẩn bị phỏng vấn từ dự án
+
+Câu trả lời chỉ được điền sau khi mốc tương ứng xong và có số đo thật.
+
+| Câu hỏi dễ gặp | Trả lời dựa vào | Trạng thái |
+|---|---|---|
+| Vì sao tách CPU RAM và tensor RAM? | L01 | Có thể trả lời |
+| Làm sao biết phần cứng tính đúng? | Mô hình chuẩn, so khớp từng bit (L02, L04) | Chờ M1–M3 |
+| Vì sao chọn APB cho thanh ghi? | Mục 7.2; đặc tả mục 4 | Chờ M2 |
+| Vì sao formal chỉ chạy cấu hình nhỏ? | L06 | Có thể trả lời |
+| Functional coverage 100% mà code coverage chưa 100% thì sao? | Mục 6; kết quả M3 | Chờ M3 |
+| Nhanh hơn phần mềm bao nhiêu, đo thế nào? | Đặc tả mục 10 | Chờ M5 |
+| Code do AI viết, bạn đã làm gì? | Mục 1 và 3: viết đặc tả, phân loại góp ý, duyệt bằng lệnh thật | Bổ sung dần |
+
+Bài kể dự án trong 2 phút sẽ viết khi có kết quả M3, để không kể điều chưa đo.
