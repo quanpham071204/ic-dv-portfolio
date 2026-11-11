@@ -1,6 +1,10 @@
 # Specification: RISC-V SoC with a custom CNN accelerator
 
-Status: v0.4 (2026-11-11). v0.4 closes gaps found in Claude's own re-read
+Status: v0.5 (2026-11-11). Second review round by Gemini (task T018) found no
+blocking issue and five minor ambiguities; v0.5 settles all five (`irq_en`
+on a soft-reset write, when `CYCLES` updates, the exact index formula, byte
+lanes and unused APB signals, the address-check parameter).
+v0.4 closes gaps found in Claude's own re-read
 before any code is written: clock and reset, where weights come from, memory
 region rules (the parameter ranges allow layers larger than the tensor RAM),
 soft reset when idle, how cycles are measured, and two more risks. The numbers
@@ -130,6 +134,13 @@ NNA memory master port: the PicoRV32 native memory protocol (`mem_valid`,
 `mem_rdata[31:0]`). A transfer completes in the cycle where `mem_valid` and
 `mem_ready` are both high; the slave may insert any number of wait cycles.
 The NNA always uses word-aligned addresses and selects bytes with `mem_wstrb`.
+The byte at address `A` sits in data bits `[8*A[1:0]+7 : 8*A[1:0]]` and is
+written when `mem_wstrb[A[1:0]]` is 1. `mem_wstrb` is 0 on a read.
+
+APB details: both slaves answer without wait states (`PREADY` is always 1),
+never signal an error (`PSLVERR` is always 0), ignore `PSTRB` and `PPROT`, and
+treat every write as a full 32-bit write. Register offsets use `PADDR[11:0]`;
+a read of an unmapped offset returns 0 and a write to it is ignored.
 
 In simulation the test bench may load the tensor RAM directly between runs
 (for example the next test image). This is how more images than fit in 64 KB
@@ -158,6 +169,25 @@ Function of one run:
    the signed values. When the convolution output height or width is odd, the
    last row or column is dropped (output size is the floor of half).
 7. Write the output feature map to the tensor RAM, then set `done`.
+
+Exact indexing (no kernel flip; this is what CNN frameworks call convolution
+and mathematics calls cross-correlation). `Kh x Kw` is 1x1, 3x3, or 1x3
+(height 1, width 3). `Hc = H - Kh + 1` and `Wc = W - Kw + 1` are the
+convolution output sizes. For output position `(oh, ow)` and output channel
+`co`, before pooling:
+
+```
+acc = bias[co] + sum over kh < Kh, kw < Kw, ci < Cin of
+        in [((oh + kh) * W + (ow + kw)) * Cin + ci]
+      * wgt[((co * Kh + kh) * Kw + kw) * Cin + ci]
+```
+
+Without pooling the result goes to `out[(oh * Wc + ow) * Cout + co]`. With
+pooling, `Hout = Hc / 2` and `Wout = Wc / 2` (integer division), and
+`out[(ph * Wout + pw) * Cout + co]` is the maximum of the four values at
+`oh` in `{2ph, 2ph+1}` and `ow` in `{2pw, 2pw+1}`. All indices are byte
+offsets from the corresponding start address (`bias[co]` is the 32-bit word at
+`BIAS_ADDR + 4*co`).
 
 The order of steps 3 to 6 is fixed. With ReLU off the output stays signed
 int8 (needed for Sobel).
@@ -227,7 +257,9 @@ without any memory access, when any of these holds:
 - `kernel` is 3;
 - `pool` is on and the convolution output is smaller than 2x2;
 - any of the four addresses is not a multiple of 4 or lies outside the tensor
-  RAM.
+  RAM. The check is `TENSOR_BASE <= addr < TENSOR_BASE + TENSOR_RAM_BYTES`,
+  with RTL parameters `TENSOR_BASE` (default `0x1000_0000`) and
+  `TENSOR_RAM_BYTES` (default 65,536, a power of two; 16,384 at Level 2).
 
 Other required behaviour:
 
@@ -239,11 +271,16 @@ Other required behaviour:
   NNA drops a request, and the memory must tolerate it.
 - Soft reset while idle only clears `done` and `error`. Configuration
   registers and `irq_en` keep their values in both cases.
+- `irq_en` is updated from bit 2 on every write to `CTRL` in which
+  `soft_reset` is 0, also while busy. A write with `soft_reset` = 1 leaves
+  `irq_en` unchanged.
 - If `start` and `soft_reset` are written as 1 in the same write, soft reset
   wins and no run starts.
-- `CYCLES` counts from the cycle after the accepted `start` up to and
-  including the cycle in which `done` is set. After a run that ends in
-  `error` it reads 0. A soft reset leaves it unchanged.
+- `CYCLES` changes only at the moment `done` is set: it takes the number of
+  clock cycles from the cycle after the accepted `start` up to and including
+  the cycle in which `done` is set, or 0 if the run ended in `error`. While
+  busy it still shows the previous run's value, and a soft reset leaves it
+  unchanged.
 
 ## 6. Workloads
 
