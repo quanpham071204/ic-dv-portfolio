@@ -29,7 +29,7 @@ made tape-out ready but is not fabricated.
 | Second workload | 3x3 image filtering (Sobel, blur) on the same accelerator |
 | Stretch workload | Keyword spotting with 1-D convolution, audio features computed offline |
 | Hardware | None. Verilator simulation, Vivado synthesis reports, OpenLane GDS |
-| Authoring | Claude writes RTL, testbench, firmware and scripts; Quân reviews every milestone |
+| Authoring | Other AIs (Gemini, GPT) write RTL, testbench, firmware and scripts from task briefs; Claude supervises, checks results with real commands and keeps `SO-TAY-HOC.md` up to date; Quân reviews every milestone |
 | Repository | A new public GitHub repository, created only after Quân approves name and push |
 
 ## 3. Scope
