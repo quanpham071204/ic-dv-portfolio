@@ -1,6 +1,9 @@
 # Specification: RISC-V SoC with a custom CNN accelerator
 
-Status: draft v0.1 (2026-11-11), waiting for review by Phạm Anh Quân.
+Status: v0.2 (2026-11-11). v0.1 approved by Phạm Anh Quân; v0.2 fixes the
+gaps found in the Gemini review (task T016): CPU stack moved out of the shared
+RAM, exact arithmetic and memory layout, register bit fields, memory-port
+protocol, error conditions, measurement conditions.
 Working name: `pico-nn-soc` (open, see section 12).
 
 ## 1. Purpose
@@ -54,11 +57,11 @@ Out of scope:
 
 ```
             +-----------+     native mem bus     +----------------+
-            | PicoRV32  |----------+-------------| Instruction RAM|
-            | (RV32IM)  |          |             +----------------+
-            +-----------+          |
+            | PicoRV32  |----------+-------------| CPU RAM        |
+            | (RV32IM)  |          |             | code+data+stack|
+            +-----------+          |             +----------------+
                  ^ irq             |             +----------------+
-                 |                 +----mux------| Data RAM       |
+                 |                 +----mux------| Tensor RAM     |
                  |                 |     ^       | (shared)       |
                  |          +-------------+      +----------------+
                  |          | Bus bridge  |
@@ -67,7 +70,7 @@ Out of scope:
                  |             |       |
                  |          APB|    APB|
                  |        +------+  +------+   memory master port
-                 +--------| NNA  |  | UART |   (NNA owns the data RAM
+                 +--------| NNA  |  | UART |   (NNA owns the tensor RAM
                           +------+  +------+    while it is busy)
                               |__________________________^
 ```
@@ -75,21 +78,43 @@ Out of scope:
 - PicoRV32 is configured as RV32IM so the software baseline uses a hardware
   multiplier. This keeps the reported speed-up honest.
 - Peripherals sit on APB4. The CPU reaches them through one bridge.
-- Code lives in the instruction RAM. Images, weights and feature maps live in
-  the data RAM.
-- The data RAM has one port, shared through a mux. While the NNA is busy it
-  owns the port and CPU accesses to the data RAM are stalled. The CPU waits
-  for the NNA interrupt or polls its status register.
-- The UART is transmit-only and prints results in simulation.
+- The CPU RAM holds code, constants, global data and the stack. The CPU can
+  therefore keep running (polling, interrupt handler) while the NNA works.
+- The tensor RAM holds images, weights and feature maps. It has one port,
+  shared through a mux. While the NNA is busy it owns the port, and a CPU
+  access to the tensor RAM is stalled until the NNA finishes. Firmware must not
+  touch the tensor RAM during a run.
+- The NNA interrupt is level-high, `irq = STATUS.done & CTRL.irq_en`, wired to
+  PicoRV32 `irq[3]`. Firmware polls `STATUS` by default; an interrupt-driven
+  variant is optional.
+- All multi-byte values are little-endian.
 
-Address map (to be fixed in the plan):
+Address map:
 
 | Region | Base | Size |
 |---|---|---|
-| Instruction RAM | `0x0000_0000` | 32 KB |
-| Data RAM | `0x1000_0000` | 64 KB |
+| CPU RAM | `0x0000_0000` | 32 KB |
+| Tensor RAM | `0x1000_0000` | 64 KB |
 | NNA registers | `0x4000_0000` | 4 KB |
 | UART | `0x4000_1000` | 4 KB |
+
+UART (transmit only, 8N1):
+
+| Offset | Name | Content |
+|---|---|---|
+| `0x00` | `TXDATA` | bits 7:0, write starts transmission |
+| `0x04` | `STATUS` | bit 0 `tx_busy` (read only) |
+| `0x08` | `CLKDIV` | bits 15:0, clock cycles per bit |
+
+NNA memory master port: the PicoRV32 native memory protocol (`mem_valid`,
+`mem_ready`, `mem_addr[31:0]`, `mem_wdata[31:0]`, `mem_wstrb[3:0]`,
+`mem_rdata[31:0]`). A transfer completes in the cycle where `mem_valid` and
+`mem_ready` are both high; the slave may insert any number of wait cycles.
+The NNA always uses word-aligned addresses and selects bytes with `mem_wstrb`.
+
+In simulation the test bench may load the tensor RAM directly between runs
+(for example the next test image). This is how more images than fit in 64 KB
+are run; it is a test-bench facility, not part of the chip.
 
 ## 5. Accelerator (NNA)
 
@@ -98,12 +123,29 @@ run as a 1x1 convolution on a 1x1 feature map, so the same engine covers both.
 
 Function of one run:
 
-1. Read the input feature map, weights and biases from the data RAM.
+1. Read the input feature map, weights and biases from the tensor RAM.
 2. For every output position and channel, accumulate
-   `sum(input * weight) + bias` in 32 bits.
-3. Shift right by a per-layer amount with rounding, saturate to int8.
-4. Optionally apply ReLU, then optionally 2x2 max-pooling.
-5. Write the output feature map to the data RAM, raise `done` and the interrupt.
+   `acc = bias + sum(input * weight)` in signed 32 bits.
+3. Round and shift: if `shift > 0`, `v = (acc + (1 << (shift-1))) >>> shift`
+   (arithmetic shift, half rounds up); if `shift == 0`, `v = acc`.
+4. Saturate `v` to signed int8, range -128 to 127.
+5. If ReLU is on, `v = max(v, 0)`.
+6. If pooling is on, take the maximum over each 2x2 window with stride 2 on
+   the signed values. When the convolution output height or width is odd, the
+   last row or column is dropped (output size is the floor of half).
+7. Write the output feature map to the tensor RAM, then set `done`.
+
+The order of steps 3 to 6 is fixed. With ReLU off the output stays signed
+int8 (needed for Sobel).
+
+Memory layout:
+
+- Feature maps: one byte per value, order height, width, channel (HWC); the
+  channel index changes fastest. A 5x5x16 output is therefore already the flat
+  400-element input of a following fully-connected layer, with no copying.
+- Weights: one byte per value, order `[Cout][Kh][Kw][Cin]`.
+- Biases: one signed 32-bit word per output channel.
+- `SRC_ADDR`, `WGT_ADDR`, `BIAS_ADDR` and `DST_ADDR` must be multiples of 4.
 
 Parameters set per layer:
 
@@ -123,26 +165,39 @@ and makes the golden model easy to match bit for bit.
 
 Register map (APB4, 32-bit):
 
-| Offset | Name | Content |
-|---|---|---|
-| `0x00` | `CTRL` | start, soft reset, interrupt enable |
-| `0x04` | `STATUS` | busy, done, error (illegal configuration) |
-| `0x08` | `SRC_ADDR` | input feature map address |
-| `0x0C` | `WGT_ADDR` | weights address |
-| `0x10` | `BIAS_ADDR` | biases address |
-| `0x14` | `DST_ADDR` | output address |
-| `0x18` | `DIM` | input height, width |
-| `0x1C` | `CHAN` | input channels, output channels |
-| `0x20` | `CFG` | kernel, shift, ReLU enable, pool enable |
-| `0x24` | `CYCLES` | clock cycles used by the last run |
+| Offset | Name | Fields (bit range, access) | Reset |
+|---|---|---|---|
+| `0x00` | `CTRL` | `start` [0] write 1 to start, reads 0; `soft_reset` [1] write 1, reads 0; `irq_en` [2] RW | 0 |
+| `0x04` | `STATUS` | `busy` [0] RO; `done` [1] write 1 to clear; `error` [2] write 1 to clear | 0 |
+| `0x08` | `SRC_ADDR` | [31:0] RW, input feature map address | 0 |
+| `0x0C` | `WGT_ADDR` | [31:0] RW, weights address | 0 |
+| `0x10` | `BIAS_ADDR` | [31:0] RW, biases address | 0 |
+| `0x14` | `DST_ADDR` | [31:0] RW, output address | 0 |
+| `0x18` | `DIM` | `width` [5:0] RW; `height` [13:8] RW | 0 |
+| `0x1C` | `CHAN` | `cin` [9:0] RW; `cout` [21:16] RW | 0 |
+| `0x20` | `CFG` | `kernel` [1:0] RW (0 = 1x1, 1 = 3x3, 2 = 1x3); `shift` [12:8] RW; `relu` [16] RW; `pool` [17] RW | 0 |
+| `0x24` | `CYCLES` | [31:0] RO, clock cycles from `start` to `done` of the last run | 0 |
 
-Required behaviour at the edges:
+Unused bits read as 0 and ignore writes. A start also clears `done` and
+`error`.
 
-- A start with an illegal configuration sets `error`, does not touch memory,
-  and does not hang.
-- Writes to configuration registers while busy are ignored.
-- Soft reset while busy returns the engine to idle within a bounded number of
-  cycles and releases the data RAM.
+A configuration is illegal, and a start with it sets `error` and `done`
+without any memory access, when any of these holds:
+
+- `height` or `width` is 0 or above 32, or smaller than the kernel in that
+  direction;
+- `cin` is 0 or above 512; `cout` is 0 or above 32;
+- `kernel` is 3;
+- `pool` is on and the convolution output is smaller than 2x2;
+- any of the four addresses is not a multiple of 4 or lies outside the tensor
+  RAM.
+
+Other required behaviour:
+
+- Writes to the configuration registers and to `start` while busy are ignored.
+- Soft reset while busy returns the engine to idle and releases the tensor RAM
+  within 4 clock cycles; `done` and `error` are cleared and the output memory
+  may be partly written.
 
 ## 6. Workloads
 
@@ -193,11 +248,16 @@ machine):
 - Assertions (SVA): APB protocol rules, memory-port handshake, engine state
   machine safety (no memory access when idle, `done` only after the last write).
 
-Formal (SymbiYosys): prove the APB slave interface properties and that the
-engine always returns to idle after a start or a soft reset.
+Formal (SymbiYosys):
+
+- Unbounded proofs for the APB slave interface properties and for the
+  soft-reset path (idle within 4 cycles).
+- "A start always reaches `done`" is proven on a reduced configuration
+  (height, width, channels at most 4), because the full-size state space is
+  too large to prove. The full-size case is covered by simulation.
 
 System level (Verilator): the real firmware runs on the full SoC RTL; UART
-output and data RAM contents are compared with the golden model.
+output and tensor RAM contents are compared with the golden model.
 
 Regression: one command runs everything and prints a pass or fail table.
 Lint and the Verilator system tests also run in GitHub Actions.
@@ -207,8 +267,13 @@ Lint and the Verilator system tests also run in GitHub Actions.
 - OpenLane on sky130A, run in WSL.
 - Level 1 (required): harden the NNA alone to GDS with clean DRC, LVS and
   timing.
-- Level 2 (target): harden the full SoC with sky130 SRAM macros. Memory sizes
-  may be reduced for this level; the reduction is stated in the report.
+- Level 2 (target): harden the full SoC with sky130 SRAM macros. The open
+  sky130 macros are small (a few KB each), so this level uses reduced
+  memories, proposed 8 KB CPU RAM and 16 KB tensor RAM, and runs a smaller
+  demo. The exact sizes are fixed after checking the available macros.
+- Timing is signed off at 50 MHz across the standard OpenLane corners; the
+  typical corner is `tt_025C_1v80`. Power is estimated from the switching
+  activity of one MNIST inference.
 - Vivado out-of-context synthesis and implementation for an Artix-7 part,
   reporting LUTs, flip-flops, block RAM, DSP blocks and maximum frequency.
 
@@ -230,7 +295,13 @@ claimed before it is run.
 | 9 | Reports | area, cell count, maximum frequency, power estimate, FPGA utilization |
 
 Criterion 7 is a target, not a promise: the real number is whatever the
-measurement gives, and it is reported either way.
+measurement gives, and it is reported either way. Measurement conditions:
+firmware built with `riscv64-unknown-elf-gcc -O2 -march=rv32im -mabi=ilp32`;
+cycles counted for the whole network from the first layer's start to the last
+layer's result, including the CPU's register writes and polling.
+
+Criterion 4 means: every property listed in section 8 under "Formal" passes
+at the stated scope (unbounded or reduced configuration).
 
 ## 11. Milestones
 
@@ -255,11 +326,14 @@ milestone starts. The aim is that Quân can explain every block in an interview.
 
 1. Repository name (`pico-nn-soc` is a placeholder).
 2. License: Apache-2.0 is proposed (PicoRV32 is ISC and compatible).
-3. Clock target for sky130: 50 MHz is proposed and will be revised after the
-   first OpenLane run.
-4. Tools that must be installed and need approval first: OpenLane (Docker in
-   WSL), OSS CAD Suite (SymbiYosys), a RISC-V 32-bit GCC, PyTorch.
-5. Whether the README states that the code was written with AI assistance.
+3. Clock target for sky130: 50 MHz, revised after the first OpenLane run if
+   it cannot be met.
+
+Settled on 2026-11-11: the name stays a placeholder for now; tool installs are
+approved; the README will state that the code was written with AI assistance
+and reviewed by Quân. Verilator, Yosys, SymbiYosys, the RISC-V GCC and Vivado
+were already on the machine; PyTorch was installed in a WSL virtual
+environment; OpenLane waits for Docker Desktop (needed only at M6).
 
 ## 13. Risks
 
