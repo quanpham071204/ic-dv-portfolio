@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Recompute every numeric answer of the exercises in SO-TAY-HOC.md section 9.
+
+Run: python3 tools/exercise_check.py   (exit code 0 means all answers agree)
+"""
+import sys
+
+fails = []
+
+
+def check(name, got, want):
+    ok = got == want
+    print(f"{'PASS' if ok else 'FAIL'}  {name}: got {got}, want {want}")
+    if not ok:
+        fails.append(name)
+
+
+def signed_bits(lo, hi):
+    n = 1
+    while not (-(1 << (n - 1)) <= lo and hi <= (1 << (n - 1)) - 1):
+        n += 1
+    return n
+
+
+def to_signed(x, bits):
+    x &= (1 << bits) - 1
+    return x - (1 << bits) if x >> (bits - 1) else x
+
+
+def rs(acc, shift):
+    return acc if shift == 0 else (acc + (1 << (shift - 1))) >> shift
+
+
+def sat8(v):
+    return max(-128, min(127, v))
+
+
+def field(x, hi, lo):
+    return (x >> lo) & ((1 << (hi - lo + 1)) - 1)
+
+
+# Group 1
+check("1.1 min product", -128 * 127, -16256)
+check("1.1 max product", -128 * -128, 16384)
+check("1.1 bits", signed_bits(-16256, 16384), 16)
+s = 3 * 3 * 512 * 128 * 128
+check("1.2 max sum", s, 75_497_472)
+check("1.2 bits", signed_bits(-s, s), 28)
+hi = 2147483647 + s + (1 << 30)
+lo = -2147483648 - s
+check("1.3 max", hi, 3_296_722_943)
+check("1.3 min", lo, -2_222_981_120)
+check("1.3 min with real products", -2147483648 - 4608 * 128 * 127, -2_222_391_296)
+check("1.3 bits", signed_bits(lo, hi), 33)
+
+# Group 2
+check("2.1 round half up", rs(-5, 1), -2)
+check("2.1 floor", -5 >> 1, -3)
+check("2.2 saturate", [sat8(v) for v in (140, -150, -18)], [127, -128, -18])
+check("2.2 truncate 140", to_signed(140, 8), -116)
+check("2.2 difference", 127 - to_signed(140, 8), 243)
+check("2.3a", sat8(rs(2147483647, 1)), 127)
+check("2.3b", sat8(to_signed(2147483647 + 1, 32) >> 1), -128)
+
+# Group 3
+check("3.1 conv", 28 - 3 + 1, 26)
+check("3.1 bytes", (26 // 2) ** 2 * 8, 1352)
+check("3.2 conv", 13 - 3 + 1, 11)
+check("3.2 dropped per channel", 11 * 11 - (2 * (11 // 2)) ** 2, 21)
+check("3.2 bytes", (11 // 2) ** 2 * 16, 400)
+check("3.3a width", 15 - 3 + 1, 13)
+check("3.3a bytes", 1 * 13 * 8, 104)
+check("3.3b STATUS (done|error)", (1 << 1) | (1 << 2), 6)
+
+# Group 4
+off = (2 * 4 + 3) * 8 + 5
+check("4.1 byte address", hex(0x1000_0000 + off), "0x1000005d")
+check("4.1 word address", hex((0x1000_0000 + off) & ~3), "0x1000005c")
+check("4.1 lane", off % 4, 1)
+check("4.2 size", 16 * 3 * 3 * 8, 1152)
+woff = ((3 * 3 + 1) * 3 + 2) * 8 + 6
+check("4.2 address", hex(0x1000_0100 + woff), "0x10000206")
+check("4.3a address", hex(0x1000_1400 + 2 * 4), "0x10001408")
+check("4.3a bytes", list((-258).to_bytes(4, "little", signed=True)), [0xFE, 0xFE, 0xFF, 0xFF])
+check("4.3b last word", hex(0x1000_1EC0 + (9 // 4) * 4), "0x10001ec8")
+check("4.3b strobe", format((1 << (10 - 8)) - 1, "04b"), "0011")
+
+# Group 5
+valid = [1, 1, 1, 1, 1]
+ready = [0, 0, 1, 0, 1]
+done_cycles = [i + 1 for i in range(5) if valid[i] and ready[i]]
+check("5.1 completion cycles", done_cycles, [3, 5])
+check("5.1 wait cycles", sum(1 for i in range(5) if valid[i] and not ready[i]), 3)
+
+# Group 6
+check("6.1 stall", 50_000 - 10, 49_990)
+one = 5224 + 136 + 784 + 1352 + 400 + 10
+check("6.3 one image", one, 7906)
+allimg = 1000 * 784 + (one - 784)
+check("6.3 all images", allimg, 791_122)
+check("6.3 excess", allimg - 65_536, 725_586)
+check("6.3 images only excess", 784_000 - 65_536, 718_464)
+
+# Group 7
+check("7.1 DIM", hex((28 << 8) | 28), "0x1c1c")
+check("7.1 CHAN", hex((8 << 16) | 1), "0x80001")
+check("7.1 CFG", hex((1 << 17) | (1 << 16) | (7 << 8) | 1), "0x30701")
+dim, chan, cfg = 0x0000_020F, 0x0010_0200, 0x0002_0501
+check("7.2 fields",
+      [field(dim, 5, 0), field(dim, 13, 8), field(chan, 9, 0), field(chan, 21, 16),
+       field(cfg, 1, 0), field(cfg, 12, 8), field(cfg, 16, 16), field(cfg, 17, 17)],
+      [15, 2, 512, 16, 1, 5, 0, 1])
+check("7.2 illegal (height < 3)", field(dim, 13, 8) < 3, True)
+check("7.3 CTRL readback (irq_en only)", 1 << 2, 4)
+
+# Group 8
+check("8.2 largest", 30 * 30 * 32 * 9 * 512, 132_710_400)
+check("8.2 reduced", 2 * 2 * 4 * 9 * 4, 576)
+check("8.3 weight bytes", 32 * 3 * 3 * 512, 147_456)
+
+print()
+if fails:
+    print(f"{len(fails)} check(s) FAILED: {', '.join(fails)}")
+    sys.exit(1)
+print("All checks passed.")

@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-11 (đặc tả v0.4; Claude tự soát và chạy script kiểm số). Người giữ sổ: Claude.
+Cập nhật lần cuối: 2026-11-11 (đặc tả v0.5, rà vòng 2 không còn lỗi chặn; thêm 24 bài tập ở mục 9). Người giữ sổ: Claude.
 
 ## 0. Sổ này dùng thế nào
 
@@ -101,8 +101,10 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 | 2026-11-11 | Gemini Argon rà sổ tay này (T017) | 10 đề xuất: nhận 8, nhận một nửa 1 (nửa kia sai), 1 do Quân quyết (giữ một file đến M3) |
 | 2026-11-11 | GPT rà sổ tay này (T017) | 10 đề xuất, nhận cả 10; hai cái là lỗ hổng thật của đặc tả (L08, L09), đã sửa thành đặc tả v0.3 |
 | 2026-11-11 | Claude tự soát đặc tả, viết `tools/spec_check.py` | Thêm 8 điểm còn thiếu (clock/reset, nguồn trọng số, quy tắc vùng nhớ...) thành v0.4; script bắt 4 con số sai (L10), sửa xong 35/35 PASS |
+| 2026-11-11 | Gemini Argon rà vòng 2 đặc tả v0.4 (T018) | KẾT QUẢ: PASS, 0 lỗi chặn, tính lại mọi con số không thấy sai; 5 điểm mơ hồ nhỏ, đã chốt cả 5 thành v0.5 |
+| 2026-11-11 | Gemini Argon soạn bài tập (T019) | 24 bài + 8 câu trắc nghiệm vào mục 9; Claude kiểm 49 đáp án số, sửa 1 đáp án sai |
 
-Mốc hiện tại: chưa bắt đầu M0.
+Mốc hiện tại: đặc tả đã sạch lỗi chặn; sắp giao M0 và M1.
 
 ## 3. Xử lý kết quả rà soát của AI thế nào
 
@@ -591,3 +593,231 @@ chứng cho phần Quân đã duyệt.
 **Khung bài kể 2 phút (song ngữ, viết đầy đủ sau M3):** 20 giây mục tiêu; 35
 giây đường đi của dữ liệu; 35 giây giải thích một quyết định thiết kế; 30 giây
 phần tự kiểm và bước tiếp theo.
+
+
+## 9. Bài tập theo vùng hay lỗi
+
+24 bài chia 8 nhóm, mỗi nhóm đi từ dễ đến khó và kết bằng một câu trắc nghiệm
+tiếng Anh. Mã trong ngoặc trỏ về lỗi liên quan ở mục 4. Hãy tự làm trước rồi
+mới xem đáp án ở mục 9.9.
+
+Nguồn: Gemini 4 Argon soạn (việc T019); Claude tính lại mọi đáp án số bằng
+`tools/exercise_check.py` (49 phép kiểm đều khớp), sửa một đáp án sai ở bài
+8.2 (Gemini ghi 2.304, đúng là 576) và xáo lại vị trí đáp án trắc nghiệm vì
+bản gốc để cả 8 câu đều là A. Bài 5.2 nói về giao thức APB nói chung; riêng
+hai ngoại vi của dự án luôn trả `PREADY` = 1 nên không có chu kỳ chờ.
+
+### 9.1 Độ rộng bit và tràn số khi cộng/nhân
+**Bài 1.1 (Dễ - L08, L10):** Trong bộ tăng tốc NNA (`SPEC.md` mục 5), mỗi điểm ảnh đầu vào và mỗi trọng số đều là số nguyên có dấu `int8` thuộc đoạn `[-128, 127]`. Hãy tính giá trị nhỏ nhất, giá trị lớn nhất của một phép nhân đơn lẻ `input * weight` và số bit có dấu tối thiểu `N` (dải `[-2^(N-1), 2^(N-1) - 1]`) để chứa kết quả mà không tràn số.
+**Bài 1.2 (Trung bình - L08, L10):** Với cấu hình lớn nhất của một kênh đầu ra trong `SPEC.md` mục 5 (`Kh = 3, Kw = 3, Cin = 512`), giả sử mọi phần tử đầu vào đều bằng `-128` và mọi trọng số đều bằng `-128`. Tính giá trị lớn nhất của tổng tích `sum(input * weight)` và số bit có dấu tối thiểu để biểu diễn tổng tích này.
+**Bài 1.3 (Khó - L08, L10):** Xét biểu thức trước khi dịch trong `SPEC.md` mục 5: `total = bias + sum(input * weight) + (1 << (shift - 1))`, với `bias` là số có dấu 32 bit `[-2147483648, 2147483647]` và `shift` thuộc `[0, 31]` (số hạng làm tròn lớn nhất là `2^30` khi `shift = 31`). Tính giá trị dương lớn nhất, giá trị âm nhỏ nhất của `total` và xác định độ rộng bit có dấu tối thiểu của bộ cộng dồn phần cứng.
+**Multiple-Choice Question 1 (L08, L10):**
+Why does the NNA datapath use a 33-bit signed accumulator instead of a 32-bit or 34-bit register?
+A. The PicoRV32 native memory interface requires every internal datapath register to exceed 32 bits by one.
+B. A 32-bit adder wraps around on maximum rounding, while 33 signed bits cover the exact worst-case range.
+C. Each additional addition operation always forces the hardware designer to allocate one extra sign bit.
+D. The signed 32-bit bias is shifted left by one bit before being summed with the 28-bit product array.
+
+### 9.2 Làm tròn, dịch phải số học và bão hòa
+**Bài 2.1 (Dễ - L02):** Cho giá trị cộng dồn `acc = -5` và tham số dịch `shift = 1`. Tính kết quả `v` theo công thức làm tròn *round half up* của `SPEC.md` mục 5: `v = (acc + (1 << (shift - 1))) >>> shift`, và tính độ lệch giữa `v` với phép dịch phải số học thuần túy `acc >>> 1` (*floor*).
+**Bài 2.2 (Trung bình - L02):** Xét bài toán lọc ảnh Sobel với cấu hình `shift = 0`, tắt ReLU (`relu = 0`) để giữ số âm. Giả sử 3 điểm ảnh sau bước dịch có giá trị `v1 = 140`, `v2 = -150`, `v3 = -18`. Hãy tìm 3 giá trị `int8` đầu ra sau bước bão hòa (saturation), và tính giá trị sai lệch nếu phần cứng chỉ cắt lấy 8 bit thấp của `v1 = 140` thay vì bão hòa.
+**Bài 2.3 (Khó - L02, L08):** Cho phản ví dụ ở biên: `acc = 2147483647` (`0x7FFF_FFFF`), `shift = 1`, `relu = 0`. Tính giá trị đầu ra `int8` cuối cùng sau bước bão hòa `[-128, 127]` trong hai trường hợp: (a) phép cộng làm tròn thực hiện trên thanh ghi 33 bit có dấu đúng theo `SPEC.md` v0.5; (b) phép cộng làm tròn bị giới hạn trong thanh ghi 32 bit có dấu (bù 2).
+**Multiple-Choice Question 2 (L02, L08):**
+What happens if the hardware truncates an intermediate value of `140` to 8 bits instead of saturating it?
+A. The value is automatically clamped to the maximum signed byte `127` by the subsequent ReLU stage.
+B. The arithmetic right shift stage detects the overflow bit and asserts the status error flag immediately.
+C. The least significant bit is lost during truncation, reducing the final output precision by one unit.
+D. The value wraps around in two's complement to `-116`, turning a bright pixel into a dark negative one.
+
+### 9.3 Tính kích thước qua các lớp tích chập và pool, kể cả kích thước lẻ
+**Bài 3.1 (Dễ - L03, L10):** Lớp 1 của mạng MNIST (`SPEC.md` mục 6) nhận ảnh đầu vào `H = 28, W = 28, Cin = 1`, chạy tích chập `3x3` (stride `1`, không đệm), `Cout = 8`, bật `relu = 1` và `pool = 1` (gộp `2x2` bước `2`). Tính kích thước `(H_conv, W_conv)` ngay sau tích chập, kích thước `(Hout, Wout, Cout)` sau gộp và tổng số byte của vùng nhớ đầu ra lớp 1.
+**Bài 3.2 (Trung bình - L03, L10):** Lớp 2 của mạng MNIST (`SPEC.md` mục 6) nhận đầu vào `H = 13, W = 13, Cin = 8`, chạy tích chập `3x3` (stride `1`, không đệm), `Cout = 16`, bật `pool = 1`. Tính kích thước ngay sau tích chập, tổng số điểm ảnh (theo không gian `H x W` trên mỗi kênh) bị loại bỏ do kích thước lẻ khi qua `pool` `2x2`, và tổng số byte đầu ra cấp cho lớp 3 (fully-connected).
+**Bài 3.3 (Khó - L03):** Xét bài toán mở rộng Keyword Spotting 1-D (`SPEC.md` mục 5, 6) dùng kernel `1x3` (`Kh = 1, Kw = 3`) trên bản đồ đặc trưng có `H = 1, W = 15, Cin = 4, Cout = 8`. (a) Khi tắt gộp (`pool = 0`), tính kích thước `(Hout, Wout)` và số byte đầu ra. (b) Khi bật gộp (`pool = 1`), tính giá trị thập phân của thanh ghi `STATUS` và `CYCLES` sau khi CPU ghi `CTRL.start = 1`.
+**Multiple-Choice Question 3 (L03):**
+How does the NNA handle a `11x11` convolution output feature map when `2x2` max-pooling with stride 2 is enabled?
+A. It pads the bottom and right borders with zeros before pooling, producing a `6x6` output per channel.
+B. It aborts the layer execution immediately and sets both the `error` and `done` bits in the `STATUS` register.
+C. It drops the last row and the last column, producing a `5x5` output per channel according to floor division.
+D. It switches the last row and column to a `1x1` pooling window, keeping all border values in a `6x6` map.
+
+### 9.4 Bố cục bộ nhớ HWC, thứ tự trọng số, little-endian, tính địa chỉ một phần tử
+**Bài 4.1 (Dễ - L04):** Một bản đồ đặc trưng đầu vào đặt tại `SRC_ADDR = 0x1000_0000` có kích thước `H = 4, W = 4, Cin = 8` lưu theo thứ tự HWC (`SPEC.md` mục 5, chỉ số kênh biến thiên nhanh nhất, 1 byte/phần tử). Tính địa chỉ byte (hexa) của phần tử tại `(h = 2, w = 3, c = 5)` (đánh số từ `0`), địa chỉ từ 32-bit căn chỉnh 4 byte chứa phần tử đó, và vị trí dải bit của nó trong từ 32-bit theo chuẩn little-endian.
+**Bài 4.2 (Trung bình - L04, L10):** Bộ trọng số của lớp 2 MNIST đặt tại `WGT_ADDR = 0x1000_0100`, có `Cout = 16, Kh = 3, Kw = 3, Cin = 8`, lưu theo thứ tự `[Cout][Kh][Kw][Cin]` (`1` byte/trọng số). Tính tổng dung lượng vùng trọng số này theo byte và địa chỉ byte (hexa) của trọng số tại `(cout = 3, kh = 1, kw = 2, cin = 6)`.
+**Bài 4.3 (Khó - L04):** Lớp 3 MNIST (`Cout = 10`) có `BIAS_ADDR = 0x1000_1400` và `DST_ADDR = 0x1000_1EC0` (`10` byte đầu ra). (a) Cho `bias[2] = -258` (`int32`, tức `0xFFFF_FEFE`); hãy xác định địa chỉ và giá trị hexa của từng byte trong 4 byte biểu diễn `bias[2]` theo little-endian. (b) Khi NNA ghi từ 32-bit cuối cùng của vùng đầu ra `10` byte, hãy tính địa chỉ từ đó và giá trị mặt nạ `mem_wstrb[3:0]` (dạng nhị phân 4 bit).
+**Multiple-Choice Question 4 (L04):**
+Why is storing feature maps in HWC order advantageous when transitioning from Layer 2 (`5x5x16`) to Layer 3 (`400 -> 10`)?
+A. The `5x5x16` HWC output is already contiguous as a 400-byte flat vector, requiring no memory reordering.
+B. The HWC format compresses the 16 output channels into four 32-bit words without needing bias values.
+C. The PicoRV32 hardware multiplier only fetches activations when the height index changes the fastest.
+D. The HWC layout guarantees that the output byte count of every layer is strictly a multiple of sixteen.
+
+### 9.5 Bắt tay valid/ready và APB
+**Bài 5.1 (Dễ - L09):** Đọc giản đồ thời gian cổng nhớ NNA (`mem_valid` / `mem_ready`) dưới đây và cho biết các giao dịch hoàn tất ở cuối chu kỳ nào, cùng tổng số chu kỳ chờ (wait cycles) mà RAM đã chèn vào:
+```text
+Chu kỳ    |    C1    |    C2    |    C3    |    C4    |    C5    |
+mem_valid |    1     |    1     |    1     |    1     |    1     |
+mem_ready |    0     |    0     |    1     |    0     |    1     |
+mem_addr  | 0x100000 | 0x100000 | 0x100000 | 0x100004 | 0x100004 |
+```
+**Bài 5.2 (Trung bình - L06, L09):** Đọc giản đồ giao dịch ghi APB vào NNA dưới đây. Chỉ ra chu kỳ mà giao dịch kết thúc theo tín hiệu bắt tay, chu kỳ xảy ra lỗi vi phạm giao thức APB và giải thích nguyên nhân:
+```text
+Chu kỳ    |  C1 (setup) | C2 (access) | C3 (access) | C4 (access) |
+PSEL      |      1      |      1      |      1      |      1      |
+PENABLE   |      0      |      1      |      1      |      1      |
+PREADY    |      0      |      0      |      0      |      1      |
+PADDR     |    0x18     |    0x18     |    0x20     |    0x20     |
+```
+**Bài 5.3 (Khó - L09):** Quan sát giản đồ cổng nhớ NNA dưới đây khi `mem_valid` hạ từ `1` về `0` ở `C3` dù `mem_ready = 0`. Theo `SPEC.md` mục 5, trường hợp duy nhất nào cho phép NNA rút lại yêu cầu bộ nhớ như vậy mà không coi là lỗi, và NNA phải nhả `Tensor RAM` về trạng thái `idle` trong tối đa bao nhiêu chu kỳ clock?
+```text
+Chu kỳ    |    C1    |    C2    |    C3    |    C4    |
+mem_valid |    1     |    1     |    0     |    0     |
+mem_ready |    0     |    0     |    0     |    0     |
+mem_addr  | 0x100010 | 0x100010 | 0x100010 | 0x100010 |
+```
+**Multiple-Choice Question 5 (L09):**
+Under the NNA native memory protocol, when is the master permitted to deassert `mem_valid` before `mem_ready` is high?
+A. Whenever the slave inserts more than four consecutive wait cycles during a weight read transaction.
+B. Whenever the APB bridge initiates a concurrent register read to check the `CYCLES` counter value.
+C. Only when the memory address points to the last 32-bit word of an unaligned output feature map.
+D. Only when a `soft_reset` command is issued while the accelerator is busy, withdrawing the pending request.
+
+### 9.6 Tranh chấp tài nguyên và deadlock
+**Bài 6.1 (Dễ - L01):** Ở đặc tả v0.1 (lỗi L01), CPU và NNA dùng chung một RAM dữ liệu duy nhất, và NNA giữ độc quyền RAM này suốt thời gian chạy. Giả sử một lớp NNA chạy mất `50.000` chu kỳ clock; đúng `10` chu kỳ sau khi ghi `CTRL.start = 1`, CPU gọi một hàm C cần ghi địa chỉ quay về vào `stack`. Tính số chu kỳ CPU bị giữ đứng chờ trước khi lệnh ghi `stack` đó hoàn tất.
+**Bài 6.2 (Trung bình - L01):** Trong kiến trúc `SPEC.md` v0.5 (`CPU RAM` `32 KB` tại `0x0000_0000`, `Tensor RAM` `64 KB` tại `0x1000_0000`, thanh ghi NNA tại `0x4000_0000`), giả sử NNA bị lỗi kẹt vô hạn trong lúc `busy = 1` (đang giữ mux của `Tensor RAM`). Nếu hàm xử lý timeout của CPU đọc thử 1 từ tại `0x1000_0000` trước khi ghi `CTRL.soft_reset = 1` tại `0x4000_0000`, hệ thống sẽ rơi vào trạng thái gì và mất bao nhiêu chu kỳ để thoát?
+**Bài 6.3 (Khó - L05, L10):** Tiêu chí 6 (`SPEC.md` mục 10) yêu cầu chạy khớp từng bit `1.000` ảnh MNIST (`784` byte/ảnh). Biết mạng MNIST dùng `5.224` byte trọng số, `136` byte bias và `1.762` byte cho 3 vùng đầu ra lớp (`1.352 + 400 + 10`). Tính tổng số byte cho `1` ảnh (kèm mạng và vùng đầu ra), tổng số byte nếu nạp sẵn cả `1.000` ảnh cùng mạng vào RAM, số byte vượt quá `Tensor RAM` `64 KB` (`65.536` byte), và cơ chế kiểm chứng được dùng để giải quyết.
+**Multiple-Choice Question 6 (L01):**
+Why did placing the CPU stack inside the shared data RAM create a critical system hazard in specification v0.1?
+A. The PicoRV32 processor cannot execute arithmetic instructions unless the stack pointer targets address zero.
+B. A stalled stack access during a function call prevented firmware from executing a `soft_reset` on a hung NNA.
+C. The NNA DMA engine periodically zeroed out the upper kilobyte of shared memory where stack frames lived.
+D. Concurrent stack pushes and weight reads corrupted the APB bridge address decoder within four clock cycles.
+
+### 9.7 Thanh ghi: ghép/tách trường bit và điều kiện illegal
+**Bài 7.1 (Dễ - L04):** Dựa vào bảng thanh ghi `SPEC.md` mục 5, hãy ghép các trường bit để tìm giá trị hexa 32-bit cần ghi vào 3 thanh ghi `DIM` (`0x18`), `CHAN` (`0x1C`) và `CFG` (`0x20`) cho lớp 1 MNIST: `width = 28, height = 28, cin = 1, cout = 8, kernel = 3x3 (mã 1), shift = 7, relu = 1, pool = 1`.
+**Bài 7.2 (Trung bình - L03, L04):** Trước khi chạy, CPU ghi các địa chỉ hợp lệ và cấu hình: `DIM = 0x0000_020F`, `CHAN = 0x0010_0200`, `CFG = 0x0002_0501`. Hãy tách giá trị thập phân của các trường `width, height, cin, cout, kernel, shift, relu, pool`, cho biết điều kiện illegal nào bị vi phạm khi ghi `CTRL.start = 1`, và tính giá trị đọc về từ `STATUS` (`0x04`) cùng `CYCLES` (`0x24`).
+**Bài 7.3 (Khó - L01, L09):** NNA vừa chạy xong một lớp hợp lệ mất `1.250` chu kỳ, đang ở trạng thái nghỉ (`busy = 0, done = 1, error = 0`) với `irq_en = 1`. Ngay sau đó, CPU thực hiện một lệnh ghi APB duy nhất vào `CTRL` (`0x00`) với giá trị `0x0000_0007` (`irq_en = 1, soft_reset = 1, start = 1`). Tính giá trị đọc về sau lệnh đó của `CTRL`, `STATUS`, `CYCLES` và mức logic của đường ngắt `irq`.
+**Multiple-Choice Question 7 (L04, L10):**
+What does the NNA do if valid start addresses are programmed, but `Cin = 512, Cout = 32, Kh = 3, Kw = 3` (`147,456` weight bytes) exceeds the `64 KB` tensor RAM?
+A. It detects that the weight region length exceeds `65,536` bytes and immediately asserts `STATUS.error`.
+B. It stalls the memory master port at the `64 KB` boundary and waits for firmware to issue a `soft_reset`.
+C. It runs to completion and sets `done` while addresses wrap around inside the 16-bit tensor RAM space.
+D. It spills the remaining `81,920` weight bytes over the bus bridge into the adjacent UART address space.
+
+### 9.8 Kiểm chứng: coverage, liveness và phân loại góp ý của AI
+**Bài 8.1 (Dễ - L02, L04):** Trong môi trường UVM (`SO-TAY-HOC.md` mục 6, 7.4), giả sử toàn bộ các bài test đã chạy qua mọi tổ hợp tham số khiến `Functional coverage = 100%`, nhưng RTL bị lỗi trừ nhầm `bias` thay vì cộng `bias`. Thành phần nào trong UVM sẽ báo lỗi, và nếu người viết testbench quên nối thành phần đó thì `Functional coverage` báo bao nhiêu phần trăm?
+**Bài 8.2 (Trung bình - L06, L09):** Để chứng minh tính chất liveness "mọi lần `start` hợp lệ đều kết thúc (`done = 1`)" bằng SymbiYosys (`SPEC.md` mục 8): (a) Hãy tính tổng số phép nhân-cộng của cấu hình lớn nhất (`H = 32, W = 32, Kh = 3, Kw = 3, Cin = 512, Cout = 32`) và tổng số phép nhân-cộng khi thu nhỏ mỗi chiều về tối đa `4` (`H = 4, W = 4, Kh = 3, Kw = 3, Cin = 4, Cout = 4`). (b) Nêu đủ `2` giả định môi trường (assumptions) bắt buộc để phép chứng minh liveness này thành công.
+**Bài 8.3 (Khó - L01, L04, L10):** Khi rà soát dự án, AI nêu 3 nhận định: (1) "Ở đặc tả v0.1, cả code lẫn stack đều nằm trong RAM dùng chung với NNA nên CPU kẹt ngay bước nạp lệnh"; (2) "OpenRAM sky130 chỉ có macro tối đa `4 KB` nên không thể tạo `Tensor RAM` `16 KB` từ các macro `8 KB`"; (3) "Cấu hình `Cin = 512, Cout = 32, kernel = 3x3` có vùng trọng số nặng `147.456` byte, vượt `64 KB` nên NNA sẽ đọc tràn sang vùng địa chỉ ngoại vi khác". Hãy kiểm chứng số byte ở ý (3) và phân loại đúng/sai cho từng nhận định theo quy trình 4 bước ở mục 3 `SO-TAY-HOC.md`.
+**Multiple-Choice Question 8 (L06, L09):**
+Why must the formal liveness proof ("every valid `start` eventually reaches `done`") include a bounded memory latency assumption?
+A. Without a bound, the memory slave could legally hold `mem_ready` low forever, falsifying the property.
+B. SymbiYosys cannot synthesize SystemVerilog assertions unless every clock cycle has zero wait states.
+C. A bounded wait-state assumption reduces the 33-bit accumulator width down to 16 bits during formal runs.
+D. The APB slave interface drops `PREADY` permanently whenever the tensor RAM delays a read by two cycles.
+
+### 9.9 Đáp án
+
+**Bài 1.1 (L08, L10):** Đáp án: nhỏ nhất `-16.256`, lớn nhất `16.384`, cần `16` bit có dấu.
+- Tích nhỏ nhất: `(-128) * 127 = -16.256`; tích lớn nhất: `(-128) * (-128) = +16.384`.
+- Số có dấu 15 bit chỉ biểu diễn được `[-16.384, 16.383]`, thiếu 1 đơn vị cho `+16.384` nên phải dùng `16` bit có dấu `[-32.768, 32.767]`.
+
+**Bài 1.2 (L08, L10):** Đáp án: tổng tích lớn nhất `75.497.472`, cần `28` bit có dấu.
+- Số phép nhân cho một điểm đầu ra: `3 * 3 * 512 = 4.608`; tổng tích lớn nhất: `4.608 * (-128) * (-128) = 4.608 * 16.384 = 75.497.472`.
+- Vì `2^26 = 67.108.864 < 75.497.472 <= 2^27 - 1 = 134.217.727`, tổng tích nằm gọn trong dải `28` bit có dấu `[-134.217.728, 134.217.727]`.
+
+**Bài 1.3 (L08, L10):** Đáp án: lớn nhất `3.296.722.943`, nhỏ nhất `-2.222.981.120` (hoặc `-2.222.391.296` trước cộng bù), cần `33` bit có dấu.
+- Cận trên dương lớn nhất: `2.147.483.647 (bias) + 75.497.472 (sum) + 1.073.741.824 (2^30) = 3.296.722.943`.
+- Cận dưới âm nhỏ nhất theo biên đối xứng `SPEC.md`: `-2.147.483.648 - 75.497.472 = -2.222.981.120` (với tích thực `(-128)*127` là `-2.147.483.648 - 74.907.648 = -2.222.391.296`).
+- Cả hai biên đều nằm trong dải `33` bit có dấu `[-4.294.967.296, 4.294.967.295]`, nên `33` bit là đủ (34 bit ở v0.3 là dư 1 bit).
+**MCQ 1:** **B** — Cộng trong 32 bit bị tràn số khi gặp biên dương lớn, còn dải 33 bit có dấu chứa trọn khoảng `[-2.222.981.120, 3.296.722.943]`.
+
+**Bài 2.1 (L02):** Đáp án: `v = -2`, độ lệch `1` đơn vị so với dịch thuần túy (`-3`).
+- Theo công thức *round half up*: `v = (-5 + (1 << 0)) >>> 1 = (-4) >>> 1 = -2`.
+- Dịch phải số học thuần túy lấy sàn (*floor*): `-5 >>> 1 = -3`, làm lệch `1` đơn vị và phá vỡ tiêu chí khớp từng bit.
+
+**Bài 2.2 (L02):** Đáp án: sau bão hòa là `127, -128, -18`; nếu cắt 8 bit thấp thì `140` biến thành `-116` (lệch `243` đơn vị).
+- Bão hòa kẹp về đoạn `[-128, 127]`: `140 -> 127`, `-150 -> -128`, còn `-18` giữ nguyên là `-18` vì `relu = 0`.
+- Nếu chỉ cắt lấy 8 bit thấp: `140 = 0x8C` trong biểu diễn bù 2 8-bit có giá trị `140 - 256 = -116` (điểm rất sáng biến thành rất tối).
+
+**Bài 2.3 (L02, L08):** Đáp án: (a) `127`; (b) `-128`.
+- (a) Với bộ cộng 33 bit: `(2.147.483.647 + 1) >>> 1 = 2.147.483.648 >>> 1 = 1.073.741.824`, bão hòa về biên dương `127`.
+- (b) Với bộ cộng 32 bit có dấu: `2.147.483.647 + 1` tràn cuộn thành `-2.147.483.648`, dịch phải 1 bit ra `-1.073.741.824`, bão hòa về biên âm `-128`.
+**MCQ 2:** **D** — Số `140` (`0x8C`) khi cắt 8 bit có bit dấu bằng `1`, bị hiểu thành `-116` trong hệ bù 2.
+
+**Bài 3.1 (L03, L10):** Đáp án: sau tích chập `26 x 26`, sau pool `13 x 13 x 8`, dung lượng `1.352` byte.
+- Tích chập `3x3` không đệm làm mỗi chiều giảm `2`: `H_conv = 28 - 3 + 1 = 26`, `W_conv = 26`.
+- Gộp `2x2` bước `2`: `Hout = floor(26 / 2) = 13`, `Wout = 13`; dung lượng vùng nhớ đầu ra: `13 * 13 * 8 = 1.352` byte.
+
+**Bài 3.2 (L03, L10):** Đáp án: sau tích chập `11 x 11`, bỏ `21` điểm ảnh/kênh (1 hàng + 1 cột cuối), tổng đầu ra `400` byte.
+- Sau tích chập `3x3`: `H_conv = 13 - 2 = 11`, `W_conv = 11` (`121` điểm/kênh).
+- Gộp `2x2` bỏ hàng thứ 11 và cột thứ 11, giữ lại `floor(11 / 2) = 5` (`5 x 5 = 25` điểm/kênh, tức bỏ `121 - 100 = 21` điểm/kênh); tổng số byte ra: `5 * 5 * 16 = 400` byte.
+
+**Bài 3.3 (L03):** Đáp án: (a) `Hout = 1, Wout = 13`, `104` byte; (b) `STATUS = 6` (`0x0000_0006`), `CYCLES = 0`.
+- (a) Sau tích chập `1x3`: `H_conv = 1 - 1 + 1 = 1`, `W_conv = 15 - 3 + 1 = 13`; khi `pool = 0`, số byte đầu ra là `1 * 13 * 8 = 104` byte.
+- (b) Khi `pool = 1`, đầu ra tích chập có `H_conv = 1 < 2` (nhỏ hơn cửa sổ pool `2x2`) nên rơi vào cấu hình illegal: NNA bật `error = 1, done = 1` (`STATUS = 6`) và `CYCLES = 0`.
+**MCQ 3:** **C** — Theo `SPEC.md` mục 5 và L03, khi chiều cao hoặc chiều rộng lẻ, hàng/cột cuối bị loại bỏ (`floor(11/2) = 5`).
+
+**Bài 4.1 (L04):** Đáp án: địa chỉ byte `0x1000_005D`, địa chỉ từ `0x1000_005C`, dải bit `[15:8]`.
+- Trong HWC (`[H][W][C]`): `offset = (h * W + w) * Cin + c = (2 * 4 + 3) * 8 + 5 = 93 = 0x5D` -> địa chỉ byte `0x1000_005D`.
+- Địa chỉ từ 32-bit căn chỉnh 4 byte là `0x1000_005D & ~0x3 = 0x1000_005C` (offset `92`); số dư `93 % 4 = 1` nên theo little-endian byte này nằm ở bit `[15:8]`.
+
+**Bài 4.2 (L04, L10):** Đáp án: tổng `1.152` byte, địa chỉ trọng số cần tìm là `0x1000_0206`.
+- Tổng số byte trọng số lớp 2: `16 * 3 * 3 * 8 = 1.152` byte.
+- Theo thứ tự `[Cout][Kh][Kw][Cin]`: `offset = ((3 * 3 + 1) * 3 + 2) * 8 + 6 = 32 * 8 + 6 = 262 = 0x106` -> địa chỉ `0x1000_0100 + 0x106 = 0x1000_0206`.
+
+**Bài 4.3 (L04):** Đáp án: (a) `0x1000_1408..0x1000_140B` lần lượt chứa `0xFE, 0xFE, 0xFF, 0xFF`; (b) địa chỉ từ `0x1000_1EC8`, `mem_wstrb = 4'b0011` (`3`).
+- (a) `bias[2]` bắt đầu tại `0x1000_1400 + 2 * 4 = 0x1000_1408`; số `-258 = 0xFFFF_FEFE` xếp theo little-endian (byte thấp ở địa chỉ thấp) là `0xFE, 0xFE, 0xFF, 0xFF`.
+- (b) Vùng đầu ra `10` byte gồm từ 0 (`0x1000_1EC0`), từ 1 (`0x1000_1EC4`) và từ 2 cuối tại `0x1000_1EC8` chỉ chứa 2 byte (byte 8, 9 ở `[15:0]`), nên `mem_wstrb[3:0] = 4'b0011`.
+**MCQ 4:** **A** — Nhờ thứ tự HWC, `5x5x16` byte đầu ra lớp 2 đã nằm liên tiếp thành đúng dãy phẳng `400` phần tử cho lớp FC mà không cần chép lại.
+
+**Bài 5.1 (L09):** Đáp án: giao dịch 1 xong ở cuối `C3`, giao dịch 2 xong ở cuối `C5`, tổng cộng `3` chu kỳ chờ.
+- Giao dịch truyền chỉ hoàn tất tại sườn lên clock mà cả `mem_valid = 1` và `mem_ready = 1`, tức cuối `C3` (cho `0x100000`) và cuối `C5` (cho `0x100004`).
+- Giao dịch 1 chờ `2` chu kỳ (`C1, C2`), giao dịch 2 chờ `1` chu kỳ (`C4`), tổng số chu kỳ chờ là `2 + 1 = 3`.
+
+**Bài 5.2 (L06, L09):** Đáp án: kết thúc ở `C4`, vi phạm giao thức tại `C3` do đổi `PADDR` khi `PREADY = 0`.
+- Pha access bắt đầu từ `C2` (`PSEL = 1, PENABLE = 1`) và chỉ kết thúc ở `C4` khi `PREADY = 1`.
+- Tại `C2`, `PREADY = 0` báo ngoại vi chưa sẵn sàng, nhưng sang `C3` master lại đổi `PADDR` từ `0x18` sang `0x20`, vi phạm quy tắc giữ nguyên địa chỉ trong suốt giao dịch APB.
+
+**Bài 5.3 (L09):** Đáp án: khi có lệnh `CTRL.soft_reset = 1` lúc NNA đang bận; tối đa `4` chu kỳ clock.
+- Bình thường NNA phải giữ `mem_valid = 1` và địa chỉ ổn định cho đến khi `mem_ready = 1`.
+- Ngoại lệ duy nhất trong `SPEC.md` mục 5 là khi nhận `soft_reset` lúc đang `busy`: NNA rút lại `mem_valid` về `0` ngay và phải về `idle`, nhả `Tensor RAM` trong tối đa `4` chu kỳ.
+**MCQ 5:** **D** — `SPEC.md` mục 5 quy định chỉ khi `soft_reset` lúc đang bận thì NNA mới hạ `mem_valid` mà không chờ `mem_ready`.
+
+**Bài 6.1 (L01):** Đáp án: `49.990` chu kỳ clock.
+- Bộ tăng tốc giữ độc quyền RAM dùng chung từ chu kỳ `1` đến hết chu kỳ `50.000`.
+- CPU truy cập `stack` ở chu kỳ `10` nên bị giữ lại chờ đúng `50.000 - 10 = 49.990` chu kỳ mới hoàn tất lệnh ghi `stack`.
+
+**Bài 6.2 (L01):** Đáp án: rơi vào trạng thái khóa chết (*deadlock*), số chu kỳ chờ là vô hạn (không bao giờ thoát).
+- Khi CPU đọc `0x1000_0000` (`Tensor RAM`), bộ mux giữ CPU đứng chờ cho đến khi NNA nhả `Tensor RAM`.
+- Nhưng NNA đang bị kẹt vô hạn và chờ CPU chạy tới lệnh ghi `CTRL.soft_reset = 1` ở `0x4000_0000` để được giải phóng, tạo thành vòng chờ khóa chết (*deadlock*).
+
+**Bài 6.3 (L05, L10):** Đáp án: 1 ảnh tốn `7.906` byte; 1.000 ảnh kèm mạng tốn `791.122` byte (riêng 1.000 ảnh là `784.000` byte); vượt `725.586` byte (riêng ảnh vượt `718.464` byte); giải quyết bằng *backdoor load*.
+- Dung lượng cho 1 ảnh chạy demo: `5.224 (trọng số) + 136 (bias) + 784 (1 ảnh) + 1.762 (đầu ra 3 lớp) = 7.906` byte.
+- Với `1.000` ảnh (`784.000` byte), tổng cộng cần `784.000 + 7.122 = 791.122` byte, vượt quá `65.536` byte của `Tensor RAM` là `791.122 - 65.536 = 725.586` byte; vì vậy testbench nạp thẳng ảnh kế tiếp vào `Tensor RAM` giữa các lần chạy (*backdoor load*).
+**MCQ 6:** **B** — Nếu NNA bị treo trong khi giữ RAM chứa `stack`, CPU cũng bị treo khi gọi hàm và mất khả năng phát lệnh `soft_reset`.
+
+**Bài 7.1 (L04):** Đáp án: `DIM = 0x0000_1C1C`, `CHAN = 0x0008_0001`, `CFG = 0x0003_0701`.
+- `DIM`: `width [5:0] = 28 (0x1C)`, `height [13:8] = 28 (0x1C)` -> `(28 << 8) | 28 = 0x0000_1C1C` (`7.196`).
+- `CHAN`: `cin [9:0] = 1 (0x001)`, `cout [21:16] = 8 (0x08)` -> `(8 << 16) | 1 = 0x0008_0001` (`524.289`).
+- `CFG`: `kernel [1:0] = 1`, `shift [12:8] = 7`, `relu [16] = 1`, `pool [17] = 1` -> `(1 << 17) | (1 << 16) | (7 << 8) | 1 = 0x0003_0701` (`198.401`).
+
+**Bài 7.2 (L03, L04):** Đáp án: `width = 15, height = 2, cin = 512, cout = 16, kernel = 1 (3x3), shift = 5, relu = 0, pool = 1`; vi phạm `height < Kh` (và đầu ra `< 2x2` khi bật `pool`); `STATUS = 6` (`0x0000_0006`), `CYCLES = 0`.
+- Tách bit: `DIM` có `width = 0x0F = 15`, `height = 0x02 = 2`; `CHAN` có `cin = 0x200 = 512`, `cout = 0x10 = 16`; `CFG` có `kernel = 1 (3x3)`, `shift = 5`, `relu = 0`, `pool = 1`.
+- Vì `height = 2 < 3` (nhỏ hơn chiều cao kernel `3x3`), cấu hình là illegal; khi ghi `start`, NNA không truy cập RAM, bật `error = 1, done = 1` (`STATUS = 0x0000_0006`) và đặt `CYCLES = 0`.
+
+**Bài 7.3 (L01, L09):** Đáp án: `CTRL = 4` (`0x0000_0004`), `STATUS = 0` (`0x0000_0000`), `CYCLES = 1250`, `irq = 0`.
+- Theo `SPEC.md` mục 5, khi `start` và `soft_reset` cùng được ghi bằng `1`, `soft_reset` được ưu tiên và không có lượt chạy nào bắt đầu; `soft_reset` lúc `idle` chỉ xóa `done` và `error` về `0`, giữ nguyên `CYCLES = 1250` và `irq_en = 1`.
+- Khi đọc lại: `start` và `soft_reset` luôn đọc ra `0` nên `CTRL = 0x0000_0004`, `STATUS = 0x0000_0000`, và `irq = STATUS.done & CTRL.irq_en = 0 & 1 = 0`.
+**MCQ 7:** **C** — NNA chỉ kiểm tra 4 địa chỉ bắt đầu chứ không kiểm tra độ dài vùng nhớ; `Tensor RAM` chỉ giải mã 16 bit thấp nên truy cập vượt `64 KB` sẽ cuộn vòng trong `Tensor RAM`.
+
+**Bài 8.1 (L02, L04):** Đáp án: `Scoreboard` phát hiện lỗi; nếu quên nối `Scoreboard` thì `Functional coverage` vẫn đạt `100%`.
+- `Functional coverage` (`covergroup`) chỉ ghi nhận các tổ hợp cấu hình trong đặc tả đã được thử qua hay chưa, hoàn toàn không biết đầu ra đúng hay sai.
+- Việc so khớp từng byte đầu ra với mô hình chuẩn C (qua DPI-C) là nhiệm vụ của `Scoreboard`.
+
+**Bài 8.2 (L06, L09):** Đáp án: (a) cấu hình lớn nhất `132.710.400` phép nhân-cộng, cấu hình thu nhỏ `576` phép nhân-cộng; (b) `2` giả định: RAM trả lời trong số chu kỳ hữu hạn và không có `soft_reset` giữa chừng.
+- (a) Cấu hình lớn nhất (`Hout = Wout = 30`): `30 * 30 * 32 * 9 * 512 = 132.710.400` phép nhân-cộng (gây bùng nổ không gian trạng thái); khi thu nhỏ về `4` (`Hout = Wout = 2`): `2 * 2 * 4 * 9 * 4 = 576` phép nhân-cộng.
+- (b) Hai giả định bắt buộc (`SPEC.md` mục 8): mọi yêu cầu cổng nhớ đều được trả lời (`mem_ready = 1`) trong một số chu kỳ giới hạn cố định, và không phát lệnh `soft_reset` trong suốt lượt chạy.
+
+**Bài 8.3 (L01, L04, L10):** Đáp án: vùng trọng số nặng `147.456` byte; nhận định (1) Sai (bỏ qua), nhận định (2) Sai (bỏ qua/cập nhật rủi ro), nhận định (3) Đúng số byte nhưng Sai hành vi tràn sang ngoại vi.
+- Nhận định (1) **Sai**: đối chiếu `SPEC.md` v0.1 (`6fadf9e`), code nằm ở RAM lệnh riêng, chỉ dữ liệu và `stack` dùng chung. Nhận định (2) **Sai**: thư viện OpenRAM sky130 có đủ các cỡ `1, 2, 4, 8 KB`, ghép ba macro `8 KB` hoàn toàn hợp lệ.
+- Nhận định (3) **Đúng một nửa**: số byte trọng số là `32 * 3 * 3 * 512 = 147.456` byte (`> 65.536` byte) và NNA không kiểm độ dài vùng nhớ, nhưng `Tensor RAM` chỉ giải mã 16 bit địa chỉ thấp nên truy cập sẽ cuộn vòng trong `Tensor RAM` chứ không tràn sang ngoại vi khác.
+**MCQ 8:** **A** — Nếu không giả định độ trễ bộ nhớ hữu hạn, RAM hợp lệ được quyền giữ `mem_ready = 0` mãi mãi, làm tính chất liveness sai ngay từ đề bài.
