@@ -4,12 +4,12 @@ Targets Vivado xsim 2025.1 and the default 64-KB tensor RAM.
 
 ## Build
 
-Run from the repository root in the Vivado command environment.
+Run from the SoC directory in the Vivado command environment.
 Commands are shown as single lines for Windows shells.
 
     xsc sim/uvm/nna_dpi.c model/nna_ref.c -gcc_compile_options "-Imodel"
     xvlog -sv -L uvm rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv sim/uvm/nna_if.sv sim/uvm/nna_uvm_pkg.sv sim/uvm/tb_top.sv
-    xelab -L uvm -sv_lib dpi tb_top -s nna_uvm -cc_type sbct
+    xelab -L uvm -sv_lib dpi tb_top -s nna_uvm -cc_type sbct -timescale 1ns/1ps
     xsim nna_uvm -R -testplusarg UVM_TESTNAME=nna_directed_test -sv_seed 1
 
 ## Tests
@@ -43,3 +43,16 @@ Functional coverage percentages and scoreboard totals appear in the UVM report.
 Each normally completed test emits one `NNA_RESULT` line in final_phase.
 Use both mismatches and uvm_errors for pass/fail; assertion errors count too.
 Run the full test suite and multiple random seeds for coverage closure.
+
+## Repeatable regression
+
+From `SoC/` in Git Bash:
+`VIVADO_BIN=/d/Hoc/251/ChipLab/Lab/2025.1/Vivado/bin bash sim/uvm/run_uvm.sh 1`
+The runner prints a unique results directory and preserves earlier runs.
+Vivado requires PROCESSOR_ARCHITECTURE=AMD64 on this x64 Windows host;
+Codex child environments may omit it. Set it in the calling process if needed.
+Compilation/simulation failures and missing/error coverage reports fail the run.
+Functional databases are kept per test and merged in isolation. Code coverage
+accumulates in the elaboration database. Read RTL module scores, not the
+combined testbench score. Engine default state recovery is unreachable under
+the formally proved legal-state invariant, explaining its remaining line hole.

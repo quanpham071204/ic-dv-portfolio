@@ -51,3 +51,19 @@ LP2 bounds preceding non-event busy samples below L=2*f_MEM_BOUND+5.
 5. EO3 inserts exactly one BIAS completion before each output's MAC work.
 6. Hence E=Hout*Wout*Cout*(2+(pool?4:1)*(Kh*Kw*Cin+1)) events suffice.
 7. LP2 puts the first/each next event within L busy cycles; termination <= L*E.
+
+## Evidence and review limits (2026-11-12)
+
+The run cross-check defines NNA_RUN_ONLY to omit the module-local safety
+assertions already proved by the other tasks. Only the P1 whole-run monitor
+and its stated reset/APB/memory/dimension assumptions remain in that check.
+This does not change synthesizable RTL or the three safety/progress tasks.
+A timeout or UNKNOWN is inconclusive; neither counts as a caught mutation.
+The final finite-event counting argument above is reviewed mathematics,
+not an additional solver result. SPEC v0.7 records this scope.
+Use `python3 ../tools/formal_mutations.py` in WSL to repeat the mutation audit.
+Each case has separate evidence; the original RTL is never modified.
+
+After the mutation audit finishes, `python3 ../tools/formal_mutation_recheck.py`
+rechecks register mutants that survived depth 8 at depth 16. The diagnostic
+never turns a bounded PASS or induction UNKNOWN into a confirmed detection.

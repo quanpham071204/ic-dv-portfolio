@@ -1,0 +1,428 @@
+{
+  "head": "7de6e92dbe51a60f1bf21280de934d63c9a04d22",
+  "uvm": {
+    "tests": 9,
+    "layers": 278,
+    "seed": 1,
+    "mismatches": 0,
+    "functional_percent": 100,
+    "rtl_scores": {
+      "nna": {
+        "statement": 0.0,
+        "branch": 0.0,
+        "condition": 0.0,
+        "toggle": 79.16
+      },
+      "nna_regs_default": {
+        "statement": 100.0,
+        "branch": 100.0,
+        "condition": 100.0,
+        "toggle": 63.21
+      },
+      "nna_engine": {
+        "statement": 99.3421,
+        "branch": 98.4127,
+        "condition": 100.0,
+        "toggle": 50.64
+      }
+    },
+    "evidence": "build-xsim-20261112-224212-50"
+  },
+  "formal": {
+    "safety": "PASS: regs/system/progress",
+    "cover": "PASS",
+    "run_bmc": "TIMEOUT at 240 seconds; no PASS claim"
+  },
+  "mutations": [
+    {
+      "name": "none",
+      "verdict": "BASELINE_PASS",
+      "returncode": 0,
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/none",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "no_soft_reset",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/no_soft_reset",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "wstrb_all",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/wstrb_all",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "addr_unaligned",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/addr_unaligned",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "valid_idle",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/valid_idle",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "unstable_wait",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/unstable_wait",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "finish_early",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/finish_early",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "cycles_m1",
+      "verdict": "COUNTEREXAMPLE",
+      "returncode": 2,
+      "statuses": [
+        "FAIL"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/cycles_m1",
+      "scope": "bmc-depth-8"
+    },
+    {
+      "name": "write_busy",
+      "verdict": "COUNTEREXAMPLE",
+      "returncode": 2,
+      "statuses": [
+        "FAIL"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/write_busy",
+      "scope": "bmc-depth-8"
+    },
+    {
+      "name": "start_busy",
+      "verdict": "COUNTEREXAMPLE",
+      "returncode": 2,
+      "statuses": [
+        "PASS"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/start_busy/depth16",
+      "scope": "bmc-depth-16",
+      "initial_verdict": "SURVIVED_BOUNDED",
+      "depth": 16
+    },
+    {
+      "name": "height_33",
+      "verdict": "COUNTEREXAMPLE",
+      "returncode": 2,
+      "statuses": [
+        "PASS"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/height_33/depth16",
+      "scope": "bmc-depth-16",
+      "initial_verdict": "SURVIVED_BOUNDED",
+      "depth": 16
+    },
+    {
+      "name": "cin_513",
+      "verdict": "COUNTEREXAMPLE",
+      "returncode": 2,
+      "statuses": [
+        "PASS"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/cin_513/depth16",
+      "scope": "bmc-depth-16",
+      "initial_verdict": "SURVIVED_BOUNDED",
+      "depth": 16
+    },
+    {
+      "name": "addr_end",
+      "verdict": "COUNTEREXAMPLE",
+      "returncode": 2,
+      "statuses": [
+        "PASS"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/addr_end/depth16",
+      "scope": "bmc-depth-16",
+      "initial_verdict": "SURVIVED_BOUNDED",
+      "depth": 16
+    },
+    {
+      "name": "pool_small",
+      "verdict": "COUNTEREXAMPLE",
+      "returncode": 2,
+      "statuses": [
+        "PASS"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/pool_small/depth16",
+      "scope": "bmc-depth-16",
+      "initial_verdict": "SURVIVED_BOUNDED",
+      "depth": 16
+    },
+    {
+      "name": "irq_en",
+      "verdict": "COUNTEREXAMPLE",
+      "returncode": 2,
+      "statuses": [
+        "FAIL"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/irq_en",
+      "scope": "bmc-depth-8"
+    },
+    {
+      "name": "irq_en_sr",
+      "verdict": "COUNTEREXAMPLE",
+      "returncode": 2,
+      "statuses": [
+        "FAIL"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/irq_en_sr",
+      "scope": "bmc-depth-8"
+    },
+    {
+      "name": "illegal_cycles",
+      "verdict": "COUNTEREXAMPLE",
+      "returncode": 2,
+      "statuses": [
+        "FAIL"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/illegal_cycles",
+      "scope": "bmc-depth-8"
+    },
+    {
+      "name": "sr_keeps_done",
+      "verdict": "COUNTEREXAMPLE",
+      "returncode": 2,
+      "statuses": [
+        "FAIL"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/sr_keeps_done",
+      "scope": "bmc-depth-8"
+    },
+    {
+      "name": "w1c_done",
+      "verdict": "COUNTEREXAMPLE",
+      "returncode": 2,
+      "statuses": [
+        "FAIL"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/w1c_done",
+      "scope": "bmc-depth-8"
+    },
+    {
+      "name": "reserved_bit",
+      "verdict": "COUNTEREXAMPLE",
+      "returncode": 2,
+      "statuses": [
+        "FAIL"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/reserved_bit",
+      "scope": "bmc-depth-8"
+    },
+    {
+      "name": "src_never_valid",
+      "verdict": "TIMEOUT",
+      "returncode": 124,
+      "statuses": [],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/src_never_valid",
+      "scope": "inductive-progress"
+    },
+    {
+      "name": "src_tag_off",
+      "verdict": "TIMEOUT",
+      "returncode": 124,
+      "statuses": [],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/src_tag_off",
+      "scope": "inductive-progress"
+    },
+    {
+      "name": "wgt_tag_off",
+      "verdict": "TIMEOUT",
+      "returncode": 124,
+      "statuses": [],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/wgt_tag_off",
+      "scope": "inductive-progress"
+    },
+    {
+      "name": "ci_overrun",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/ci_overrun",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "co_stuck",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/co_stuck",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "pw_stuck",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/pw_stuck",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "ph_stuck",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/ph_stuck",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "kh_stuck",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/kh_stuck",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "kw_stuck",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/kw_stuck",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "ci_stuck",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/ci_stuck",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "sub_stuck",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/sub_stuck",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "post_loop",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/post_loop",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "write_ignores_ready",
+      "verdict": "INCONCLUSIVE_INDUCTION",
+      "returncode": 4,
+      "statuses": [
+        "UNKNOWN"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/write_ignores_ready",
+      "scope": "inductive-safety"
+    },
+    {
+      "name": "finish_wins",
+      "verdict": "COUNTEREXAMPLE",
+      "returncode": 2,
+      "statuses": [
+        "FAIL"
+      ],
+      "evidence": "/mnt/d/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/build-formal-mutations/20261112-225520/finish_wins",
+      "scope": "bmc-depth-8"
+    }
+  ],
+  "mutation_counts": {
+    "INCONCLUSIVE_INDUCTION": 16,
+    "COUNTEREXAMPLE": 14,
+    "TIMEOUT": 3
+  },
+  "claude_review": {
+    "date": "2026-11-13",
+    "rerun": {
+      "make_check_lint": "exit 0",
+      "rtl_test": "PASS 8 groups",
+      "formal_safety": "PASS regs/system/progress",
+      "formal_cover": "PASS",
+      "uvm": "9 tests, 278 layers, 0 mismatches, functional 100, regs 100/100/100, engine 99.3421/98.4127/100"
+    },
+    "engine_mutants_bmc": {
+      "tool": "tools/formal_mutation_bmc.py",
+      "depth": 60,
+      "counterexamples": 19,
+      "of": 19,
+      "note": "no_soft_reset and finish_early need the system task (progress assumes no soft reset); found at steps 17 and 22"
+    },
+    "formal_mutants_with_counterexample": "33 of 33 (14 register + 19 engine)",
+    "uvm_mutants": {
+      "killed": 8,
+      "of": 8,
+      "names": [
+        "pool_min",
+        "round_term",
+        "cin_513",
+        "write_busy",
+        "no_soft_reset",
+        "irq_en",
+        "cycles_m1",
+        "wstrb_all"
+      ]
+    },
+    "not_rerun": [
+      "nna_run.sby whole-run BMC (reported as timeout, inconclusive)",
+      "MNIST training",
+      "1000-image RTL run",
+      "Yosys netlist simulation"
+    ],
+    "spec": "v0.7 accepted"
+  }
+}

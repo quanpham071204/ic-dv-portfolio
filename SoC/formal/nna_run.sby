@@ -6,7 +6,7 @@ depth 80
 smtbmc boolector
 
 [script]
-read_verilog -formal -sv nna_regs.sv nna_engine.sv nna.sv nna_formal.sv
+read_verilog -formal -D NNA_RUN_ONLY -sv nna_regs.sv nna_engine.sv nna.sv nna_formal.sv
 chparam -set MODE 1 -set MAX_HW 2 -set MAX_CH 2 -set MEM_BOUND 0 -set MAX_BUSY 46 nna_formal
 prep -top nna_formal
 

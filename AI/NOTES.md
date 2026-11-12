@@ -11,3 +11,13 @@
 ## 2026-11-03 — Công cụ Codex local
 - Đã kiểm kê và nạp tools qua `.codex/setup.ps1`; hướng dẫn/bằng chứng ở `D:/Hoc/261/_tools/README.md` và `_tools/smoke/projects-check.txt`. Công cụ chung dùng một bản, venv DADN/ĐAKTMT/IoT tách riêng. Checker đường dẫn project: OK.
 - Quota trước/sau còn68%/53% cửa sổ5giờ,85%/82% tuần (toàn tài khoản). Không sửa cấu hình Claude, không push/upload. Chi tiết kết quả và giới hạn ở NOTES.md gốc workspace.
+
+
+## 2026-11-12 — GPT/Codex tiếp quản M3, chờ Claude duyệt
+- Theo user: không commit/push. HEAD giữ 7de6e92; không đánh dấu Đã duyệt.
+- make check/lint PASS. Formal regs/system/progress và cover PASS; BMC phụ timeout 240s.
+- UVM runner mới: 9 test/278 lớp, seed 1, 0 mismatch; functional 100%; regs statement/branch 100/100; engine 99,3421/98,4127.
+- Sửa audit mutant nhầm UNKNOWN thành KILLED; cuối: 14 phản ví dụ, 16 UNKNOWN, 3 timeout trong 33 mutant. Giữ log/trace ở workspace.
+- agy Flash High được giao rà runner chỉ đọc, timeout 180s, không có kết quả dùng được; Codex tự kiểm và tổng hợp.
+- Báo cáo: SoC/M3-REVIEW.md; SoC/verification/m3-results.json. Sổ thêm phần M3/L18–L22 và đề xuất SPEC v0.7 chờ Claude review.
+- Quota đo đầu: còn 61% cửa sổ 5 giờ, 79% tuần; lần đo sau còn 48%/77%, cùng tài khoản; không quy hết chênh lệch cho việc này.

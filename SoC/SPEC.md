@@ -1,6 +1,9 @@
 # Specification: RISC-V SoC with a custom CNN accelerator
 
-Status: v0.6 (2026-11-12). One clarification found while writing the RTL:
+Status: v0.7 (2026-11-13). The formal scope for termination changed after
+measuring what the tools can do (section 8); proposed by GPT/Codex, reviewed
+and accepted by Claude.
+v0.6 (2026-11-12): one clarification found while writing the RTL:
 `CYCLES` equals the number of clock cycles in which `busy` is 1.
 v0.5 (2026-11-11): second review round by Gemini (task T018) found no
 blocking issue and five minor ambiguities; v0.5 settles all five (`irq_en`
@@ -344,12 +347,20 @@ Formal (SymbiYosys):
 
 - Unbounded proofs for the APB slave interface properties and for the
   soft-reset path (idle within 4 cycles).
-- "A start always reaches `done`" is proven on a reduced configuration
-  (height, width, channels at most 4), because the full-size state space is
-  too large to prove. The full-size case is covered by simulation.
-- The progress proof holds under two stated assumptions: every memory request
-  is answered within a fixed number of cycles (the bound is a parameter of
-  the proof), and no soft reset is issued during the run.
+- "A start always reaches `done`" is not proven as one machine-checked
+  theorem. Whole-run bounded model checking did not scale: with every
+  dimension at most 2 (longest run 84 cycles) the solver needed 49 minutes to
+  reach step 99. Instead three things are proven by induction for every legal
+  configuration: the loop counters stay in range; every multiply-accumulate
+  and every output write strictly advances the loop index or ends its loop;
+  and with a memory that answers within `B` wait cycles and no soft reset,
+  the engine completes one unit of work at least every `2B + 5` cycles
+  (proven for `B = 2`). Termination follows from these by the counting
+  argument written in `formal/README.md`. That last step is a written
+  derivation, not a solver result.
+- The whole-run check is kept as `formal/nna_run.sby` (dimensions at most 2,
+  no memory waits, depth 80). It currently times out; a time-out is reported
+  as inconclusive, never as a pass.
 
 System level (Verilator): the real firmware runs on the full SoC RTL; UART
 output and tensor RAM contents are compared with the golden model.
@@ -399,8 +410,9 @@ reads the CPU cycle counter (`rdcycle`) before and after each of the two runs;
 the copy of weights into the tensor RAM is outside the measured interval for
 both.
 
-Criterion 4 means: every property listed in section 8 under "Formal" passes
-at the stated scope (unbounded or reduced configuration).
+Criterion 4 means: every inductive proof listed in section 8 under "Formal"
+passes, and the limits of what is proven (the written counting step, the
+inconclusive whole-run check) are stated next to the result.
 
 ## 11. Milestones
 
@@ -440,8 +452,8 @@ environment; OpenLane waits for Docker Desktop (needed only at M6).
 |---|---|
 | sky130 SRAM macros are hard to place and route | Level 1 does not depend on them; Level 2 is a target, not a requirement |
 | DPI-C in xsim is awkward | Fall back to a SystemVerilog reference model |
-| Open-source formal tools support only part of SystemVerilog | Keep formal properties in a simple subset, in a separate bind file |
+| Open-source formal tools support only part of SystemVerilog | Keep formal properties in a simple subset, in formal-only include files (Yosys does not support bind) |
 | Speed-up below target | Report the measured value; the datapath can be widened in a later version |
 | Scope growth from the stretch workload | Keyword spotting starts only after M7 |
 | Power-of-two scaling costs accuracy and criterion 5 (97%) is missed | Try quantization-aware training first; if still short, report the measured accuracy and the reason |
-| Code coverage report from xsim (`xcrg`) has not yet worked on this machine | Try it early in M3; fall back to Verilator coverage of the same RTL |
+| Code coverage report from xsim (`xcrg`) has not yet worked on this machine | Resolved in M3: functional and code reports exported; inspect RTL module scores |

@@ -203,7 +203,9 @@ module nna_regs #(
 
 `ifdef FORMAL
     // Formal properties live in formal/; they see this module's signals.
+`ifndef NNA_RUN_ONLY
 `include "nna_regs_props.svh"
+`endif
 `endif
 
 endmodule

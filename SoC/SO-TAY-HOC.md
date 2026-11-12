@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-12 (xong phần RTL của mốc M2: 3 file RTL, testbench Verilator, tiêm 29 lỗi; thêm L14–L17, mục 7.8 và 7.9, nhóm bài tập 9.10). Người giữ sổ: Claude.
+Cập nhật lần cuối: 2026-11-13 (xong mốc M3: formal, UVM, coverage; GPT/Codex tiếp quản một lượt và sửa một con số Claude báo quá; thêm L18–L24, mục 7.10–7.12, nhóm bài tập 9.11). Người giữ sổ: Claude.
 
 ## 0. Sổ này dùng thế nào
 
@@ -113,7 +113,13 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 | 2026-11-11 | GPT 6.1 Sol viết testbench C++ (T025, 1.220 dòng) từ cùng đặc tả, trong một lần gọi riêng không nhìn thấy RTL | 8 nhóm test qua ngay lần đầu |
 | 2026-11-12 | Claude tiêm 29 lỗi cố ý vào RTL để thử testbench (L14–L16) | Bắt 26, lọt 3; thêm 6 ca test, còn 1 lỗi lọt là lỗi tương đương (không đổi hành vi) |
 
-Mốc hiện tại: **M0, M1 xong; M2 xong phần RTL và test tự kiểm**, chờ Quân duyệt theo quy tắc cuối mỗi mốc. Kế tiếp là M3: UVM, assertion, formal, coverage.
+| 2026-11-12 | Thử trước ba rủi ro của M3 | Yosys tổng hợp được RTL và netlist qua đủ 8 nhóm test; xsim chạy được DPI-C, UVM, covergroup; `xcrg` xuất được báo cáo coverage |
+| 2026-11-12 | GPT 6.1 Sol viết formal (T026), 3 vòng | Vòng 1 quy nạp thất bại (L18); vòng 2 đạt; vòng 3 thay cách chứng minh "luôn kết thúc" (L19) |
+| 2026-11-12 | GPT 6.1 Sol viết môi trường UVM (T027, 1.600 dòng) | Sửa 3 lỗi công cụ (L22) rồi 9 test qua; code coverage lộ 4 điều kiện chưa thử dù functional coverage 100% (L20) |
+| 2026-11-12 | Claude hết hạn mức; GPT/Codex tiếp quản: sửa script tiêm lỗi, củng cố runner UVM, soạn đặc tả v0.7 | Phát hiện Claude đã tính nhầm UNKNOWN thành "bắt được lỗi" (L21); bàn giao ở trạng thái chờ duyệt |
+| 2026-11-13 | Claude duyệt: chạy lại mọi lệnh, dò phản ví dụ thật cho các lỗi tiêm còn "chưa kết luận" | 33/33 lỗi tiêm có phản ví dụ thật; UVM bắt 8/8 lỗi tiêm; chấp nhận đặc tả v0.7 |
+
+Mốc hiện tại: **M0 đến M3 xong**, chờ Quân duyệt M3 theo quy tắc cuối mỗi mốc. Kế tiếp là M4: ghép SoC (PicoRV32, RAM, UART) và chạy firmware.
 
 Kết quả đo được đến nay (lệnh chạy trong thư mục `SoC`, trên WSL):
 
@@ -124,11 +130,20 @@ Kết quả đo được đến nay (lệnh chạy trong thư mục `SoC`, trên
 | Mô hình C chạy được trên RV32 không cần thư viện | `make model-rv32` | 0 ký hiệu thiếu |
 | Độ chính xác MNIST int8 (tiêu chí 5, ngưỡng 97%) | `make train` | 98,49% (GPT chạy, khoảng 14 phút; Claude không chạy lại lệnh này) |
 | C khớp Python từng bit trên 10.000 ảnh | `make mnist-check` | 0 ảnh lệch |
-| Các con số trong đặc tả và bài tập | `make spec-check` | 35 + 54 phép kiểm đạt |
+| Các con số trong đặc tả và bài tập | `make spec-check` | 35 + 59 phép kiểm đạt |
 | RTL sạch cảnh báo | `make lint` | exit 0 |
 | RTL khớp mô hình C từng byte (mốc M2) | `make rtl-test NNA_SEED=1 NNA_RANDOM=500` (và seed 2, 3) | 8 nhóm qua; 500 lớp ngẫu nhiên mỗi seed (3 seed, tổng 1.500) cộng khoảng 120 lớp cố định mỗi lần chạy |
 | MNIST chạy trên RTL | `make rtl-mnist NNA_IMAGES=1000` | 3.000 lớp khớp mô hình C; đúng nhãn 981/1.000 (98,10%); ảnh đầu tốn 375.458 chu kỳ |
 | Testbench có bắt được lỗi không | tiêm 29 lỗi (script của Claude, chưa đưa vào repo) | 28 bị bắt, 1 lỗi tương đương |
+| Netlist sau tổng hợp Yosys chạy giống RTL | tổng hợp rồi chạy lại `tb_nna.cpp` trên netlist | 8 nhóm qua, số chu kỳ trùng khít |
+| Formal an toàn, không giới hạn số chu kỳ (tiêu chí 4) | `cd formal && sby -f nna_safety.sby` | 3 nhiệm vụ `regs`, `system`, `progress`: bước cơ sở và quy nạp đều PASS |
+| Giả định formal không rỗng | `sby -f nna_cover.sby` | Chạm được: start sai ở bước 3, một lượt chạy hợp lệ tới `done` ở bước 23 |
+| Formal có bắt được lỗi không | `python3 tools/formal_mutations.py` rồi `tools/formal_mutation_bmc.py` | 33/33 lỗi tiêm có phản ví dụ thật (14 ở khối thanh ghi, 19 ở engine) |
+| Chạy trọn một lượt bằng formal (kiểm phụ) | `sby -f nna_run.sby` | **Hết giờ, chưa kết luận** (L19) |
+| UVM: mọi test khớp mô hình C (tiêu chí 1) | `sim/uvm/run_uvm.sh 1` (Git Bash) | 9 test, 278 lớp, 0 sai lệch, 0 lỗi UVM |
+| Functional coverage (tiêu chí 2) | cùng lệnh | 100% (3 covergroup, gộp 9 test) |
+| Code coverage của RTL (tiêu chí 3: dòng 95%, nhánh 90%) | cùng lệnh | Thanh ghi 100% / 100%; engine 99,34% / 98,41%; lỗ hổng duy nhất là nhánh `default` không thể chạy tới |
+| UVM có bắt được lỗi không | tiêm 8 lỗi, chạy test tương ứng | 8/8 bị bắt |
 
 ## 3. Xử lý kết quả rà soát của AI thế nào
 
@@ -549,6 +564,158 @@ bị hỏi phỏng vấn. Lỗi tìm ra từ đặc tả thì ghi mục liên qu
   cảm giác. Nghi sai vẫn đáng ghi, vì quy tắc độ rộng bit là câu hỏi phỏng vấn
   quen thuộc.
 
+### L18 — Chứng minh quy nạp thất bại dù thiết kế không sai
+
+- **Phát hiện bởi:** SymbiYosys, lần chạy đầu của T026. **Loại:** lỗi của bộ
+  thuộc tính, không phải lỗi RTL.
+- **Hiện tượng:** bước cơ sở 20 chu kỳ PASS, bước quy nạp FAIL ở dòng "đọc
+  thanh ghi `SRC_ADDR` phải bằng bản sao".
+- **Lý thuyết:** chứng minh quy nạp có hai bước. *Bước cơ sở*: từ reset, k
+  chu kỳ đầu không vi phạm. *Bước quy nạp*: lấy k chu kỳ liên tiếp **bất kỳ**
+  không vi phạm, chu kỳ kế cũng không vi phạm. Chữ "bất kỳ" là chỗ khó: công
+  cụ được quyền bắt đầu từ một trạng thái mà mạch thật không bao giờ rơi vào.
+- **Vì sao sinh ra:** testbench giữ một *bản sao* (shadow) của mỗi thanh ghi
+  để đoán giá trị đọc ra. Từ reset thì bản sao luôn bằng thanh ghi thật. Nhưng
+  bước quy nạp tự chọn trạng thái xuất phát có bản sao khác thanh ghi thật, và
+  nếu trong k chu kỳ đó không ai đọc đúng địa chỉ ấy thì không assertion nào
+  phản đối. Chu kỳ kế đọc đúng địa chỉ đó, thế là "vi phạm".
+- **Xung đột:** yêu cầu ban đầu của Claude là "chỉ dùng cổng ngoài". Với yêu
+  cầu đó không viết được câu "bản sao bằng thanh ghi thật", vì thanh ghi thật
+  nằm bên trong. Yosys bản mã nguồn mở cũng không cho tham chiếu tín hiệu của
+  module con (Claude đã thử bằng một ví dụ 5 dòng).
+- **Cách sửa:** đặt thuộc tính vào file riêng (`formal/*.svh`) và `include`
+  vào trong module RTL dưới `ifdef FORMAL`, để chúng nhìn thấy tín hiệu bên
+  trong. Thêm *bất biến phụ*: mỗi bản sao luôn bằng thanh ghi thật. Sau đó
+  quy nạp đạt ở độ sâu 3, mất khoảng 15 giây.
+- **Bài học:** quy nạp FAIL mà bước cơ sở PASS thì chưa phải lỗi thiết kế;
+  thường là thiếu một bất biến nối các biến của bộ kiểm với trạng thái thật.
+- **Nếu bị hỏi:** induction failed from an unreachable state; I added helper
+  invariants tying each shadow register to the real one; the proof then closed
+  at depth 3.
+
+### L19 — Dò từng chu kỳ không kham nổi một lượt chạy trọn vẹn
+
+- **Phát hiện bởi:** Claude khi chạy `nna_progress.sby`. **Loại:** giới hạn
+  công cụ, dẫn tới đổi phạm vi trong đặc tả (v0.7).
+- **Hiện tượng:** đặc tả v0.6 hứa chứng minh "start luôn tới done" ở cấu hình
+  thu nhỏ, mỗi chiều tối đa 4. Ở cỡ nhỏ hơn nữa (tối đa 2, lượt chạy dài nhất
+  84 chu kỳ) bộ giải mất 49 phút mới tới bước 99/120. Cỡ 4 cần 1.840 bước.
+- **Vì sao sinh ra:** BMC (dò có giới hạn) trải mạch ra thành k bản sao nối
+  nhau rồi giải một bài toán logic khổng lồ. Mỗi bản sao chứa cả bộ nhân 8x8
+  và các bộ cộng 32–33 bit, nên bài toán phình rất nhanh theo k.
+- **Cách giải mới** (đúng cho *mọi* cấu hình hợp lệ, không chỉ cỡ nhỏ), gồm
+  ba mảnh:
+  1. *Bất biến miền*: các bộ đếm luôn nằm trong giới hạn (`ci < cin`...).
+  2. *Thứ tự tiến lên*: mỗi phép nhân-cộng làm bộ `(kh, kw, ci)` tăng thật sự
+     hoặc kết thúc vòng; mỗi lần ghi làm `(ph, pw, co)` tăng thật sự hoặc kết
+     thúc lượt chạy.
+  3. *Tiến triển cục bộ*: nếu RAM trả lời trong tối đa B chu kỳ chờ thì cứ
+     nhiều nhất `2B + 5` chu kỳ engine phải làm xong một việc.
+  Ba mảnh này công cụ chứng minh được bằng quy nạp trong vài giây. Ghép lại:
+  số việc là hữu hạn (đếm được bằng công thức), mỗi việc tốn hữu hạn chu kỳ,
+  vậy lượt chạy kết thúc.
+- **Điều phải nói thật:** bước ghép cuối là lập luận toán viết tay trong
+  `formal/README.md`, không phải kết quả của bộ giải. Bài dò trọn một lượt
+  (`nna_run.sby`) vẫn hết giờ; hết giờ nghĩa là chưa kết luận, không phải đạt.
+- **Bài học:** tính chất "cuối cùng sẽ xong" thường chứng minh bằng cách tìm
+  một đại lượng tăng dần có chặn trên, không phải bằng cách mô phỏng hết.
+- **Nếu bị hỏi:** whole-run BMC did not scale, so I split termination into
+  range invariants, a strictly increasing loop index, and a bounded gap
+  between events; the final counting step is a written argument.
+
+### L20 — Functional coverage 100% nhưng còn điều kiện chưa từng được thử
+
+- **Phát hiện bởi:** báo cáo code coverage của xsim. **Loại:** lỗ hổng của bộ
+  test và của cách chia bin.
+- **Hiện tượng:** functional coverage 100%. Code coverage của khối thanh ghi:
+  điều kiện 91,67%. Bốn điều kiện chưa bao giờ đúng: `width == 0`, và địa chỉ
+  không chia hết cho 4 của `WGT_ADDR`, `BIAS_ADDR`, `DST_ADDR`.
+- **Vì sao sinh ra:** covergroup có bin "một chiều bằng 0" và bin "một địa chỉ
+  lệch". Chỉ cần thử `height = 0` và `SRC_ADDR` lệch là hai bin đã đầy, dù
+  RTL có bốn phép so riêng cho bốn địa chỉ.
+- **Lý thuyết:** functional coverage đo "đã thử những tình huống *mình nghĩ
+  ra*". Code coverage đo "những dòng, nhánh, điều kiện nào của RTL đã chạy".
+  Hai thứ bù nhau: cái đầu thiếu khi mình nghĩ thiếu, cái sau không biết RTL
+  thiếu chức năng gì.
+- **Cách sửa:** thêm 16 ca vào `nna_illegal_test`: 4 địa chỉ x 3 kiểu sai, và
+  2 chiều x 2 giá trị (0 và 33). Sau đó khối thanh ghi đạt 100% cả ba loại.
+- **Lỗ hổng còn lại, có giải thích:** engine còn 1 dòng chưa chạy, là nhánh
+  `default` của máy trạng thái (khi `state` bằng 7, giá trị không dùng).
+  Formal (thuộc tính E1) chứng minh `state` không bao giờ bằng 7.
+- **Chưa kín:** toggle coverage chỉ 63% và 51%, vì các bit cao của con trỏ địa
+  chỉ 32 bit không bao giờ đổi khi RAM chỉ có 64 KB. Đặc tả không đặt ngưỡng
+  cho loại này; không được nói "coverage 100%" chung chung.
+- **Nếu bị hỏi:** functional coverage was 100% but condition coverage showed
+  four per-field checks never fired, because one bin merged four addresses.
+
+### L21 — Claude báo "formal bắt cả 20 lỗi" là nói quá
+
+- **Phát hiện bởi:** GPT/Codex khi tiếp quản. **Loại:** lỗi công cụ đo và lỗi
+  diễn đạt của Claude.
+- **Hiện tượng:** Claude tiêm 20 lỗi vào RTL, chứng minh không còn PASS ở cả
+  20 lần, và báo "bắt cả 20".
+- **Vì sao sai:** kết quả formal có ba loại, script của Claude gộp hai loại
+  sau làm một:
+  - `PASS`: đã chứng minh.
+  - `FAIL`: có *phản ví dụ*, tức một chuỗi chu kỳ cụ thể từ reset dẫn tới vi
+    phạm. Đây mới là "bắt được lỗi".
+  - `UNKNOWN`: bước quy nạp không qua, nhưng chưa có chuỗi chu kỳ thật nào.
+    Có thể thiết kế sai, cũng có thể chỉ thiếu bất biến phụ (như L18).
+- **Số đúng sau khi GPT phân loại lại:** trong 33 lỗi tiêm, 14 có phản ví dụ
+  thật, 16 UNKNOWN, 3 hết giờ.
+- **Claude kiểm tiếp:** cho 19 lỗi "chưa kết luận" chạy BMC tới 60 chu kỳ.
+  17 lỗi lộ phản ví dụ trong 26 chu kỳ đầu. 2 lỗi còn lại vẫn hết giờ, và
+  nguyên nhân lại là phép đo: cả hai liên quan soft reset, trong khi nhiệm vụ
+  `progress` *giả định không có soft reset* nên không thể thấy chúng. Chạy lại
+  trên nhiệm vụ `system` thì bắt được ở bước 17 và 22. Kết quả cuối: 33/33.
+- **Bài học:** (1) phân loại kết quả theo đúng nghĩa của công cụ, không theo
+  mã thoát; (2) một giả định trong formal làm mù luôn mọi lỗi nằm ngoài giả
+  định đó; (3) người duyệt cũng cần bị duyệt lại.
+- **Nếu bị hỏi:** I first counted induction failures as detections; a second
+  reviewer caught it; I then ran bounded checks to get real counterexamples
+  for all 33 mutants.
+
+### L22 — Lỗi công cụ trông giống lỗi thiết kế
+
+Một loạt lỗi không liên quan RTL, mỗi lỗi tốn một vòng chạy lại:
+
+| Hiện tượng | Nguyên nhân | Cách xử lý |
+|---|---|---|
+| xsim báo lỗi cú pháp ở `bins small` | `small`, `medium`, `large` là từ khóa của SystemVerilog | Đổi tên bin |
+| xelab báo "module has a timescale but..." | Testbench có `timescale`, RTL không có | Thêm `-timescale 1ns/1ps` cho xelab, không sửa RTL |
+| `xsim.bat` in bảng trợ giúp thay vì chạy | File `.bat` gọi từ bash bị cắt đối số tại dấu `=` | Gọi qua `cmd /c` với đối số trong dấu nháy |
+| Chỉ test chạy sau cùng được tính coverage | 9 lần chạy ghi đè một cơ sở dữ liệu | Functional: giữ một bản mỗi test rồi gộp. Code coverage thì xsim tự cộng dồn |
+| Gọi GPT qua 9router trả lỗi 503 | Router không gom nổi phản hồi dài thành một gói | Nhận phản hồi theo dòng (streaming) |
+| Script Python trên Windows gọi `bash` thì runner hỏng | `bash` trỏ tới WSL chứ không phải Git Bash | Ghi đường dẫn đầy đủ của Git Bash |
+| Vivado thoát im lặng trong phiên Codex | Thiếu biến `PROCESSOR_ARCHITECTURE` | Đặt `AMD64` cho tiến trình đó |
+
+**Bài học:** trước khi kết luận "test fail", đọc dòng lỗi đầu tiên của log và
+hỏi "công cụ đã thực sự chạy tới thiết kế chưa".
+
+### L23 — Đề bài của Claude yêu cầu một thuộc tính sai
+
+- **Phát hiện bởi:** GPT 6.1 Sol, ghi trong phần ghi chú của vòng 1.
+- **Hiện tượng:** Claude yêu cầu "khi `busy` hạ xuống thì chu kỳ sau `done`
+  phải bằng 1".
+- **Vì sao sai:** đúng chu kỳ đó CPU được phép ghi 1 để xóa `done`, hoặc ghi
+  `start` cho lượt mới. Cả hai đều hợp lệ theo đặc tả và đều làm `done` về 0.
+- **Cách sửa:** đổi thành "ngay tại cạnh clock có `finish` và không có soft
+  reset thì `done` bằng 1". Không sửa RTL để chiều theo thuộc tính sai.
+- **Bài học:** thuộc tính cũng là code và cũng có lỗi. Khi thuộc tính FAIL, có
+  ba nghi phạm: thiết kế, thuộc tính, giả định.
+
+### L24 — Bên duyệt hết hạn mức giữa chừng
+
+- **Hiện tượng:** Claude hết hạn mức khi M3 dang dở: script tiêm lỗi sai cú
+  pháp, một lượt UVM chưa đọc kết quả, sổ chưa cập nhật.
+- **Cách xử lý:** Claude commit phần đang có kèm ghi chú "chưa duyệt" và liệt
+  kê rõ việc chưa xong. GPT/Codex tiếp quản, không commit, ghi kết quả vào
+  `AI/_nhom/cho-claude/` và một file JSON, để trạng thái "chờ Claude duyệt".
+- **Vì sao chạy được:** mọi kết quả đều tái hiện được bằng lệnh, nên bên tiếp
+  quản và bên duyệt không phải tin lời nhau.
+- **Bài học:** trước khi dừng, ghi ba thứ: đã xong gì (kèm lệnh), chưa xong
+  gì, và điều gì *chưa được kiểm*.
+
 ### Tự phát hiện và kể lại từng lỗi (L01–L07)
 
 | Lỗi | Cách tự phát hiện hoặc tái hiện | Nếu bị hỏi khi phỏng vấn (tình huống, xung đột, cách giải, kết quả) |
@@ -578,6 +745,12 @@ bị hỏi phỏng vấn. Lỗi tìm ra từ đặc tả thì ghi mục liên qu
 - [ ] Test biên: đã thử giá trị sai đầu tiên, không chỉ giá trị sai xa nhất? (L14)
 - [ ] Ca test: đầu ra mong đợi có trải rộng, không toàn 0 hay toàn bão hòa? (L15)
 - [ ] Script đo: "thất bại" có ghi rõ lý do, tách lỗi build khỏi lỗi test? (L16)
+- [ ] Quy nạp FAIL: đã phân biệt "thiết kế sai" với "thiếu bất biến phụ"? (L18)
+- [ ] Formal: PASS, FAIL, UNKNOWN, hết giờ đã được báo riêng từng loại? (L19, L21)
+- [ ] Mỗi giả định formal: nó làm mù những lỗi nào? (L21)
+- [ ] Functional coverage 100%: đã mở báo cáo code coverage xem còn lỗ hổng? (L20)
+- [ ] Thuộc tính FAIL: đã xét cả ba nghi phạm (thiết kế, thuộc tính, giả định)? (L23)
+- [ ] Trước khi dừng việc: đã ghi rõ điều chưa kiểm? (L24)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
 
@@ -826,6 +999,90 @@ kỳ, quy tắc khi busy, sáu điều kiện illegal, ngắt. Đây chưa phả
 hay functional coverage (để ở M3); nó trả lời một câu hỏi khác: "nếu RTL sai ở
 đây, test có kêu không".
 
+### 7.10 Formal trong dự án này (mốc M3)
+
+Mô phỏng thử *một số* tình huống. Formal xét *mọi* tình huống thỏa giả định.
+Hai cách dùng:
+
+| Cách | Câu hỏi nó trả lời | Kết quả có thể |
+|---|---|---|
+| BMC (dò có giới hạn) | Trong k chu kỳ đầu sau reset có vi phạm không? | FAIL kèm phản ví dụ, hoặc "không thấy trong k chu kỳ" |
+| Quy nạp (k-induction) | Tính chất có đúng mãi mãi không? | PASS (đúng mãi), FAIL (bước cơ sở có phản ví dụ), UNKNOWN (bước quy nạp không qua) |
+
+Ba từ hay dùng:
+
+- `assert`: điều thiết kế phải bảo đảm.
+- `assume`: điều môi trường được phép làm (ví dụ APB đi đúng giao thức).
+  Giả định càng chặt thì chứng minh càng dễ, nhưng càng ít ý nghĩa.
+- `cover`: yêu cầu công cụ chỉ ra *một* chuỗi chu kỳ đi tới một tình huống.
+  Dùng để chắc rằng giả định không chặt tới mức không còn gì để chứng minh.
+
+Bố cục trong `formal/`:
+
+| Nhiệm vụ | Kiểm gì | Giả định về môi trường |
+|---|---|---|
+| `regs` | Khối thanh ghi đúng đặc tả, với `busy` và `finish` tùy ý | Chỉ có: `finish` kéo theo `busy` |
+| `system` | Cả khối: luật cổng nhớ, soft reset, miền và thứ tự bộ đếm | RAM được phép chờ vô hạn; có soft reset |
+| `progress` | Engine không đứng yên quá `2B + 5` chu kỳ | RAM chờ tối đa B = 2; không soft reset |
+| `cover` | Hai tình huống chạm được | Như `system` |
+
+**Chia để chứng minh.** File thuộc tính của engine *giả định* "start chỉ tới
+khi engine rảnh và cấu hình hợp lệ". Giả định đó không được tin suông: nhiệm
+vụ `regs` *chứng minh* khối thanh ghi chỉ phát start trong đúng điều kiện ấy.
+Một bên giả định, bên kia bảo đảm. Lỗi tiêm "start khi đang busy" bị bắt ở
+`regs` trong khi `system` vẫn PASS, đúng như cách chia này dự kiến.
+
+**Vì sao "luôn kết thúc" đúng.** Số việc một lượt chạy phải làm:
+
+```
+E = Hout x Wout x Cout x (2 + S x (Kh x Kw x Cin + 1))     S = 4 nếu pool, ngược lại 1
+```
+
+(mỗi đầu ra: 1 lần đọc bias, 1 lần ghi, và S điểm con, mỗi điểm con gồm
+`Kh x Kw x Cin` phép nhân-cộng cộng 1 bước hậu xử lý). Với MNIST:
+56.784 + 117.600 + 4.030 = 178.414 việc, đúng bằng tổng các dòng trong sổ chu
+kỳ ở mục 7.8 nếu không tính lần đọc trượt bộ đệm. Mỗi việc cách việc trước
+nhiều nhất `2B + 5` chu kỳ, nên lượt chạy dài nhất `E x (2B + 5)` chu kỳ.
+
+### 7.11 Môi trường UVM của bộ tăng tốc (mốc M3)
+
+```
+              +-------------------- nna_env --------------------+
+  test ---->  | apb_agent (chủ động)        mem_agent (đáp lại) |
+  (sequence)  |   driver --> APB --> [ DUT ] <-- cổng nhớ --+   |
+              |   monitor --+                    monitor ---+   |
+              |             v                               v   |
+              |        nna_scoreboard  <--- DPI-C ---> nna_ref.c|
+              |        nna_coverage (3 covergroup)              |
+              +--------------------------------------------------+
+  nna_sva: assertion đồng thời, gắn thẳng vào tín hiệu
+```
+
+- **apb_agent**: đóng vai CPU, ghi và đọc thanh ghi.
+- **mem_agent**: đóng vai tensor RAM, trả lời cổng nhớ với số chu kỳ chờ ngẫu
+  nhiên, giữ mảng 65.536 byte.
+- **scoreboard**: khi thấy một lệnh start được nhận, chụp lại bộ nhớ, gọi mô
+  hình C qua DPI-C để có đáp án, rồi khi `busy` hạ thì so cả 65.536 byte.
+- **coverage**: ghi lại đã thử những cấu hình và sự kiện nào.
+- **9 test**: thanh ghi, có hướng, illegal, quy tắc khi busy, soft reset, ngắt,
+  chạy liền nhau, kích thước lớn nhất, ngẫu nhiên.
+
+Chạy bằng `sim/uvm/run_uvm.sh`. Script chỉ báo PASS khi mọi công cụ trả mã 0,
+mọi test in dòng kết quả với 0 sai lệch, và đủ cả hai báo cáo coverage.
+
+### 7.12 Ba lớp kiểm chứng bù nhau thế nào
+
+| Lớp | Mạnh ở | Yếu ở |
+|---|---|---|
+| Test tự kiểm Verilator (M2) | Nhanh; chạy 1.000 ảnh MNIST; so từng byte | Không đo coverage; chỉ thử tình huống đã viết |
+| UVM trên xsim | Đo functional và code coverage; ngẫu nhiên có ràng buộc | Chậm; cũng chỉ thử tình huống đã sinh ra |
+| Formal | Mọi tình huống; bắt lỗi ở góc hiếm (ví dụ soft reset đúng chu kỳ ghi cuối) | Không kiểm được giá trị tính toán của cả một lớp; phụ thuộc giả định |
+
+Ví dụ thật cho chỗ bù nhau: lỗi tiêm "bỏ `!soft_reset` khỏi `finish`" không
+test mô phỏng nào bắt được (hành vi nhìn từ ngoài không đổi), nhưng formal bắt
+được bằng một thuộc tính nội bộ. Ngược lại, lỗi làm tròn sai chỉ có so từng
+byte với mô hình C mới bắt được.
+
 ## 8. Chuẩn bị phỏng vấn từ dự án
 
 Câu trả lời chỉ được điền sau khi mốc tương ứng xong và có số đo thật.
@@ -835,10 +1092,10 @@ Phần này viết song ngữ: tiếng Việt để hiểu, tiếng Anh để t�
 | # | Câu hỏi (Việt / English) | Trả lời dựa vào | Trạng thái |
 |---|---|---|---|
 | Q1 | Vì sao tách CPU RAM và tensor RAM? / Why did you split the CPU RAM from the tensor RAM? | L01 | Có câu trả lời mẫu |
-| Q2 | Làm sao biết phần cứng tính đúng? / How do you know the hardware computes the right result? | Mô hình chuẩn, so khớp từng bit (L02, L04); mục 7.6, 7.7 | Phần mô hình: đã chạy, có log (M1). RTL so từng byte bằng test tự kiểm: đã chạy (M2). UVM: chờ M3 |
+| Q2 | Làm sao biết phần cứng tính đúng? / How do you know the hardware computes the right result? | Mô hình chuẩn, so khớp từng bit (L02, L04); mục 7.6, 7.7 | Đã chạy, có log: mô hình (M1), test tự kiểm (M2), UVM và formal (M3); mục 7.12 |
 | Q3 | Vì sao chọn APB cho thanh ghi? / Why APB for the registers? | Mục 7.2; đặc tả mục 4 | Chờ M2 |
-| Q4 | Vì sao formal chỉ chạy cấu hình nhỏ? / Why is the formal proof limited to a small configuration? | L06 | Có câu trả lời mẫu |
-| Q5 | Functional coverage 100% mà code coverage chưa 100% thì sao? / What if functional coverage is 100% but code coverage is not? | Mục 6; kết quả M3 | Chờ M3 |
+| Q4 | Formal chứng minh được gì và không được gì? / What did formal prove, and what did it not? | L06, L18, L19, mục 7.10 | Đã chạy, có log (M3) |
+| Q5 | Functional coverage 100% mà code coverage chưa 100% thì sao? / What if functional coverage is 100% but code coverage is not? | L20 | Đã chạy, có log (M3) |
 | Q6 | Nhanh hơn phần mềm bao nhiêu, đo thế nào? / How much faster than software, and how was it measured? | Đặc tả mục 10 | Chờ M5 |
 | Q7 | Code do AI viết, bạn đã làm gì? / The code was AI-written; what was your part? | Mục 1 và 3 | Bổ sung dần |
 | Q8 | Test qua hết thì đã đủ tin chưa? / All tests pass; is that enough to trust the design? | L14, L15, mục 7.9 | Đã chạy, có log (M2) |
@@ -858,44 +1115,44 @@ Phần này viết song ngữ: tiếng Việt để hiểu, tiếng Anh để t�
   split the memory in two: one RAM for code and stack, one only for network
   data, so the CPU always stays in control.
 
-**Q4 — câu trả lời mẫu**
+**Q4 — câu trả lời mẫu** (nhãn: *đã chạy, có log*)
 
-Trạng thái: **dự kiến** (chưa chạy formal; đổi sang thì quá khứ sau mốc M3).
+- *Việt:* Formal chứng minh ba nhóm tính chất cho mọi cấu hình hợp lệ, không
+  giới hạn số chu kỳ: khối thanh ghi đúng đặc tả; luật của cổng nhớ và soft
+  reset; và engine không bao giờ đứng yên quá 9 chu kỳ khi RAM trả lời trong 2
+  chu kỳ chờ. Điều nó không chứng minh trực tiếp là "một lượt chạy luôn kết
+  thúc": dò trọn một lượt quá nặng, cỡ nhỏ nhất đã mất gần 50 phút chưa xong.
+  Tôi tách thành bất biến về bộ đếm, chỉ số vòng lặp tăng dần, và tiến triển
+  cục bộ; bước đếm cuối là lập luận viết tay. Giá trị tính toán thì không
+  kiểm bằng formal mà bằng so từng byte với mô hình C.
+- *English:* Formal proved three groups of properties for every legal
+  configuration, unbounded in time: the register block matches the spec; the
+  memory-port and soft-reset rules hold; and the engine never stalls for more
+  than 9 cycles when the memory answers within 2 wait cycles. It did not
+  directly prove that a run always ends: whole-run model checking did not
+  scale, even the smallest size ran for almost 50 minutes without finishing.
+  I split termination into counter-range invariants, a strictly increasing
+  loop index, and local progress; the final counting step is a written
+  argument. Data values are not checked by formal but by byte-exact comparison
+  with the C model.
 
-- *Việt:* Công cụ formal phải xét mọi trạng thái mạch có thể rơi vào. Một lần
-  chạy ở cấu hình lớn nhất cần hơn 130 triệu phép nhân-cộng, số trạng thái quá
-  lớn để chứng minh. Vì vậy tôi dự định chứng minh đầy đủ cho phần điều khiển
-  nhỏ (giao thức APB và đường soft reset), chứng minh "start luôn kết thúc"
-  trên cấu hình thu nhỏ với giả định RAM trả lời trong giới hạn, và dùng mô
-  phỏng cho cấu hình đầy đủ.
-- *English:* A formal tool has to consider every state the design can reach.
-  One run at the largest configuration needs over 130 million multiply-adds,
-  so the state space is too large to prove. I plan to prove the small control
-  parts completely (the APB protocol and the soft-reset path), prove "a start
-  always finishes" on a reduced configuration under an explicit assumption
-  that the memory answers within a bound, and rely on simulation for the full
-  size.
+**Q5 — câu trả lời mẫu** (nhãn: *đã chạy, có log*)
 
-**Q8 — câu trả lời mẫu** (nhãn: *đã chạy, có log*)
-
-- *Việt:* Chưa đủ. RTL qua hết test ngay lần đầu, nên tôi nghi bộ test trước.
-  Tôi tiêm 29 lỗi cố ý vào RTL, mỗi lần một lỗi. Bộ test bắt 26, lọt 3. Một
-  lỗi lọt vì test biên dùng giá trị sai xa nhất thay vì giá trị sai đầu tiên.
-  Một lỗi lọt vì đầu ra của ca test toàn bằng 0 nên che mất sai lệch. Lỗi thứ
-  ba là lỗi tương đương, không đổi hành vi. Sau khi thêm test, 28 trên 29 bị
-  bắt.
-- *English:* No. The RTL passed every test on the first run, so I doubted the
-  tests first. I injected 29 deliberate bugs into the RTL, one at a time. The
-  tests caught 26 and missed 3. One escaped because the boundary test used the
-  farthest illegal value instead of the first illegal value. One escaped
-  because the test's expected outputs were all zero, which masked the error.
-  The third was an equivalent mutant with no visible change. After adding
-  tests, 28 of 29 are caught.
+- *Việt:* Chuyện này đã xảy ra. Functional coverage đạt 100% nhưng condition
+  coverage của khối thanh ghi chỉ 91,67%. Bốn phép kiểm địa chỉ và kích thước
+  chưa từng đúng, vì bin của tôi gộp bốn địa chỉ làm một. Tôi thêm 16 ca test
+  theo từng trường và đạt 100%. Dòng duy nhất còn lại ở engine là nhánh
+  `default` của máy trạng thái, và formal chứng minh nó không thể chạy tới.
+- *English:* This actually happened. Functional coverage reached 100% while
+  condition coverage of the register block was 91.67%. Four address and size
+  checks had never fired, because one bin merged the four addresses. I added
+  16 per-field tests and reached 100%. The only line left in the engine is the
+  state machine's `default` branch, which formal proves unreachable.
 
 **Quy tắc khi tập trả lời.** Mỗi câu trả lời mang một trong ba nhãn: *đã chốt
 trong đặc tả*, *dự kiến*, hoặc *đã chạy, có log*. Việc chưa làm thì nói "tôi
 dự định" / "I plan to", không kể như đã xong. Q1 hiện ở nhãn *đã chốt trong
-đặc tả*.
+đặc tả*; Q2, Q4, Q5, Q8, Q9 ở nhãn *đã chạy, có log*.
 
 **Q7 — cách chuẩn bị.** Tập nêu ba thứ có thật: một phép tính Quân tự làm (ví
 dụ bài 7.5), một góp ý của AI mà Quân tự đối chiếu lại (ví dụ L01), và bằng
@@ -1030,6 +1287,12 @@ D. The APB slave interface drops `PREADY` permanently whenever the tensor RAM de
 **Bài 10.2 (Trung bình - mục 7.8):** Một ảnh MNIST cần `167.872` phép nhân-cộng, `98.522` lần đọc trượt bộ đệm (mỗi lần 2 chu kỳ), `1.762` lần đọc bias, `7.018` lần hậu xử lý và `1.762` lần ghi (mỗi việc 1 chu kỳ). (a) Tính tổng chu kỳ. (b) Đọc bộ nhớ (trượt bộ đệm + bias) chiếm bao nhiêu phần trăm, làm tròn xuống số nguyên?
 **Bài 10.3 (Khó - L15):** Một ca test có `657` tích trong mỗi điểm đầu ra, mỗi tích có trị tuyệt đối không quá `64`, bias không quá `32`. (a) Trị tuyệt đối lớn nhất của bộ cộng dồn là bao nhiêu? (b) Với `shift = 12`, đầu ra lớn nhất có thể là bao nhiêu (làm tròn half up)? (c) Một lỗi làm bộ cộng dồn lệch `+40` khi giá trị đúng là `600`: đầu ra với `shift = 12` và với `shift = 3` thay đổi thế nào?
 
+### 9.11 Formal và coverage (mốc M3)
+**Bài 11.1 (Dễ - L20):** Bin "địa chỉ sai" đã đầy nhờ một ca `SRC_ADDR` lệch căn chỉnh. RTL kiểm riêng 4 địa chỉ, mỗi địa chỉ có 3 kiểu sai (không chia hết cho 4, dưới đáy RAM, từ cuối RAM trở đi). (a) Cần bao nhiêu ca để mỗi phép kiểm đều được thử? (b) Thêm 2 chiều (`height`, `width`), mỗi chiều 2 giá trị sai (0 và 33), tổng là bao nhiêu ca?
+**Bài 11.2 (Trung bình - mục 7.10):** Dùng công thức `E = Hout x Wout x Cout x (2 + S x (Kh x Kw x Cin + 1))`, tính số việc của từng lớp MNIST và tổng. So với mục 7.8: tổng này bằng tổng những dòng nào trong sổ chu kỳ?
+**Bài 11.3 (Trung bình - L19):** RAM trả lời trong tối đa `B = 2` chu kỳ chờ. (a) Khoảng cách lớn nhất giữa hai việc là bao nhiêu chu kỳ? (b) Lớp 3 của MNIST (fully connected 400 -> 10) chắc chắn xong trong bao nhiêu chu kỳ theo cận trên này?
+**Bài 11.4 (Khó - L21):** Một lượt tiêm 33 lỗi cho kết quả: 14 FAIL, 16 UNKNOWN, 3 hết giờ. (a) Bao nhiêu lỗi được xác nhận là bị bắt? (b) Sau khi dò thêm, 17 trong 19 lỗi còn lại có phản ví dụ; 2 lỗi cuối chỉ lộ khi bỏ giả định "không có soft reset". Tổng cuối cùng là bao nhiêu, và 2 lỗi cuối dạy điều gì về giả định?
+
 ### 9.9 Đáp án
 
 **Bài 1.1 (L08, L10):** Đáp án: nhỏ nhất `-16.256`, lớn nhất `16.384`, cần `16` bit có dấu.
@@ -1148,3 +1411,17 @@ D. The APB slave interface drops `PREADY` permanently whenever the tensor RAM de
 **Bài 10.3 (L15):** Đáp án: (a) `42.080`; (b) `10`; (c) `shift = 12`: `0 -> 0` (không đổi); `shift = 3`: `75 -> 80`.
 - (a) `657 * 64 + 32 = 42.080`. (b) `(42.080 + 2.048) >> 12 = 10`.
 - (c) `shift = 12`: `(600 + 2.048) >> 12 = 0` và `(640 + 2.048) >> 12 = 0`. `shift = 3`: `(600 + 4) >> 3 = 75` và `(640 + 4) >> 3 = 80`. Cùng một lỗi, ca test đầu không thấy, ca test sau thấy.
+
+**Bài 11.1 (L20):** Đáp án: (a) `12` ca; (b) `16` ca.
+- (a) `4 x 3 = 12`. (b) `12 + 2 x 2 = 16`, đúng số ca đã thêm vào `nna_illegal_test`.
+
+**Bài 11.2 (mục 7.10):** Đáp án: `56.784`, `117.600`, `4.030`; tổng `178.414`.
+- Lớp 1: `13 x 13 x 8 x (2 + 4 x (9 x 1 + 1)) = 1.352 x 42 = 56.784`. Lớp 2: `5 x 5 x 16 x (2 + 4 x (9 x 8 + 1)) = 400 x 294 = 117.600`. Lớp 3: `10 x (2 + 400 + 1) = 4.030`.
+- Tổng bằng `167.872` phép nhân-cộng `+ 1.762` đọc bias `+ 7.018` hậu xử lý `+ 1.762` ghi `= 178.414`; chỉ không tính dòng đọc trượt bộ đệm.
+
+**Bài 11.3 (L19):** Đáp án: (a) `9` chu kỳ; (b) `36.270` chu kỳ.
+- (a) `2 x 2 + 5 = 9`. (b) `4.030 x 9 = 36.270`. Đây là cận trên, không phải số đo.
+
+**Bài 11.4 (L21):** Đáp án: (a) `14`; (b) `33`.
+- (a) Chỉ FAIL có phản ví dụ mới tính; UNKNOWN và hết giờ là chưa kết luận.
+- (b) `14 + 17 + 2 = 33`. Một giả định làm công cụ không nhìn thấy mọi lỗi nằm ngoài giả định; muốn thử các lỗi đó phải chạy trên nhiệm vụ không có giả định ấy.

@@ -127,6 +127,14 @@ check("10.2 memory share", (98_522 * 2 + 1_762) * 100 // tot, 52)
 check("10.3 max acc and out", [657 * 64 + 32, rs(657 * 64 + 32, 12)], [42_080, 10])
 check("10.3 visibility", [rs(600, 12), rs(640, 12), rs(600, 3), rs(640, 3)], [0, 0, 75, 80])
 
+# Group 11 (M3)
+check("11.1 illegal cases", [4 * 3, 4 * 3 + 2 * 2], [12, 16])
+ev = [13 * 13 * 8 * (2 + 4 * (9 * 1 + 1)), 5 * 5 * 16 * (2 + 4 * (9 * 8 + 1)), 10 * (2 + 1 * (400 + 1))]
+check("11.2 events", ev + [sum(ev)], [56_784, 117_600, 4_030, 178_414])
+check("11.2 equals cycle-ledger rows", 167_872 + 1_762 + 7_018 + 1_762, 178_414)
+check("11.3 gap and bound", [2 * 2 + 5, 4_030 * 9], [9, 36_270])
+check("11.4 mutants", [14, 14 + 17 + 2], [14, 33])
+
 print()
 if fails:
     print(f"{len(fails)} check(s) FAILED: {', '.join(fails)}")
