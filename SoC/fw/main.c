@@ -1,0 +1,396 @@
+/* Firmware for pico-nn-soc: bus self-tests, then MNIST on the NNA and in
+ * plain C (the same model/nna_ref.c that is the golden model).
+ *
+ * Output protocol on the UART (one line per item, read by sim/soc/tb_soc.cpp):
+ *   BOOT ...          banner
+ *   T <name> ...      self-test result
+ *   @DIV <n>          the next characters are sent with CLKDIV = n
+ *   @IMG <i>          ask the test bench to load image i into the tensor RAM
+ *   R <i> n=<digit> nc=<cycles> [c=<digit> cc=<cycles> eq=<0|1>]
+ *   @END              finished
+ */
+#include <stdint.h>
+#include "soc.h"
+#include "nna_ref.h"
+#include "mnist_layout.h"
+#include "mnist_cfg.h"
+
+volatile uint32_t irq_count;
+volatile uint32_t irq_pending;
+
+/* GCC may turn loops into calls to these even with -ffreestanding. */
+void *memcpy(void *dst, const void *src, unsigned int n)
+{
+    uint8_t *d = (uint8_t *)dst;
+    const uint8_t *s = (const uint8_t *)src;
+    while (n-- != 0u) {
+        *d++ = *s++;
+    }
+    return dst;
+}
+
+void *memset(void *dst, int c, unsigned int n)
+{
+    uint8_t *d = (uint8_t *)dst;
+    while (n-- != 0u) {
+        *d++ = (uint8_t)c;
+    }
+    return dst;
+}
+
+/* ------------------------------------------------------------------ UART */
+static void uart_wait_idle(void)
+{
+    while ((UART_STATUS & 1u) != 0u) {
+    }
+}
+
+static void put_char(char c)
+{
+    uart_wait_idle();
+    UART_TXDATA = (uint32_t)(uint8_t)c;
+}
+
+static void put_str(const char *s)
+{
+    while (*s != '\0') {
+        put_char(*s++);
+    }
+}
+
+static void put_hex(uint32_t v)
+{
+    int i;
+    for (i = 28; i >= 0; i -= 4) {
+        put_char("0123456789abcdef"[(v >> i) & 15u]);
+    }
+}
+
+static void put_dec(uint32_t v)
+{
+    char buf[10];
+    int n = 0;
+    do {
+        buf[n++] = (char)('0' + (v % 10u));
+        v /= 10u;
+    } while (v != 0u);
+    while (n > 0) {
+        put_char(buf[--n]);
+    }
+}
+
+static void put_kv(const char *key, uint32_t v)
+{
+    put_str(key);
+    put_hex(v);
+}
+
+static void set_clkdiv(uint32_t div)
+{
+    put_str("@DIV ");
+    put_dec(div);
+    put_char('\n');
+    uart_wait_idle();
+    UART_CLKDIV = div;
+}
+
+/* ------------------------------------------------------------------- NNA */
+static void nna_program(const nna_cfg_t *c)
+{
+    NNA_SRC  = c->src_addr;
+    NNA_WGT  = c->wgt_addr;
+    NNA_BIAS = c->bias_addr;
+    NNA_DST  = c->dst_addr;
+    NNA_DIM  = (c->height << 8) | c->width;
+    NNA_CHAN = (c->cout << 16) | c->cin;
+    NNA_CFG  = (c->pool << 17) | (c->relu << 16) | (c->shift << 8) | c->kernel;
+}
+
+/* Run one layer on the accelerator, polling STATUS. Returns STATUS at done. */
+static uint32_t nna_layer(const nna_cfg_t *c)
+{
+    uint32_t st;
+    nna_program(c);
+    NNA_CTRL = NNA_CTRL_START;
+    do {
+        st = NNA_STATUS;
+    } while ((st & NNA_ST_DONE) == 0u);
+    NNA_STATUS = NNA_ST_DONE | NNA_ST_ERROR;
+    return st;
+}
+
+static const nna_cfg_t layer_nna[3] = {
+    { MNIST_ADDR_IMG, MNIST_ADDR_W1, MNIST_ADDR_B1, MNIST_ADDR_FM1,
+      28u, 28u, 1u, 8u, NNA_KERNEL_3X3, MNIST_SHIFT1, 1u, 1u },
+    { MNIST_ADDR_FM1, MNIST_ADDR_W2, MNIST_ADDR_B2, MNIST_ADDR_FM2,
+      13u, 13u, 8u, 16u, NNA_KERNEL_3X3, MNIST_SHIFT2, 1u, 1u },
+    { MNIST_ADDR_FM2, MNIST_ADDR_W3, MNIST_ADDR_B3, MNIST_ADDR_OUT,
+      1u, 1u, 400u, 10u, NNA_KERNEL_1X1, MNIST_SHIFT3, 0u, 0u }
+};
+
+/* Same network, outputs in separate regions so both results stay visible. */
+static const nna_cfg_t layer_c[3] = {
+    { MNIST_ADDR_IMG, MNIST_ADDR_W1, MNIST_ADDR_B1, TENSOR_BASE + OFF_C_FM1,
+      28u, 28u, 1u, 8u, NNA_KERNEL_3X3, MNIST_SHIFT1, 1u, 1u },
+    { TENSOR_BASE + OFF_C_FM1, MNIST_ADDR_W2, MNIST_ADDR_B2, TENSOR_BASE + OFF_C_FM2,
+      13u, 13u, 8u, 16u, NNA_KERNEL_3X3, MNIST_SHIFT2, 1u, 1u },
+    { TENSOR_BASE + OFF_C_FM2, MNIST_ADDR_W3, MNIST_ADDR_B3, TENSOR_BASE + OFF_C_OUT,
+      1u, 1u, 400u, 10u, NNA_KERNEL_1X1, MNIST_SHIFT3, 0u, 0u }
+};
+
+static uint32_t argmax10(uint32_t addr)
+{
+    const volatile int8_t *p = (const volatile int8_t *)addr;
+    uint32_t best = 0u;
+    int8_t best_val = p[0];
+    uint32_t i;
+    for (i = 1u; i < 10u; ++i) {
+        int8_t v = p[i];
+        if (v > best_val) {
+            best_val = v;
+            best = i;
+        }
+    }
+    return best;
+}
+
+/* ------------------------------------------------------------ self-tests */
+static void test_uart(void)
+{
+    uint32_t st;
+
+    put_kv("T uart clkdiv=", UART_CLKDIV);
+    uart_wait_idle();                     /* the last digit is still on the line */
+    st = UART_STATUS;
+    put_kv(" busy=", st);
+    put_char('\n');
+
+    /* A write to TXDATA while a character is being sent must be ignored. */
+    put_str("T txbusy ");
+    uart_wait_idle();
+    UART_TXDATA = 'A';
+    st = UART_STATUS;
+    UART_TXDATA = 'B';
+    put_kv(" busy=", st);
+    put_char('\n');
+
+    set_clkdiv(7u);
+    put_str("T div7 ok\n");
+    set_clkdiv(1u);                       /* below 2 behaves as 2 */
+    put_kv("T div2 ok clkdiv=", UART_CLKDIV);
+    put_char('\n');
+    set_clkdiv(4u);
+}
+
+static void test_tensor_ram(void)
+{
+    volatile uint32_t *w = (volatile uint32_t *)(TENSOR_BASE + OFF_SCRATCH);
+    volatile uint16_t *h = (volatile uint16_t *)(TENSOR_BASE + OFF_SCRATCH);
+    volatile uint8_t  *b = (volatile uint8_t  *)(TENSOR_BASE + OFF_SCRATCH);
+
+    w[0] = 0xa1b2c3d4u;
+    w[1] = 0x01020304u;
+    put_kv("T tram w=", w[0]);
+    b[0] = 0x55u;                         /* byte lane 0 */
+    b[3] = 0x66u;                         /* byte lane 3 */
+    put_kv(" b=", w[0]);
+    h[1] = 0x7788u;                       /* upper half word */
+    put_kv(" h=", w[0]);
+    put_kv(" rb=", b[2]);
+    put_kv(" rh=", h[0]);
+    put_kv(" w1=", w[1]);
+    put_char('\n');
+}
+
+static void test_apb(void)
+{
+    NNA_SRC = 0x10001800u;
+    NNA_DIM = 0x00001c1cu;
+    put_kv("T apb src=", NNA_SRC);
+    put_kv(" dim=", NNA_DIM);
+    put_kv(" nna28=", REG32(NNA_BASE + 0x28u));    /* unmapped offset reads 0 */
+    put_kv(" uart0c=", REG32(UART_BASE + 0x0Cu));
+    put_char('\n');
+
+    /* Illegal configuration (kernel = 3): done and error, no memory access. */
+    NNA_CFG = 3u;
+    NNA_CTRL = NNA_CTRL_START;
+    put_kv("T err status=", NNA_STATUS);
+    NNA_STATUS = NNA_ST_DONE | NNA_ST_ERROR;
+    put_kv(" cleared=", NNA_STATUS);
+    put_char('\n');
+}
+
+/* CPU access to the tensor RAM while the NNA is busy must wait. */
+static void test_stall(void)
+{
+    volatile uint32_t *last = (volatile uint32_t *)(MNIST_ADDR_FM1 + MNIST_FM1_BYTES - 4u);
+    volatile uint32_t *scratch = (volatile uint32_t *)(TENSOR_BASE + OFF_SCRATCH + 8u);
+    uint32_t t0, t1, v, st;
+
+    /* Read: the last word the NNA writes holds a marker that no result can
+     * equal. A read that is not stalled would return the marker. */
+    *last = 0xdeadbeefu;
+    nna_program(&layer_nna[0]);
+    t0 = rdcycle32();
+    NNA_CTRL = NNA_CTRL_START;
+    v = *last;
+    t1 = rdcycle32();
+    put_kv("T stall rd=", v);
+    put_kv(" el=", t1 - t0);
+    put_kv(" nna=", NNA_CYCLES);
+    put_kv(" status=", NNA_STATUS);
+    put_char('\n');
+    NNA_STATUS = NNA_ST_DONE;
+
+    /* Write: must be delayed, not lost. */
+    *scratch = 0u;
+    nna_program(&layer_nna[0]);
+    t0 = rdcycle32();
+    NNA_CTRL = NNA_CTRL_START;
+    *scratch = 0xcafef00du;
+    t1 = rdcycle32();
+    put_kv("T stallw rb=", *scratch);
+    put_kv(" el=", t1 - t0);
+    put_kv(" nna=", NNA_CYCLES);
+    put_char('\n');
+    NNA_STATUS = NNA_ST_DONE;
+
+    /* Soft reset while busy releases the RAM: the read returns quickly. */
+    nna_program(&layer_nna[0]);
+    NNA_CTRL = NNA_CTRL_START;
+    t0 = rdcycle32();
+    NNA_CTRL = NNA_CTRL_SRST;
+    v = *scratch;
+    t1 = rdcycle32();
+    st = NNA_STATUS;
+    put_kv("T srst rd=", v);
+    put_kv(" el=", t1 - t0);
+    put_kv(" status=", st);
+    put_char('\n');
+}
+
+/* Interrupt-driven completion of one short layer (the fully connected one). */
+static void test_irq(void)
+{
+    uint32_t guard = 0u;
+
+    irq_count = 0u;
+    irq_pending = 0u;
+    (void)irq_setmask(~8u);               /* unmask irq[3] only */
+    nna_program(&layer_nna[2]);
+    NNA_CTRL = NNA_CTRL_IRQEN | NNA_CTRL_START;
+    while (irq_count == 0u && guard < 200000u) {
+        ++guard;
+    }
+    (void)irq_setmask(~0u);
+    NNA_CTRL = 0u;                        /* irq_en off */
+    put_kv("T irq count=", irq_count);
+    put_kv(" pend=", irq_pending);
+    put_kv(" status=", NNA_STATUS);
+    put_char('\n');
+    NNA_STATUS = NNA_ST_DONE | NNA_ST_ERROR;
+}
+
+/* ------------------------------------------------------------------ main */
+int main(void)
+{
+    uint32_t images = 0u;
+    uint32_t cimages = 0u;
+    uint32_t i;
+
+    put_str("BOOT pico-nn-soc\n");
+    test_uart();
+    test_tensor_ram();
+    test_apb();
+
+    /* Weights and biases: firmware image -> tensor RAM, once (SPEC 4). */
+    {
+        const uint32_t *src = (const uint32_t *)(const void *)mnist_params;
+        volatile uint32_t *dst = (volatile uint32_t *)MNIST_ADDR_W1;
+        uint32_t words = (uint32_t)(mnist_params_end - mnist_params) >> 2;
+        for (i = 0u; i < words; ++i) {
+            dst[i] = src[i];
+        }
+        put_str("W copied bytes=");
+        put_dec(words << 2);
+        put_char('\n');
+    }
+
+    if (TBC_MAGIC == TBC_MAGIC_VALUE) {
+        images = TBC_IMAGES;
+        cimages = TBC_CIMAGES;
+    }
+
+    if (images != 0u) {
+        put_str("@IMG 0\n");
+        while (TBC_SEQ != 1u) {
+        }
+        test_stall();
+        test_irq();
+    }
+
+    for (i = 0u; i < images; ++i) {
+        uint32_t t0, t1, st, digit;
+
+        put_str("@IMG ");
+        put_dec(i);
+        put_char('\n');
+        while (TBC_SEQ != i + 1u) {
+        }
+        uart_wait_idle();
+
+        /* Measured interval (SPEC 10): from the first register write of
+         * layer 1 to the poll that sees done of layer 3. */
+        t0 = rdcycle32();
+        st  = nna_layer(&layer_nna[0]);
+        st |= nna_layer(&layer_nna[1]);
+        st |= nna_layer(&layer_nna[2]);
+        t1 = rdcycle32();
+        digit = argmax10(MNIST_ADDR_OUT);
+
+        put_str("R ");
+        put_dec(i);
+        put_str(" n=");
+        put_dec(digit);
+        put_str(" nc=");
+        put_dec(t1 - t0);
+        if ((st & NNA_ST_ERROR) != 0u) {
+            put_str(" ERROR");
+        }
+
+        if (i < cimages) {
+            uint8_t *ram = (uint8_t *)TENSOR_BASE;
+            uint32_t eq = 1u;
+            uint32_t k;
+            int rc;
+
+            uart_wait_idle();
+            t0 = rdcycle32();
+            rc  = nna_run(&layer_c[0], ram);
+            rc |= nna_run(&layer_c[1], ram);
+            rc |= nna_run(&layer_c[2], ram);
+            t1 = rdcycle32();
+            for (k = 0u; k < 10u; ++k) {
+                if (ram[MNIST_OFF_OUT + k] != ram[OFF_C_OUT + k]) {
+                    eq = 0u;
+                }
+            }
+            if (rc != 0) {
+                eq = 0u;
+            }
+            put_str(" c=");
+            put_dec(argmax10(TENSOR_BASE + OFF_C_OUT));
+            put_str(" cc=");
+            put_dec(t1 - t0);
+            put_str(" eq=");
+            put_dec(eq);
+        }
+        put_char('\n');
+    }
+
+    put_str("@END\n");
+    uart_wait_idle();
+    for (;;) {
+    }
+}
