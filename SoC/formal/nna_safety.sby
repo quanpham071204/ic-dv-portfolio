@@ -1,0 +1,28 @@
+[tasks]
+regs
+system
+progress
+
+[options]
+mode prove
+regs: depth 3
+system: depth 3
+progress: depth 11
+
+[engines]
+smtbmc boolector
+
+[script]
+read_verilog -formal -sv nna_regs.sv nna_engine.sv nna.sv nna_formal.sv
+progress: chparam -set f_LOCAL_PROGRESS 1 -set f_MEM_BOUND 2 nna_engine
+regs: prep -top nna_regs_formal
+system: prep -top nna_formal
+progress: prep -top nna_formal
+
+[files]
+../rtl/nna_regs.sv
+../rtl/nna_engine.sv
+../rtl/nna.sv
+nna_formal.sv
+nna_regs_props.svh
+nna_engine_props.svh

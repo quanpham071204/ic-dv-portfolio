@@ -1,0 +1,19 @@
+[options]
+mode bmc
+depth 80
+
+[engines]
+smtbmc boolector
+
+[script]
+read_verilog -formal -sv nna_regs.sv nna_engine.sv nna.sv nna_formal.sv
+chparam -set MODE 1 -set MAX_HW 2 -set MAX_CH 2 -set MEM_BOUND 0 -set MAX_BUSY 46 nna_formal
+prep -top nna_formal
+
+[files]
+../rtl/nna_regs.sv
+../rtl/nna_engine.sv
+../rtl/nna.sv
+nna_formal.sv
+nna_regs_props.svh
+nna_engine_props.svh

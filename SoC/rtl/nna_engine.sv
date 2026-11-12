@@ -353,4 +353,9 @@ module nna_engine (
         end
     end
 
+`ifdef FORMAL
+    // Formal properties live in formal/; they see this module's signals.
+`include "nna_engine_props.svh"
+`endif
+
 endmodule
