@@ -161,6 +161,12 @@ private:
     uint32_t min_nc = 0xffffffffu, max_nc = 0;
     uint64_t stalled_cycles = 0;
 
+    // bus monitors
+    std::vector<uint32_t> misses;
+    bool prev_nm_valid = false, prev_busy = false;
+    uint32_t apb_psel = 0, apb_pen = 0, apb_addr = 0, apb_write = 0, apb_wdata = 0;
+    uint64_t apb_transfers = 0;
+
     [[noreturn]] void die(const char *msg)
     {
         std::fprintf(stderr, "ERROR: %s\n", msg);
@@ -207,7 +213,31 @@ private:
     void check_bus()
     {
         if (top->trap) fail("CPU trap");
-        if (top->bus_miss) fail("access to an unmapped address 0x%08x", (unsigned)r->cpu_addr);
+        if (top->bus_miss) misses.push_back(r->cpu_addr);
+
+        // Native bus: a response is only given to a master that is asking.
+        if (r->cpu_ready && !r->cpu_valid) fail("cpu_ready is 1 while cpu_valid is 0");
+        if (r->nm_ready && !(prev_nm_valid && prev_busy)) fail("NNA memory port got ready without a request in the cycle before");
+        prev_nm_valid = r->nm_valid;
+        prev_busy = r->nna_busy;
+
+        // APB protocol (AMBA APB4): SETUP (PSEL, !PENABLE) for exactly one
+        // cycle, then ACCESS (PSEL, PENABLE) with address, direction and
+        // write data unchanged. Both slaves have PREADY = 1.
+        const uint32_t psel = r->psel, pen = r->penable;
+        if (psel == 3u) fail("APB: both PSEL lines high");
+        if (psel != 0 && pen) {
+            if (!(apb_psel == psel && !apb_pen)) fail("APB: ACCESS phase without a SETUP phase in the cycle before");
+            else if (apb_addr != r->paddr || apb_write != r->pwrite || (r->pwrite && apb_wdata != r->pwdata))
+                fail("APB: address, direction or write data changed between SETUP and ACCESS");
+            ++apb_transfers;
+        }
+        if (apb_psel != 0 && !apb_pen && !(psel == apb_psel && pen)) fail("APB: SETUP phase not followed by ACCESS");
+        apb_psel = psel;
+        apb_pen = pen;
+        apb_addr = r->paddr;
+        apb_write = r->pwrite;
+        apb_wdata = r->pwdata;
         const bool tensor = (r->cpu_addr >> 16) == 0x1000u;
         if (r->nna_busy && r->cpu_valid && tensor) {
             ++stalled_cycles;
@@ -250,7 +280,7 @@ private:
     {
         ++chars;
         if (c == '\n') {
-            if (!opt.quiet || line.compare(0, 2, "R ") != 0) std::printf("uart| %s\n", line.c_str());
+            if (!opt.quiet || (line.compare(0, 2, "R ") != 0 && line.compare(0, 5, "@IMG ") != 0)) std::printf("uart| %s\n", line.c_str());
             handle_line(line);
             line.clear();
         } else if ((unsigned char)c < 0x20 || (unsigned char)c > 0x7e) {
@@ -414,13 +444,21 @@ private:
         expect_exact("T txbusy A busy=00000001");
         expect_exact("T div7 ok");
         expect_exact("T div2 ok clkdiv=00000001");
+        expect_exact("T div64 ok");
+        expect_exact("T cram lo=11111111 hi=22222222");
+        expect_exact("T miss apb=00000000 top=00000000");
+        if (misses.size() != 2 || misses[0] != 0x40002000u || misses[1] != 0x40010004u) {
+            fail("%zu unmapped accesses seen%s%08x; expected exactly 0x40002000 then 0x40010004",
+                 misses.size(), misses.empty() ? " " : ", first 0x", misses.empty() ? 0u : misses[0]);
+        }
+        if (apb_transfers < 100) fail("APB monitor saw only %llu transfers", (unsigned long long)apb_transfers);
         // w=a1b2c3d4; byte 0 <- 55, byte 3 <- 66: 66b2c355; upper half <- 7788: 7788c355
         expect_exact("T tram w=a1b2c3d4 b=66b2c355 h=7788c355 rb=00000088 rh=0000c355 w1=01020304");
-        expect_exact("T apb src=10001800 dim=00001c1c nna28=00000000 uart0c=00000000");
+        expect_exact("T apb src=10001800 dim=00001c1c nna28=00000000 uart0c=00000000 byte=44444444");
         expect_exact("T err status=00000006 cleared=00000000");
         expect_exact("W copied bytes=5384");
 
-        size_t expected_lines = 9;
+        size_t expected_lines = 12;
         if (opt.images != 0) {
             expected_lines += 4;
             uint32_t rd = 0, el = 0, nna = 0, st = 0, rb = 0;

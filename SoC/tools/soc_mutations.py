@@ -159,6 +159,23 @@ MUTANTS = [
     ("T07", TOP, ".psel      (psel[0]),",
      ".psel      (psel[0] || psel[1]),",
      "NNA is also selected by UART accesses"),
+    # ---- variants of the mutants that -Wall rejects at build time (unused
+    #      signal): same bug, written so that the design still builds
+    ("A03b", MUX, "assign ram_wstrb = nna_busy ? n_wstrb : c_wstrb;",
+     "assign ram_wstrb = nna_busy ? c_wstrb : n_wstrb;",
+     "write strobes taken from the wrong master"),
+    ("A04b", MUX, "assign ram_wdata = nna_busy ? n_wdata : c_wdata;",
+     "assign ram_wdata = nna_busy ? c_wdata : n_wdata;",
+     "write data taken from the wrong master"),
+    ("A11b", MUX, "assign ram_addr  = nna_busy ? n_addr[WORD_ADDR_BITS+1:2] : c_addr[WORD_ADDR_BITS+1:2];",
+     "assign ram_addr  = nna_busy ? n_addr[WORD_ADDR_BITS+1:2] : (c_addr[WORD_ADDR_BITS+1:2] & {1'b0, {(WORD_ADDR_BITS-1){1'b1}}});",
+     "CPU address loses its top bit (upper 32 KB aliases the lower)"),
+    ("B08b", BRIDGE, "assign psel    = {active && hit1, active && hit0};",
+     "assign psel    = {active && !penable && hit1, active && !penable && hit0};",
+     "PSEL dropped in the ACCESS phase"),
+    ("B10b", BRIDGE, "assign paddr   = m_addr[11:0];",
+     "assign paddr   = m_addr[11:0] & 12'hffb;",
+     "register offset loses bit 2"),
 ]
 
 

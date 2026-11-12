@@ -179,7 +179,35 @@ static void test_uart(void)
     set_clkdiv(1u);                       /* below 2 behaves as 2 */
     put_kv("T div2 ok clkdiv=", UART_CLKDIV);
     put_char('\n');
+    /* Long bits: the next character is written a few cycles after tx_busy
+     * falls, so tx_busy must stay 1 until the very end of the stop bit. */
+    set_clkdiv(64u);
+    put_str("T div64 ok\n");
     set_clkdiv(4u);
+}
+
+/* CPU RAM: the two halves of the 32 KB must be different storage. Both
+ * addresses lie between the end of the image and the 2 KB stack area. */
+static void test_cpu_ram(void)
+{
+    volatile uint32_t *lo = (volatile uint32_t *)0x3800u;
+    volatile uint32_t *hi = (volatile uint32_t *)0x7800u;
+
+    *lo = 0x11111111u;
+    *hi = 0x22222222u;
+    put_kv("T cram lo=", *lo);
+    put_kv(" hi=", *hi);
+    put_char('\n');
+}
+
+/* Two deliberate accesses to unmapped addresses: one inside the peripheral
+ * region, one outside every region. Both must complete and read 0; the test
+ * bench expects exactly these two bus_miss pulses. */
+static void test_unmapped(void)
+{
+    put_kv("T miss apb=", REG32(0x40002000u));
+    put_kv(" top=", REG32(0x40010004u));
+    put_char('\n');
 }
 
 static void test_tensor_ram(void)
@@ -210,6 +238,10 @@ static void test_apb(void)
     put_kv(" dim=", NNA_DIM);
     put_kv(" nna28=", REG32(NNA_BASE + 0x28u));    /* unmapped offset reads 0 */
     put_kv(" uart0c=", REG32(UART_BASE + 0x0Cu));
+    /* A byte write is still a full 32-bit register write (PSTRB ignored);
+     * PicoRV32 drives the byte on all four lanes. */
+    *(volatile uint8_t *)(NNA_BASE + 0x08u) = 0x44u;
+    put_kv(" byte=", NNA_SRC);
     put_char('\n');
 
     /* Illegal configuration (kernel = 3): done and error, no memory access. */
@@ -301,6 +333,8 @@ int main(void)
 
     put_str("BOOT pico-nn-soc\n");
     test_uart();
+    test_cpu_ram();
+    test_unmapped();
     test_tensor_ram();
     test_apb();
 

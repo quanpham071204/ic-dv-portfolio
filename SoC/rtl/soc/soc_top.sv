@@ -8,7 +8,8 @@
 // PicoRV32 is RV32IM with the cycle counter and interrupts enabled. The NNA
 // interrupt (level-high) is wired to irq[3]. An access to an address outside
 // the four regions completes after one wait cycle, reads 0, and pulses
-// `bus_miss`; the test bench treats that pulse as a failure.
+// `bus_miss`; the test bench allows only the two deliberate misses of the
+// firmware self-test.
 module soc_top #(
     parameter int unsigned CPU_RAM_WORD_BITS    = 13,   // 32 KB
     parameter int unsigned TENSOR_RAM_WORD_BITS = 14    // 64 KB
@@ -174,11 +175,11 @@ module soc_top #(
     logic        apb_ready;
     logic [31:0] apb_rdata;
     logic        apb_miss;
-    logic [1:0]  psel;
-    logic        penable;
-    logic        pwrite;
-    logic [11:0] paddr;
-    logic [31:0] pwdata;
+    logic [1:0]  psel    /* verilator public_flat_rd */;
+    logic        penable /* verilator public_flat_rd */;
+    logic        pwrite  /* verilator public_flat_rd */;
+    logic [11:0] paddr   /* verilator public_flat_rd */;
+    logic [31:0] pwdata  /* verilator public_flat_rd */;
     logic [3:0]  pstrb;
     logic [2:0]  pprot;
     logic [31:0] prdata_nna;
@@ -266,6 +267,8 @@ module soc_top #(
     // ------------------------------------------------- CPU response mux
     // At most one of the ready signals is 1 in any cycle, because cpu_addr
     // selects exactly one region and stays stable while cpu_valid is 1.
+    // The signals marked "verilator public_flat_rd" in this file are read by
+    // the test bench monitors; the marks do not change the hardware.
     assign cpu_ready = ram_ready || tc_ready || apb_ready || none_ready;
 
     always_comb begin
