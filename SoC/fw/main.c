@@ -7,6 +7,10 @@
  *   @DIV <n>          the next characters are sent with CLKDIV = n
  *   @IMG <i>          ask the test bench to load image i into the tensor RAM
  *   R <i> n=<digit> nc=<cycles> [c=<digit> cc=<cycles> eq=<0|1>]
+ *   P n1.. n3 (NNA CYCLES register per layer), f1.. f3 (the same layers
+ *     timed by the CPU, register writes and polling included), c1.. c3
+ *     (plain C per layer); printed once, for image 0
+ *   F <filter> nc=<cycles> cc=<cycles> eq=<0|1> sum=<checksum>
  *   @END              finished
  */
 #include <stdint.h>
@@ -14,6 +18,7 @@
 #include "nna_ref.h"
 #include "mnist_layout.h"
 #include "mnist_cfg.h"
+#include "filters.h"
 
 volatile uint32_t irq_count;
 volatile uint32_t irq_pending;
@@ -324,6 +329,118 @@ static void test_irq(void)
     NNA_STATUS = NNA_ST_DONE | NNA_ST_ERROR;
 }
 
+/* ------------------------------------------- measurements (milestone M5) */
+/* Per-layer cycle counts for the image now in the tensor RAM. */
+static void profile_layers(uint32_t with_c)
+{
+    uint32_t n[3], f[3], c[3];
+    uint32_t k, t0;
+
+    for (k = 0u; k < 3u; ++k) {
+        t0 = rdcycle32();
+        (void)nna_layer(&layer_nna[k]);
+        f[k] = rdcycle32() - t0;
+        n[k] = NNA_CYCLES;
+    }
+    put_str("P");
+    for (k = 0u; k < 3u; ++k) {
+        put_str(" n");
+        put_dec(k + 1u);
+        put_char('=');
+        put_dec(n[k]);
+    }
+    for (k = 0u; k < 3u; ++k) {
+        put_str(" f");
+        put_dec(k + 1u);
+        put_char('=');
+        put_dec(f[k]);
+    }
+    if (with_c != 0u) {
+        uart_wait_idle();
+        for (k = 0u; k < 3u; ++k) {
+            t0 = rdcycle32();
+            (void)nna_run(&layer_c[k], (uint8_t *)TENSOR_BASE);
+            c[k] = rdcycle32() - t0;
+        }
+        for (k = 0u; k < 3u; ++k) {
+            put_str(" c");
+            put_dec(k + 1u);
+            put_char('=');
+            put_dec(c[k]);
+        }
+    }
+    put_char('\n');
+}
+
+/* One image filter: the same layer on the NNA and in plain C. */
+static void run_filter(const char *name, const nna_cfg_t *cfg_nna, const nna_cfg_t *cfg_c, uint32_t bytes)
+{
+    const volatile uint8_t *a = (const volatile uint8_t *)cfg_nna->dst_addr;
+    const volatile uint8_t *b = (const volatile uint8_t *)cfg_c->dst_addr;
+    uint32_t t0, nc, cc, st, k;
+    uint32_t eq = 1u;
+    uint32_t sum = 0u;
+    int rc;
+
+    uart_wait_idle();
+    t0 = rdcycle32();
+    st = nna_layer(cfg_nna);
+    nc = rdcycle32() - t0;
+    t0 = rdcycle32();
+    rc = nna_run(cfg_c, (uint8_t *)TENSOR_BASE);
+    cc = rdcycle32() - t0;
+    for (k = 0u; k < bytes; ++k) {
+        if (a[k] != b[k]) {
+            eq = 0u;
+        }
+        sum = sum * 31u + a[k];
+    }
+    if (rc != 0 || (st & NNA_ST_ERROR) != 0u) {
+        eq = 0u;
+    }
+    put_str("F ");
+    put_str(name);
+    put_str(" nc=");
+    put_dec(nc);
+    put_str(" cc=");
+    put_dec(cc);
+    put_str(" eq=");
+    put_dec(eq);
+    put_kv(" sum=", sum);
+    put_char('\n');
+}
+
+static void filter_demo(void)
+{
+    static const nna_cfg_t sobel_nna = {
+        MNIST_ADDR_IMG, TENSOR_BASE + FILT_OFF_SOBEL_W, TENSOR_BASE + FILT_OFF_SOBEL_B,
+        TENSOR_BASE + FILT_OFF_SOBEL_NNA, 28u, 28u, 1u, 2u, NNA_KERNEL_3X3, FILT_SOBEL_SHIFT, 0u, 0u };
+    static const nna_cfg_t sobel_c = {
+        MNIST_ADDR_IMG, TENSOR_BASE + FILT_OFF_SOBEL_W, TENSOR_BASE + FILT_OFF_SOBEL_B,
+        TENSOR_BASE + FILT_OFF_SOBEL_C, 28u, 28u, 1u, 2u, NNA_KERNEL_3X3, FILT_SOBEL_SHIFT, 0u, 0u };
+    static const nna_cfg_t blur_nna = {
+        MNIST_ADDR_IMG, TENSOR_BASE + FILT_OFF_BLUR_W, TENSOR_BASE + FILT_OFF_BLUR_B,
+        TENSOR_BASE + FILT_OFF_BLUR_NNA, 28u, 28u, 1u, 1u, NNA_KERNEL_3X3, FILT_BLUR_SHIFT, 0u, 0u };
+    static const nna_cfg_t blur_c = {
+        MNIST_ADDR_IMG, TENSOR_BASE + FILT_OFF_BLUR_W, TENSOR_BASE + FILT_OFF_BLUR_B,
+        TENSOR_BASE + FILT_OFF_BLUR_C, 28u, 28u, 1u, 1u, NNA_KERNEL_3X3, FILT_BLUR_SHIFT, 0u, 0u };
+    volatile uint8_t *ram = (volatile uint8_t *)TENSOR_BASE;
+    uint32_t k;
+
+    for (k = 0u; k < 18u; ++k) {
+        ram[FILT_OFF_SOBEL_W + k] = (uint8_t)filt_sobel_w[k];
+    }
+    for (k = 0u; k < 9u; ++k) {
+        ram[FILT_OFF_BLUR_W + k] = (uint8_t)filt_blur_w[k];
+    }
+    REG32(TENSOR_BASE + FILT_OFF_SOBEL_B) = 0u;
+    REG32(TENSOR_BASE + FILT_OFF_SOBEL_B + 4u) = 0u;
+    REG32(TENSOR_BASE + FILT_OFF_BLUR_B) = 0u;
+
+    run_filter("sobel", &sobel_nna, &sobel_c, FILT_SOBEL_BYTES);
+    run_filter("blur", &blur_nna, &blur_c, FILT_BLUR_BYTES);
+}
+
 /* ------------------------------------------------------------------ main */
 int main(void)
 {
@@ -421,6 +538,11 @@ int main(void)
             put_dec(eq);
         }
         put_char('\n');
+
+        if (i == 0u) {
+            profile_layers(cimages);
+            filter_demo();
+        }
     }
 
     put_str("@END\n");

@@ -96,7 +96,7 @@ $(FW_BUILD_DIR):
 $(FW_BUILD_DIR)/start.o: fw/start.S $(MNIST_DATA)/mnist_params.bin | $(FW_BUILD_DIR)
 	$(RISCV_PREFIX)gcc -march=rv32im -mabi=ilp32 -DMNIST_PARAMS_BIN='"$(MNIST_DATA)/mnist_params.bin"' -c fw/start.S -o $@
 
-$(FW_BUILD_DIR)/main.o: fw/main.c fw/soc.h model/nna_ref.h model/mnist_layout.h $(MNIST_DATA)/mnist_cfg.h | $(FW_BUILD_DIR)
+$(FW_BUILD_DIR)/main.o: fw/main.c fw/soc.h fw/filters.h model/nna_ref.h model/mnist_layout.h $(MNIST_DATA)/mnist_cfg.h | $(FW_BUILD_DIR)
 	$(RISCV_PREFIX)gcc $(FW_CFLAGS) -c fw/main.c -o $@
 
 $(FW_BUILD_DIR)/nna_ref.o: model/nna_ref.c model/nna_ref.h | $(FW_BUILD_DIR)
@@ -112,9 +112,9 @@ $(FW_BUILD_DIR)/firmware.bin: $(FW_BUILD_DIR)/firmware.elf
 fw: $(FW_BUILD_DIR)/firmware.bin
 
 # ---- whole-SoC simulation ----
-$(SOC_BUILD_DIR)/Vsoc_top: $(SOC_RTL) $(SOC_VLT) $(NNA_RTL) $(PICORV32) sim/soc/tb_soc.cpp model/nna_ref.c model/nna_ref.h model/mnist_layout.h $(MNIST_DATA)/mnist_cfg.h | $(BUILD_DIR)
+$(SOC_BUILD_DIR)/Vsoc_top: $(SOC_RTL) $(SOC_VLT) $(NNA_RTL) $(PICORV32) sim/soc/tb_soc.cpp fw/filters.h model/nna_ref.c model/nna_ref.h model/mnist_layout.h $(MNIST_DATA)/mnist_cfg.h | $(BUILD_DIR)
 	$(VERILATOR) -Wall --timescale 1ns/1ps --cc --exe --build -O3 --top-module soc_top --Mdir $(SOC_BUILD_DIR) \
-		-CFLAGS "-I$(CURDIR)/model -I$(CURDIR)/$(MNIST_DATA) -O2" \
+		-CFLAGS "-I$(CURDIR)/model -I$(CURDIR)/fw -I$(CURDIR)/$(MNIST_DATA) -O2" \
 		$(SOC_VLT) $(SOC_RTL) $(NNA_RTL) $(PICORV32) $(CURDIR)/sim/soc/tb_soc.cpp $(CURDIR)/model/nna_ref.c
 
 soc-build: $(SOC_BUILD_DIR)/Vsoc_top $(FW_BUILD_DIR)/firmware.bin

@@ -34,6 +34,7 @@ extern "C" {
 }
 #include "mnist_layout.h"
 #include "mnist_cfg.h"
+#include "filters.h"
 
 namespace {
 
@@ -107,7 +108,7 @@ public:
 
         uint64_t limit = opt.max_cycles;
         if (limit == 0) {
-            limit = 20000000ull + (uint64_t)opt.images * 3000000ull + (uint64_t)opt.cimages * 60000000ull;
+            limit = 60000000ull + (uint64_t)opt.images * 3000000ull + (uint64_t)opt.cimages * 60000000ull;
         }
 
         top->clk = 0;
@@ -166,6 +167,9 @@ private:
     bool prev_nm_valid = false, prev_busy = false;
     uint32_t apb_psel = 0, apb_pen = 0, apb_addr = 0, apb_write = 0, apb_wdata = 0;
     uint64_t apb_transfers = 0;
+    uint32_t busy_len = 0;
+    std::vector<uint32_t> bursts;
+    uint32_t profiles = 0, filters = 0;
 
     [[noreturn]] void die(const char *msg)
     {
@@ -220,6 +224,14 @@ private:
         if (r->nm_ready && !(prev_nm_valid && prev_busy)) fail("NNA memory port got ready without a request in the cycle before");
         prev_nm_valid = r->nm_valid;
         prev_busy = r->nna_busy;
+
+        // Length of every busy period, to cross-check the CYCLES register.
+        if (r->nna_busy) {
+            ++busy_len;
+        } else if (busy_len != 0) {
+            bursts.push_back(busy_len);
+            busy_len = 0;
+        }
 
         // APB protocol (AMBA APB4): SETUP (PSEL, !PENABLE) for exactly one
         // cycle, then ACCESS (PSEL, PENABLE) with address, direction and
@@ -305,6 +317,10 @@ private:
             load_image((uint32_t)std::strtoul(s.c_str() + 5, nullptr, 10));
         } else if (s.compare(0, 2, "R ") == 0) {
             check_result(s);
+        } else if (s.compare(0, 2, "P ") == 0) {
+            check_profile(s);
+        } else if (s.compare(0, 2, "F ") == 0) {
+            check_filter(s);
         } else if (s == "@END") {
             ended = true;
         } else {
@@ -411,6 +427,80 @@ private:
         ++results;
     }
 
+    // ------------------------------------------------- measurements (M5)
+    void check_profile(const std::string &s)
+    {
+        unsigned n[3], f[3], c[3] = {0, 0, 0};
+        const int got = std::sscanf(s.c_str(), "P n1=%u n2=%u n3=%u f1=%u f2=%u f3=%u c1=%u c2=%u c3=%u",
+                                    &n[0], &n[1], &n[2], &f[0], &f[1], &f[2], &c[0], &c[1], &c[2]);
+        if (got != 6 && got != 9) {
+            fail("malformed profile line '%s'", s.c_str());
+            return;
+        }
+        ++profiles;
+        // The three most recent busy periods are the three profiled layers.
+        const size_t nb = bursts.size();
+        for (int k = 0; k < 3; ++k) {
+            if (nb < 3 || bursts[nb - 3 + k] != n[k]) {
+                fail("layer %d: CYCLES register says %u, test bench counted %u busy cycles",
+                     k + 1, n[k], nb < 3 ? 0u : bursts[nb - 3 + k]);
+            }
+            if (f[k] <= n[k]) fail("layer %d: CPU-side time %u not above the busy time %u", k + 1, f[k], n[k]);
+        }
+        std::printf("PROFILE nna busy cycles: %u + %u + %u = %u; CPU-side: %u + %u + %u = %u\n",
+                    n[0], n[1], n[2], n[0] + n[1] + n[2], f[0], f[1], f[2], f[0] + f[1] + f[2]);
+        if (got == 9) {
+            std::printf("PROFILE plain C cycles: %u + %u + %u = %u; per-layer speed-up: %.2f %.2f %.2f\n",
+                        c[0], c[1], c[2], c[0] + c[1] + c[2],
+                        (double)c[0] / f[0], (double)c[1] / f[1], (double)c[2] / f[2]);
+        }
+    }
+
+    void check_filter(const std::string &s)
+    {
+        char name[16] = {0};
+        unsigned nc = 0, cc = 0, eq = 0, sum = 0;
+        if (std::sscanf(s.c_str(), "F %15s nc=%u cc=%u eq=%u sum=%x", name, &nc, &cc, &eq, &sum) != 5) {
+            fail("malformed filter line '%s'", s.c_str());
+            return;
+        }
+        const bool sobel = std::strcmp(name, "sobel") == 0;
+        if (!sobel && std::strcmp(name, "blur") != 0) {
+            fail("unknown filter '%s'", name);
+            return;
+        }
+        const uint32_t w = sobel ? FILT_OFF_SOBEL_W : FILT_OFF_BLUR_W;
+        const uint32_t b = sobel ? FILT_OFF_SOBEL_B : FILT_OFF_BLUR_B;
+        const uint32_t on = sobel ? FILT_OFF_SOBEL_NNA : FILT_OFF_BLUR_NNA;
+        const uint32_t oc = sobel ? FILT_OFF_SOBEL_C : FILT_OFF_BLUR_C;
+        const uint32_t bytes = sobel ? FILT_SOBEL_BYTES : FILT_BLUR_BYTES;
+        const uint32_t nw = sobel ? 18 : 9;
+        for (uint32_t i = 0; i < nw; ++i) ref[w + i] = (uint8_t)(sobel ? filt_sobel_w[i] : filt_blur_w[i]);
+        std::memset(ref + b, 0, 8);
+        for (uint32_t dst : {on, oc}) {
+            nna_cfg_t c = {MNIST_ADDR_IMG, NNA_TENSOR_BASE + w, NNA_TENSOR_BASE + b, NNA_TENSOR_BASE + dst,
+                           28, 28, 1, sobel ? 2u : 1u, NNA_KERNEL_3X3, sobel ? FILT_SOBEL_SHIFT : FILT_BLUR_SHIFT, 0, 0};
+            if (nna_run(&c, ref)) die("golden model rejected a filter layer");
+        }
+        compare_region("filter weights", w, nw);
+        compare_region(sobel ? "sobel NNA" : "blur NNA", on, bytes);
+        compare_region(sobel ? "sobel C" : "blur C", oc, bytes);
+        uint32_t want = 0, nonzero = 0, neg = 0;
+        for (uint32_t i = 0; i < bytes; ++i) {
+            want = want * 31u + ref[on + i];
+            if (ref[on + i] != 0) ++nonzero;
+            if ((int8_t)ref[on + i] < 0) ++neg;
+        }
+        if (sum != want) fail("filter %s: firmware checksum %08x, golden model %08x", name, sum, want);
+        if (eq != 1) fail("filter %s: firmware reports NNA and C outputs differ", name);
+        // A filter test on an all-zero output would prove nothing (L15).
+        if (nonzero < bytes / 10) fail("filter %s: only %u of %u output bytes are non-zero", name, nonzero, bytes);
+        if (sobel && neg == 0) fail("sobel: no negative output value, the signed path is not exercised");
+        std::printf("FILTER %s: %u bytes bit-exact (%u non-zero, %u negative); NNA %u cycles, plain C %u cycles, speed-up %.2f\n",
+                    name, bytes, nonzero, neg, nc, cc, (double)cc / nc);
+        ++filters;
+    }
+
     // ---------------------------------------------------------- self-tests
     bool field(const std::string &s, const char *key, uint32_t *v)
     {
@@ -505,6 +595,9 @@ private:
         }
         if (selftest_lines.size() != expected_lines) {
             fail("%zu self-test lines received, expected %zu", selftest_lines.size(), expected_lines);
+        }
+        if (opt.images != 0 && (profiles != 1 || filters != 2)) {
+            fail("%u profile lines and %u filter lines, expected 1 and 2", profiles, filters);
         }
         if (results != opt.images) fail("%u result lines, expected %u", results, opt.images);
         if (c_results != opt.cimages) fail("%u plain-C results, expected %u", c_results, opt.cimages);
