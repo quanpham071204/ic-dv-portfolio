@@ -1,0 +1,163 @@
+# pico-nn-soc: a RISC-V SoC with a custom CNN accelerator
+
+A small system-on-chip: a PicoRV32 CPU (RV32IM), a self-designed accelerator
+for convolution and fully-connected layers ("NNA"), a shared tensor RAM, and a
+UART. It runs int8 MNIST digit recognition and 3x3 image filters, and every
+hardware result is checked bit for bit against one C reference model.
+
+Portfolio project of Phạm Anh Quân. `pico-nn-soc` is a working name.
+
+**How this was made.** The RTL, test benches, firmware and scripts in this
+directory were written with the assistance of AI models (Claude, GPT, Gemini)
+working from the specification in `SPEC.md`. Every result below comes from a
+command that was actually run; what was not run is listed under "Not done or
+not re-checked". Phạm Anh Quân reviews each milestone; the learning notebook
+`SO-TAY-HOC.md` (Vietnamese) records how each part was built and every
+mistake found on the way.
+
+## Architecture
+
+```
+                 +------------------+
+                 |    PicoRV32      |  RV32IM, cycle counter, interrupts
+                 |  (unmodified IP) |
+                 +--------+---------+
+            native memory bus (valid / ready)
+                          |
+        +-----------------+------------------+--------------------+
+        |                 |                  |                    |
++-------v------+  +-------v--------+  +------v-------+     (unmapped: reads 0,
+|  CPU RAM     |  | soc_tensor_mux |  | soc_apb_     |      pulses bus_miss)
+|  32 KB       |  |   (arbiter)    |  | bridge       |
+|  0x0000_0000 |  +---+--------^---+  +--+--------+--+
+|  code, data, |      |        |         | APB4   | APB4
+|  stack       |      |        |      +--v---+ +--v-------+
++--------------+  +---v-----+  |      | NNA  | | UART TX  |--> uart_tx
+                  | Tensor  |  |      | regs | | 8N1      |
+                  | RAM     |  |      +--+---+ +----------+
+                  | 64 KB   |  |         |      0x4000_1000
+                  | 0x1000_ |  |      +--v---------+
+                  |    0000 |  +------+ NNA engine |  owns the tensor RAM
+                  +---------+ memory  | conv / FC  |  while busy; irq -> irq[3]
+                              master  +------------+  0x4000_0000
+```
+
+| Block | File | Role |
+|---|---|---|
+| CPU | `rtl/third_party/picorv32.v` | PicoRV32 from YosysHQ, ISC license, unmodified (source and commit in `rtl/third_party/README.md`) |
+| Accelerator | `rtl/nna.sv`, `rtl/nna_regs.sv`, `rtl/nna_engine.sv` | One layer per start command: conv 1x1, 3x3 or 1x3, round, saturate, ReLU, 2x2 max-pool |
+| Top level | `rtl/soc/soc_top.sv` | Address decode, CPU RAM, response mux, interrupt wiring |
+| Arbiter | `rtl/soc/soc_tensor_mux.sv` | The NNA owns the tensor RAM while busy; a CPU access waits |
+| Bridge | `rtl/soc/soc_apb_bridge.sv` | PicoRV32 native bus to APB4, 3 cycles per register access |
+| UART | `rtl/soc/soc_uart_tx.sv` | Transmit only, 8N1, programmable divider |
+| RAM | `rtl/soc/soc_ram.sv` | Synchronous single-port RAM with byte strobes |
+| Golden model | `model/nna_ref.c` | The single reference for "correct"; also the software baseline on the CPU |
+| Firmware | `fw/` | Start code, linker script, bus self-tests, MNIST on the NNA and in plain C, image filters |
+
+The full specification, including the register map and the exact arithmetic,
+is `SPEC.md`.
+
+## Results
+
+All numbers were produced by the command in the same row. M4, M5 results:
+Ubuntu 24.04, Verilator 5.020, riscv64-unknown-elf-gcc 13.2. M1 to M3
+results: the author's machine (WSL, Verilator 5.053, Vivado xsim 2025.1,
+SymbiYosys).
+
+| What | Command | Result |
+|---|---|---|
+| Golden model against hand-computed cases | `make model-test` | 34 of 34 |
+| C model against an independent Python model | `make model-diff` | 300 random layers per seed, all equal |
+| int8 MNIST accuracy, 10,000 test images | `make train` | 98.49 % (target 97 %) |
+| NNA RTL against the C model | `make rtl-test` | 8 test groups, 322 layers, byte-exact |
+| NNA in UVM (xsim) | `sim/uvm/run_uvm.sh 1` | 9 tests, 278 layers, 0 mismatches; functional coverage 100 %; line / branch 99.34 % / 98.41 % on the engine |
+| NNA formal (SymbiYosys) | `cd formal && sby -f nna_safety.sby` | 3 unbounded safety tasks pass; whole-run termination is a written argument, the whole-run check times out (see `formal/README.md`) |
+| Whole SoC: boot, UART, 16 bus self-test lines | `make soc-test` | PASS |
+| Whole SoC against the C model (criterion 6) | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20` | 1,000 of 1,000 images bit-exact through the NNA (five tensor RAM regions and the printed digit per image); 981 labels correct; plain C on the CPU checked on 20 of those images |
+| Speed-up, NNA against plain C on the same CPU (criterion 7, target 10x) | same command | **33.59x**: 16,070,463 cycles in plain C (mean of 20 images), 478,347 cycles through the NNA |
+| Image filters against plain C | `make soc-test` | Sobel (1,352 bytes) and box blur (676 bytes) bit-exact; 45.7x and 43.9x |
+| Does the SoC test bench catch bugs? | `python3 tools/soc_mutations.py` | 46 injected bugs: 40 simulated, 39 caught, 1 survivor that is equivalent in this SoC, 6 rejected by lint at build time (not counted as caught) |
+
+How the speed-up was measured (SPEC section 10): firmware built with
+`-O2 -march=rv32im -mabi=ilp32`; PicoRV32 with the fast multiplier, divider
+and barrel shifter enabled, so the software baseline is not artificially
+slow; the CPU cycle counter is read before the first register write of layer
+1 and after the poll that sees layer 3 done, so register writes and polling
+are included; copying the weights is outside the interval for both runs.
+
+Read the speed-up with this caveat: the software baseline is the reference
+model itself, written for clarity and bit-exactness, not hand-optimised. It
+spends 57 to 163 cycles per multiply-accumulate, the NNA 2.5 to 3.6. Against
+hand-tuned C the ratio would be lower; that has not been measured.
+
+Per layer, first test image:
+
+| Layer | Multiply-accumulates | Plain C (cycles) | NNA (cycles) | Speed-up |
+|---|---|---|---|---|
+| conv 3x3, 1 to 8, ReLU, pool | 48,672 | 7,948,271 | 176,545 | 45.0 |
+| conv 3x3, 8 to 16, ReLU, pool | 115,200 | 7,895,591 | 291,476 | 27.1 |
+| fully connected, 400 to 10 | 4,000 | 226,484 | 10,333 | 21.9 |
+
+## Reproduce
+
+Tools: Verilator 5, a RISC-V GCC (`riscv64-unknown-elf-gcc`, no C library
+needed), GCC, make, Python 3. On Ubuntu:
+
+```bash
+sudo apt-get install -y verilator gcc-riscv64-unknown-elf make gcc g++ python3
+```
+
+Then, in this directory:
+
+```bash
+make check lint      # C model tests, spec and exercise numbers, RTL lint
+```
+
+```bash
+make rtl-test        # accelerator alone against the C model
+```
+
+```bash
+make soc-test        # whole SoC: boot, self-tests, 2 images, filters (about 10 s)
+```
+
+```bash
+make soc-mnist       # whole SoC: 1,000 images, 20 of them also in plain C (about 3 min)
+```
+
+```bash
+python3 tools/soc_mutations.py --jobs 3    # inject 46 bugs, one at a time (about 10 min)
+```
+
+`make soc-test` prints the UART output of the firmware line by line and ends
+with `RESULT: PASS  errors=0`. The MNIST data needed for these targets
+(weights, the first 1,000 test images, labels, reference logits) is in
+`data/mnist/`; `make train` regenerates everything and needs PyTorch.
+
+## Not done or not re-checked
+
+- Physical design (milestone M6: OpenLane on sky130, Vivado synthesis
+  reports) has not been started.
+- The UVM and formal results are from milestone M3. They were not re-run
+  after the SoC was added; the accelerator RTL (`rtl/nna*.sv`) has not
+  changed since then.
+- PicoRV32 itself is not verified here beyond running this firmware.
+- The software baseline is not hand-optimised (see the caveat above).
+- The demo firmware is 13.8 KB, so it does not fit the 8 KB CPU RAM proposed
+  for the full-SoC hardening in SPEC section 9.
+
+## Layout
+
+```
+SPEC.md            specification
+SO-TAY-HOC.md      learning notebook (Vietnamese)
+model/             C golden model, Python model, MNIST training
+rtl/               accelerator; rtl/soc/ SoC blocks; rtl/third_party/ PicoRV32
+fw/                firmware
+sim/nna/           accelerator test bench (Verilator)
+sim/soc/           whole-SoC test bench (Verilator)
+sim/uvm/           UVM environment (Vivado xsim)
+formal/            SymbiYosys proofs
+tools/             number checks and mutation audits
+data/mnist/        weights and the first 1,000 test images
+```

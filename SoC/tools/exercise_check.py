@@ -135,6 +135,44 @@ check("11.2 equals cycle-ledger rows", 167_872 + 1_762 + 7_018 + 1_762, 178_414)
 check("11.3 gap and bound", [2 * 2 + 5, 4_030 * 9], [9, 36_270])
 check("11.4 mutants", [14, 14 + 17 + 2], [14, 33])
 
+# ---- 9.12 SoC integration (milestone M4)
+def region(a):
+    if a >> 15 == 0:
+        return ("cpu_ram", a & 0x7FFF)
+    if a >> 16 == 0x1000:
+        return ("tensor_ram", a & 0xFFFF)
+    if a >> 16 == 0x4000 and (a >> 12) & 0xF == 0:
+        return ("nna", a & 0xFFF)
+    if a >> 16 == 0x4000 and (a >> 12) & 0xF == 1:
+        return ("uart", a & 0xFFF)
+    return ("none", 0)
+
+
+check("12.1 decode", [region(a) for a in (0x0000_7FFC, 0x1000_2400, 0x4000_1004, 0x4001_0004)],
+      [("cpu_ram", 0x7FFC), ("tensor_ram", 0x2400), ("uart", 0x004), ("none", 0)])
+frame = [0] + [(0x41 >> i) & 1 for i in range(8)] + [1]
+check("12.2 frame", frame, [0, 1, 0, 0, 0, 0, 0, 1, 0, 1])
+check("12.2 timing", [10 * 4, 4 * 4 + 4 // 2, 30_031 * 40], [40, 18, 1_201_240])
+soc_busy = 375_458 + 98_522 + 1_762 + 1_762
+check("12.3 busy cycles in the SoC", [soc_busy, 176_254 + 291_200 + 10_050], [477_504, 477_504])
+check("12.3 CPU share", [478_347 - soc_busy, (478_347 - soc_busy) * 10_000 // 478_347], [843, 17])
+check("12.4 stall", [0x2B09F, 0x2B07E, 0x2B09F - 0x2B07E], [176_287, 176_254, 33])
+check("12.5 mutants", [41 - 6 - 24, 24 * 100 // 35, (24 + 6) * 100 // 41, 39 * 100 // (46 - 6)], [11, 68, 73, 97])
+
+# ---- 9.13 speed-up (milestone M5)
+check("13.1 speed-up", 16_070_463 * 100 // 478_347, 3359)
+check("13.1 per layer", [round(7_948_271 / 176_545, 1), round(7_895_591 / 291_476, 1), round(226_484 / 10_333, 1)],
+      [45.0, 27.1, 21.9])
+check("13.2 C cycles per MAC", [round(7_948_271 / 48_672, 1), round(7_895_591 / 115_200, 1), round(226_484 / 4_000, 1)],
+      [163.3, 68.5, 56.6])
+check("13.2 NNA cycles per MAC", [round(176_545 / 48_672, 1), round(291_476 / 115_200, 1), round(10_333 / 4_000, 1)],
+      [3.6, 2.5, 2.6])
+check("13.3 Amdahl", [round(16_070_346 / (176_545 + 291_476 + 226_484), 1), 16_070_346 // 226_484], [23.1, 70])
+check("13.3 C total", 7_948_271 + 7_895_591 + 226_484, 16_070_346)
+check("13.4 filter MACs", [26 * 26 * 2 * 9, 26 * 26 * 9], [12_168, 6_084])
+check("13.4 blur value", rs(9 * 100 * 7, 6), 98)
+check("13.4 filter speed-up", [round(2_155_132 / 47_148, 1), round(1_085_024 / 24_728, 1)], [45.7, 43.9])
+
 print()
 if fails:
     print(f"{len(fails)} check(s) FAILED: {', '.join(fails)}")

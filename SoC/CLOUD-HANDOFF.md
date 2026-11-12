@@ -89,3 +89,52 @@ nào cũng phải có lệnh hoặc phép tính đi kèm.
 
 (Phiên cloud ghi tiếp ở đây: ngày, việc đã làm, lệnh đã chạy, kết quả, điều
 chưa kiểm.)
+
+### Phiên 1 — 2026-11-13 (Claude tự viết code, không có GPT)
+
+**Môi trường:** Ubuntu 24.04, Verilator 5.020 (apt; đọc được RTL, không cần
+OSS CAD Suite), Yosys 0.33, riscv64-unknown-elf-gcc 13.2, 4 nhân. Không có
+xsim, không có SymbiYosys.
+
+**Đã làm**
+
+| Việc | Lệnh | Kết quả |
+|---|---|---|
+| Trạng thái gốc | `make check lint`, `make rtl-test` | Đạt trước khi viết code mới |
+| M4: RTL SoC (`rtl/soc/`), `picorv32.v` commit `ef203c2`, firmware (`fw/`), testbench (`sim/soc/tb_soc.cpp`) | `make lint`, `make soc-test` | Lint exit 0; `RESULT: PASS` |
+| M4: tiêu chí 6 | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20` | 1.000/1.000 ảnh khớp từng bit qua NNA; bản C thuần chạy trên **20 ảnh**; đúng nhãn 981 |
+| M4: tiêm lỗi | `python3 tools/soc_mutations.py --jobs 3` | Vòng 1: 35 mô phỏng, bắt 24, lọt 11, 6 lỗi build. Sau khi thêm giám sát và phép thử: 40 mô phỏng, bắt 39, lọt 1 (B06, tương đương), 6 lỗi build |
+| M5: tăng tốc | cùng lệnh `soc-mnist` | 33,59 lần (16.070.463 so với 478.347 chu kỳ); mốc so là mô hình chuẩn chưa tối ưu |
+| M5: Sobel, blur | `make soc-test` | Khớp bản C từng byte; 45,7 và 43,9 lần |
+| M7 | `README.md` | Hình kiến trúc, bảng kết quả, bước tái hiện, câu về AI |
+| Sổ tay | `make spec-check` | L25–L28, mục 7.13–7.20, Q10–Q11, bài tập 9.12–9.13; 35 + 75 phép kiểm đạt |
+
+**Không sửa** `rtl/nna.sv`, `rtl/nna_regs.sv`, `rtl/nna_engine.sv`
+(`git diff 6b2110f -- rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv` rỗng).
+
+**Chưa kiểm / chưa làm**
+
+- UVM (`sim/uvm/run_uvm.sh`) và formal (`formal/*.sby`) không chạy lại được
+  trên cloud. RTL bộ tăng tốc không đổi nên kết quả M3 vẫn áp dụng, nhưng đó
+  là suy luận, chưa phải lượt chạy mới.
+- Verilator trên cloud là 5.020, máy Quân là 5.053: chưa chạy `make soc-test`
+  bằng 5.053.
+- Lỗi tiêm U11 (UART nhận ghi ở pha SETUP) bị lint chặn và chưa có biến thể
+  build được, nên chưa biết testbench có bắt được không.
+- Bản C tối ưu tay chưa viết, chưa đo (L28).
+- Chưa tổng hợp `soc_top` bằng Yosys hay Vivado; chưa chạy netlist.
+- M6 chưa bắt đầu. CI (GitHub Actions) chưa thêm đích `soc-test`.
+- `SPEC.md` chưa sửa. Đề xuất cho v0.8 nằm ở mục 2 của sổ (chờ Quân duyệt).
+
+**Việc cho Quân và cho Claude trên máy Quân**
+
+1. `git pull` nhánh này; chạy `make check lint`, `make soc-test`,
+   `make soc-mnist` bằng Verilator 5.053.
+2. Chạy lại `sim/uvm/run_uvm.sh 1` và `cd formal && sby -f nna_safety.sby`
+   để có lượt chạy mới sau M4 (không bắt buộc về logic, nhưng nên có).
+3. Duyệt M4, M5, M7 theo quy tắc cuối mỗi mốc; quyết định ba đề xuất cho
+   đặc tả v0.8 và kích thước CPU RAM của Level 2 (firmware 13,8 KB).
+4. Chép `SO-TAY-HOC.md` ra `Desktop\SoC-So-tay\` và đồng bộ `AI/_nhom`
+   (cloud không làm được hai việc này).
+5. Tác giả các commit của phiên này hiện là tên mặc định của máy cloud
+   (`Claude`), không phải tên Quân; đổi lại nếu cần trước khi công khai repo.

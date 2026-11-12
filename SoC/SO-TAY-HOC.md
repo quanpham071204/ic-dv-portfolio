@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-13 (xong mốc M3: formal, UVM, coverage; GPT/Codex tiếp quản một lượt và sửa một con số Claude báo quá; thêm L18–L24, mục 7.10–7.12, nhóm bài tập 9.11). Người giữ sổ: Claude.
+Cập nhật lần cuối: 2026-11-13, phiên cloud (xong mốc M4 ghép SoC và M5 đo tăng tốc, do Claude tự viết code vì máy Quân tắt; thêm L25–L28, mục 7.13–7.20, câu phỏng vấn Q10–Q11, nhóm bài tập 9.12–9.13; UVM và formal **chưa chạy lại** trên cloud, RTL bộ tăng tốc không đổi). Người giữ sổ: Claude.
 
 ## 0. Sổ này dùng thế nào
 
@@ -119,7 +119,15 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 | 2026-11-12 | Claude hết hạn mức; GPT/Codex tiếp quản: sửa script tiêm lỗi, củng cố runner UVM, soạn đặc tả v0.7 | Phát hiện Claude đã tính nhầm UNKNOWN thành "bắt được lỗi" (L21); bàn giao ở trạng thái chờ duyệt |
 | 2026-11-13 | Claude duyệt: chạy lại mọi lệnh, dò phản ví dụ thật cho các lỗi tiêm còn "chưa kết luận" | 33/33 lỗi tiêm có phản ví dụ thật; UVM bắt 8/8 lỗi tiêm; chấp nhận đặc tả v0.7 |
 
-Mốc hiện tại: **M0 đến M3 xong**, chờ Quân duyệt M3 theo quy tắc cuối mỗi mốc. Kế tiếp là M4: ghép SoC (PicoRV32, RAM, UART) và chạy firmware.
+| 2026-11-13 | Phiên cloud (máy Quân tắt, không có GPT): Claude dựng môi trường, kiểm trạng thái gốc | Verilator 5.020 (bản apt, cũ hơn 5.053 trên máy Quân nhưng đọc được RTL), Yosys 0.33, GCC RISC-V 13.2; `make check lint` và `make rtl-test` đạt như bảng dưới trước khi viết code mới |
+| 2026-11-13 | M4: Claude tự viết RTL ghép SoC (`rtl/soc/`, 5 file, 559 dòng), firmware (`fw/`), testbench cả SoC (`sim/soc/tb_soc.cpp`); tải `picorv32.v` commit `ef203c2`, không sửa | Lint lần đầu báo `TIMESCALEMOD` vì `picorv32.v` có `timescale` còn RTL của dự án thì không (cùng loại với L22); thêm `--timescale 1ns/1ps` vào lệnh, không sửa RTL. Lượt chạy đầu FAIL một dòng do giá trị mong đợi sai (L25); sau đó CPU khởi động, UART in, MNIST qua NNA khớp mô hình C |
+| 2026-11-13 | M4: chạy 1.000 ảnh; tiêm lỗi vào RTL mới, hai vòng | 1.000/1.000 ảnh khớp từng bit (tiêu chí 6). Vòng 1: 35 lỗi mô phỏng, bắt 24, lọt 11 (L26), 6 lỗi build (L27). Thêm 3 luật giám sát bus và 4 phép tự thử. Vòng 2: 40 mô phỏng, bắt 39, lọt 1 (tương đương), 6 lỗi build |
+| 2026-11-13 | M5: đo tăng tốc theo đặc tả mục 10; thêm lọc ảnh Sobel và blur | 33,59 lần trên 20 ảnh (mục tiêu 10); giới hạn của con số ghi ở L28. Sobel và blur khớp bản C từng byte |
+| 2026-11-13 | M7: viết `README.md` cho thư mục `SoC` | Có hình kiến trúc, bảng kết quả, các bước tái hiện, câu ghi rõ code viết với sự hỗ trợ của AI |
+
+Mốc hiện tại: **M0 đến M5 và M7 xong về mặt code và số đo**; M4, M5, M7 làm trong phiên cloud và **chờ Quân duyệt** (M3 cũng còn chờ duyệt). Chưa làm: M6 (OpenLane, cần Docker trên máy Quân). RTL của bộ tăng tốc (`rtl/nna*.sv`) **không bị sửa** trong M4–M5 (`git diff 6b2110f -- rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv` rỗng), nên kết quả UVM và formal của M3 vẫn áp dụng; hai thứ đó **không được chạy lại** trên cloud vì không có xsim và SymbiYosys.
+
+Ba điều M4 quyết định mà đặc tả v0.7 chưa ghi, **đề xuất đưa vào v0.8, chờ Quân duyệt**: (1) truy cập địa chỉ ngoài bản đồ hoàn tất sau 1 chu kỳ chờ, đọc ra 0; (2) cấu hình PicoRV32: `ENABLE_FAST_MUL`, `ENABLE_DIV`, `BARREL_SHIFTER`, `LATCHED_IRQ` bit 3 bằng 0; (3) mọi RAM là RAM đồng bộ, mỗi lần truy cập 2 chu kỳ. Thêm một câu trả lời cho câu hỏi để ngỏ ở đặc tả mục 9: firmware demo dài 13.812 byte (trong đó 5.384 byte trọng số) nên **không vừa** CPU RAM 8 KB của Level 2; cần 16 KB hoặc bỏ phần tự thử và bản C.
 
 Kết quả đo được đến nay (lệnh chạy trong thư mục `SoC`, trên WSL):
 
@@ -144,6 +152,21 @@ Kết quả đo được đến nay (lệnh chạy trong thư mục `SoC`, trên
 | Functional coverage (tiêu chí 2) | cùng lệnh | 100% (3 covergroup, gộp 9 test) |
 | Code coverage của RTL (tiêu chí 3: dòng 95%, nhánh 90%) | cùng lệnh | Thanh ghi 100% / 100%; engine 99,34% / 98,41%; lỗ hổng duy nhất là nhánh `default` không thể chạy tới |
 | UVM có bắt được lỗi không | tiêm 8 lỗi, chạy test tương ứng | 8/8 bị bắt |
+
+Kết quả của M4 và M5 (phiên cloud 2026-11-13, Ubuntu 24.04, Verilator 5.020, GCC RISC-V 13.2; lệnh chạy trong thư mục `SoC`):
+
+| Tiêu chí | Lệnh | Kết quả |
+|---|---|---|
+| Trạng thái gốc trước khi viết code mới | `make check lint` và `make rtl-test` | `All checks passed`, lint exit 0, 8 nhóm test RTL qua (322 lớp) |
+| RTL mới sạch cảnh báo, kể cả khi ghép với PicoRV32 | `make lint` | exit 0 (cảnh báo riêng của `picorv32.v` được miễn trong `rtl/soc/soc_lint.vlt`) |
+| Firmware build không cần thư viện C | `make fw` | 13.812 byte trên 32.768 byte CPU RAM; liên kết không thiếu ký hiệu |
+| CPU khởi động, UART in, 16 dòng tự thử đúng, 2 ảnh MNIST | `make soc-test` | `RESULT: PASS  errors=0` |
+| SoC khớp mô hình C từng bit (tiêu chí 6: ít nhất 1.000 ảnh) | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20` | 1.000/1.000 ảnh: 5 vùng tensor RAM và chữ số in ra đều khớp; đúng nhãn 981/1.000 (trùng con số của M2); 824.010.542 chu kỳ mô phỏng trong 2 phút 31 giây |
+| Bản C thuần trên CPU khớp mô hình C | cùng lệnh | **20 ảnh** (không phải 1.000): 3 vùng kết quả khớp từng byte |
+| Testbench SoC có bắt được lỗi không | `python3 tools/soc_mutations.py --jobs 3` | 46 lỗi tiêm: 40 chạy mô phỏng, **39 bị bắt, 1 lọt** (B06, tương đương vì `PREADY` luôn bằng 1), 6 không build được (không tính là bắt) |
+| Thanh ghi `CYCLES` đúng với số chu kỳ `busy` thật | `make soc-test`, dòng `PROFILE` | `176.254 + 291.200 + 10.050 = 477.504`, testbench tự đếm ra đúng ba số |
+| Tăng tốc MNIST (tiêu chí 7, mục tiêu 10 lần) | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20`, dòng `CYCLES plain C` | C thuần 16.070.463 chu kỳ (trung bình 20 ảnh), NNA 478.347 chu kỳ: **33,59 lần**. Mốc so là mô hình chuẩn chưa tối ưu (L28) |
+| Lọc ảnh Sobel và blur khớp bản C | `make soc-test`, dòng `FILTER` | Sobel 1.352 byte và blur 676 byte khớp; tăng tốc 45,7 và 43,9 lần |
 
 ## 3. Xử lý kết quả rà soát của AI thế nào
 
@@ -716,6 +739,156 @@ hỏi "công cụ đã thực sự chạy tới thiết kế chưa".
 - **Bài học:** trước khi dừng, ghi ba thứ: đã xong gì (kèm lệnh), chưa xong
   gì, và điều gì *chưa được kiểm*.
 
+### L25 — Phép tự thử báo FAIL nhưng thiết kế không sai: giá trị mong đợi viết sai
+
+- **Phiên bản:** trước commit `3ab5cca` (lượt chạy SoC đầu tiên). **Phát hiện
+  bởi:** lệnh thật. **Loại:** lỗi của bộ test (firmware tự thử), không phải
+  lỗi RTL.
+- **Lệnh tái hiện:** `make soc-test` với firmware bản đầu.
+- **Mong đợi và quan sát:** testbench đợi dòng
+  `T uart clkdiv=00000004 busy=00000000`, UART in ra `... busy=00000001`.
+  Mọi dòng khác, kể cả kết quả MNIST, đều đúng ngay lượt đầu.
+- **Vì sao sinh ra:** firmware in giá trị `CLKDIV`, rồi đọc `STATUS` để in
+  tiếp. Hàm in chỉ đợi UART rảnh *trước khi gửi ký tự kế tiếp*, không đợi sau
+  ký tự cuối. Lúc CPU đọc `STATUS`, chữ số cuối của `CLKDIV` vẫn đang nằm trên
+  dây (một ký tự dài 40 chu kỳ, CPU chỉ cần khoảng 10 chu kỳ để tới lệnh đọc).
+  `tx_busy = 1` là **đúng**; câu "mong đợi 0" của người viết test mới sai.
+- **Xung đột:** người viết test nghĩ theo thứ tự dòng lệnh C ("in xong rồi mới
+  đọc"), còn phần cứng chạy song song: lệnh C đã xong nhưng việc nó khởi động
+  thì chưa xong.
+- **Lý thuyết:** khi một phép thử FAIL có ba nghi phạm: thiết kế, bộ test, và
+  giá trị mong đợi (đã gặp ở L23 với thuộc tính formal). Kiểm nghi phạm rẻ
+  nhất trước: tính tay xem giá trị mong đợi có đúng không.
+- **Ví dụ bằng số:** ký tự cuối bắt đầu ở chu kỳ `t`. `tx_busy` hạ ở
+  `t + 10 x 4 = t + 40`. CPU đọc `STATUS` ở khoảng `t + 10`. Đọc ra 1.
+- **Cách sửa:** firmware gọi `uart_wait_idle()` rồi mới đọc `STATUS`
+  (`fw/main.c`, hàm `test_uart`). Không sửa RTL.
+- **Ca kiểm lại:** `make soc-test` in `busy=00000000` và `RESULT: PASS`.
+- **Bài học:** đọc trạng thái của một thiết bị ngay sau khi ra lệnh cho nó thì
+  thấy trạng thái "đang làm", không phải "đã xong".
+- **Nếu bị hỏi:** the first SoC run failed on one line; the hardware was
+  right, my expected value ignored that the last character was still being
+  shifted out. I fixed the test, not the RTL.
+
+### L26 — Chạy đúng 1.000 ảnh mà testbench vẫn để lọt 11 trên 35 lỗi tiêm
+
+- **Phiên bản:** commit `3ab5cca` (vòng 1), sửa ở commit kế tiếp (vòng 2).
+  **Phát hiện bởi:** `tools/soc_mutations.py`. **Loại:** lỗ hổng của testbench.
+- **Lệnh tái hiện:** `python3 tools/soc_mutations.py --jobs 3`.
+- **Hiện tượng:** `make soc-test` và 1.000 ảnh MNIST đều PASS ngay từ lần chạy
+  thứ hai. Theo L14, test qua nhanh như vậy thì phải tiêm lỗi. Vòng 1 tiêm 41
+  lỗi vào RTL mới: 6 lỗi không build được (L27), 35 lỗi chạy mô phỏng, trong
+  đó **24 bị bắt, 11 lọt**.
+- **Vì sao lọt, chia theo nguyên nhân:**
+
+  | Nhóm | Lỗi tiêm | Vì sao testbench vòng 1 không thấy | Thêm gì ở vòng 2 |
+  |---|---|---|---|
+  | Sai giao thức nhưng dữ liệu vẫn đúng | B01, B02 (cầu nối bỏ pha SETUP của APB) | Hai ngoại vi của dự án chỉ nhìn `PSEL & PENABLE` nên vẫn ghi đúng | Bộ giám sát APB trong testbench: SETUP đúng 1 chu kỳ rồi ACCESS, địa chỉ và dữ liệu không đổi |
+  | Sai giao thức nhưng dữ liệu vẫn đúng | B07 (CPU nhận `ready` sớm một chu kỳ), A06 (RAM bị truy cập hai lần) | PicoRV32 tình cờ vẫn giữ địa chỉ và dữ liệu sau khi hạ `valid` | Luật: `cpu_ready = 1` thì `cpu_valid` phải bằng 1 |
+  | Sai giao thức nhưng dữ liệu vẫn đúng | A08 (NNA nhận `ready` của lần CPU truy cập) | Engine đang nghỉ nên bỏ qua `ready` | Luật: cổng nhớ NNA chỉ được có `ready` nếu chu kỳ trước có yêu cầu |
+  | Vùng chưa từng được dùng | T04 (CPU RAM mất bit địa chỉ cao: 16 KB trên trùng 16 KB dưới) | Firmware 12 KB và stack không chạm nhau dù RAM chỉ còn một nửa | Phép thử `T cram`: ghi hai giá trị khác nhau vào `0x3800` và `0x7800` |
+  | Vùng chưa từng được dùng | T06, B09 (giải mã địa chỉ quá rộng) | Firmware không bao giờ đụng địa chỉ ngoài bản đồ | Phép thử `T miss`: cố ý đọc 2 địa chỉ ngoài bản đồ; testbench đòi đúng 2 xung `bus_miss` |
+  | Firmware không tạo ra tình huống | B03 (ghi một byte bị đổi thành đọc) | Firmware chỉ ghi thanh ghi bằng lệnh 32 bit | Ghi 1 byte vào `SRC_ADDR`, đọc lại phải ra `0x44444444` |
+  | Firmware không tạo ra tình huống | U09 (`tx_busy` hạ sớm một bit) | Ở `CLKDIV` 4 và 7, CPU cần hơn một bit để gửi ký tự kế nên bit dừng vẫn đủ dài | Phép thử ở `CLKDIV = 64`: ký tự kế được ghi khi bit dừng chưa hết, bên nhận báo lỗi khung |
+  | Tương đương trong SoC này | B06 (cầu nối bỏ qua `PREADY`) | Cả hai ngoại vi luôn có `PREADY = 1` (đặc tả mục 4) | Không thêm; ghi rõ là tương đương |
+
+- **Xung đột:** "kết quả cuối khớp mô hình C từng bit" là phép kiểm rất mạnh
+  cho *dữ liệu*, nên dễ tưởng nó kiểm luôn mọi thứ. Nó không nói gì về (a) tín
+  hiệu có đi đúng luật giao thức không, và (b) những phần của chip mà chương
+  trình thử không chạm tới.
+- **Lý thuyết:** kiểm *đầu-cuối* (end-to-end) chỉ thấy lỗi nào làm đổi kết quả
+  cuối của đúng kịch bản đang chạy. Lỗi giao thức thường "ngủ": nó chỉ gây hậu
+  quả khi đổi CPU, đổi ngoại vi (ví dụ một ngoại vi có `PREADY` chậm), hoặc
+  đổi firmware. Muốn bắt lúc nó còn ngủ thì cần *bộ giám sát giao thức*
+  (protocol monitor/checker) nhìn thẳng vào tín hiệu.
+- **Ví dụ bằng số:** B01 làm mỗi lần ghi thanh ghi còn 2 chu kỳ thay vì 3 và
+  MNIST vẫn đúng 100%. Nếu sau này thay UART bằng một ngoại vi lấy mẫu địa chỉ
+  ở pha SETUP (APB cho phép), nó sẽ đọc sai mà không ai hiểu vì sao.
+- **Cách sửa:** thêm vào `sim/soc/tb_soc.cpp` ba luật giám sát và vào
+  `fw/main.c` bốn phép tự thử như bảng trên. Không sửa RTL.
+- **Ca kiểm lại (vòng 2, 46 lỗi tiêm gồm 5 biến thể build được của L27):**
+  40 chạy mô phỏng, **39 bị bắt, 1 lọt** (B06, tương đương), 6 lỗi build.
+- **Cách tự phát hiện:** với mỗi khối mới, hỏi "nếu khối này sai luật giao
+  thức nhưng dữ liệu vẫn tới nơi, test nào kêu?" và "địa chỉ nào, bit nào
+  firmware chưa từng dùng?".
+- **Bài học:** (1) so từng bit với mô hình chuẩn kiểm dữ liệu, không kiểm
+  giao thức; (2) phần chip không ai dùng tới thì không ai kiểm; (3) con số
+  "bắt được" chỉ có nghĩa khi kèm số lọt và lý do từng cái lọt.
+- **Nếu bị hỏi:** all 1,000 images matched, yet 11 of 35 injected bugs
+  survived. Most were protocol violations that happened to deliver correct
+  data. I added APB and handshake monitors plus four directed firmware tests;
+  39 of 40 are now caught and the last one is equivalent in this SoC.
+
+### L27 — Sáu lỗi tiêm "bị chặn" ở bước build: không được tính là test bắt được
+
+- **Phát hiện bởi:** `tools/soc_mutations.py`, cột trạng thái `BUILD`.
+  **Loại:** phép đo (nối tiếp L16).
+- **Hiện tượng:** 6 trong 41 lỗi tiêm làm Verilator dừng với
+  `%Error: Exiting due to 1 warning(s)`, không sinh ra file mô phỏng.
+- **Vì sao sinh ra:** mỗi lỗi đó bỏ hẳn một tín hiệu khỏi biểu thức (ví dụ
+  "strobe ghi luôn lấy của CPU" làm `n_wstrb` không còn ai dùng). Dự án build
+  với `-Wall`, và Verilator coi cảnh báo "tín hiệu không dùng" là lỗi.
+- **Xung đột:** có hai cách đếm sai. Tính 6 lỗi này là "test bắt được" thì
+  thổi phồng sức mạnh của testbench (testbench chưa hề chạy). Bỏ luôn không
+  nhắc tới thì giấu mất một sự thật có ích: lint cũng là một tầng lưới.
+- **Lý thuyết:** một lỗi có thể bị chặn ở nhiều tầng: lint/biên dịch, mô
+  phỏng, formal. Báo cáo phải ghi lỗi bị chặn ở **tầng nào**. Tỉ lệ "bắt được"
+  của testbench chỉ tính trên những lỗi đã thật sự chạy mô phỏng.
+- **Ví dụ bằng số:** vòng 1: `41 = 35 mô phỏng + 6 build`. Tỉ lệ bắt đúng là
+  `24 / 35 = 68%`. Nếu gộp nhầm 6 lỗi build thành "bắt được" sẽ ra
+  `30 / 41 = 73%`, một con số không có thật.
+- **Cách sửa:** script in riêng `simulated`, `caught`, `survived`,
+  `build_errors`; coi lượt chạy là không hợp lệ nếu không có lỗi nào được mô
+  phỏng (L16). Với 5 trong 6 lỗi build, viết thêm biến thể *cùng ý* nhưng vẫn
+  dùng đủ tín hiệu (ví dụ đổi chỗ hai đầu vào của bộ chọn thay vì bỏ một đầu)
+  để chúng chạy được tới testbench: cả 5 đều bị bắt. Lỗi thứ sáu (U11, UART
+  nhận lệnh ghi ngay ở pha SETUP) chưa được viết biến thể, nên vẫn nằm ở cột
+  build và **chưa biết** testbench có bắt được hay không.
+- **Bài học:** "không PASS" chưa phải "bị bắt". Luôn hỏi công cụ nào đã dừng
+  và nó đã chạy tới thiết kế chưa (L22).
+- **Nếu bị hỏi:** six mutants never reached simulation because lint rejected
+  them; I report them as build errors, not as detections, and re-wrote five
+  of them so the test bench actually had to catch them.
+
+### L28 — "Nhanh hơn 33,6 lần" đúng theo đặc tả, nhưng dễ bị hiểu quá mức
+
+- **Phát hiện bởi:** Claude khi đọc số đo từng lớp ở M5. **Loại:** rủi ro diễn
+  đạt kết quả (cùng họ với L21), không phải lỗi code.
+- **Số đo:** theo đúng điều kiện ở đặc tả mục 10, một ảnh MNIST tốn 16.070.463
+  chu kỳ khi chạy bản C trên CPU (trung bình 20 ảnh) và 478.347 chu kỳ qua bộ
+  tăng tốc: `16.070.463 / 478.347 = 33,59` lần. Mục tiêu là 10 lần.
+- **Vì sao phải cẩn thận:** tỉ số có tử số là *bản C nào*. Bản C ở đây là mô
+  hình chuẩn `model/nna_ref.c`, viết để **dễ đọc và khớp từng bit**, không viết
+  để chạy nhanh. Chia số chu kỳ cho số phép nhân-cộng của từng lớp:
+
+  | Lớp | Phép nhân-cộng | C: chu kỳ mỗi phép | NNA: chu kỳ mỗi phép | Tăng tốc |
+  |---|---|---|---|---|
+  | 1 (conv 3x3, 1 kênh vào) | 48.672 | 163,3 | 3,63 | 45,0 |
+  | 2 (conv 3x3, 8 kênh vào) | 115.200 | 68,5 | 2,53 | 27,1 |
+  | 3 (fully connected) | 4.000 | 56,6 | 2,58 | 21,9 |
+
+  Bản C tốn 56 đến 163 chu kỳ cho một phép nhân-cộng. Một phần là do CPU:
+  PicoRV32 cần vài chu kỳ cho mỗi lệnh (riêng việc nạp lệnh từ RAM đã mất 2 chu
+  kỳ) và mỗi lần đọc dữ liệu tốn thêm 2 chu kỳ.
+  Phần còn lại là do cách viết: mỗi byte đọc qua một hàm có phép trừ và phép
+  AND địa chỉ, chỉ số được nhân lại ở mỗi vòng. Một bản C tối ưu tay (dùng con
+  trỏ chạy, giống cách engine làm ở mục 7.8) sẽ nhanh hơn rõ rệt, và tỉ số
+  tăng tốc so với bản đó sẽ **thấp hơn 33,6**. Bản tối ưu đó **chưa được viết
+  và chưa được đo**.
+- **Xung đột:** đặc tả mục 7 yêu cầu dùng *một* bản C duy nhất cho cả ba vai
+  (mô hình chuẩn, scoreboard, bản phần mềm so tốc độ) để khỏi lệch nhau. Lựa
+  chọn đó tốt cho việc kiểm chứng nhưng làm bản so tốc độ chậm hơn mức một kỹ
+  sư phần mềm sẽ viết.
+- **Cách ghi cho đúng:** luôn nêu đủ bốn thứ đi kèm con số: CPU nào và cấu
+  hình nào (PicoRV32, RV32IM, nhân nhanh, dịch barrel), cờ biên dịch (`-O2`),
+  bản C nào (mô hình chuẩn, không tối ưu tay), và khoảng đo gồm những gì (ghi
+  thanh ghi và thăm dò `STATUS`; không gồm chép trọng số).
+- **Bài học:** một tỉ số tăng tốc là phép chia của hai thứ; phải mô tả cả mẫu
+  số lẫn tử số. Số đẹp mà giấu điều kiện đo thì không dùng được khi bị hỏi.
+- **Nếu bị hỏi:** 33.6x against the unoptimised reference C at -O2 on
+  PicoRV32. I would expect a lower figure against hand-tuned C; I have not
+  measured that yet, and I say so.
+
 ### Tự phát hiện và kể lại từng lỗi (L01–L07)
 
 | Lỗi | Cách tự phát hiện hoặc tái hiện | Nếu bị hỏi khi phỏng vấn (tình huống, xung đột, cách giải, kết quả) |
@@ -751,6 +924,12 @@ hỏi "công cụ đã thực sự chạy tới thiết kế chưa".
 - [ ] Functional coverage 100%: đã mở báo cáo code coverage xem còn lỗ hổng? (L20)
 - [ ] Thuộc tính FAIL: đã xét cả ba nghi phạm (thiết kế, thuộc tính, giả định)? (L23)
 - [ ] Trước khi dừng việc: đã ghi rõ điều chưa kiểm? (L24)
+- [ ] Phép thử FAIL: đã tính tay lại giá trị mong đợi trước khi nghi thiết kế? (L25)
+- [ ] Đọc trạng thái ngay sau khi ra lệnh: thiết bị đã làm xong chưa? (L25)
+- [ ] So từng bit với mô hình chuẩn: đã có bộ giám sát riêng cho giao thức chưa? (L26)
+- [ ] Vùng địa chỉ, bit địa chỉ, kiểu ghi nào firmware chưa từng dùng? (L26)
+- [ ] Báo cáo tiêm lỗi: đã tách lỗi build khỏi lỗi bị test bắt? (L27)
+- [ ] Con số tăng tốc: đã ghi CPU, cờ biên dịch, bản phần mềm mốc và khoảng đo? (L28)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
 
@@ -781,6 +960,18 @@ hỏi "công cụ đã thực sự chạy tới thiết kế chưa".
 | DRC, LVS | Kiểm luật hình học của nhà máy; kiểm bản vẽ khớp với mạch |
 | Stack | Vùng nhớ lưu biến cục bộ và địa chỉ quay về khi gọi hàm |
 | Deadlock | Hai bên chờ nhau mãi, không bên nào tiến được |
+| Giải mã địa chỉ (address decode) | Nhìn các bit cao của địa chỉ để biết yêu cầu thuộc vùng nào |
+| Bộ chọn quyền (arbiter) | Mạch quyết định bên nào được dùng một tài nguyên chung ở mỗi thời điểm |
+| Cầu nối bus (bridge) | Mạch đổi giao thức này sang giao thức khác, ở đây là native sang APB |
+| RAM đồng bộ | RAM trả dữ liệu ở chu kỳ sau chu kỳ đưa địa chỉ; loại có trên FPGA và trên chip |
+| 8N1 | Khung UART: 8 bit dữ liệu, không bit chẵn lẻ, 1 bit dừng |
+| Lỗi khung (framing error) | Bên nhận UART thấy bit dừng bằng 0 |
+| Linker script | File nói cho trình liên kết đặt code và dữ liệu vào địa chỉ nào |
+| Bare-metal | Chương trình chạy thẳng trên CPU, không có hệ điều hành |
+| Ngắt theo mức / theo cạnh | Yêu cầu ngắt được hiểu qua mức 1 kéo dài, hay qua khoảnh khắc đổi từ 0 lên 1 |
+| Bộ giám sát giao thức (protocol monitor) | Phần của testbench chỉ nhìn tín hiệu và báo khi luật giao thức bị vi phạm |
+| Kiểm hộp đen / hộp trắng | Chỉ nhìn chân ra của chip / nhìn cả tín hiệu và bộ nhớ bên trong |
+| Luật Amdahl | Tăng tốc toàn bộ bị giới hạn bởi phần không được tăng tốc |
 
 ## 7. Kiến thức nền
 
@@ -978,8 +1169,8 @@ thường nằm trong cùng từ nên không phải đọc lại.
 
 Tổng khớp đúng thanh ghi `CYCLES` cộng qua ba lớp. Bảng cho thấy hơn một nửa
 thời gian là đọc bộ nhớ, không phải tính toán. Đây là chỗ đầu tiên nên tối ưu
-nếu ở mốc M5 tốc độ chưa đạt mục tiêu. So với phần mềm thì **chưa đo**, phải
-chờ có SoC ở M4–M5.
+nếu ở mốc M5 tốc độ chưa đạt mục tiêu. So với phần mềm: đã đo ở M5, xem mục
+7.20 (trong SoC mỗi lần truy cập RAM thêm 1 chu kỳ, tổng thành 477.504).
 
 ### 7.9 Tiêm lỗi để thử bộ test (mốc M2)
 
@@ -1083,6 +1274,361 @@ test mô phỏng nào bắt được (hành vi nhìn từ ngoài không đổi),
 được bằng một thuộc tính nội bộ. Ngược lại, lỗi làm tròn sai chỉ có so từng
 byte với mô hình C mới bắt được.
 
+### 7.13 Ghép SoC: bản đồ địa chỉ và giải mã địa chỉ (mốc M4)
+
+CPU chỉ có **một** cổng nhớ. Mọi thứ nó nói chuyện cùng (RAM chứa code, tensor
+RAM, thanh ghi của bộ tăng tốc, UART) đều nằm sau cổng đó, phân biệt nhau bằng
+địa chỉ. Khối *giải mã địa chỉ* (address decoder) nhìn các bit cao của địa chỉ
+để quyết định yêu cầu này thuộc về ai.
+
+```
+                      cpu_addr[31:16]
+                            |
+   +----------+       +-----v------+   sel_ram     +---------------------+
+   | PicoRV32 |------>|  giải mã   |-------------->| CPU RAM 32 KB       |
+   |  RV32IM  | valid |  địa chỉ   |   sel_tensor  +---------------------+
+   |          | addr  |            |-------------->| soc_tensor_mux      |--> tensor RAM 64 KB
+   |          | wdata |            |   sel_apb     +---------------------+        ^
+   |          | wstrb |            |-------------->| soc_apb_bridge      |        | cổng nhớ
+   |          |       |            |   sel_none    |   PSEL[0] -> NNA ---+--------+ của NNA
+   |          |<------|  gộp ready |-------------->|   PSEL[1] -> UART   |--> uart_tx
+   +----------+ ready |  và rdata  |  (trả 0, báo  +---------------------+
+        ^       rdata +------------+   bus_miss)
+        | irq[3]  <------------------------------------ nna_irq
+```
+
+| Vùng | Địa chỉ | Điều kiện chọn trong `soc_top.sv` |
+|---|---|---|
+| CPU RAM 32 KB | `0x0000_0000`–`0x0000_7FFF` | `cpu_addr[31:15] == 0` |
+| Tensor RAM 64 KB | `0x1000_0000`–`0x1000_FFFF` | `cpu_addr[31:16] == 0x1000` |
+| NNA | `0x4000_0000`–`0x4000_0FFF` | `cpu_addr[31:16] == 0x4000` và `cpu_addr[15:12] == 0` |
+| UART | `0x4000_1000`–`0x4000_1FFF` | `cpu_addr[31:16] == 0x4000` và `cpu_addr[15:12] == 1` |
+
+Ba quy tắc cần nhớ khi viết bộ giải mã:
+
+1. **Mỗi địa chỉ thuộc đúng một vùng.** Nếu hai vùng cùng nhận một địa chỉ,
+   hai tín hiệu `ready` cùng lên và dữ liệu đọc về là của ai thì không rõ.
+2. **Địa chỉ không thuộc vùng nào vẫn phải được trả lời.** CPU giữ `valid`
+   cho đến khi có `ready`; không ai trả lời thì CPU treo mãi. `soc_top` trả
+   `ready` sau một chu kỳ, dữ liệu đọc bằng 0, và bật `bus_miss` một chu kỳ để
+   testbench biết firmware đã đi lạc.
+3. **Gộp đường trả về.** Mỗi vùng có `ready` và `rdata` riêng. `cpu_ready` là
+   OR của các `ready`; `cpu_rdata` chọn theo `ready` nào đang lên.
+
+Vì sao firmware chỉ được ghi thanh ghi bằng lệnh 32 bit: đặc tả mục 4 quy định
+hai ngoại vi bỏ qua `PSTRB` và coi mọi lần ghi là ghi cả 32 bit. Khi CPU ghi
+một byte (`sb`), PicoRV32 chép byte đó ra cả bốn làn (`wdata = {4{byte}}`), nên
+ghi byte `0x44` vào một thanh ghi 32 bit sẽ cho `0x44444444`. Firmware có một
+phép thử cho đúng hành vi này (dòng `T apb ... byte=44444444`).
+
+### 7.14 RAM đồng bộ và bus native của PicoRV32 (mốc M4)
+
+**RAM đồng bộ** (synchronous RAM) là loại RAM có trên FPGA (block RAM) và trên
+chip (SRAM macro của sky130): đưa địa chỉ vào ở chu kỳ này, dữ liệu ra ở chu
+kỳ sau. Không có loại "đưa địa chỉ là ra dữ liệu ngay" cho RAM lớn. Vì thế mọi
+lần truy cập RAM trong SoC này tốn **2 chu kỳ**:
+
+```
+clk       __|‾|_|‾|_|‾|_|‾|_
+cpu_valid __|‾‾‾‾‾‾‾|_______     CPU giữ valid và addr cho đến khi có ready
+cpu_addr  --< A      >------
+ram_en    __|‾‾‾|___________     chu kỳ 1 (yêu cầu): RAM được bật, chốt địa chỉ
+ram_ready ______|‾‾‾|_______     chu kỳ 2 (trả lời): ready = 1, rdata có giá trị
+ram_rdata ------< D(A) >----
+```
+
+Mạch tạo ra hình trên chỉ có hai dòng:
+
+```
+ram_en    = cpu_valid && sel_ram && !ram_ready;   // yêu cầu MỚI
+ram_ready <= ram_en;                              // trả lời ở chu kỳ sau
+```
+
+Chú ý số hạng `!ram_ready`. Ở chu kỳ 2, CPU **vẫn còn** giữ `valid = 1` (nó chỉ
+hạ `valid` sau khi thấy `ready`). Nếu không có `!ram_ready`, chu kỳ 2 lại bị
+coi là một yêu cầu mới và RAM bị truy cập lần hai (xem lỗi tiêm A06 ở L26: lỗi
+này không làm sai kết quả nhưng là truy cập thừa).
+
+Hệ quả cho tốc độ của bộ tăng tốc: ở mốc M2, testbench trả lời cổng nhớ ngay
+trong chu kỳ yêu cầu (0 chu kỳ chờ) và một ảnh MNIST tốn 375.458 chu kỳ. Trong
+SoC thật, mỗi lần NNA đọc hoặc ghi tensor RAM thêm 1 chu kỳ chờ. Số lần truy
+cập là `98.522 + 1.762 + 1.762 = 102.046` (mục 7.8), nên một ảnh tốn
+`375.458 + 102.046 = 477.504` chu kỳ `busy`. Con số đo được trong SoC khớp
+đúng phép cộng này (mục 2).
+
+### 7.15 Cầu nối bus native sang APB (mốc M4)
+
+APB quy định mỗi lần truyền có hai pha: **SETUP** (`PSEL = 1`, `PENABLE = 0`,
+địa chỉ và dữ liệu đã ổn định) rồi **ACCESS** (`PENABLE = 1`, kết thúc khi
+`PREADY = 1`). Bus native của PicoRV32 không có hai pha đó, nên cần một máy
+trạng thái ba bước đứng giữa (`rtl/soc/soc_apb_bridge.sv`):
+
+```
+          m_valid             (luôn)             PREADY
+  IDLE ------------> SETUP ------------> ACCESS ---------> IDLE
+  PSEL=0             PSEL=1              PSEL=1
+                     PENABLE=0           PENABLE=1
+                                         m_ready = PREADY
+
+clk      __|‾|_|‾|_|‾|_|‾|_|‾|_
+m_valid  __|‾‾‾‾‾‾‾‾‾‾‾|_______
+state    IDLE | SETUP | ACCESS | IDLE
+psel     ______|‾‾‾‾‾‾‾‾‾‾‾|____
+penable  __________|‾‾‾‾‾‾‾|____
+m_ready  __________|‾‾‾‾‾‾‾|____     một lần ghi/đọc thanh ghi = 3 chu kỳ
+```
+
+Vì sao không cần chốt (register) địa chỉ và dữ liệu trong cầu nối: PicoRV32 giữ
+`mem_addr`, `mem_wdata`, `mem_wstrb` đứng yên suốt thời gian `mem_valid = 1`,
+và chỉ hạ `mem_valid` ở chu kỳ sau `mem_ready`. APB lại yêu cầu đúng điều đó:
+địa chỉ và dữ liệu không đổi từ SETUP đến hết ACCESS. Hai yêu cầu trùng nhau
+nên cầu nối chỉ cần nối dây thẳng. Nếu CPU là loại đổi địa chỉ sớm thì phải
+thêm thanh ghi chốt.
+
+`PWRITE = |m_wstrb`: PicoRV32 không có tín hiệu "đọc hay ghi" riêng; ghi là khi
+có ít nhất một bit `wstrb` bằng 1.
+
+### 7.16 Bộ chọn quyền tensor RAM (arbiter) (mốc M4)
+
+Tensor RAM chỉ có một cổng mà có hai bên muốn dùng: CPU và bộ tăng tốc. Luật
+của đặc tả: khi `busy = 1` bộ tăng tốc giữ cổng; CPU muốn vào thì phải chờ.
+
+```
+             nna_busy
+                |
+   CPU  ---c_valid/c_addr--->+-----------------+
+        <--c_ready-----------|                 |---ram_en/addr/wdata/wstrb---> tensor RAM
+                             | soc_tensor_mux  |
+   NNA  ---n_valid/n_addr--->|                 |<--------------rdata----------  (rdata đi
+        <--n_ready-----------+-----------------+                                 thẳng tới cả hai)
+```
+
+Toàn bộ logic:
+
+```
+n_req = nna_busy  && n_valid && !n_ready;     // NNA chỉ được phục vụ khi busy
+c_req = !nna_busy && c_valid && !c_ready;     // CPU chỉ được phục vụ khi không busy
+ram_en = n_req || c_req;                      // không bao giờ cả hai cùng 1
+c_ready <= c_req;                             // trả lời cho ĐÚNG bên đã hỏi
+n_ready <= n_req;
+```
+
+CPU bị giữ lại nhìn như thế nào (đây chính là phép thử `T stall` của firmware):
+
+```
+nna_busy ____|‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾ ... ‾‾‾‾‾‾‾|________
+c_valid  ______|‾‾‾‾‾‾‾‾‾‾‾‾‾ ... ‾‾‾‾‾‾‾‾‾‾‾‾‾|__    CPU xin đọc ngay sau khi start
+c_req    _________________________________|‾‾|_____    chỉ lên khi busy đã hạ
+c_ready  ____________________________________|‾‾|__    CPU đọc được giá trị NNA vừa ghi
+              <-- CPU đứng yên 176.254 chu kỳ -->
+```
+
+**Vì sao trả lời phải "theo đúng bên đã hỏi".** Một cách viết lười là chỉ có
+một tín hiệu `ready` chung rồi chia cho bên nào đang giữ quyền *ở chu kỳ trả
+lời*. Cách đó sai khi quyền đổi chủ giữa chu kỳ hỏi và chu kỳ trả lời: yêu cầu
+của NNA ở chu kỳ N, soft reset làm `busy` hạ, đến chu kỳ N+1 quyền đã về CPU
+và CPU nhận nhầm câu trả lời (và dữ liệu) của NNA. Trong thiết kế này `c_ready`
+và `n_ready` là hai thanh ghi riêng, mỗi cái chỉ lên khi chính bên đó đã hỏi,
+nên lỗi kiểu này không thể xảy ra về mặt cấu trúc.
+
+**Vì sao không deadlock.** CPU chờ NNA, NNA có chờ CPU không? Không: khi đang
+`busy` bộ tăng tốc không cần CPU làm gì để chạy tiếp (code và stack của CPU nằm
+ở RAM khác, bài học L01), và formal ở M3 đã chứng minh engine luôn tiến nếu RAM
+trả lời trong số chu kỳ hữu hạn. RAM ở đây luôn trả lời sau đúng 1 chu kỳ.
+
+### 7.17 UART 8N1 và cách testbench nhận ký tự (mốc M4)
+
+UART gửi từng byte trên **một** dây. "8N1" nghĩa là 8 bit dữ liệu, không bit
+chẵn lẻ (No parity), 1 bit dừng. Dây nghỉ ở mức 1. Một khung (frame) gồm 10
+bit, mỗi bit dài `CLKDIV` chu kỳ clock, bit thấp đi trước:
+
+```
+Gửi ký tự 'A' = 0x41 = 0100_0001 (bit 0 đi trước), CLKDIV = 4:
+
+tx  ‾‾‾‾|____|‾‾‾‾|____|____|____|____|____|‾‾‾‾|____|‾‾‾‾‾‾‾‾
+         start  d0   d1   d2   d3   d4   d5   d6   d7  stop   nghỉ
+           0    1    0    0    0    0    0    1    0    1
+         |<4 chu kỳ>|
+         <------------- 10 bit x 4 = 40 chu kỳ ------------->
+tx_busy __|‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾|__
+```
+
+Mạch phát (`rtl/soc/soc_uart_tx.sv`) là một thanh ghi dịch 10 bit nạp
+`{stop=1, data[7:0], start=0}`, một bộ đếm chu kỳ trong một bit, và một bộ đếm
+số bit còn lại. `tx` luôn bằng bit thấp nhất của thanh ghi dịch.
+
+Bên nhận trong testbench (`sim/soc/tb_soc.cpp`, hàm `uart_sample`) **không
+dùng chung code với bên phát**: nó thấy `tx` xuống 0 thì coi là đầu bit start
+ở chu kỳ `t0`, rồi lấy mẫu bit thứ `k` ở **giữa** bit đó, tại chu kỳ
+`t0 + k * CLKDIV + CLKDIV / 2`. Lấy mẫu ở giữa bit là cách UART thật làm, để
+chịu được sai lệch nhỏ về tốc độ. Bit dừng mà bằng 0 là *lỗi khung* (framing
+error) và testbench báo FAIL.
+
+Firmware phải đợi `tx_busy = 0` rồi mới ghi ký tự tiếp; ghi khi đang bận thì
+bị bỏ qua (đặc tả). Hàm `put_char` trong `fw/main.c` làm đúng việc đó.
+
+Khi firmware đổi `CLKDIV`, bên nhận phải đổi theo. Firmware báo trước bằng một
+dòng `@DIV n` gửi ở tốc độ cũ; testbench nhận xong dòng đó thì đổi tốc độ.
+
+### 7.18 Firmware không có hệ điều hành và không có thư viện C (mốc M4)
+
+Trên máy tính, trước khi `main()` chạy đã có hệ điều hành và thư viện C lo đủ
+thứ. Trên SoC này không có gì cả, nên firmware phải tự lo ba việc:
+
+```
+Bộ nhớ CPU RAM (32 KB) sau khi nạp firmware:
+
+0x0000  +--------------------------+  <- PC sau reset: lệnh "j reset"
+0x0010  | irq_entry (vào ngắt)     |  <- PROGADDR_IRQ của PicoRV32
+        | reset: đặt sp, xóa .bss, |
+        |        gọi main          |
+        | .text  (mã lệnh)         |
+        | .rodata (hằng, 5.384 byte|
+        |          trọng số MNIST) |
+        | .data, .bss (biến)       |
+        +--------------------------+  <- _bss_end
+        |        (trống)           |
+        |           ^              |
+        |         stack            |  stack mọc từ trên xuống
+0x8000  +--------------------------+  <- _stack_top
+```
+
+1. **Linker script** (`fw/link.ld`) nói cho trình liên kết biết RAM ở đâu, dài
+   bao nhiêu, phần nào đặt trước. Dòng `KEEP(*(.init))` ép đoạn mã khởi động
+   nằm ở địa chỉ 0, nơi CPU bắt đầu chạy sau reset. Lệnh `ASSERT` làm bước
+   liên kết thất bại nếu firmware lớn đến mức chừa lại chưa đầy 2 KB cho stack.
+2. **Mã khởi động** (`fw/start.S`): đặt con trỏ stack `sp`, ghi 0 vào vùng
+   `.bss` (C quy định biến toàn cục chưa gán phải bằng 0), rồi gọi `main`.
+3. **Không có libgcc cho RV32** trên bộ công cụ này. Biên dịch với
+   `-ffreestanding -nostdlib`. Hệ quả: không được dùng phép chia 64 bit (trình
+   biên dịch sẽ gọi hàm `__udivdi3` không tồn tại); phép chia 32 bit thì được,
+   vì RV32**M** có sẵn lệnh `divu`. Trình biên dịch vẫn có thể tự đổi một vòng
+   lặp chép dữ liệu thành lời gọi `memcpy`, nên firmware tự định nghĩa `memcpy`
+   và `memset`. Nếu thiếu hàm nào, bước liên kết báo `undefined reference` và
+   dừng: đây là lỗi build, không phải lỗi test.
+
+**Đo thời gian:** lệnh `rdcycle` đọc bộ đếm chu kỳ của CPU (có vì bật
+`ENABLE_COUNTERS`). Trình hợp dịch chỉ nhận tên `rdcycle` khi bật thêm phần mở
+rộng `zicsr`, mà điều kiện đo của đặc tả là `-march=rv32im`. Vì vậy `start.S`
+ghi thẳng mã máy `.word 0xC0002573` (chính là `rdcycle a0`).
+
+**Ngắt trên PicoRV32** không theo chuẩn RISC-V (không có `mstatus`, `mtvec`).
+Nó có bốn thanh ghi phụ `q0`–`q3` và vài lệnh riêng: khi có ngắt, CPU nhảy tới
+`0x10`, `q0` giữ địa chỉ quay về, `q1` giữ mặt nạ các ngắt đang xử lý; lệnh
+`retirq` quay về; lệnh `maskirq` bật tắt từng ngắt (sau reset mọi ngắt đều bị
+che). Trình xử lý trong `start.S` cất `t0`, `t1` vào `q2`, `q3`, ghi lại `q1`,
+ghi 1 vào `STATUS.done` của NNA để hạ yêu cầu ngắt, tăng biến đếm, rồi `retirq`.
+
+Ngắt của NNA là ngắt **theo mức** (level): dây `irq` giữ mức 1 chừng nào
+`done & irq_en` còn bằng 1. PicoRV32 mặc định coi mọi ngắt là **theo cạnh, có
+chốt** (`LATCHED_IRQ = 0xFFFF_FFFF`). Ghép nguồn theo mức với bộ nhận có chốt
+thì một sự kiện bị xử lý hai lần: lỗi tiêm T02 ở mục 2 cho đúng
+hiện tượng đó, biến đếm ngắt ra 2 thay vì 1. Vì vậy `soc_top` đặt bit 3 của
+`LATCHED_IRQ` bằng 0.
+
+### 7.19 Testbench cho cả SoC (mốc M4)
+
+```
+            +------------------------- tb_soc.cpp --------------------------+
+            |  nạp firmware.bin vào CPU RAM (ghi thẳng mảng nhớ)            |
+            |  ghi khối điều khiển vào tensor RAM (số ảnh, số ảnh chạy C)   |
+            |                                                               |
+            |   clk, resetn ----> [ soc_top: CPU + RAM + cầu nối + NNA +    |
+            |                       UART, chạy firmware thật ]              |
+            |                                   | uart_tx                   |
+            |   bộ nhận UART 8N1 <--------------+                           |
+            |        |  từng dòng                                           |
+            |        v                                                      |
+            |   "@IMG i"  -> nạp ảnh i vào tensor RAM, chạy mô hình C       |
+            |   "R i ..." -> so 5 vùng tensor RAM với mô hình C từng byte,  |
+            |                so chữ số in ra với argmax của mô hình C       |
+            |   "T ..."   -> so với giá trị mong đợi của từng phép tự thử   |
+            |   mỗi chu kỳ: không trap, không bus_miss, CPU không được      |
+            |               xong một truy cập tensor RAM khi NNA đang busy  |
+            +---------------------------------------------------------------+
+```
+
+- **Nạp thẳng (backdoor load):** testbench ghi vào mảng nhớ của mô phỏng, không
+  đi qua bus. Dùng cho firmware và cho ảnh kế tiếp. Đặc tả mục 4 cho phép.
+- **Bắt tay nạp ảnh:** firmware in `@IMG i` rồi đợi một ô nhớ trong khối điều
+  khiển (`TBC_SEQ`) bằng `i + 1`; testbench nạp ảnh xong mới ghi ô đó. Nhờ vậy
+  firmware không bao giờ chạy trên ảnh cũ, bất kể UART nhanh hay chậm.
+- **Hai kiểu kiểm bổ sung nhau:** kiểm *hộp đen* (chỉ nhìn chân `uart_tx`, như
+  người dùng chip nhìn) và kiểm *hộp trắng* (nhìn nội dung RAM và vài tín hiệu
+  bên trong). Chỉ nhìn UART thì bỏ sót lỗi làm bẩn vùng nhớ không được in ra;
+  chỉ nhìn RAM thì không biết UART có in đúng hay không.
+- **Mô hình C dùng ở hai nơi khác nhau:** biên dịch cho máy chủ để testbench có
+  đáp án, và biên dịch cho RV32 để chạy *trên CPU của SoC* làm bản phần mềm so
+  tốc độ. Hai bản cùng một file `model/nna_ref.c`.
+
+### 7.20 Đo tăng tốc và sổ chu kỳ trong SoC (mốc M5)
+
+**Đo cái gì.** Đặc tả mục 10 quy định khoảng đo cho cả hai lượt:
+
+```
+Lượt qua NNA (firmware, hàm main):
+  t0 = rdcycle
+  lớp 1: ghi 7 thanh ghi, ghi start, thăm dò STATUS đến khi done, xóa done
+  lớp 2: như trên
+  lớp 3: như trên
+  t1 = rdcycle            nc = t1 - t0 = 478.347 chu kỳ (ảnh nào cũng vậy)
+
+Lượt C thuần (cùng ảnh, cùng trọng số trong tensor RAM):
+  t0 = rdcycle
+  nna_run(lớp 1); nna_run(lớp 2); nna_run(lớp 3)     (model/nna_ref.c trên CPU)
+  t1 = rdcycle            cc = khoảng 16.070.000 chu kỳ
+
+Ngoài khoảng đo của cả hai: chép trọng số, nạp ảnh, tìm chữ số lớn nhất, in UART.
+```
+
+Số chu kỳ của NNA **không phụ thuộc nội dung ảnh** (1.000 ảnh đều đúng 478.347)
+vì engine làm cùng một dãy việc với mọi dữ liệu. Bản C thì dao động vài chục
+chu kỳ giữa các ảnh do nhánh ReLU và bão hòa.
+
+**Sổ chu kỳ của một ảnh trong SoC** (nối tiếp bảng ở mục 7.8):
+
+| Khoản | Chu kỳ | Từ đâu ra |
+|---|---|---|
+| Engine, nếu RAM trả lời ngay (M2) | 375.458 | mục 7.8 |
+| Thêm 1 chu kỳ chờ cho mỗi lần truy cập RAM đồng bộ | 102.046 | `98.522 + 1.762 + 1.762` lần truy cập |
+| **Tổng thời gian `busy` của ba lớp** | **477.504** | thanh ghi `CYCLES`: `176.254 + 291.200 + 10.050`; testbench tự đếm số chu kỳ `busy` và ra đúng ba số này |
+| CPU ghi thanh ghi, thăm dò, xóa cờ (3 lớp) | 843 | `478.347 - 477.504` |
+| **Khoảng đo theo đặc tả** | **478.347** | firmware in ra |
+
+Phần của CPU chỉ chiếm `843 / 478.347 = 0,18%`: gần như toàn bộ thời gian là
+của engine. Muốn nhanh hơn nữa thì phải sửa engine (ví dụ đọc trước để bớt
+98.522 lần trượt bộ đệm), không phải sửa firmware.
+
+**Kết quả** (điều kiện: PicoRV32 RV32IM với `ENABLE_FAST_MUL`, `ENABLE_DIV`,
+`BARREL_SHIFTER`; `-O2 -march=rv32im -mabi=ilp32`; bản C là `model/nna_ref.c`):
+
+| Việc | C thuần (chu kỳ) | Qua NNA (chu kỳ) | Tăng tốc |
+|---|---|---|---|
+| MNIST cả mạng, trung bình 20 ảnh | 16.070.463 | 478.347 | 33,59 |
+| Lớp 1 (ảnh đầu) | 7.948.271 | 176.545 | 45,0 |
+| Lớp 2 (ảnh đầu) | 7.895.591 | 291.476 | 27,1 |
+| Lớp 3 (ảnh đầu) | 226.484 | 10.333 | 21,9 |
+| Sobel 28x28, 2 kênh ra | 2.155.132 | 47.148 | 45,7 |
+| Box blur 28x28 | 1.085.024 | 24.728 | 43,9 |
+
+Vì sao chọn nhân nhanh và dịch barrel cho CPU: đó là cấu hình làm **bản phần
+mềm nhanh nhất**, nên tỉ số tăng tốc không bị thổi lên bằng cách để CPU chậm.
+Giới hạn của con số này ghi ở L28.
+
+**Luật Amdahl bằng số của dự án.** Tăng tốc toàn mạng không phải trung bình
+cộng của ba lớp, vì lớp chậm nhất quyết định. Giả sử chỉ lớp 1 và 2 chạy trên
+NNA, lớp 3 để C: thời gian là `176.545 + 291.476 + 226.484 = 694.505`, tăng tốc
+còn `16.070.346 / 694.505 = 23,1`. Dù NNA có nhanh vô hạn ở hai lớp đầu, tăng
+tốc cũng không vượt `16.070.346 / 226.484 = 71` lần: phần không được tăng tốc
+là cái trần.
+
+**Lọc ảnh (workload thứ hai).** Cùng engine, chỉ đổi trọng số: Sobel là một
+lượt chạy 2 kênh ra (đạo hàm ngang và dọc), không ReLU nên đầu ra có dấu (194
+trong 1.352 byte là số âm); blur dùng 9 trọng số bằng 7 và `shift = 6`, tức
+`tổng x 7 / 64`, lệch `1/64 = 1,6%` so với chia 9 thật. Cả hai khớp bản C từng
+byte. Kernel và địa chỉ nằm trong `fw/filters.h`, dùng chung cho firmware và
+testbench để hai bên không lệch nhau.
+
 ## 8. Chuẩn bị phỏng vấn từ dự án
 
 Câu trả lời chỉ được điền sau khi mốc tương ứng xong và có số đo thật.
@@ -1093,13 +1639,15 @@ Phần này viết song ngữ: tiếng Việt để hiểu, tiếng Anh để t�
 |---|---|---|---|
 | Q1 | Vì sao tách CPU RAM và tensor RAM? / Why did you split the CPU RAM from the tensor RAM? | L01 | Có câu trả lời mẫu |
 | Q2 | Làm sao biết phần cứng tính đúng? / How do you know the hardware computes the right result? | Mô hình chuẩn, so khớp từng bit (L02, L04); mục 7.6, 7.7 | Đã chạy, có log: mô hình (M1), test tự kiểm (M2), UVM và formal (M3); mục 7.12 |
-| Q3 | Vì sao chọn APB cho thanh ghi? / Why APB for the registers? | Mục 7.2; đặc tả mục 4 | Chờ M2 |
+| Q3 | Vì sao chọn APB cho thanh ghi? / Why APB for the registers? | Mục 7.2, 7.15; đặc tả mục 4 | Đã chạy, có log (M4) |
 | Q4 | Formal chứng minh được gì và không được gì? / What did formal prove, and what did it not? | L06, L18, L19, mục 7.10 | Đã chạy, có log (M3) |
 | Q5 | Functional coverage 100% mà code coverage chưa 100% thì sao? / What if functional coverage is 100% but code coverage is not? | L20 | Đã chạy, có log (M3) |
-| Q6 | Nhanh hơn phần mềm bao nhiêu, đo thế nào? / How much faster than software, and how was it measured? | Đặc tả mục 10 | Chờ M5 |
+| Q6 | Nhanh hơn phần mềm bao nhiêu, đo thế nào? / How much faster than software, and how was it measured? | Đặc tả mục 10; mục 7.20; L28 | Đã chạy, có log (M5) |
 | Q7 | Code do AI viết, bạn đã làm gì? / The code was AI-written; what was your part? | Mục 1 và 3 | Bổ sung dần |
 | Q8 | Test qua hết thì đã đủ tin chưa? / All tests pass; is that enough to trust the design? | L14, L15, mục 7.9 | Đã chạy, có log (M2) |
-| Q9 | Bộ tăng tốc tốn thời gian ở đâu? / Where does the accelerator spend its time? | Mục 7.8 | Đã chạy, có log (M2) |
+| Q9 | Bộ tăng tốc tốn thời gian ở đâu? / Where does the accelerator spend its time? | Mục 7.8, 7.20 | Đã chạy, có log (M2, M5) |
+| Q10 | CPU và bộ tăng tốc dùng chung một RAM thế nào? / How do the CPU and the accelerator share one RAM? | Mục 7.16; L01 | Đã chạy, có log (M4) |
+| Q11 | Bạn kiểm cả SoC thế nào, và testbench đó mạnh đến đâu? / How did you test the whole SoC, and how strong is that test bench? | Mục 7.19; L26, L27 | Đã chạy, có log (M4) |
 
 **Q1 — câu trả lời mẫu**
 
@@ -1149,10 +1697,74 @@ Phần này viết song ngữ: tiếng Việt để hiểu, tiếng Anh để t�
   16 per-field tests and reached 100%. The only line left in the engine is the
   state machine's `default` branch, which formal proves unreachable.
 
+**Q6 — câu trả lời mẫu** (nhãn: *đã chạy, có log*)
+
+- *Việt:* Một ảnh MNIST tốn khoảng 16,07 triệu chu kỳ khi chạy bằng C trên
+  PicoRV32 và 478 nghìn chu kỳ qua bộ tăng tốc, tức nhanh hơn 33,6 lần; mục
+  tiêu là 10 lần. Tôi đo bằng bộ đếm chu kỳ của CPU, từ lần ghi thanh ghi đầu
+  tiên của lớp 1 đến lúc thăm dò thấy lớp 3 xong, nên có tính cả phần CPU ghi
+  thanh ghi và chờ; việc chép trọng số nằm ngoài khoảng đo của cả hai lượt.
+  Phải nói thêm một điều: bản C làm mốc là mô hình chuẩn viết cho dễ đọc, biên
+  dịch `-O2`, chưa tối ưu tay. So với C tối ưu thì tỉ số sẽ thấp hơn, và tôi
+  chưa đo con số đó.
+- *English:* One MNIST image takes about 16.07 million cycles in plain C on
+  PicoRV32 and 478 thousand cycles through the accelerator, a 33.6x speed-up
+  against a target of 10x. I measured it with the CPU cycle counter, from the
+  first register write of layer 1 to the poll that sees layer 3 done, so the
+  CPU's register writes and polling are included; copying the weights is
+  outside the interval for both runs. One caveat: the software baseline is
+  the readable reference model compiled at -O2, not hand-tuned code. Against
+  tuned C the ratio would be lower, and I have not measured that.
+
+**Q10 — câu trả lời mẫu** (nhãn: *đã chạy, có log*)
+
+- *Việt:* Tensor RAM có một cổng, đứng trước nó là một bộ chọn quyền. Khi bộ
+  tăng tốc đang `busy` thì nó giữ cổng; CPU muốn đọc hay ghi thì bị giữ lại,
+  tức là không nhận được `ready` cho tới khi `busy` hạ. Câu trả lời được gửi
+  về đúng bên đã hỏi bằng hai thanh ghi `ready` riêng, để khi quyền đổi chủ
+  giữa chừng (lúc soft reset) CPU không nhận nhầm dữ liệu của bộ tăng tốc. Hệ
+  không deadlock vì code và stack của CPU nằm ở RAM khác, nên CPU vẫn chạy
+  được và vẫn ra lệnh soft reset được. Firmware có phép thử: ghi dấu vào ô
+  cuối, cho chạy, đọc ngay ô đó; kết quả phải là giá trị bộ tăng tốc ghi và
+  thời gian chờ phải không ngắn hơn thời gian chạy.
+- *English:* The tensor RAM has a single port behind an arbiter. While the
+  accelerator is busy it owns the port, and a CPU access is stalled: it gets
+  no ready until busy falls. Each response is routed back to the master that
+  asked, through two separate ready registers, so if ownership changes in
+  between (on a soft reset) the CPU can never pick up the accelerator's data.
+  There is no deadlock because the CPU's code and stack live in a different
+  RAM, so the CPU keeps running and can always issue a soft reset. The
+  firmware tests this: it plants a marker in the last output word, starts a
+  run, and reads that word at once; it must get the accelerator's value, and
+  the wait must be at least as long as the run.
+
+**Q11 — câu trả lời mẫu** (nhãn: *đã chạy, có log*)
+
+- *Việt:* Firmware thật chạy trên RTL của cả SoC trong Verilator. Testbench
+  nhận UART bằng một bộ nhận 8N1 riêng, nạp từng ảnh thẳng vào tensor RAM, và
+  sau mỗi ảnh so năm vùng nhớ với mô hình C từng byte; 1.000 ảnh đều khớp. Tôi
+  không dừng ở đó mà tiêm lỗi vào RTL mới. Vòng đầu 11 trên 35 lỗi lọt, phần
+  lớn là lỗi giao thức mà dữ liệu vẫn tới nơi, ví dụ cầu nối bỏ pha SETUP của
+  APB. Tôi thêm bộ giám sát APB, luật bắt tay, và bốn phép tự thử; vòng sau
+  bắt 39 trên 40, lỗi còn lại tương đương trong SoC này vì `PREADY` luôn bằng
+  1. Sáu lỗi khác bị lint chặn từ lúc build, tôi báo riêng chứ không tính là
+  test bắt được.
+- *English:* The real firmware runs on the full SoC RTL in Verilator. The
+  test bench receives the UART with its own 8N1 receiver, loads each image
+  straight into the tensor RAM, and after every image compares five memory
+  regions with the C model byte for byte; all 1,000 images match. I did not
+  stop there: I injected bugs into the new RTL. In the first round 11 of 35
+  survived, mostly protocol violations that still delivered correct data,
+  such as a bridge that skipped the APB SETUP phase. I added an APB monitor,
+  handshake rules and four directed tests; the next round caught 39 of 40,
+  and the survivor is equivalent in this SoC because PREADY is always 1. Six
+  more mutants were rejected by lint at build time; I report those
+  separately, not as test detections.
+
 **Quy tắc khi tập trả lời.** Mỗi câu trả lời mang một trong ba nhãn: *đã chốt
 trong đặc tả*, *dự kiến*, hoặc *đã chạy, có log*. Việc chưa làm thì nói "tôi
 dự định" / "I plan to", không kể như đã xong. Q1 hiện ở nhãn *đã chốt trong
-đặc tả*; Q2, Q4, Q5, Q8, Q9 ở nhãn *đã chạy, có log*.
+đặc tả*; Q2, Q3, Q4, Q5, Q6, Q8, Q9, Q10, Q11 ở nhãn *đã chạy, có log*.
 
 **Q7 — cách chuẩn bị.** Tập nêu ba thứ có thật: một phép tính Quân tự làm (ví
 dụ bài 7.5), một góp ý của AI mà Quân tự đối chiếu lại (ví dụ L01), và bằng
@@ -1166,7 +1778,7 @@ phần tự kiểm và bước tiếp theo.
 ## 9. Bài tập theo vùng hay lỗi
 
 24 bài chia 8 nhóm, mỗi nhóm đi từ dễ đến khó và kết bằng một câu trắc nghiệm
-tiếng Anh. Mã trong ngoặc trỏ về lỗi liên quan ở mục 4. Hãy tự làm trước rồi
+tiếng Anh (các nhóm 9.10 đến 9.13 thêm sau, theo từng mốc). Mã trong ngoặc trỏ về lỗi liên quan ở mục 4. Hãy tự làm trước rồi
 mới xem đáp án ở mục 9.9.
 
 Nguồn: Gemini 4 Argon soạn (việc T019); Claude tính lại mọi đáp án số bằng
@@ -1292,6 +1904,31 @@ D. The APB slave interface drops `PREADY` permanently whenever the tensor RAM de
 **Bài 11.2 (Trung bình - mục 7.10):** Dùng công thức `E = Hout x Wout x Cout x (2 + S x (Kh x Kw x Cin + 1))`, tính số việc của từng lớp MNIST và tổng. So với mục 7.8: tổng này bằng tổng những dòng nào trong sổ chu kỳ?
 **Bài 11.3 (Trung bình - L19):** RAM trả lời trong tối đa `B = 2` chu kỳ chờ. (a) Khoảng cách lớn nhất giữa hai việc là bao nhiêu chu kỳ? (b) Lớp 3 của MNIST (fully connected 400 -> 10) chắc chắn xong trong bao nhiêu chu kỳ theo cận trên này?
 **Bài 11.4 (Khó - L21):** Một lượt tiêm 33 lỗi cho kết quả: 14 FAIL, 16 UNKNOWN, 3 hết giờ. (a) Bao nhiêu lỗi được xác nhận là bị bắt? (b) Sau khi dò thêm, 17 trong 19 lỗi còn lại có phản ví dụ; 2 lỗi cuối chỉ lộ khi bỏ giả định "không có soft reset". Tổng cuối cùng là bao nhiêu, và 2 lỗi cuối dạy điều gì về giả định?
+
+### 9.12 Ghép SoC và sức mạnh của testbench (mốc M4)
+**Bài 12.1 (Dễ - mục 7.13):** Với bản đồ địa chỉ của SoC, mỗi địa chỉ sau thuộc vùng nào và offset trong vùng là bao nhiêu: `0x0000_7FFC`, `0x1000_2400`, `0x4000_1004`, `0x4001_0004`?
+**Bài 12.2 (Dễ - mục 7.17):** UART gửi ký tự `'A'` (`0x41`) với `CLKDIV = 4`. (a) Viết dãy 10 bit trên dây theo thứ tự thời gian. (b) Khung dài bao nhiêu chu kỳ? (c) Bit start bắt đầu ở chu kỳ `t0`; bên nhận lấy mẫu bit `d3` ở chu kỳ nào? (d) Lượt chạy 1.000 ảnh in `30.031` ký tự; riêng việc gửi tốn ít nhất bao nhiêu chu kỳ?
+**Bài 12.3 (Trung bình - mục 7.14, 7.20):** Ở M2 một ảnh MNIST tốn `375.458` chu kỳ khi RAM trả lời ngay. Trong SoC mỗi lần truy cập RAM thêm 1 chu kỳ chờ; engine có `98.522` lần đọc vào bộ đệm, `1.762` lần đọc bias, `1.762` lần ghi. (a) Tổng số chu kỳ `busy` trong SoC? (b) Firmware đo được `478.347` chu kỳ cho cả mạng; phần của CPU là bao nhiêu chu kỳ, và chiếm bao nhiêu phần vạn (làm tròn xuống)?
+**Bài 12.4 (Trung bình - mục 7.16):** Trong phép thử `T stall`, firmware đo được `el = 0x2b09f` chu kỳ từ trước lệnh `start` đến khi đọc xong, và `CYCLES = 0x2b07e`. (a) Đổi hai số sang thập phân. (b) Hiệu là bao nhiêu chu kỳ, và nó gồm những việc gì? (c) Nếu bộ chọn quyền không giữ CPU lại, `el` sẽ cỡ bao nhiêu?
+**Bài 12.5 (Khó - L26, L27):** Vòng tiêm lỗi 1 có `41` lỗi: `6` không build được, `24` bị bắt. (a) Bao nhiêu lỗi lọt? (b) Tỉ lệ bắt đúng (làm tròn xuống phần trăm) là bao nhiêu, và con số sai nếu gộp nhầm lỗi build vào "bắt được" là bao nhiêu? (c) Vòng 2 có `46` lỗi, `6` lỗi build, `1` lỗi lọt: tỉ lệ bắt là bao nhiêu?
+**Multiple-Choice Question 12 (L26):**
+Why did skipping the APB SETUP phase in the bridge survive a run of 1,000 bit-exact images?
+A. The golden model only compares the final ten logits and ignores every intermediate feature map.
+B. Both slaves act on PSEL and PENABLE alone, so data still arrived and only a monitor could object.
+C. Verilator optimises away the SETUP phase whenever PREADY is tied high in both of the peripherals.
+D. The firmware never writes any register, so the bridge was not exercised by the thousand images.
+
+### 9.13 Đo tăng tốc (mốc M5)
+**Bài 13.1 (Dễ - mục 7.20):** Bản C tốn trung bình `16.070.463` chu kỳ mỗi ảnh, qua NNA tốn `478.347`. (a) Tăng tốc bao nhiêu lần (2 chữ số thập phân, làm tròn xuống)? (b) Với từng lớp (`7.948.271` so với `176.545`; `7.895.591` so với `291.476`; `226.484` so với `10.333`), tăng tốc bao nhiêu (làm tròn 1 chữ số)?
+**Bài 13.2 (Trung bình - L28):** Ba lớp có `48.672`, `115.200`, `4.000` phép nhân-cộng. Tính số chu kỳ cho mỗi phép nhân-cộng của bản C và của NNA ở từng lớp (làm tròn 1 chữ số). Vì sao lớp 1 của bản C đắt nhất?
+**Bài 13.3 (Khó - mục 7.20):** Tổng bản C của ảnh đầu là `16.070.346` chu kỳ. (a) Nếu chỉ lớp 1 và 2 chạy trên NNA còn lớp 3 chạy C, tăng tốc là bao nhiêu (làm tròn 1 chữ số)? (b) Nếu NNA nhanh vô hạn ở lớp 1 và 2, trần tăng tốc là bao nhiêu (làm tròn xuống)?
+**Bài 13.4 (Trung bình - mục 7.20):** (a) Lượt Sobel (ảnh 28x28, kernel 3x3, 2 kênh ra) và lượt blur (1 kênh ra) có bao nhiêu phép nhân-cộng? (b) Blur dùng 9 trọng số bằng 7 và `shift = 6`. Một vùng 3x3 toàn giá trị `100` cho đầu ra bao nhiêu, và trung bình thật là bao nhiêu?
+**Multiple-Choice Question 13 (L28):**
+Which statement about the measured 33.6x speed-up is the most accurate one to give in an interview?
+A. It holds for any C implementation because the cycle counter measures hardware time, not code.
+B. It is against the unoptimised reference C at -O2; tuned C would likely narrow the gap, unmeasured.
+C. It is a lower bound, since the plain-C run did not have to copy weights into the tensor RAM first.
+D. It was measured on one image only, so it may change by a factor of two on the other test images.
 
 ### 9.9 Đáp án
 
@@ -1425,3 +2062,35 @@ D. The APB slave interface drops `PREADY` permanently whenever the tensor RAM de
 **Bài 11.4 (L21):** Đáp án: (a) `14`; (b) `33`.
 - (a) Chỉ FAIL có phản ví dụ mới tính; UNKNOWN và hết giờ là chưa kết luận.
 - (b) `14 + 17 + 2 = 33`. Một giả định làm công cụ không nhìn thấy mọi lỗi nằm ngoài giả định; muốn thử các lỗi đó phải chạy trên nhiệm vụ không có giả định ấy.
+
+**Bài 12.1 (mục 7.13):** Đáp án: CPU RAM offset `0x7FFC`; tensor RAM offset `0x2400`; UART offset `0x004` (`STATUS`); không thuộc vùng nào.
+- `0x0000_7FFC`: bit 31:15 đều 0 nên là CPU RAM, từ cuối cùng. `0x1000_2400`: bit 31:16 = `0x1000`, là vùng logit của MNIST. `0x4000_1004`: bit 31:16 = `0x4000`, bit 15:12 = 1 nên là UART.
+- `0x4001_0004`: bit 31:16 = `0x4001`, không khớp vùng nào; `soc_top` trả 0 và bật `bus_miss`. Đây là một trong hai địa chỉ firmware cố ý đọc ở phép thử `T miss`.
+
+**Bài 12.2 (mục 7.17):** Đáp án: (a) `0 1 0 0 0 0 0 1 0 1`; (b) `40` chu kỳ; (c) `t0 + 18`; (d) `1.201.240` chu kỳ.
+- (a) start `0`, rồi `0x41 = 0100_0001` gửi bit thấp trước: `1 0 0 0 0 0 1 0`, rồi stop `1`. (b) `10 x 4`.
+- (c) `d3` là bit thứ 4 của khung (start là bit 0): `t0 + 4 x 4 + 4 / 2 = t0 + 18`. (d) `30.031 x 40`.
+
+**Bài 12.3 (mục 7.14, 7.20):** Đáp án: (a) `477.504`; (b) `843` chu kỳ, `17` phần vạn (0,17%).
+- (a) `375.458 + (98.522 + 1.762 + 1.762) = 375.458 + 102.046`. (b) `478.347 - 477.504 = 843`; `843 x 10.000 / 478.347 = 17,6`.
+
+**Bài 12.4 (mục 7.16):** Đáp án: (a) `176.287` và `176.254`; (b) `33` chu kỳ; (c) vài chục chu kỳ.
+- (b) Gồm lần ghi `start` qua cầu nối APB, chu kỳ `busy` lên, lần đọc RAM 2 chu kỳ sau khi `busy` hạ, và các lệnh `rdcycle`.
+- (c) Không bị giữ thì CPU chỉ tốn một lần ghi thanh ghi và một lần đọc RAM, cỡ 30 chu kỳ, nhỏ hơn `CYCLES` hàng nghìn lần. Testbench dùng đúng điều kiện `el >= CYCLES` để bắt.
+
+**Bài 12.5 (L26, L27):** Đáp án: (a) `11`; (b) `68%`, con số sai là `73%`; (c) `97%`.
+- (a) `41 - 6 - 24`. (b) `24 / 35 = 68,5%`; gộp nhầm: `(24 + 6) / 41 = 73,1%`. (c) `46 - 6 = 40` mô phỏng, `39 / 40 = 97,5%`.
+**MCQ 12:** **B** — Dữ liệu vẫn tới nơi vì ngoại vi chỉ nhìn `PSEL & PENABLE`; chỉ bộ giám sát giao thức mới thấy thiếu pha SETUP.
+
+**Bài 13.1 (mục 7.20):** Đáp án: (a) `33,59`; (b) `45,0`, `27,1`, `21,9`.
+- (a) `16.070.463 / 478.347 = 33,596`. (b) `45,02`; `27,09`; `21,92`.
+
+**Bài 13.2 (L28):** Đáp án: C `163,3`, `68,5`, `56,6`; NNA `3,6`, `2,5`, `2,6`.
+- Lớp 1 chỉ có 9 phép nhân-cộng cho mỗi điểm (`Cin = 1`), nên chi phí cố định của mỗi điểm (gọi hàm, tính chỉ số, làm tròn, pool, ghi) chia cho ít phép hơn. Lớp 2 có 72 phép mỗi điểm, lớp 3 có 400.
+
+**Bài 13.3 (mục 7.20):** Đáp án: (a) `23,1`; (b) `70`.
+- (a) `16.070.346 / (176.545 + 291.476 + 226.484) = 16.070.346 / 694.505`. (b) `16.070.346 / 226.484 = 70,96`, làm tròn xuống `70`.
+
+**Bài 13.4 (mục 7.20):** Đáp án: (a) `12.168` và `6.084`; (b) `98`, trung bình thật `100`.
+- (a) `26 x 26 x 2 x 9` và `26 x 26 x 1 x 9`. (b) `(9 x 100 x 7 + 32) >> 6 = 6.332 >> 6 = 98`.
+**MCQ 13:** **B** — Tỉ số phụ thuộc bản C được chọn làm mốc; phải nói rõ đó là mô hình chuẩn chưa tối ưu và bản tối ưu chưa được đo.
