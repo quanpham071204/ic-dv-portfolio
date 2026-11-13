@@ -1207,6 +1207,16 @@ sửa recipe để thất bại ngay nếu `nm` thất bại; kiểm tình huố
 rồi chạy lại từ `make check lint`. Những bước sửa/chạy lại này **chưa làm**.
 Không sửa RTL hoặc cài thêm phần mềm trong lượt chẩn đoán.
 
+**Claude duyệt và sửa recipe (phiên cloud, cùng ngày).** Chẩn đoán của
+Codex đúng: phép gán `undef="$(...)"` trả mã thoát của lệnh con nhưng
+recipe cũ không dùng mã đó. Đã sửa `model-rv32` thành
+`undef="$(...nm -u ...)" || { echo ERROR; exit 1; }` và dùng
+`$(RISCV_PREFIX)nm` thay cho tên viết cứng. Đã kiểm trên cloud:
+`make model-rv32` in PASS, mã 0; `make model-rv32 RISCV_PREFIX=no-such-tool-`
+in `ERROR: no-such-tool-nm did not run`, make trả mã 2; `make check lint`
+trả mã 0. **Chưa kiểm:** PATH trên máy Quân (cloud không đọc được máy đó),
+nên bốn lệnh nền còn lại và M6 trên máy vẫn chưa chạy.
+
 **Bài học.** Chỉ chấp nhận PASS sau khi công cụ thực sự chạy thành công;
 ghi lại môi trường và không lấy kết quả lịch sử thay cho kiểm chứng mới.
 

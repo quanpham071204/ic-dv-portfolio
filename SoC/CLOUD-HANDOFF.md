@@ -19,6 +19,11 @@
 - Lỗi công cụ phụ: sandbox không tạo được tiến trình (`setup refresh had
   errors`); các lệnh shell được chạy ngoài sandbox sau khi được cấp quyền.
 - Codex trực tiếp làm, không dùng subagent; quota trước/sau không xác định.
+- Claude (cloud) duyệt commit `456b687`: chỉ sửa sổ và nhật ký, chẩn đoán
+  đúng. Đã sửa recipe `model-rv32` để hỏng khi `nm` không chạy (kiểm cả hai
+  chiều trên cloud, `make check lint` mã 0). Việc còn lại trên máy Quân:
+  nạp PATH (`~/tools/oss-cad-suite`, `~/tools/riscv`) rồi chạy lại từ
+  `make check lint`; chưa làm.
 
 
 Quân tắt máy và cho phép: push nhánh `claude/keen-ptolemy-87e1d3`, chạy tiếp

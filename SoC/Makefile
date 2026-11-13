@@ -53,7 +53,10 @@ model-diff: $(BUILD_DIR)/nna_cli
 	$(PYTHON) model/random_diff.py --cli ./$(BUILD_DIR)/nna_cli --cases 300 --seed 1
 
 model-rv32: $(BUILD_DIR)/nna_ref_rv32.o
-	@undef="$$(riscv64-unknown-elf-nm -u $(BUILD_DIR)/nna_ref_rv32.o)"; \
+	@undef="$$($(RISCV_PREFIX)nm -u $(BUILD_DIR)/nna_ref_rv32.o)" || { \
+		echo "ERROR: $(RISCV_PREFIX)nm did not run; model-rv32 was not checked"; \
+		exit 1; \
+	}; \
 	if [ -n "$$undef" ]; then \
 		echo "ERROR: undefined symbols in $(BUILD_DIR)/nna_ref_rv32.o:"; \
 		echo "$$undef"; \
