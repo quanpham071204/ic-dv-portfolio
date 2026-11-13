@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-13, Claude duyệt M6 Level 1 sau lượt 05: 50 MHz đạt về setup và hold ở 9 góc, DRC và LVS bằng 0; **chưa sạch** về slew (12), cap (1) và antenna (6 net), nên M6 chưa đóng (L37).
+Cập nhật lần cuối: 2026-11-13, sau lượt OpenLane 08: bản tốt nhất là **lượt 07** (50 MHz đạt setup và hold ở 9 góc, DRC, LVS, cap bằng 0; còn 5 dây slew vượt dưới 4,4% ở một góc và 5 dây antenna). M6 chưa đóng (L37, L38).
 
 ## 0. Sổ này dùng thế nào
 
@@ -121,6 +121,24 @@ Năm lượt, đều ở chu kỳ 20 ns (50 MHz), đủ 9 góc (`cat reports/m6/
 | 05 | cấm cell `a2111oi_*` và `nor4_*` | +2,8275 | +0,1064 | **12** / 1 | 6 / 6 | 0 | 80.129,4 |
 
 Lượt 02 đến 05 đều kết thúc với mã thoát 2 và không có thư mục `final/`.
+
+Ba lượt tiếp theo do Claude chạy (mỗi lượt đổi một nhóm, lý do ghi trong
+`openlane/EXPERIMENTS.md`; lệnh `bash openlane/run_nna.sh --run-tag m6-50mhz-NN`,
+số đọc bằng `cat reports/m6/run-NN/summary.json` và `checks.rpt` gốc):
+
+| Lượt | Đổi gì so với lượt trước | Setup (ns) | Hold (ns) | Slew: chân / dây / xấu nhất | Cap | Antenna net / pin | DRC, LVS | Cell (µm²) |
+|---|---|---|---|---|---|---|---|---|
+| 05 | (mốc so) | +2,8275 | +0,1064 | 12 / 4 / 1,1205 ns | 1 | 6 / 6 | 0 | 80.129,4 |
+| 06 | `CTS_CLK_MAX_WIRE_LENGTH` 0 lên 200 µm | +1,8408 | +0,1062 | 12 / 4 / 1,0816 ns | **0** | 9 / 10 | 0 | 80.219,4 |
+| 07 | cấm thêm cell `nor4b_*`, `nor4bb_*` | +1,9801 | +0,0883 | 21 / 5 / **0,7830 ns** | 0 | 5 / 8 | 0 | 79.322,3 |
+| 08 | `DEFAULT_CORNER` từ `nom_ss` sang `max_ss` | +2,1237 | +0,0904 | 30 / nhiều hơn / 0,8737 ns | 0 | 5 / 5 | 0 | 79.527,5 |
+
+Giới hạn slew là 0,75 ns. Lượt 07 là bản tốt nhất: mọi vi phạm slew còn lại
+vượt dưới 4,4% (`0,7830 / 0,75 = 1,044`) và chỉ có ở góc `max_ss_100C_1v60`.
+Lượt 08 **xấu đi** (giả thuyết sai, L38), nên `openlane/nna/config.json` đã
+được trả về cấu hình của lượt 07. Cả ba lượt vẫn thoát mã 2; nguyên nhân đã
+xác minh trong log: lỗi hoãn lại "Max Slew violations" (và "Max Cap" ở lượt
+05 trở về trước). Antenna không làm flow dừng.
 
 Chưa kiểm trong lượt duyệt này: không mở GDS bằng KLayout; không chạy mô
 phỏng mức cổng trên netlist sau đi dây; không chạy lại UVM, formal, 1.000 ảnh
@@ -1539,6 +1557,71 @@ quy kết một thuật toán không sửa được lỗi. Không nới giới h
   worst path is an I/O path under a default 20% output delay, so the Fmax
   estimate depends on that assumption.
 
+### L38 — Ba lượt, ba giả thuyết: hai đúng, một sai; và "số đếm tăng" không có nghĩa là xấu đi
+
+- **Bối cảnh:** sau lượt 05 còn ba loại vi phạm (L37). Claude chạy lượt 06,
+  07, 08, mỗi lượt **một** thay đổi kèm **một dự đoán viết ra trước khi
+  chạy** trong `openlane/EXPERIMENTS.md`.
+- **Vì sao viết dự đoán trước:** nếu chỉ đổi tham số rồi nhìn kết quả, mọi kết
+  quả đều "giải thích được" sau đó, và mình không học được gì về công cụ. Viết
+  trước "tôi đổi X vì bằng chứng Y, tôi chờ Z thay đổi" thì kết quả hoặc xác
+  nhận hoặc bác bỏ một điều cụ thể. Đây là cách làm thí nghiệm, áp vào việc
+  chỉnh công cụ.
+
+  | Lượt | Bằng chứng trước khi chạy | Dự đoán | Kết quả |
+  |---|---|---|---|
+  | 06 | Log CTS lượt 05: `Using max wire length 6335um` (không dây clock nào bị chia); vi phạm cap nằm ở bộ đệm gốc cây clock | Đặt giới hạn 200 µm thì công cụ chèn bộ đệm vào dây gốc, cap hết vi phạm | **Đúng.** Log ghi `Inserted 5 buffers in 2 nets`; cap bằng 0 ở cả 9 góc |
+  | 07 | Netlist lượt 06: 3 trong 4 cell lái dây chậm là `nor4b_1`; mẫu `nor4_*` của lượt 05 không khớp họ `nor4b` | Cấm `nor4b_*` thì ba dây đó hết vi phạm | **Đúng.** Dây 1,08 ns biến mất; xấu nhất còn 0,783 ns |
+  | 08 | Vi phạm còn lại chỉ có ở góc dây dẫn `max`; các bước sửa tối ưu theo `DEFAULT_CORNER` là góc `nom` | Cho các bước sửa nhìn góc `max` thì chúng sửa nốt | **Sai.** Slew tăng lên 30 chân, xấu nhất 0,874 ns, và quay lại cả ba góc chậm |
+
+- **Bài học từ lượt 08 (giả thuyết sai):** lập luận nghe hợp lý nhưng công cụ
+  không hoạt động như mình tưởng. Chưa rõ vì sao; một manh mối đo được ở lượt
+  07: phép phân tích timing **trước** đi dây chi tiết báo 0 vi phạm slew ở góc
+  chậm (`44-openroad-stamidpnr-3/state_out.json`), còn **sau** khi trích điện
+  trở và điện dung thật của dây thì có 21 (`56-openroad-stapostpnr`). Tức là
+  vi phạm sinh ra do **ước lượng dây trước khi đi dây thấp hơn thực tế**, và
+  nhiều dây vi phạm có thêm diode antenna được chèn **sau** bước sửa. Đổi góc
+  mặc định không chữa được khoảng lệch đó. Một giả thuyết sai được ghi lại
+  vẫn có ích: nó loại một hướng và chỉ sang hướng khác.
+- **"Số đếm tăng" khác "xấu đi":** từ lượt 06 sang 07, số chân vi phạm tăng
+  từ 12 lên 21. Nhìn bảng tóm tắt thì tưởng tệ hơn. Mở `checks.rpt`:
+
+  | | Lượt 06 | Lượt 07 |
+  |---|---|---|
+  | Số chân vi phạm | 12 | 21 |
+  | Số dây | 4 | 5 |
+  | Vượt giới hạn nhiều nhất | 44% (1,0816 / 0,75) | 4,4% (0,7830 / 0,75) |
+  | Số góc có vi phạm | 3 | 1 |
+
+  Dây mới ở lượt 07 có nhiều tải hơn (các bộ đệm `fanout…` và diode
+  `ANTENNA_…`), mỗi tải là một chân, nên một dây đóng góp tới 9 dòng. Mức độ
+  thì giảm mười lần. Muốn so hai lượt phải so **giá trị xấu nhất** và **số
+  góc**, không so số dòng.
+- **Cái giá của từng bước** (không có bước nào miễn phí):
+  - Lượt 06: hết cap, nhưng setup giảm 0,99 ns (`2,8275 − 1,8408`) và antenna
+    tăng từ 6 lên 9 dây.
+  - Lượt 07: hết dây slew nặng, nhưng hold giảm từ +0,106 xuống +0,088 ns.
+    Vẫn dương, nhưng hold là thứ **không sửa được bằng cách hạ tần số**, nên
+    phải theo dõi.
+- **Vì sao flow thoát mã 2 (đã xác minh, trước đó là suy đoán):**
+  `grep -n -A14 "deferred" reports/m6/openlane-05.log` cho thấy OpenLane gom
+  các lỗi "hoãn lại" và báo ở cuối: `Max Slew violations` và `Max Cap
+  violations`. "Hoãn lại" nghĩa là flow vẫn chạy hết để tạo đủ báo cáo rồi
+  mới báo lỗi, nên có GDS mà không có thư mục `final/`. Từ lượt 06 chỉ còn
+  `Max Slew`. Antenna chỉ bị ghi "Failed" trong báo cáo khả năng chế tạo.
+- **Trạng thái sau ba lượt:** bản tốt nhất là lượt 07. Còn lại: 5 dây slew sát
+  ngưỡng ở một góc, 5 dây antenna (xấu nhất 1,65 lần). Hướng kế tiếp, chưa
+  làm: ép chặt giới hạn slew **chỉ trong lúc đặt và đi dây** (file ràng buộc
+  riêng cho giai đoạn này qua `PNR_SDC_FILE`, ví dụ 0,6 ns) trong khi bước
+  kiểm cuối vẫn dùng 0,75 ns. Đây là cách làm quen thuộc: thiết kế chặt hơn
+  yêu cầu để bù phần ước lượng thiếu. Khác với "nới giới hạn của bộ kiểm",
+  việc này không che lỗi vì bước kiểm cuối không đổi.
+- **Nếu bị hỏi:** I closed the max-capacitance violation by limiting clock
+  wire length, and removed the worst slew violator by excluding a weak cell
+  family I found in the netlist. A third change, switching the optimisation
+  corner, made things worse and I reverted it. Each run changed one thing and
+  had a written prediction, so I know which changes actually worked.
+
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
 - [ ] Tài nguyên dùng chung: đã liệt kê mọi bên dùng, kể cả stack? (L01)
@@ -1577,6 +1660,9 @@ quy kết một thuật toán không sửa được lỗi. Không nới giới h
 - [ ] Ai đó báo "xong": đĩa đã đổi gì (`git status`, `git log`, `find -newermt`)? (L37)
 - [ ] Số đếm vi phạm: đã mở báo cáo gốc xem bao nhiêu dây thật, vượt bao nhiêu phần trăm? (L37)
 - [ ] Slack đạt: đường tới hạn là đường trong khối hay đường qua cổng vào ra, theo ràng buộc nào? (L37)
+- [ ] Chỉnh công cụ: mỗi lượt một thay đổi, có bằng chứng và dự đoán viết trước? (L38)
+- [ ] So hai lượt: đã so giá trị xấu nhất và số góc, không chỉ số dòng vi phạm? (L38)
+- [ ] Sửa một chỉ số: đã xem chỉ số nào khác trả giá (setup, hold, antenna, diện tích)? (L38)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
 

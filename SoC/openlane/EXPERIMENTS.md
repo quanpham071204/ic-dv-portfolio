@@ -37,3 +37,60 @@ of setup slack. Not clean yet. Source: reports/m6/run-05/summary.json and
 runs/m6-50mhz-05/56-openroad-stapostpnr/max_ss_100C_1v60/checks.rpt.
 Next candidates, one group per run: CTS parameters for the clock root cap;
 port diodes and more antenna repair iterations; the four slew nets.
+
+06 (Claude): changes only the clock tree relative to 05: CTS_CLK_MAX_WIRE_LENGTH
+0 -> 200 um. Target: the single max-cap violation, clkbuf_0_clk/X (root clock
+buffer), 0.2292 pF against 0.2 in run 05, unchanged since run 02.
+Evidence for the choice: runs/m6-50mhz-05/34-openroad-cts log prints
+"Repairing long wires on clock nets" followed by "Using max wire length
+6335um", i.e. with the default 0 no clock wire is ever split; the same log
+reports an average sink wire length of 618 um. A 200 um limit should make
+the resizer insert buffers along the root net and so cut its capacitance.
+Expected side effects to watch: more clock buffers (area, clock power),
+changed skew and therefore hold slack. Everything else as in 05.
+Command: bash openlane/run_nna.sh --run-tag m6-50mhz-06.
+
+06 finished exit 2: max cap 0 in all nine corners (was 1): the CTS log now
+prints "Inserted 5 buffers in 2 nets". Setup +1.8408 ns (was +2.8275, worst
+path still flop -> mem_addr[30] output port), hold +0.1062 ns, slew 12 (the
+same 4 nets), antenna 9 nets/10 pins (was 6/6), DRC/LVS 0, cell area
+80219.4 um2. The deferred error now lists only Max Slew (three ss corners).
+Source: reports/m6/run-06/summary.json, reports/m6/openlane-06.log.
+
+07 (Claude): changes only the cell exclusion list relative to 06: add
+sky130_fd_sc_hd__nor4b_* and nor4bb_*. Evidence: in the run-06 netlist
+(runs/m6-50mhz-06/53-openroad-fillinsertion/nna.nl.v) three of the four
+drivers of the violating nets are nor4b_1 (_05822_, _06180_, _10309_); the
+run-05 pattern nor4_* does not match the nor4b family. The fourth driver is
+a nor2_2 (_07734_, 0.823 ns against 0.75), left alone in this run.
+Command: bash openlane/run_nna.sh --run-tag m6-50mhz-07.
+
+07 finished exit 2: the 1.08 ns violator is gone. Slew 21 pins on 5 nets, all
+within 4.4% of the limit (worst 0.7830 ns against 0.75) and **only in the
+max_ss_100C_1v60 corner** (nom_ss and min_ss: 0; run 06 had 9/6/12). Cap 0.
+Setup +1.9801 ns, hold +0.0883 ns (was +0.1062), antenna 5 nets/8 pins
+(worst ratio 1.65), DRC/LVS 0, cell area 79322.3 um2, 73 antenna diodes.
+Drivers now: and3b_4, nor2_1 (x2), nor2_4; several loads are ANTENNA diodes
+and fanout buffers. Source: reports/m6/run-07/summary.json and
+runs/m6-50mhz-07/56-openroad-stapostpnr/max_ss_100C_1v60/checks.rpt.
+
+08 (Claude): changes only DEFAULT_CORNER, nom_ss_100C_1v60 -> max_ss_100C_1v60.
+Reason: the remaining slew violations exist only with the "max" interconnect
+corner; the repair steps optimise against DEFAULT_CORNER, which so far used
+the nominal interconnect. Not excluding more cell families: the drivers are
+ordinary nor2 cells and the misses are small, so chasing them one family at
+a time would not converge. Risk: tighter repair costs area and may move
+setup/hold. Command: bash openlane/run_nna.sh --run-tag m6-50mhz-08.
+
+08 finished exit 2: **worse**. Slew 30 pins, worst 0.8737 ns, again in all
+three ss corners; cap 0; setup +2.1237 ns, hold +0.0904 ns; antenna 5 nets/5
+pins but worst ratio 3.77 (was 1.65); cell area 79527.5 um2. The prediction
+was wrong, so DEFAULT_CORNER is reverted: config.json now equals the run-07
+configuration, the best run so far.
+Measured clue from run 07: slew violations at ss are 0 before detailed
+routing (44-openroad-stamidpnr-3) and 21 after extraction
+(56-openroad-stapostpnr); several violating nets carry ANTENNA diodes added
+after the repair step. Next candidate (not run): over-constrain slew during
+place and route only, through PNR_SDC_FILE (e.g. max transition 0.6 ns),
+keeping signoff at 0.75 ns.
+
