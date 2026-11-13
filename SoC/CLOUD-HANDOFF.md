@@ -1,3 +1,6 @@
+> T033 mới nhất: power MNIST 4,092 mW; FPGA đã đo, hold biên FAIL.
+> Xem AI/T033-M6-REPORT.md từ gốc repo; M6 chưa đóng.
+
 > Mới nhất: lượt 14 **PASS**; flow exit 0. M6 toàn bộ chưa đóng.
 > [Báo cáo T031](../AI/T031-M6-KETQUA.md); nội dung dưới chứa lịch sử.
 
@@ -374,3 +377,15 @@ Chi tiết: AI/T031-M6-KETQUA.md (từ gốc repo), sổ L39–L42.
 | 14 | +0.3638 | +0.0455 | 0/0 | 0/0 | 91874.4 | 0 |
 
 Chọn cấu hình 14 làm mặc định sau khi flow và analyzer cùng qua. Không mở 15/Level 2.
+
+
+### T033 — Power/FPGA đã đo, chờ Claude duyệt
+
+| Top | LUT | FF | BRAM36 eq. | DSP | Toàn bộ setup/hold ns | Nội bộ setup/hold ns | Fmax nội bộ ước lượng MHz |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| nna | 965 | 699 | 0 | 1 | +5.395 / -1.528 | +6.173 / +0.061 | 72.32 |
+| soc | 2701 | 1603 | 24 | 5 | +6.201 / -1.249 | +6.201 / +0.051 | 72.47 |
+
+Power 4,091753 mW, năng lượng 30,7340 µJ/ảnh trong cửa sổ ghi.
+Global FPGA hold FAIL, nội bộ PASS; startup shortcut còn cần Administrator.
+Báo cáo mới: AI/T033-M6-REPORT.md từ gốc repo.

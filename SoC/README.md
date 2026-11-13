@@ -162,16 +162,35 @@ Slew/cap violations: 0/0; antenna: 0 nets/0 pins.
 DRC Magic/KLayout/routing and LVS: [0, 0, 0, 0]; flow exit 0.
 Cell area: 91874.4 µm². Full evidence: reports/m6/run-14/.
 Original flow exits 12/13 remain unknown. Fanout is reported separately.
-The full M6 milestone remains open (activity-based power, FPGA, Level 2 scope).
+Activity-based power and FPGA reports are now available below; M6 remains open.
 No RTL changes; UVM/formal/1,000-image results were not rerun.
 See [OpenLane](openlane/README.md) and ../AI/T031-M6-KETQUA.md.
+
+## MNIST power and Artix-7 reports
+
+NNA functional activity estimate: **4.091753 mW**, TT/25°C/1.8 V,
+50 MHz, selected MNIST image0; 375,560-cycle window (7.5112 ms),
+**30.7340 µJ**. Gate-level outputs match C and exported logits. Zero-delay
+SAIF excludes glitches, CPU/external RAM and unmodeled physical-cell power;
+this is an estimate for one image, not silicon power. [Method](sim/power/README.md).
+
+| Top | LUT | FF | BRAM36 eq. | DSP | Toàn bộ setup/hold ns | Nội bộ setup/hold ns | Fmax nội bộ ước lượng MHz |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| nna | 965 | 699 | 0 | 1 | +5.395 / -1.528 | +6.173 / +0.061 | 72.32 |
+| soc | 2701 | 1603 | 24 | 5 | +6.201 / -1.249 | +6.201 / +0.051 | 72.47 |
+
+Vivado2025.1, xc7a100tcsg324-1, out-of-context. **Global FPGA timing FAILS
+hold under the recorded I/O assumptions**; internal register timing passes
+50 MHz. Fmax is an internal setup-based estimate, not a frequency sweep or
+full-interface operating frequency. Route and DRC pass; all coverage checks
+are zero. [FPGA reproduction](fpga/README.md), [full report](../AI/T033-M6-REPORT.md).
 
 ## Not done or not re-checked
 
 - M6 Level 1 (NNA only) has been run through OpenLane/sky130; results and
   remaining violations are in [openlane/README.md](openlane/README.md).
-  Full-SoC physical design (Level 2), Vivado synthesis and silicon measurements
-  have not been performed.
+  Full-SoC ASIC physical design (Level 2) and silicon measurements have not
+  been performed. Vivado OOC reports now exist; boundary hold remains open.
 - The whole SoC synthesises with Yosys to generic gates (`make soc-synth`:
   22,751 cells, 1,741 of them flip-flops, RAMs kept as memories). That is a
   smoke test only: no timing, no area against a real cell library.

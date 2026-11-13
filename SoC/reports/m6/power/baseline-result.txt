@@ -1,0 +1,9 @@
+make check lint: exit 0
+ALL PASS
+PASS: 300/300 random cases matched (seed=1, valid=255, illegal=45, wrap=49).
+PASS  model-rv32: 0 undefined symbols
+All checks passed.
+All checks passed.
+verilator --lint-only -Wall sim/hello/hello_counter.sv
+verilator --lint-only -Wall --top-module nna rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv
+verilator --lint-only -Wall --timescale 1ns/1ps --top-module soc_top rtl/soc/soc_lint.vlt rtl/soc/soc_top.sv rtl/soc/soc_ram.sv rtl/soc/soc_tensor_mux.sv rtl/soc/soc_apb_bridge.sv rtl/soc/soc_uart_tx.sv rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv rtl/third_party/picorv32.v

@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-13, lượt 14 vật lý PASS; M6 chưa đóng, chờ Claude duyệt (L43).
+Cập nhật lần cuối: 2026-11-13, T033 đo power MNIST và Vivado Artix-7; hold biên FPGA còn FAIL, chờ Claude duyệt (L44–L46).
 
 ## 0. Sổ này dùng thế nào
 
@@ -92,6 +92,18 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 đạt thì trả lại (tối đa 2 lần) -> ghi bài học vào sổ.
 
 ## 2. Nhật ký tiến độ
+
+### T033 — Power/FPGA, chờ Claude duyệt
+
+Power một ảnh MNIST: 4,091753 mW, 30,7340 µJ. Lệnh `bash openlane/run_power.sh`.
+
+| Top | LUT | FF | BRAM36 eq. | DSP | Toàn bộ setup/hold ns | Nội bộ setup/hold ns | Fmax nội bộ ước lượng MHz |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| nna | 965 | 699 | 0 | 1 | +5.395 / -1.528 | +6.173 / +0.061 | 72.32 |
+| soc | 2701 | 1603 | 24 | 5 | +6.201 / -1.249 | +6.201 / +0.051 | 72.47 |
+
+FPGA timing toàn bộ FAIL ở hold biên; nội bộ PASS. Lệnh `fpga/run_ooc.tcl`
+và `fpga/report_internal.tcl` theo fpga/README.md. Không đóng M6.
 
 ### T031 — Lượt 14, Quân cho chạy thêm (chờ Claude duyệt)
 
@@ -1804,6 +1816,50 @@ analysis.txt. Chọn cấu hình 14 làm mặc định sau khi flow và analyzer
 
 **Bài học.** Kết luận theo số đo cuối; giả thuyết không phải lời hứa hội tụ.
 Wrapper tách phiên giúp lưu mã thật; M6 toàn bộ vẫn cần các phần còn lại.
+
+### L44 — Power mặc định không phải power của workload
+
+**Hiện tượng.** OpenLane có số power dù chưa chạy ảnh MNIST.
+**Nguyên nhân.** STA có thể dùng hoạt động giả định; nguồn switching chưa
+phải dữ liệu inference. **Xung đột.** Cần số power nhưng không được gắn
+nhãn workload cho số mặc định. **Lý thuyết.** Switching phụ thuộc điện dung,
+điện áp và tần suất chuyển mức; SAIF ghi thời gian mức và số chuyển trạng thái.
+**Ví dụ.** Cùng TT/netlist14: default 3,137402 mW, SAIF một ảnh 4,091753 mW.
+**Cách xử lý.** Mô phỏng netlist, so cả 3 lớp/logits với C, ghi375.560 chu kỳ;
+OpenSTA đọc SAIF+SPEF+SDC, kiểm37.947 chân chức năng không có unknown.
+1.414 unknown đều là trạng thái nội bộ Liberty, tách riêng. 7 ca kiểm evidence
+qua, gồm6 ca dữ liệu hỏng bị từ chối. **Bài học.** Phải ghi nguồn activity
+và giới hạn: zero-delay bỏ glitch, chưa tính CPU/RAM và cell vật lý thiếu
+power model; không biến ước lượng một ảnh thành số đo silicon.
+
+### L45 — Vivado exit0 nhưng XDC bị bỏ qua; ràng buộc đúng làm lộ hold âm
+
+**Hiện tượng.** Lượt FPGA đầu báo PASS nhưng check_timing phát hiện81 input
+NNA và 1 input SoC thiếu input delay. **Nguyên nhân.** remove_from_collection
+không được hỗ trợ trong XDC; tool ghi critical warning và tiếp tục.
+**Xung đột.** Slack đẹp khi thiếu ràng buộc không phải kết quả hợp lệ.
+**Lý thuyết.** Coverage ràng buộc là điều kiện để đọc STA; hold độc lập chu
+kỳ, nới clock không tự chữa hold. **Ví dụ.** V2 input min 0 ns, captureclock
+1,899ns và data 0,924 ns ở mem_rdata[20]→bias_reg[20]/D tạo hold −1,528 ns.
+**Cách xử lý.** Sửa XDC, kiểm12 nhóm coverage 0, chạy lại thật; giữ global
+FPGA FAIL. Đo reg→reg riêng cho thấy nội bộ qua 50 MHz, nhưng không dùng
+PASS nội bộ để thay global FAIL. OOC thiếu vị trí cổng vật lý phải báo giới
+hạn. **Bài học.** Không nới min input hoặc bỏ đường lỗi để lấy PASS; không
+gọi Fmax ước lượng từ setup là tần số toàn giao tiếp đạt được.
+
+### L46 — Registry còn tên công cụ nhưng thư mục cũ đã mất
+
+**Hiện tượng.** Registry/startup ghi D:/Chip_lab, thư mục không tồn tại.
+**Nguyên nhân.** Bản cài hoạt động nằm D:/Hoc/251/ChipLab/Lab/2025.1/Vivado;
+shortcut Xilinx Information Center vẫn gọi xic.exe ở đường cũ.
+**Xung đột.** AI cần chung đường dẫn hiện hành, nhưng không cần chép lại SDK.
+**Lý thuyết.** Registry chỉ là metadata; kiểm bằng launcher và batch thực.
+**Ví dụ.** Shared entry D:/Hoc/261/_tools/fpga gọi được Vivado 2025.1.
+**Cách xử lý.** ConfigJSON+Use-Vivado.ps1 chỉ đổi PATH của tiến trình.
+Sao lưu shortcut; Rename bị Windows Access denied vì CommonStartup cần admin,
+nên giữ nguyên và cung cấp script có kiểm target để user chạy Administrator.
+**Bài học.** Không nói đã sửa startup khi mới tạo backup; không nhầm phần
+mềm tìm thấy với đường dẫn đã kiểm chạy.
 
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 

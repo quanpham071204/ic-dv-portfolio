@@ -1,0 +1,967 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.1 (win64) Build 6140274 Thu May 22 00:12:29 MDT 2025
+| Date         : Fri Nov 13 21:23:54 2026
+| Host         : MSI running 64-bit major release  (build 9200)
+| Command      : report_timing -from [all_registers -clock clk] -to [all_registers -clock clk] -setup -max_paths 10 -file D:/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/reports/m6/fpga-soc-v2/timing-internal-setup.rpt
+| Design       : soc_top
+| Device       : 7a100t-csg324
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (MET) :             6.201ns  (required time - arrival time)
+  Source:                 u_nna/u_regs/shift_reg[2]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Destination:            u_nna/u_engine/pmax_reg[1]/CE
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            20.000ns  (clk rise@20.000ns - clk rise@0.000ns)
+  Data Path Delay:        13.406ns  (logic 4.579ns (34.157%)  route 8.827ns (65.843%))
+  Logic Levels:           21  (CARRY4=13 LUT3=1 LUT5=2 LUT6=5)
+  Clock Path Skew:        -0.053ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    1.661ns = ( 21.661 - 20.000 ) 
+    Source Clock Delay      (SCD):    1.801ns
+    Clock Pessimism Removal (CPR):    0.087ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=1719, unset)         1.801     1.801    u_nna/u_regs/clk
+    SLICE_X27Y22         FDRE                                         r  u_nna/u_regs/shift_reg[2]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X27Y22         FDRE (Prop_fdre_C_Q)         0.456     2.257 r  u_nna/u_regs/shift_reg[2]/Q
+                         net (fo=72, routed)          1.427     3.684    u_nna/u_engine/pmax_reg[3]_i_4_0[2]
+    SLICE_X45Y20         LUT6 (Prop_lut6_I2_O)        0.124     3.808 r  u_nna/u_engine/pmax[3]_i_8/O
+                         net (fo=1, routed)           0.000     3.808    u_nna/u_engine/pmax[3]_i_8_n_0
+    SLICE_X45Y20         CARRY4 (Prop_carry4_S[0]_CO[3])
+                                                      0.532     4.340 r  u_nna/u_engine/pmax_reg[3]_i_4/CO[3]
+                         net (fo=1, routed)           0.000     4.340    u_nna/u_engine/pmax_reg[3]_i_4_n_0
+    SLICE_X45Y21         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.454 r  u_nna/u_engine/pmax_reg[7]_i_17/CO[3]
+                         net (fo=1, routed)           0.000     4.454    u_nna/u_engine/pmax_reg[7]_i_17_n_0
+    SLICE_X45Y22         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.568 r  u_nna/u_engine/pmax_reg[7]_i_16/CO[3]
+                         net (fo=1, routed)           0.000     4.568    u_nna/u_engine/pmax_reg[7]_i_16_n_0
+    SLICE_X45Y23         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.682 r  u_nna/u_engine/pmax_reg[7]_i_14/CO[3]
+                         net (fo=1, routed)           0.000     4.682    u_nna/u_engine/pmax_reg[7]_i_14_n_0
+    SLICE_X45Y24         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.796 r  u_nna/u_engine/pmax_reg[7]_i_15/CO[3]
+                         net (fo=1, routed)           0.009     4.805    u_nna/u_engine/pmax_reg[7]_i_15_n_0
+    SLICE_X45Y25         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.919 r  u_nna/u_engine/pmax_reg[7]_i_13/CO[3]
+                         net (fo=1, routed)           0.000     4.919    u_nna/u_engine/pmax_reg[7]_i_13_n_0
+    SLICE_X45Y26         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.033 r  u_nna/u_engine/v81_carry__0_i_21/CO[3]
+                         net (fo=1, routed)           0.000     5.033    u_nna/u_engine/v81_carry__0_i_21_n_0
+    SLICE_X45Y27         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.147 r  u_nna/u_engine/v81_carry__2_i_6/CO[3]
+                         net (fo=1, routed)           0.000     5.147    u_nna/u_engine/v81_carry__2_i_6_n_0
+    SLICE_X45Y28         CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.222     5.369 f  u_nna/u_engine/v81_carry__2_i_2/O[0]
+                         net (fo=40, routed)          0.869     6.238    u_nna/u_engine/acc_reg[32]_0[8]
+    SLICE_X50Y24         LUT5 (Prop_lut5_I2_O)        0.299     6.537 f  u_nna/u_engine/v81_carry__0_i_24/O
+                         net (fo=3, routed)           0.488     7.025    u_nna/u_regs/v81_carry__0_i_9_0
+    SLICE_X52Y25         LUT6 (Prop_lut6_I5_O)        0.124     7.149 f  u_nna/u_regs/v81_carry__0_i_20/O
+                         net (fo=2, routed)           0.686     7.835    u_nna/u_regs/v81_carry__0_i_20_n_0
+    SLICE_X52Y25         LUT3 (Prop_lut3_I2_O)        0.124     7.959 f  u_nna/u_regs/v81_carry__0_i_9/O
+                         net (fo=4, routed)           0.736     8.695    u_nna/u_regs/v81_carry__0_i_9_n_0
+    SLICE_X49Y27         LUT6 (Prop_lut6_I0_O)        0.124     8.819 r  u_nna/u_regs/v81_carry__0_i_1/O
+                         net (fo=1, routed)           0.477     9.295    u_nna/u_engine/DI[2]
+    SLICE_X50Y27         CARRY4 (Prop_carry4_DI[3]_CO[3])
+                                                      0.396     9.691 r  u_nna/u_engine/v81_carry__0/CO[3]
+                         net (fo=1, routed)           0.000     9.691    u_nna/u_engine/v81_carry__0_n_0
+    SLICE_X50Y28         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     9.808 r  u_nna/u_engine/v81_carry__1/CO[3]
+                         net (fo=1, routed)           0.000     9.808    u_nna/u_engine/v81_carry__1_n_0
+    SLICE_X50Y29         CARRY4 (Prop_carry4_CI_CO[1])
+                                                      0.157     9.965 f  u_nna/u_engine/v81_carry__2/CO[1]
+                         net (fo=16, routed)          0.955    10.921    u_nna/u_engine/v81
+    SLICE_X48Y24         LUT5 (Prop_lut5_I1_O)        0.332    11.253 f  u_nna/u_engine/pmax0_carry_i_14/O
+                         net (fo=2, routed)           0.697    11.950    u_nna/u_engine/pmax0_carry_i_14_n_0
+    SLICE_X47Y25         LUT6 (Prop_lut6_I1_O)        0.124    12.074 r  u_nna/u_engine/pmax0_carry_i_4/O
+                         net (fo=1, routed)           0.501    12.574    u_nna/u_engine/pmax0_carry_i_4_n_0
+    SLICE_X47Y24         CARRY4 (Prop_carry4_DI[0]_CO[3])
+                                                      0.526    13.100 r  u_nna/u_engine/pmax0_carry/CO[3]
+                         net (fo=1, routed)           0.953    14.054    u_nna/u_engine/pmax0_carry_n_0
+    SLICE_X39Y18         LUT6 (Prop_lut6_I2_O)        0.124    14.178 r  u_nna/u_engine/pmax[7]_i_1/O
+                         net (fo=8, routed)           1.029    15.207    u_nna/u_engine/pmax[7]_i_1_n_0
+    SLICE_X49Y24         FDRE                                         r  u_nna/u_engine/pmax_reg[1]/CE
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)       20.000    20.000 r  
+                                                      0.000    20.000 r  clk (IN)
+                         net (fo=1719, unset)         1.661    21.661    u_nna/u_engine/clk
+    SLICE_X49Y24         FDRE                                         r  u_nna/u_engine/pmax_reg[1]/C
+                         clock pessimism              0.087    21.748    
+                         clock uncertainty           -0.135    21.613    
+    SLICE_X49Y24         FDRE (Setup_fdre_C_CE)      -0.205    21.408    u_nna/u_engine/pmax_reg[1]
+  -------------------------------------------------------------------
+                         required time                         21.408    
+                         arrival time                         -15.207    
+  -------------------------------------------------------------------
+                         slack                                  6.201    
+
+Slack (MET) :             6.201ns  (required time - arrival time)
+  Source:                 u_nna/u_regs/shift_reg[2]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Destination:            u_nna/u_engine/pmax_reg[2]/CE
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            20.000ns  (clk rise@20.000ns - clk rise@0.000ns)
+  Data Path Delay:        13.406ns  (logic 4.579ns (34.157%)  route 8.827ns (65.843%))
+  Logic Levels:           21  (CARRY4=13 LUT3=1 LUT5=2 LUT6=5)
+  Clock Path Skew:        -0.053ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    1.661ns = ( 21.661 - 20.000 ) 
+    Source Clock Delay      (SCD):    1.801ns
+    Clock Pessimism Removal (CPR):    0.087ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=1719, unset)         1.801     1.801    u_nna/u_regs/clk
+    SLICE_X27Y22         FDRE                                         r  u_nna/u_regs/shift_reg[2]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X27Y22         FDRE (Prop_fdre_C_Q)         0.456     2.257 r  u_nna/u_regs/shift_reg[2]/Q
+                         net (fo=72, routed)          1.427     3.684    u_nna/u_engine/pmax_reg[3]_i_4_0[2]
+    SLICE_X45Y20         LUT6 (Prop_lut6_I2_O)        0.124     3.808 r  u_nna/u_engine/pmax[3]_i_8/O
+                         net (fo=1, routed)           0.000     3.808    u_nna/u_engine/pmax[3]_i_8_n_0
+    SLICE_X45Y20         CARRY4 (Prop_carry4_S[0]_CO[3])
+                                                      0.532     4.340 r  u_nna/u_engine/pmax_reg[3]_i_4/CO[3]
+                         net (fo=1, routed)           0.000     4.340    u_nna/u_engine/pmax_reg[3]_i_4_n_0
+    SLICE_X45Y21         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.454 r  u_nna/u_engine/pmax_reg[7]_i_17/CO[3]
+                         net (fo=1, routed)           0.000     4.454    u_nna/u_engine/pmax_reg[7]_i_17_n_0
+    SLICE_X45Y22         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.568 r  u_nna/u_engine/pmax_reg[7]_i_16/CO[3]
+                         net (fo=1, routed)           0.000     4.568    u_nna/u_engine/pmax_reg[7]_i_16_n_0
+    SLICE_X45Y23         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.682 r  u_nna/u_engine/pmax_reg[7]_i_14/CO[3]
+                         net (fo=1, routed)           0.000     4.682    u_nna/u_engine/pmax_reg[7]_i_14_n_0
+    SLICE_X45Y24         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.796 r  u_nna/u_engine/pmax_reg[7]_i_15/CO[3]
+                         net (fo=1, routed)           0.009     4.805    u_nna/u_engine/pmax_reg[7]_i_15_n_0
+    SLICE_X45Y25         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.919 r  u_nna/u_engine/pmax_reg[7]_i_13/CO[3]
+                         net (fo=1, routed)           0.000     4.919    u_nna/u_engine/pmax_reg[7]_i_13_n_0
+    SLICE_X45Y26         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.033 r  u_nna/u_engine/v81_carry__0_i_21/CO[3]
+                         net (fo=1, routed)           0.000     5.033    u_nna/u_engine/v81_carry__0_i_21_n_0
+    SLICE_X45Y27         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.147 r  u_nna/u_engine/v81_carry__2_i_6/CO[3]
+                         net (fo=1, routed)           0.000     5.147    u_nna/u_engine/v81_carry__2_i_6_n_0
+    SLICE_X45Y28         CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.222     5.369 f  u_nna/u_engine/v81_carry__2_i_2/O[0]
+                         net (fo=40, routed)          0.869     6.238    u_nna/u_engine/acc_reg[32]_0[8]
+    SLICE_X50Y24         LUT5 (Prop_lut5_I2_O)        0.299     6.537 f  u_nna/u_engine/v81_carry__0_i_24/O
+                         net (fo=3, routed)           0.488     7.025    u_nna/u_regs/v81_carry__0_i_9_0
+    SLICE_X52Y25         LUT6 (Prop_lut6_I5_O)        0.124     7.149 f  u_nna/u_regs/v81_carry__0_i_20/O
+                         net (fo=2, routed)           0.686     7.835    u_nna/u_regs/v81_carry__0_i_20_n_0
+    SLICE_X52Y25         LUT3 (Prop_lut3_I2_O)        0.124     7.959 f  u_nna/u_regs/v81_carry__0_i_9/O
+                         net (fo=4, routed)           0.736     8.695    u_nna/u_regs/v81_carry__0_i_9_n_0
+    SLICE_X49Y27         LUT6 (Prop_lut6_I0_O)        0.124     8.819 r  u_nna/u_regs/v81_carry__0_i_1/O
+                         net (fo=1, routed)           0.477     9.295    u_nna/u_engine/DI[2]
+    SLICE_X50Y27         CARRY4 (Prop_carry4_DI[3]_CO[3])
+                                                      0.396     9.691 r  u_nna/u_engine/v81_carry__0/CO[3]
+                         net (fo=1, routed)           0.000     9.691    u_nna/u_engine/v81_carry__0_n_0
+    SLICE_X50Y28         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     9.808 r  u_nna/u_engine/v81_carry__1/CO[3]
+                         net (fo=1, routed)           0.000     9.808    u_nna/u_engine/v81_carry__1_n_0
+    SLICE_X50Y29         CARRY4 (Prop_carry4_CI_CO[1])
+                                                      0.157     9.965 f  u_nna/u_engine/v81_carry__2/CO[1]
+                         net (fo=16, routed)          0.955    10.921    u_nna/u_engine/v81
+    SLICE_X48Y24         LUT5 (Prop_lut5_I1_O)        0.332    11.253 f  u_nna/u_engine/pmax0_carry_i_14/O
+                         net (fo=2, routed)           0.697    11.950    u_nna/u_engine/pmax0_carry_i_14_n_0
+    SLICE_X47Y25         LUT6 (Prop_lut6_I1_O)        0.124    12.074 r  u_nna/u_engine/pmax0_carry_i_4/O
+                         net (fo=1, routed)           0.501    12.574    u_nna/u_engine/pmax0_carry_i_4_n_0
+    SLICE_X47Y24         CARRY4 (Prop_carry4_DI[0]_CO[3])
+                                                      0.526    13.100 r  u_nna/u_engine/pmax0_carry/CO[3]
+                         net (fo=1, routed)           0.953    14.054    u_nna/u_engine/pmax0_carry_n_0
+    SLICE_X39Y18         LUT6 (Prop_lut6_I2_O)        0.124    14.178 r  u_nna/u_engine/pmax[7]_i_1/O
+                         net (fo=8, routed)           1.029    15.207    u_nna/u_engine/pmax[7]_i_1_n_0
+    SLICE_X49Y24         FDRE                                         r  u_nna/u_engine/pmax_reg[2]/CE
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)       20.000    20.000 r  
+                                                      0.000    20.000 r  clk (IN)
+                         net (fo=1719, unset)         1.661    21.661    u_nna/u_engine/clk
+    SLICE_X49Y24         FDRE                                         r  u_nna/u_engine/pmax_reg[2]/C
+                         clock pessimism              0.087    21.748    
+                         clock uncertainty           -0.135    21.613    
+    SLICE_X49Y24         FDRE (Setup_fdre_C_CE)      -0.205    21.408    u_nna/u_engine/pmax_reg[2]
+  -------------------------------------------------------------------
+                         required time                         21.408    
+                         arrival time                         -15.207    
+  -------------------------------------------------------------------
+                         slack                                  6.201    
+
+Slack (MET) :             6.201ns  (required time - arrival time)
+  Source:                 u_nna/u_regs/shift_reg[2]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Destination:            u_nna/u_engine/pmax_reg[7]/CE
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            20.000ns  (clk rise@20.000ns - clk rise@0.000ns)
+  Data Path Delay:        13.406ns  (logic 4.579ns (34.157%)  route 8.827ns (65.843%))
+  Logic Levels:           21  (CARRY4=13 LUT3=1 LUT5=2 LUT6=5)
+  Clock Path Skew:        -0.053ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    1.661ns = ( 21.661 - 20.000 ) 
+    Source Clock Delay      (SCD):    1.801ns
+    Clock Pessimism Removal (CPR):    0.087ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=1719, unset)         1.801     1.801    u_nna/u_regs/clk
+    SLICE_X27Y22         FDRE                                         r  u_nna/u_regs/shift_reg[2]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X27Y22         FDRE (Prop_fdre_C_Q)         0.456     2.257 r  u_nna/u_regs/shift_reg[2]/Q
+                         net (fo=72, routed)          1.427     3.684    u_nna/u_engine/pmax_reg[3]_i_4_0[2]
+    SLICE_X45Y20         LUT6 (Prop_lut6_I2_O)        0.124     3.808 r  u_nna/u_engine/pmax[3]_i_8/O
+                         net (fo=1, routed)           0.000     3.808    u_nna/u_engine/pmax[3]_i_8_n_0
+    SLICE_X45Y20         CARRY4 (Prop_carry4_S[0]_CO[3])
+                                                      0.532     4.340 r  u_nna/u_engine/pmax_reg[3]_i_4/CO[3]
+                         net (fo=1, routed)           0.000     4.340    u_nna/u_engine/pmax_reg[3]_i_4_n_0
+    SLICE_X45Y21         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.454 r  u_nna/u_engine/pmax_reg[7]_i_17/CO[3]
+                         net (fo=1, routed)           0.000     4.454    u_nna/u_engine/pmax_reg[7]_i_17_n_0
+    SLICE_X45Y22         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.568 r  u_nna/u_engine/pmax_reg[7]_i_16/CO[3]
+                         net (fo=1, routed)           0.000     4.568    u_nna/u_engine/pmax_reg[7]_i_16_n_0
+    SLICE_X45Y23         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.682 r  u_nna/u_engine/pmax_reg[7]_i_14/CO[3]
+                         net (fo=1, routed)           0.000     4.682    u_nna/u_engine/pmax_reg[7]_i_14_n_0
+    SLICE_X45Y24         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.796 r  u_nna/u_engine/pmax_reg[7]_i_15/CO[3]
+                         net (fo=1, routed)           0.009     4.805    u_nna/u_engine/pmax_reg[7]_i_15_n_0
+    SLICE_X45Y25         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.919 r  u_nna/u_engine/pmax_reg[7]_i_13/CO[3]
+                         net (fo=1, routed)           0.000     4.919    u_nna/u_engine/pmax_reg[7]_i_13_n_0
+    SLICE_X45Y26         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.033 r  u_nna/u_engine/v81_carry__0_i_21/CO[3]
+                         net (fo=1, routed)           0.000     5.033    u_nna/u_engine/v81_carry__0_i_21_n_0
+    SLICE_X45Y27         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.147 r  u_nna/u_engine/v81_carry__2_i_6/CO[3]
+                         net (fo=1, routed)           0.000     5.147    u_nna/u_engine/v81_carry__2_i_6_n_0
+    SLICE_X45Y28         CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.222     5.369 f  u_nna/u_engine/v81_carry__2_i_2/O[0]
+                         net (fo=40, routed)          0.869     6.238    u_nna/u_engine/acc_reg[32]_0[8]
+    SLICE_X50Y24         LUT5 (Prop_lut5_I2_O)        0.299     6.537 f  u_nna/u_engine/v81_carry__0_i_24/O
+                         net (fo=3, routed)           0.488     7.025    u_nna/u_regs/v81_carry__0_i_9_0
+    SLICE_X52Y25         LUT6 (Prop_lut6_I5_O)        0.124     7.149 f  u_nna/u_regs/v81_carry__0_i_20/O
+                         net (fo=2, routed)           0.686     7.835    u_nna/u_regs/v81_carry__0_i_20_n_0
+    SLICE_X52Y25         LUT3 (Prop_lut3_I2_O)        0.124     7.959 f  u_nna/u_regs/v81_carry__0_i_9/O
+                         net (fo=4, routed)           0.736     8.695    u_nna/u_regs/v81_carry__0_i_9_n_0
+    SLICE_X49Y27         LUT6 (Prop_lut6_I0_O)        0.124     8.819 r  u_nna/u_regs/v81_carry__0_i_1/O
+                         net (fo=1, routed)           0.477     9.295    u_nna/u_engine/DI[2]
+    SLICE_X50Y27         CARRY4 (Prop_carry4_DI[3]_CO[3])
+                                                      0.396     9.691 r  u_nna/u_engine/v81_carry__0/CO[3]
+                         net (fo=1, routed)           0.000     9.691    u_nna/u_engine/v81_carry__0_n_0
+    SLICE_X50Y28         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     9.808 r  u_nna/u_engine/v81_carry__1/CO[3]
+                         net (fo=1, routed)           0.000     9.808    u_nna/u_engine/v81_carry__1_n_0
+    SLICE_X50Y29         CARRY4 (Prop_carry4_CI_CO[1])
+                                                      0.157     9.965 f  u_nna/u_engine/v81_carry__2/CO[1]
+                         net (fo=16, routed)          0.955    10.921    u_nna/u_engine/v81
+    SLICE_X48Y24         LUT5 (Prop_lut5_I1_O)        0.332    11.253 f  u_nna/u_engine/pmax0_carry_i_14/O
+                         net (fo=2, routed)           0.697    11.950    u_nna/u_engine/pmax0_carry_i_14_n_0
+    SLICE_X47Y25         LUT6 (Prop_lut6_I1_O)        0.124    12.074 r  u_nna/u_engine/pmax0_carry_i_4/O
+                         net (fo=1, routed)           0.501    12.574    u_nna/u_engine/pmax0_carry_i_4_n_0
+    SLICE_X47Y24         CARRY4 (Prop_carry4_DI[0]_CO[3])
+                                                      0.526    13.100 r  u_nna/u_engine/pmax0_carry/CO[3]
+                         net (fo=1, routed)           0.953    14.054    u_nna/u_engine/pmax0_carry_n_0
+    SLICE_X39Y18         LUT6 (Prop_lut6_I2_O)        0.124    14.178 r  u_nna/u_engine/pmax[7]_i_1/O
+                         net (fo=8, routed)           1.029    15.207    u_nna/u_engine/pmax[7]_i_1_n_0
+    SLICE_X49Y24         FDRE                                         r  u_nna/u_engine/pmax_reg[7]/CE
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)       20.000    20.000 r  
+                                                      0.000    20.000 r  clk (IN)
+                         net (fo=1719, unset)         1.661    21.661    u_nna/u_engine/clk
+    SLICE_X49Y24         FDRE                                         r  u_nna/u_engine/pmax_reg[7]/C
+                         clock pessimism              0.087    21.748    
+                         clock uncertainty           -0.135    21.613    
+    SLICE_X49Y24         FDRE (Setup_fdre_C_CE)      -0.205    21.408    u_nna/u_engine/pmax_reg[7]
+  -------------------------------------------------------------------
+                         required time                         21.408    
+                         arrival time                         -15.207    
+  -------------------------------------------------------------------
+                         slack                                  6.201    
+
+Slack (MET) :             6.337ns  (required time - arrival time)
+  Source:                 u_nna/u_regs/shift_reg[2]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Destination:            u_nna/u_engine/pmax_reg[5]/CE
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            20.000ns  (clk rise@20.000ns - clk rise@0.000ns)
+  Data Path Delay:        13.270ns  (logic 4.579ns (34.507%)  route 8.691ns (65.493%))
+  Logic Levels:           21  (CARRY4=13 LUT3=1 LUT5=2 LUT6=5)
+  Clock Path Skew:        -0.053ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    1.661ns = ( 21.661 - 20.000 ) 
+    Source Clock Delay      (SCD):    1.801ns
+    Clock Pessimism Removal (CPR):    0.087ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=1719, unset)         1.801     1.801    u_nna/u_regs/clk
+    SLICE_X27Y22         FDRE                                         r  u_nna/u_regs/shift_reg[2]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X27Y22         FDRE (Prop_fdre_C_Q)         0.456     2.257 r  u_nna/u_regs/shift_reg[2]/Q
+                         net (fo=72, routed)          1.427     3.684    u_nna/u_engine/pmax_reg[3]_i_4_0[2]
+    SLICE_X45Y20         LUT6 (Prop_lut6_I2_O)        0.124     3.808 r  u_nna/u_engine/pmax[3]_i_8/O
+                         net (fo=1, routed)           0.000     3.808    u_nna/u_engine/pmax[3]_i_8_n_0
+    SLICE_X45Y20         CARRY4 (Prop_carry4_S[0]_CO[3])
+                                                      0.532     4.340 r  u_nna/u_engine/pmax_reg[3]_i_4/CO[3]
+                         net (fo=1, routed)           0.000     4.340    u_nna/u_engine/pmax_reg[3]_i_4_n_0
+    SLICE_X45Y21         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.454 r  u_nna/u_engine/pmax_reg[7]_i_17/CO[3]
+                         net (fo=1, routed)           0.000     4.454    u_nna/u_engine/pmax_reg[7]_i_17_n_0
+    SLICE_X45Y22         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.568 r  u_nna/u_engine/pmax_reg[7]_i_16/CO[3]
+                         net (fo=1, routed)           0.000     4.568    u_nna/u_engine/pmax_reg[7]_i_16_n_0
+    SLICE_X45Y23         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.682 r  u_nna/u_engine/pmax_reg[7]_i_14/CO[3]
+                         net (fo=1, routed)           0.000     4.682    u_nna/u_engine/pmax_reg[7]_i_14_n_0
+    SLICE_X45Y24         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.796 r  u_nna/u_engine/pmax_reg[7]_i_15/CO[3]
+                         net (fo=1, routed)           0.009     4.805    u_nna/u_engine/pmax_reg[7]_i_15_n_0
+    SLICE_X45Y25         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.919 r  u_nna/u_engine/pmax_reg[7]_i_13/CO[3]
+                         net (fo=1, routed)           0.000     4.919    u_nna/u_engine/pmax_reg[7]_i_13_n_0
+    SLICE_X45Y26         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.033 r  u_nna/u_engine/v81_carry__0_i_21/CO[3]
+                         net (fo=1, routed)           0.000     5.033    u_nna/u_engine/v81_carry__0_i_21_n_0
+    SLICE_X45Y27         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.147 r  u_nna/u_engine/v81_carry__2_i_6/CO[3]
+                         net (fo=1, routed)           0.000     5.147    u_nna/u_engine/v81_carry__2_i_6_n_0
+    SLICE_X45Y28         CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.222     5.369 f  u_nna/u_engine/v81_carry__2_i_2/O[0]
+                         net (fo=40, routed)          0.869     6.238    u_nna/u_engine/acc_reg[32]_0[8]
+    SLICE_X50Y24         LUT5 (Prop_lut5_I2_O)        0.299     6.537 f  u_nna/u_engine/v81_carry__0_i_24/O
+                         net (fo=3, routed)           0.488     7.025    u_nna/u_regs/v81_carry__0_i_9_0
+    SLICE_X52Y25         LUT6 (Prop_lut6_I5_O)        0.124     7.149 f  u_nna/u_regs/v81_carry__0_i_20/O
+                         net (fo=2, routed)           0.686     7.835    u_nna/u_regs/v81_carry__0_i_20_n_0
+    SLICE_X52Y25         LUT3 (Prop_lut3_I2_O)        0.124     7.959 f  u_nna/u_regs/v81_carry__0_i_9/O
+                         net (fo=4, routed)           0.736     8.695    u_nna/u_regs/v81_carry__0_i_9_n_0
+    SLICE_X49Y27         LUT6 (Prop_lut6_I0_O)        0.124     8.819 r  u_nna/u_regs/v81_carry__0_i_1/O
+                         net (fo=1, routed)           0.477     9.295    u_nna/u_engine/DI[2]
+    SLICE_X50Y27         CARRY4 (Prop_carry4_DI[3]_CO[3])
+                                                      0.396     9.691 r  u_nna/u_engine/v81_carry__0/CO[3]
+                         net (fo=1, routed)           0.000     9.691    u_nna/u_engine/v81_carry__0_n_0
+    SLICE_X50Y28         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     9.808 r  u_nna/u_engine/v81_carry__1/CO[3]
+                         net (fo=1, routed)           0.000     9.808    u_nna/u_engine/v81_carry__1_n_0
+    SLICE_X50Y29         CARRY4 (Prop_carry4_CI_CO[1])
+                                                      0.157     9.965 f  u_nna/u_engine/v81_carry__2/CO[1]
+                         net (fo=16, routed)          0.955    10.921    u_nna/u_engine/v81
+    SLICE_X48Y24         LUT5 (Prop_lut5_I1_O)        0.332    11.253 f  u_nna/u_engine/pmax0_carry_i_14/O
+                         net (fo=2, routed)           0.697    11.950    u_nna/u_engine/pmax0_carry_i_14_n_0
+    SLICE_X47Y25         LUT6 (Prop_lut6_I1_O)        0.124    12.074 r  u_nna/u_engine/pmax0_carry_i_4/O
+                         net (fo=1, routed)           0.501    12.574    u_nna/u_engine/pmax0_carry_i_4_n_0
+    SLICE_X47Y24         CARRY4 (Prop_carry4_DI[0]_CO[3])
+                                                      0.526    13.100 r  u_nna/u_engine/pmax0_carry/CO[3]
+                         net (fo=1, routed)           0.953    14.054    u_nna/u_engine/pmax0_carry_n_0
+    SLICE_X39Y18         LUT6 (Prop_lut6_I2_O)        0.124    14.178 r  u_nna/u_engine/pmax[7]_i_1/O
+                         net (fo=8, routed)           0.893    15.071    u_nna/u_engine/pmax[7]_i_1_n_0
+    SLICE_X49Y25         FDRE                                         r  u_nna/u_engine/pmax_reg[5]/CE
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)       20.000    20.000 r  
+                                                      0.000    20.000 r  clk (IN)
+                         net (fo=1719, unset)         1.661    21.661    u_nna/u_engine/clk
+    SLICE_X49Y25         FDRE                                         r  u_nna/u_engine/pmax_reg[5]/C
+                         clock pessimism              0.087    21.748    
+                         clock uncertainty           -0.135    21.613    
+    SLICE_X49Y25         FDRE (Setup_fdre_C_CE)      -0.205    21.408    u_nna/u_engine/pmax_reg[5]
+  -------------------------------------------------------------------
+                         required time                         21.408    
+                         arrival time                         -15.071    
+  -------------------------------------------------------------------
+                         slack                                  6.337    
+
+Slack (MET) :             6.337ns  (required time - arrival time)
+  Source:                 u_nna/u_regs/shift_reg[2]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Destination:            u_nna/u_engine/pmax_reg[6]/CE
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            20.000ns  (clk rise@20.000ns - clk rise@0.000ns)
+  Data Path Delay:        13.270ns  (logic 4.579ns (34.507%)  route 8.691ns (65.493%))
+  Logic Levels:           21  (CARRY4=13 LUT3=1 LUT5=2 LUT6=5)
+  Clock Path Skew:        -0.053ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    1.661ns = ( 21.661 - 20.000 ) 
+    Source Clock Delay      (SCD):    1.801ns
+    Clock Pessimism Removal (CPR):    0.087ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=1719, unset)         1.801     1.801    u_nna/u_regs/clk
+    SLICE_X27Y22         FDRE                                         r  u_nna/u_regs/shift_reg[2]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X27Y22         FDRE (Prop_fdre_C_Q)         0.456     2.257 r  u_nna/u_regs/shift_reg[2]/Q
+                         net (fo=72, routed)          1.427     3.684    u_nna/u_engine/pmax_reg[3]_i_4_0[2]
+    SLICE_X45Y20         LUT6 (Prop_lut6_I2_O)        0.124     3.808 r  u_nna/u_engine/pmax[3]_i_8/O
+                         net (fo=1, routed)           0.000     3.808    u_nna/u_engine/pmax[3]_i_8_n_0
+    SLICE_X45Y20         CARRY4 (Prop_carry4_S[0]_CO[3])
+                                                      0.532     4.340 r  u_nna/u_engine/pmax_reg[3]_i_4/CO[3]
+                         net (fo=1, routed)           0.000     4.340    u_nna/u_engine/pmax_reg[3]_i_4_n_0
+    SLICE_X45Y21         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.454 r  u_nna/u_engine/pmax_reg[7]_i_17/CO[3]
+                         net (fo=1, routed)           0.000     4.454    u_nna/u_engine/pmax_reg[7]_i_17_n_0
+    SLICE_X45Y22         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.568 r  u_nna/u_engine/pmax_reg[7]_i_16/CO[3]
+                         net (fo=1, routed)           0.000     4.568    u_nna/u_engine/pmax_reg[7]_i_16_n_0
+    SLICE_X45Y23         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.682 r  u_nna/u_engine/pmax_reg[7]_i_14/CO[3]
+                         net (fo=1, routed)           0.000     4.682    u_nna/u_engine/pmax_reg[7]_i_14_n_0
+    SLICE_X45Y24         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.796 r  u_nna/u_engine/pmax_reg[7]_i_15/CO[3]
+                         net (fo=1, routed)           0.009     4.805    u_nna/u_engine/pmax_reg[7]_i_15_n_0
+    SLICE_X45Y25         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.919 r  u_nna/u_engine/pmax_reg[7]_i_13/CO[3]
+                         net (fo=1, routed)           0.000     4.919    u_nna/u_engine/pmax_reg[7]_i_13_n_0
+    SLICE_X45Y26         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.033 r  u_nna/u_engine/v81_carry__0_i_21/CO[3]
+                         net (fo=1, routed)           0.000     5.033    u_nna/u_engine/v81_carry__0_i_21_n_0
+    SLICE_X45Y27         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.147 r  u_nna/u_engine/v81_carry__2_i_6/CO[3]
+                         net (fo=1, routed)           0.000     5.147    u_nna/u_engine/v81_carry__2_i_6_n_0
+    SLICE_X45Y28         CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.222     5.369 f  u_nna/u_engine/v81_carry__2_i_2/O[0]
+                         net (fo=40, routed)          0.869     6.238    u_nna/u_engine/acc_reg[32]_0[8]
+    SLICE_X50Y24         LUT5 (Prop_lut5_I2_O)        0.299     6.537 f  u_nna/u_engine/v81_carry__0_i_24/O
+                         net (fo=3, routed)           0.488     7.025    u_nna/u_regs/v81_carry__0_i_9_0
+    SLICE_X52Y25         LUT6 (Prop_lut6_I5_O)        0.124     7.149 f  u_nna/u_regs/v81_carry__0_i_20/O
+                         net (fo=2, routed)           0.686     7.835    u_nna/u_regs/v81_carry__0_i_20_n_0
+    SLICE_X52Y25         LUT3 (Prop_lut3_I2_O)        0.124     7.959 f  u_nna/u_regs/v81_carry__0_i_9/O
+                         net (fo=4, routed)           0.736     8.695    u_nna/u_regs/v81_carry__0_i_9_n_0
+    SLICE_X49Y27         LUT6 (Prop_lut6_I0_O)        0.124     8.819 r  u_nna/u_regs/v81_carry__0_i_1/O
+                         net (fo=1, routed)           0.477     9.295    u_nna/u_engine/DI[2]
+    SLICE_X50Y27         CARRY4 (Prop_carry4_DI[3]_CO[3])
+                                                      0.396     9.691 r  u_nna/u_engine/v81_carry__0/CO[3]
+                         net (fo=1, routed)           0.000     9.691    u_nna/u_engine/v81_carry__0_n_0
+    SLICE_X50Y28         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     9.808 r  u_nna/u_engine/v81_carry__1/CO[3]
+                         net (fo=1, routed)           0.000     9.808    u_nna/u_engine/v81_carry__1_n_0
+    SLICE_X50Y29         CARRY4 (Prop_carry4_CI_CO[1])
+                                                      0.157     9.965 f  u_nna/u_engine/v81_carry__2/CO[1]
+                         net (fo=16, routed)          0.955    10.921    u_nna/u_engine/v81
+    SLICE_X48Y24         LUT5 (Prop_lut5_I1_O)        0.332    11.253 f  u_nna/u_engine/pmax0_carry_i_14/O
+                         net (fo=2, routed)           0.697    11.950    u_nna/u_engine/pmax0_carry_i_14_n_0
+    SLICE_X47Y25         LUT6 (Prop_lut6_I1_O)        0.124    12.074 r  u_nna/u_engine/pmax0_carry_i_4/O
+                         net (fo=1, routed)           0.501    12.574    u_nna/u_engine/pmax0_carry_i_4_n_0
+    SLICE_X47Y24         CARRY4 (Prop_carry4_DI[0]_CO[3])
+                                                      0.526    13.100 r  u_nna/u_engine/pmax0_carry/CO[3]
+                         net (fo=1, routed)           0.953    14.054    u_nna/u_engine/pmax0_carry_n_0
+    SLICE_X39Y18         LUT6 (Prop_lut6_I2_O)        0.124    14.178 r  u_nna/u_engine/pmax[7]_i_1/O
+                         net (fo=8, routed)           0.893    15.071    u_nna/u_engine/pmax[7]_i_1_n_0
+    SLICE_X49Y25         FDRE                                         r  u_nna/u_engine/pmax_reg[6]/CE
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)       20.000    20.000 r  
+                                                      0.000    20.000 r  clk (IN)
+                         net (fo=1719, unset)         1.661    21.661    u_nna/u_engine/clk
+    SLICE_X49Y25         FDRE                                         r  u_nna/u_engine/pmax_reg[6]/C
+                         clock pessimism              0.087    21.748    
+                         clock uncertainty           -0.135    21.613    
+    SLICE_X49Y25         FDRE (Setup_fdre_C_CE)      -0.205    21.408    u_nna/u_engine/pmax_reg[6]
+  -------------------------------------------------------------------
+                         required time                         21.408    
+                         arrival time                         -15.071    
+  -------------------------------------------------------------------
+                         slack                                  6.337    
+
+Slack (MET) :             6.390ns  (required time - arrival time)
+  Source:                 u_nna/u_regs/shift_reg[2]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Destination:            u_nna/u_engine/pmax_reg[3]/CE
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            20.000ns  (clk rise@20.000ns - clk rise@0.000ns)
+  Data Path Delay:        13.216ns  (logic 4.579ns (34.646%)  route 8.637ns (65.354%))
+  Logic Levels:           21  (CARRY4=13 LUT3=1 LUT5=2 LUT6=5)
+  Clock Path Skew:        -0.053ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    1.661ns = ( 21.661 - 20.000 ) 
+    Source Clock Delay      (SCD):    1.801ns
+    Clock Pessimism Removal (CPR):    0.087ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=1719, unset)         1.801     1.801    u_nna/u_regs/clk
+    SLICE_X27Y22         FDRE                                         r  u_nna/u_regs/shift_reg[2]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X27Y22         FDRE (Prop_fdre_C_Q)         0.456     2.257 r  u_nna/u_regs/shift_reg[2]/Q
+                         net (fo=72, routed)          1.427     3.684    u_nna/u_engine/pmax_reg[3]_i_4_0[2]
+    SLICE_X45Y20         LUT6 (Prop_lut6_I2_O)        0.124     3.808 r  u_nna/u_engine/pmax[3]_i_8/O
+                         net (fo=1, routed)           0.000     3.808    u_nna/u_engine/pmax[3]_i_8_n_0
+    SLICE_X45Y20         CARRY4 (Prop_carry4_S[0]_CO[3])
+                                                      0.532     4.340 r  u_nna/u_engine/pmax_reg[3]_i_4/CO[3]
+                         net (fo=1, routed)           0.000     4.340    u_nna/u_engine/pmax_reg[3]_i_4_n_0
+    SLICE_X45Y21         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.454 r  u_nna/u_engine/pmax_reg[7]_i_17/CO[3]
+                         net (fo=1, routed)           0.000     4.454    u_nna/u_engine/pmax_reg[7]_i_17_n_0
+    SLICE_X45Y22         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.568 r  u_nna/u_engine/pmax_reg[7]_i_16/CO[3]
+                         net (fo=1, routed)           0.000     4.568    u_nna/u_engine/pmax_reg[7]_i_16_n_0
+    SLICE_X45Y23         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.682 r  u_nna/u_engine/pmax_reg[7]_i_14/CO[3]
+                         net (fo=1, routed)           0.000     4.682    u_nna/u_engine/pmax_reg[7]_i_14_n_0
+    SLICE_X45Y24         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.796 r  u_nna/u_engine/pmax_reg[7]_i_15/CO[3]
+                         net (fo=1, routed)           0.009     4.805    u_nna/u_engine/pmax_reg[7]_i_15_n_0
+    SLICE_X45Y25         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.919 r  u_nna/u_engine/pmax_reg[7]_i_13/CO[3]
+                         net (fo=1, routed)           0.000     4.919    u_nna/u_engine/pmax_reg[7]_i_13_n_0
+    SLICE_X45Y26         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.033 r  u_nna/u_engine/v81_carry__0_i_21/CO[3]
+                         net (fo=1, routed)           0.000     5.033    u_nna/u_engine/v81_carry__0_i_21_n_0
+    SLICE_X45Y27         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.147 r  u_nna/u_engine/v81_carry__2_i_6/CO[3]
+                         net (fo=1, routed)           0.000     5.147    u_nna/u_engine/v81_carry__2_i_6_n_0
+    SLICE_X45Y28         CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.222     5.369 f  u_nna/u_engine/v81_carry__2_i_2/O[0]
+                         net (fo=40, routed)          0.869     6.238    u_nna/u_engine/acc_reg[32]_0[8]
+    SLICE_X50Y24         LUT5 (Prop_lut5_I2_O)        0.299     6.537 f  u_nna/u_engine/v81_carry__0_i_24/O
+                         net (fo=3, routed)           0.488     7.025    u_nna/u_regs/v81_carry__0_i_9_0
+    SLICE_X52Y25         LUT6 (Prop_lut6_I5_O)        0.124     7.149 f  u_nna/u_regs/v81_carry__0_i_20/O
+                         net (fo=2, routed)           0.686     7.835    u_nna/u_regs/v81_carry__0_i_20_n_0
+    SLICE_X52Y25         LUT3 (Prop_lut3_I2_O)        0.124     7.959 f  u_nna/u_regs/v81_carry__0_i_9/O
+                         net (fo=4, routed)           0.736     8.695    u_nna/u_regs/v81_carry__0_i_9_n_0
+    SLICE_X49Y27         LUT6 (Prop_lut6_I0_O)        0.124     8.819 r  u_nna/u_regs/v81_carry__0_i_1/O
+                         net (fo=1, routed)           0.477     9.295    u_nna/u_engine/DI[2]
+    SLICE_X50Y27         CARRY4 (Prop_carry4_DI[3]_CO[3])
+                                                      0.396     9.691 r  u_nna/u_engine/v81_carry__0/CO[3]
+                         net (fo=1, routed)           0.000     9.691    u_nna/u_engine/v81_carry__0_n_0
+    SLICE_X50Y28         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     9.808 r  u_nna/u_engine/v81_carry__1/CO[3]
+                         net (fo=1, routed)           0.000     9.808    u_nna/u_engine/v81_carry__1_n_0
+    SLICE_X50Y29         CARRY4 (Prop_carry4_CI_CO[1])
+                                                      0.157     9.965 f  u_nna/u_engine/v81_carry__2/CO[1]
+                         net (fo=16, routed)          0.955    10.921    u_nna/u_engine/v81
+    SLICE_X48Y24         LUT5 (Prop_lut5_I1_O)        0.332    11.253 f  u_nna/u_engine/pmax0_carry_i_14/O
+                         net (fo=2, routed)           0.697    11.950    u_nna/u_engine/pmax0_carry_i_14_n_0
+    SLICE_X47Y25         LUT6 (Prop_lut6_I1_O)        0.124    12.074 r  u_nna/u_engine/pmax0_carry_i_4/O
+                         net (fo=1, routed)           0.501    12.574    u_nna/u_engine/pmax0_carry_i_4_n_0
+    SLICE_X47Y24         CARRY4 (Prop_carry4_DI[0]_CO[3])
+                                                      0.526    13.100 r  u_nna/u_engine/pmax0_carry/CO[3]
+                         net (fo=1, routed)           0.953    14.054    u_nna/u_engine/pmax0_carry_n_0
+    SLICE_X39Y18         LUT6 (Prop_lut6_I2_O)        0.124    14.178 r  u_nna/u_engine/pmax[7]_i_1/O
+                         net (fo=8, routed)           0.840    15.017    u_nna/u_engine/pmax[7]_i_1_n_0
+    SLICE_X48Y24         FDRE                                         r  u_nna/u_engine/pmax_reg[3]/CE
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)       20.000    20.000 r  
+                                                      0.000    20.000 r  clk (IN)
+                         net (fo=1719, unset)         1.661    21.661    u_nna/u_engine/clk
+    SLICE_X48Y24         FDRE                                         r  u_nna/u_engine/pmax_reg[3]/C
+                         clock pessimism              0.087    21.748    
+                         clock uncertainty           -0.135    21.613    
+    SLICE_X48Y24         FDRE (Setup_fdre_C_CE)      -0.205    21.408    u_nna/u_engine/pmax_reg[3]
+  -------------------------------------------------------------------
+                         required time                         21.408    
+                         arrival time                         -15.017    
+  -------------------------------------------------------------------
+                         slack                                  6.390    
+
+Slack (MET) :             6.406ns  (required time - arrival time)
+  Source:                 u_nna/u_regs/shift_reg[2]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Destination:            u_nna/u_engine/pmax_reg[0]/CE
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            20.000ns  (clk rise@20.000ns - clk rise@0.000ns)
+  Data Path Delay:        13.201ns  (logic 4.579ns (34.686%)  route 8.622ns (65.314%))
+  Logic Levels:           21  (CARRY4=13 LUT3=1 LUT5=2 LUT6=5)
+  Clock Path Skew:        -0.052ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    1.662ns = ( 21.662 - 20.000 ) 
+    Source Clock Delay      (SCD):    1.801ns
+    Clock Pessimism Removal (CPR):    0.087ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=1719, unset)         1.801     1.801    u_nna/u_regs/clk
+    SLICE_X27Y22         FDRE                                         r  u_nna/u_regs/shift_reg[2]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X27Y22         FDRE (Prop_fdre_C_Q)         0.456     2.257 r  u_nna/u_regs/shift_reg[2]/Q
+                         net (fo=72, routed)          1.427     3.684    u_nna/u_engine/pmax_reg[3]_i_4_0[2]
+    SLICE_X45Y20         LUT6 (Prop_lut6_I2_O)        0.124     3.808 r  u_nna/u_engine/pmax[3]_i_8/O
+                         net (fo=1, routed)           0.000     3.808    u_nna/u_engine/pmax[3]_i_8_n_0
+    SLICE_X45Y20         CARRY4 (Prop_carry4_S[0]_CO[3])
+                                                      0.532     4.340 r  u_nna/u_engine/pmax_reg[3]_i_4/CO[3]
+                         net (fo=1, routed)           0.000     4.340    u_nna/u_engine/pmax_reg[3]_i_4_n_0
+    SLICE_X45Y21         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.454 r  u_nna/u_engine/pmax_reg[7]_i_17/CO[3]
+                         net (fo=1, routed)           0.000     4.454    u_nna/u_engine/pmax_reg[7]_i_17_n_0
+    SLICE_X45Y22         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.568 r  u_nna/u_engine/pmax_reg[7]_i_16/CO[3]
+                         net (fo=1, routed)           0.000     4.568    u_nna/u_engine/pmax_reg[7]_i_16_n_0
+    SLICE_X45Y23         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.682 r  u_nna/u_engine/pmax_reg[7]_i_14/CO[3]
+                         net (fo=1, routed)           0.000     4.682    u_nna/u_engine/pmax_reg[7]_i_14_n_0
+    SLICE_X45Y24         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.796 r  u_nna/u_engine/pmax_reg[7]_i_15/CO[3]
+                         net (fo=1, routed)           0.009     4.805    u_nna/u_engine/pmax_reg[7]_i_15_n_0
+    SLICE_X45Y25         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.919 r  u_nna/u_engine/pmax_reg[7]_i_13/CO[3]
+                         net (fo=1, routed)           0.000     4.919    u_nna/u_engine/pmax_reg[7]_i_13_n_0
+    SLICE_X45Y26         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.033 r  u_nna/u_engine/v81_carry__0_i_21/CO[3]
+                         net (fo=1, routed)           0.000     5.033    u_nna/u_engine/v81_carry__0_i_21_n_0
+    SLICE_X45Y27         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.147 r  u_nna/u_engine/v81_carry__2_i_6/CO[3]
+                         net (fo=1, routed)           0.000     5.147    u_nna/u_engine/v81_carry__2_i_6_n_0
+    SLICE_X45Y28         CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.222     5.369 f  u_nna/u_engine/v81_carry__2_i_2/O[0]
+                         net (fo=40, routed)          0.869     6.238    u_nna/u_engine/acc_reg[32]_0[8]
+    SLICE_X50Y24         LUT5 (Prop_lut5_I2_O)        0.299     6.537 f  u_nna/u_engine/v81_carry__0_i_24/O
+                         net (fo=3, routed)           0.488     7.025    u_nna/u_regs/v81_carry__0_i_9_0
+    SLICE_X52Y25         LUT6 (Prop_lut6_I5_O)        0.124     7.149 f  u_nna/u_regs/v81_carry__0_i_20/O
+                         net (fo=2, routed)           0.686     7.835    u_nna/u_regs/v81_carry__0_i_20_n_0
+    SLICE_X52Y25         LUT3 (Prop_lut3_I2_O)        0.124     7.959 f  u_nna/u_regs/v81_carry__0_i_9/O
+                         net (fo=4, routed)           0.736     8.695    u_nna/u_regs/v81_carry__0_i_9_n_0
+    SLICE_X49Y27         LUT6 (Prop_lut6_I0_O)        0.124     8.819 r  u_nna/u_regs/v81_carry__0_i_1/O
+                         net (fo=1, routed)           0.477     9.295    u_nna/u_engine/DI[2]
+    SLICE_X50Y27         CARRY4 (Prop_carry4_DI[3]_CO[3])
+                                                      0.396     9.691 r  u_nna/u_engine/v81_carry__0/CO[3]
+                         net (fo=1, routed)           0.000     9.691    u_nna/u_engine/v81_carry__0_n_0
+    SLICE_X50Y28         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     9.808 r  u_nna/u_engine/v81_carry__1/CO[3]
+                         net (fo=1, routed)           0.000     9.808    u_nna/u_engine/v81_carry__1_n_0
+    SLICE_X50Y29         CARRY4 (Prop_carry4_CI_CO[1])
+                                                      0.157     9.965 f  u_nna/u_engine/v81_carry__2/CO[1]
+                         net (fo=16, routed)          0.955    10.921    u_nna/u_engine/v81
+    SLICE_X48Y24         LUT5 (Prop_lut5_I1_O)        0.332    11.253 f  u_nna/u_engine/pmax0_carry_i_14/O
+                         net (fo=2, routed)           0.697    11.950    u_nna/u_engine/pmax0_carry_i_14_n_0
+    SLICE_X47Y25         LUT6 (Prop_lut6_I1_O)        0.124    12.074 r  u_nna/u_engine/pmax0_carry_i_4/O
+                         net (fo=1, routed)           0.501    12.574    u_nna/u_engine/pmax0_carry_i_4_n_0
+    SLICE_X47Y24         CARRY4 (Prop_carry4_DI[0]_CO[3])
+                                                      0.526    13.100 r  u_nna/u_engine/pmax0_carry/CO[3]
+                         net (fo=1, routed)           0.953    14.054    u_nna/u_engine/pmax0_carry_n_0
+    SLICE_X39Y18         LUT6 (Prop_lut6_I2_O)        0.124    14.178 r  u_nna/u_engine/pmax[7]_i_1/O
+                         net (fo=8, routed)           0.824    15.002    u_nna/u_engine/pmax[7]_i_1_n_0
+    SLICE_X49Y23         FDRE                                         r  u_nna/u_engine/pmax_reg[0]/CE
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)       20.000    20.000 r  
+                                                      0.000    20.000 r  clk (IN)
+                         net (fo=1719, unset)         1.662    21.662    u_nna/u_engine/clk
+    SLICE_X49Y23         FDRE                                         r  u_nna/u_engine/pmax_reg[0]/C
+                         clock pessimism              0.087    21.749    
+                         clock uncertainty           -0.135    21.614    
+    SLICE_X49Y23         FDRE (Setup_fdre_C_CE)      -0.205    21.409    u_nna/u_engine/pmax_reg[0]
+  -------------------------------------------------------------------
+                         required time                         21.409    
+                         arrival time                         -15.002    
+  -------------------------------------------------------------------
+                         slack                                  6.406    
+
+Slack (MET) :             6.470ns  (required time - arrival time)
+  Source:                 u_nna/u_regs/shift_reg[2]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Destination:            u_nna/u_engine/pmax_reg[4]/CE
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            20.000ns  (clk rise@20.000ns - clk rise@0.000ns)
+  Data Path Delay:        13.137ns  (logic 4.579ns (34.856%)  route 8.558ns (65.144%))
+  Logic Levels:           21  (CARRY4=13 LUT3=1 LUT5=2 LUT6=5)
+  Clock Path Skew:        -0.053ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    1.661ns = ( 21.661 - 20.000 ) 
+    Source Clock Delay      (SCD):    1.801ns
+    Clock Pessimism Removal (CPR):    0.087ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=1719, unset)         1.801     1.801    u_nna/u_regs/clk
+    SLICE_X27Y22         FDRE                                         r  u_nna/u_regs/shift_reg[2]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X27Y22         FDRE (Prop_fdre_C_Q)         0.456     2.257 r  u_nna/u_regs/shift_reg[2]/Q
+                         net (fo=72, routed)          1.427     3.684    u_nna/u_engine/pmax_reg[3]_i_4_0[2]
+    SLICE_X45Y20         LUT6 (Prop_lut6_I2_O)        0.124     3.808 r  u_nna/u_engine/pmax[3]_i_8/O
+                         net (fo=1, routed)           0.000     3.808    u_nna/u_engine/pmax[3]_i_8_n_0
+    SLICE_X45Y20         CARRY4 (Prop_carry4_S[0]_CO[3])
+                                                      0.532     4.340 r  u_nna/u_engine/pmax_reg[3]_i_4/CO[3]
+                         net (fo=1, routed)           0.000     4.340    u_nna/u_engine/pmax_reg[3]_i_4_n_0
+    SLICE_X45Y21         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.454 r  u_nna/u_engine/pmax_reg[7]_i_17/CO[3]
+                         net (fo=1, routed)           0.000     4.454    u_nna/u_engine/pmax_reg[7]_i_17_n_0
+    SLICE_X45Y22         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.568 r  u_nna/u_engine/pmax_reg[7]_i_16/CO[3]
+                         net (fo=1, routed)           0.000     4.568    u_nna/u_engine/pmax_reg[7]_i_16_n_0
+    SLICE_X45Y23         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.682 r  u_nna/u_engine/pmax_reg[7]_i_14/CO[3]
+                         net (fo=1, routed)           0.000     4.682    u_nna/u_engine/pmax_reg[7]_i_14_n_0
+    SLICE_X45Y24         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.796 r  u_nna/u_engine/pmax_reg[7]_i_15/CO[3]
+                         net (fo=1, routed)           0.009     4.805    u_nna/u_engine/pmax_reg[7]_i_15_n_0
+    SLICE_X45Y25         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     4.919 r  u_nna/u_engine/pmax_reg[7]_i_13/CO[3]
+                         net (fo=1, routed)           0.000     4.919    u_nna/u_engine/pmax_reg[7]_i_13_n_0
+    SLICE_X45Y26         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.033 r  u_nna/u_engine/v81_carry__0_i_21/CO[3]
+                         net (fo=1, routed)           0.000     5.033    u_nna/u_engine/v81_carry__0_i_21_n_0
+    SLICE_X45Y27         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114     5.147 r  u_nna/u_engine/v81_carry__2_i_6/CO[3]
+                         net (fo=1, routed)           0.000     5.147    u_nna/u_engine/v81_carry__2_i_6_n_0
+    SLICE_X45Y28         CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.222     5.369 f  u_nna/u_engine/v81_carry__2_i_2/O[0]
+                         net (fo=40, routed)          0.869     6.238    u_nna/u_engine/acc_reg[32]_0[8]
+    SLICE_X50Y24         LUT5 (Prop_lut5_I2_O)        0.299     6.537 f  u_nna/u_engine/v81_carry__0_i_24/O
+                         net (fo=3, routed)           0.488     7.025    u_nna/u_regs/v81_carry__0_i_9_0
+    SLICE_X52Y25         LUT6 (Prop_lut6_I5_O)        0.124     7.149 f  u_nna/u_regs/v81_carry__0_i_20/O
+                         net (fo=2, routed)           0.686     7.835    u_nna/u_regs/v81_carry__0_i_20_n_0
+    SLICE_X52Y25         LUT3 (Prop_lut3_I2_O)        0.124     7.959 f  u_nna/u_regs/v81_carry__0_i_9/O
+                         net (fo=4, routed)           0.736     8.695    u_nna/u_regs/v81_carry__0_i_9_n_0
+    SLICE_X49Y27         LUT6 (Prop_lut6_I0_O)        0.124     8.819 r  u_nna/u_regs/v81_carry__0_i_1/O
+                         net (fo=1, routed)           0.477     9.295    u_nna/u_engine/DI[2]
+    SLICE_X50Y27         CARRY4 (Prop_carry4_DI[3]_CO[3])
+                                                      0.396     9.691 r  u_nna/u_engine/v81_carry__0/CO[3]
+                         net (fo=1, routed)           0.000     9.691    u_nna/u_engine/v81_carry__0_n_0
+    SLICE_X50Y28         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     9.808 r  u_nna/u_engine/v81_carry__1/CO[3]
+                         net (fo=1, routed)           0.000     9.808    u_nna/u_engine/v81_carry__1_n_0
+    SLICE_X50Y29         CARRY4 (Prop_carry4_CI_CO[1])
+                                                      0.157     9.965 f  u_nna/u_engine/v81_carry__2/CO[1]
+                         net (fo=16, routed)          0.955    10.921    u_nna/u_engine/v81
+    SLICE_X48Y24         LUT5 (Prop_lut5_I1_O)        0.332    11.253 f  u_nna/u_engine/pmax0_carry_i_14/O
+                         net (fo=2, routed)           0.697    11.950    u_nna/u_engine/pmax0_carry_i_14_n_0
+    SLICE_X47Y25         LUT6 (Prop_lut6_I1_O)        0.124    12.074 r  u_nna/u_engine/pmax0_carry_i_4/O
+                         net (fo=1, routed)           0.501    12.574    u_nna/u_engine/pmax0_carry_i_4_n_0
+    SLICE_X47Y24         CARRY4 (Prop_carry4_DI[0]_CO[3])
+                                                      0.526    13.100 r  u_nna/u_engine/pmax0_carry/CO[3]
+                         net (fo=1, routed)           0.953    14.054    u_nna/u_engine/pmax0_carry_n_0
+    SLICE_X39Y18         LUT6 (Prop_lut6_I2_O)        0.124    14.178 r  u_nna/u_engine/pmax[7]_i_1/O
+                         net (fo=8, routed)           0.760    14.938    u_nna/u_engine/pmax[7]_i_1_n_0
+    SLICE_X47Y25         FDRE                                         r  u_nna/u_engine/pmax_reg[4]/CE
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)       20.000    20.000 r  
+                                                      0.000    20.000 r  clk (IN)
+                         net (fo=1719, unset)         1.661    21.661    u_nna/u_engine/clk
+    SLICE_X47Y25         FDRE                                         r  u_nna/u_engine/pmax_reg[4]/C
+                         clock pessimism              0.087    21.748    
+                         clock uncertainty           -0.135    21.613    
+    SLICE_X47Y25         FDRE (Setup_fdre_C_CE)      -0.205    21.408    u_nna/u_engine/pmax_reg[4]
+  -------------------------------------------------------------------
+                         required time                         21.408    
+                         arrival time                         -14.938    
+  -------------------------------------------------------------------
+                         slack                                  6.470    
+
+Slack (MET) :             7.843ns  (required time - arrival time)
+  Source:                 u_nna/u_engine/w_ptr_reg[1]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Destination:            u_nna/u_engine/acc_reg[32]/D
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            20.000ns  (clk rise@20.000ns - clk rise@0.000ns)
+  Data Path Delay:        11.892ns  (logic 4.649ns (39.093%)  route 7.243ns (60.907%))
+  Logic Levels:           17  (CARRY4=11 LUT2=1 LUT3=1 LUT4=1 LUT5=1 LUT6=2)
+  Clock Path Skew:        -0.058ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    1.666ns = ( 21.666 - 20.000 ) 
+    Source Clock Delay      (SCD):    1.811ns
+    Clock Pessimism Removal (CPR):    0.087ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=1719, unset)         1.811     1.811    u_nna/u_engine/clk
+    SLICE_X23Y15         FDRE                                         r  u_nna/u_engine/w_ptr_reg[1]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X23Y15         FDRE (Prop_fdre_C_Q)         0.456     2.267 r  u_nna/u_engine/w_ptr_reg[1]/Q
+                         net (fo=10, routed)          2.262     4.529    u_nna/u_engine/Q[1]
+    SLICE_X52Y22         LUT6 (Prop_lut6_I3_O)        0.124     4.653 r  u_nna/u_engine/mac_product__0_carry_i_10/O
+                         net (fo=18, routed)          1.054     5.707    u_nna/u_engine/mac_product__0_carry_i_10_n_0
+    SLICE_X47Y18         LUT6 (Prop_lut6_I2_O)        0.124     5.831 r  u_nna/u_engine/mac_product__0_carry_i_1/O
+                         net (fo=1, routed)           0.612     6.443    u_nna/u_engine/mac_product__0_carry_i_1_n_0
+    SLICE_X46Y18         CARRY4 (Prop_carry4_DI[3]_CO[3])
+                                                      0.396     6.839 r  u_nna/u_engine/mac_product__0_carry/CO[3]
+                         net (fo=1, routed)           0.000     6.839    u_nna/u_engine/mac_product__0_carry_n_0
+    SLICE_X46Y19         CARRY4 (Prop_carry4_CI_O[2])
+                                                      0.239     7.078 r  u_nna/u_engine/mac_product__0_carry__0/O[2]
+                         net (fo=2, routed)           0.816     7.894    u_nna/u_engine/mac_product__0_carry__0_n_5
+    SLICE_X46Y21         LUT3 (Prop_lut3_I1_O)        0.330     8.224 r  u_nna/u_engine/mac_product__85_carry_i_1/O
+                         net (fo=2, routed)           0.679     8.903    u_nna/u_engine/mac_product__85_carry_i_1_n_0
+    SLICE_X46Y21         LUT4 (Prop_lut4_I3_O)        0.331     9.234 r  u_nna/u_engine/mac_product__85_carry_i_5/O
+                         net (fo=1, routed)           0.000     9.234    u_nna/u_engine/mac_product__85_carry_i_5_n_0
+    SLICE_X46Y21         CARRY4 (Prop_carry4_S[3]_CO[3])
+                                                      0.376     9.610 r  u_nna/u_engine/mac_product__85_carry/CO[3]
+                         net (fo=1, routed)           0.000     9.610    u_nna/u_engine/mac_product__85_carry_n_0
+    SLICE_X46Y22         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     9.727 r  u_nna/u_engine/mac_product__85_carry__0/CO[3]
+                         net (fo=1, routed)           0.000     9.727    u_nna/u_engine/mac_product__85_carry__0_n_0
+    SLICE_X46Y23         CARRY4 (Prop_carry4_CI_O[1])
+                                                      0.323    10.050 r  u_nna/u_engine/mac_product__85_carry__1/O[1]
+                         net (fo=1, routed)           0.583    10.633    u_nna/u_engine/mac_product__85_carry__1_n_6
+    SLICE_X44Y23         LUT2 (Prop_lut2_I1_O)        0.306    10.939 r  u_nna/u_engine/acc0_carry__2_i_3/O
+                         net (fo=1, routed)           0.000    10.939    u_nna/u_engine/acc0_carry__2_i_3_n_0
+    SLICE_X44Y23         CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.550    11.489 r  u_nna/u_engine/acc0_carry__2/CO[3]
+                         net (fo=1, routed)           0.000    11.489    u_nna/u_engine/acc0_carry__2_n_0
+    SLICE_X44Y24         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    11.603 r  u_nna/u_engine/acc0_carry__3/CO[3]
+                         net (fo=1, routed)           0.009    11.612    u_nna/u_engine/acc0_carry__3_n_0
+    SLICE_X44Y25         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    11.726 r  u_nna/u_engine/acc0_carry__4/CO[3]
+                         net (fo=1, routed)           0.000    11.726    u_nna/u_engine/acc0_carry__4_n_0
+    SLICE_X44Y26         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    11.840 r  u_nna/u_engine/acc0_carry__5/CO[3]
+                         net (fo=1, routed)           0.000    11.840    u_nna/u_engine/acc0_carry__5_n_0
+    SLICE_X44Y27         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    11.954 r  u_nna/u_engine/acc0_carry__6/CO[3]
+                         net (fo=1, routed)           0.000    11.954    u_nna/u_engine/acc0_carry__6_n_0
+    SLICE_X44Y28         CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.222    12.176 r  u_nna/u_engine/acc0_carry__7/O[0]
+                         net (fo=1, routed)           0.818    12.995    u_nna/u_engine/acc0[32]
+    SLICE_X43Y27         LUT5 (Prop_lut5_I0_O)        0.299    13.294 r  u_nna/u_engine/acc[32]_i_1/O
+                         net (fo=1, routed)           0.410    13.703    u_nna/u_engine/acc[32]
+    SLICE_X44Y27         FDRE                                         r  u_nna/u_engine/acc_reg[32]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)       20.000    20.000 r  
+                                                      0.000    20.000 r  clk (IN)
+                         net (fo=1719, unset)         1.666    21.666    u_nna/u_engine/clk
+    SLICE_X44Y27         FDRE                                         r  u_nna/u_engine/acc_reg[32]/C
+                         clock pessimism              0.087    21.753    
+                         clock uncertainty           -0.135    21.618    
+    SLICE_X44Y27         FDRE (Setup_fdre_C_D)       -0.071    21.547    u_nna/u_engine/acc_reg[32]
+  -------------------------------------------------------------------
+                         required time                         21.547    
+                         arrival time                         -13.703    
+  -------------------------------------------------------------------
+                         slack                                  7.843    
+
+Slack (MET) :             8.315ns  (required time - arrival time)
+  Source:                 u_nna/u_engine/FSM_sequential_state_reg[1]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Destination:            u_tensor_ram/mem_reg_3_2/ENARDEN
+                            (rising edge-triggered cell RAMB36E1 clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            20.000ns  (clk rise@20.000ns - clk rise@0.000ns)
+  Data Path Delay:        11.036ns  (logic 0.704ns (6.379%)  route 10.332ns (93.621%))
+  Logic Levels:           2  (LUT4=1 LUT6=1)
+  Clock Path Skew:        -0.071ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    1.718ns = ( 21.718 - 20.000 ) 
+    Source Clock Delay      (SCD):    1.805ns
+    Clock Pessimism Removal (CPR):    0.016ns
+  Clock Uncertainty:      0.135ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE + UU
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+    User Uncertainty         (UU):    0.100ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=1719, unset)         1.805     1.805    u_nna/u_engine/clk
+    SLICE_X39Y15         FDRE                                         r  u_nna/u_engine/FSM_sequential_state_reg[1]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X39Y15         FDRE (Prop_fdre_C_Q)         0.456     2.261 f  u_nna/u_engine/FSM_sequential_state_reg[1]/Q
+                         net (fo=277, routed)         5.038     7.299    u_nna/u_engine/FSM_sequential_state_reg[1]_0
+    SLICE_X20Y24         LUT6 (Prop_lut6_I3_O)        0.124     7.423 r  u_nna/u_engine/c_ready_i_1/O
+                         net (fo=2, routed)           1.485     8.909    u_nna/u_engine/c_req
+    SLICE_X33Y17         LUT4 (Prop_lut4_I3_O)        0.124     9.033 r  u_nna/u_engine/mem_reg_0_0_i_1/O
+                         net (fo=16, routed)          3.808    12.841    u_tensor_ram/tram_en
+    RAMB36_X1Y8          RAMB36E1                                     r  u_tensor_ram/mem_reg_3_2/ENARDEN
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)       20.000    20.000 r  
+                                                      0.000    20.000 r  clk (IN)
+                         net (fo=1719, unset)         1.718    21.718    u_tensor_ram/clk
+    RAMB36_X1Y8          RAMB36E1                                     r  u_tensor_ram/mem_reg_3_2/CLKARDCLK
+                         clock pessimism              0.016    21.734    
+                         clock uncertainty           -0.135    21.599    
+    RAMB36_X1Y8          RAMB36E1 (Setup_ramb36e1_CLKARDCLK_ENARDEN)
+                                                     -0.443    21.156    u_tensor_ram/mem_reg_3_2
+  -------------------------------------------------------------------
+                         required time                         21.156    
+                         arrival time                         -12.841    
+  -------------------------------------------------------------------
+                         slack                                  8.315    
+
+
+
+

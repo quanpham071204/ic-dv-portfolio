@@ -174,6 +174,9 @@ public:
     unsigned max_wait = 0;
     RunStats stats;
     bool last_soft_wait = false;
+    // Optional activity measurement; normal regression keeps random idle inputs.
+    bool power_inputs = false;
+    std::function<void()> sample_activity;
 
     Bench(uint32_t seed, Totals &totals)
         : rng(seed), totals(totals) {
@@ -262,8 +265,8 @@ public:
         const Request initial = request();
         if (!initial_valid) {
             pending = false;
-            dut.mem_ready = choose(2);
-            dut.mem_rdata = random32();
+            dut.mem_ready = power_inputs ? 0 : choose(2);
+            dut.mem_rdata = power_inputs ? 0 : random32();
         } else {
             if (!pending || !(initial == pending_request)) {
                 pending = true;
@@ -278,12 +281,13 @@ public:
                 dut.mem_ready = 1;
                 dut.mem_rdata = initial.strb == 0
                                     ? load32(initial.addr)
-                                    : random32();
+                                    : (power_inputs ? 0 : random32());
             }
         }
         dut.eval();
 
         const bool valid = dut.mem_valid;
+        if (sample_activity) sample_activity();
         const bool ready = dut.mem_ready;
         const bool pre_busy = dut.busy;
         const Request settled = request();
@@ -363,6 +367,7 @@ public:
 
         dut.clk = 1;
         dut.eval();
+        if (sample_activity) sample_activity();
         ++totals.cycles;
         require(!Verilated::gotFinish(), "DUT called $finish");
 
@@ -1114,13 +1119,16 @@ int signed_byte(uint8_t x) {
     return x < 128 ? int(x) : int(x) - 256;
 }
 
-std::string test_mnist(Bench &b, const Options &o) {
+std::string test_mnist(Bench &b, const Options &o,
+                       uint32_t dataset_images = 10000,
+                       const std::string &suffix = "") {
     const std::string separator =
         !o.mnist.empty() && o.mnist.back() == '/' ? "" : "/";
     const std::string root = o.mnist + separator;
     auto params = load_file(root + "mnist_params.bin", 5384);
-    auto images = load_file(root + "test_images.bin", 10000u * 784u);
-    auto labels = load_file(root + "test_labels.bin", 10000);
+    require(o.images <= dataset_images, "not enough MNIST images");
+    auto images = load_file(root + "test_images" + suffix + ".bin", size_t(dataset_images) * 784u);
+    auto labels = load_file(root + "test_labels" + suffix + ".bin", dataset_images);
     for (uint32_t i = 0; i < o.images; ++i)
         require(labels[i] < 10, "MNIST label outside 0..9");
 
@@ -1173,6 +1181,7 @@ std::string test_mnist(Bench &b, const Options &o) {
 
 } // namespace
 
+#ifndef NNA_BENCH_LIBRARY
 int main(int argc, char **argv) {
     Verilated::commandArgs(argc, argv);
     Options options;
@@ -1228,3 +1237,4 @@ int main(int argc, char **argv) {
               << "  cycles=" << totals.cycles << "\n";
     return passed ? 0 : 1;
 }
+#endif

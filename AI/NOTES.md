@@ -70,3 +70,10 @@
 - Setup +0.3638 ns, hold +0.0455 ns, slew/cap 0/0, antenna 0/0, cell 91874.4 µm².
 - Đo đầy đủ 9 góc; giữ RTL và checker. Wrapper tách phiên lưu mã thật. Sổ L43, báo cáo T031 cập nhật. Không mở 15/Level 2, chưa đóng M6.
 - Codex trực tiếp, không subagent; không đo được quota.
+
+## 2026-11-13 — T033 nhận power/FPGA và công cụ chung
+
+- Power một ảnh MNIST trên netlist14: 4,091753 mW/30,7340 µJ; 3 lớp khớp C/logits, SAIF annotation đủ chức năng. 7ca evidence, make check lint và8nhóm142lớp regression PASS.
+- Vivado2025.1 tìm thấy ở D:/Hoc/251/ChipLab/Lab/2025.1/Vivado. V1 thiếu input delay bị loại; V2 route/DRC qua, global hold FAIL. Nội bộ50MHzPASS cảNNA/SoC; fullSoC2701LUT/1603FF/24BRAM36/5DSP.
+- Sharedentry _tools/fpga tại kỳ261; backup shortcutstartup cũ, rename bị từchối do thiếuAdmin. Chưa sửa startup. Sổ L44–L46.
+- Reviewer đọc power/fanout; worker viết/rà FPGA; Codex chính chạy và tổng hợp. Không đo quota. RTL giữ nguyên; không chạy UVM/formal/1000ảnh, khôngOpenLane15/Level2.
