@@ -173,8 +173,8 @@ rather than fixed:
   treat fanout as a blocking check; slew, capacitance and timing are clean.
 - FPGA out-of-context hold is negative at the block boundary under the
   recorded I/O assumptions (see below); internal register timing passes.
-- Level 2 (full SoC with SRAM macros) was not attempted, although the SPEC
-  milestone row says "Level 2 attempted".
+- Level 2 (full SoC with SRAM macros) was not attempted; SPEC v0.8 makes it
+  optional and records why the demo firmware does not fit its 8 KB CPU RAM.
 
 The setup margin is thin (+0.36 ns of 20 ns), and the 50.9 MHz figure is
 derived from that slack, not from a frequency sweep.

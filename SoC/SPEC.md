@@ -1,6 +1,12 @@
 # Specification: RISC-V SoC with a custom CNN accelerator
 
-Status: v0.7 (2026-11-13). The formal scope for termination changed after
+Status: v0.8 (2026-11-13). Records three decisions made during SoC
+integration (M4) and approved by Quân: behaviour of unmapped addresses, the
+exact PicoRV32 configuration, and synchronous RAM timing (all in section 4).
+Also records the measured firmware size against the Level 2 memories
+(section 9) and that M6 closed at Level 1 without a Level 2 attempt
+(section 11). No accelerator behaviour changes.
+v0.7 (2026-11-13). The formal scope for termination changed after
 measuring what the tools can do (section 8); proposed by GPT/Codex, reviewed
 and accepted by Claude.
 v0.6 (2026-11-12): one clarification found while writing the RTL:
@@ -110,6 +116,24 @@ Out of scope:
   takes its reset value while `resetn` is low.
 - PicoRV32 is built with `ENABLE_COUNTERS` so firmware can read the cycle
   counter (`rdcycle`), and with `ENABLE_IRQ` for the optional interrupt path.
+  The full configuration (v0.8): `ENABLE_FAST_MUL` = 1 (single-cycle
+  multiplier; `ENABLE_MUL` = 0), `ENABLE_DIV` = 1, `BARREL_SHIFTER` = 1,
+  `COMPRESSED_ISA` = 0, `ENABLE_IRQ_QREGS` = 1, `ENABLE_IRQ_TIMER` = 0,
+  `LATCHED_IRQ` = `0xFFFF_FFF7` (bit 3 is 0, so `irq[3]` is level-sensitive
+  and matches the level-high NNA interrupt), reset vector `0x0000_0000`,
+  interrupt vector `0x0000_0010`. The fast multiplier and barrel shifter are
+  chosen so the software baseline is not slowed artificially.
+- Both RAMs are synchronous single-port memories (v0.8): the address is
+  registered and read data appears one cycle later, so every RAM access takes
+  2 clock cycles (request, then `ready` with data). This matches block RAM on
+  FPGA and SRAM macros on sky130. The tensor RAM arbiter adds no further wait
+  cycle for the master that owns the port.
+- Unmapped addresses (v0.8): a CPU access outside every region of the address
+  map completes after one wait cycle; a read returns 0 and a write is
+  ignored. An access inside the APB range that selects no slave completes as
+  a normal APB transfer with the same result. Neither case traps or raises an
+  interrupt. The SoC raises a one-cycle `bus_miss` output for the test bench;
+  it is not connected to the CPU.
 - Weights and biases are part of the firmware image in the CPU RAM. At start
   firmware copies them into the tensor RAM once. In simulation the test bench
   may preload them instead, to save simulation time; both ways must give the
@@ -376,8 +400,11 @@ Lint and the Verilator system tests also run in GitHub Actions.
 - Level 2 (target): harden the full SoC with sky130 SRAM macros. The open
   sky130 OpenRAM macros come in 1, 2, 4 and 8 KB sizes, so this level uses
   reduced memories, proposed 8 KB CPU RAM and 16 KB tensor RAM (three 8 KB
-  macros). The MNIST demo needs 7,906 bytes of tensor RAM and fits; whether
-  the firmware fits in 8 KB is checked at M4.
+  macros). The MNIST demo needs 7,906 bytes of tensor RAM and fits.
+  Measured at M4 (v0.8): the demo firmware is 17 to 20 KB depending on the
+  compiler, of which 5,384 bytes are weights, so it does not fit 8 KB.
+  Level 2 would need a 32 KB CPU RAM, or a firmware without the self-tests
+  and the C baseline. Level 2 was not attempted.
 - Timing is signed off at 50 MHz across the standard OpenLane corners; the
   typical corner is `tt_025C_1v80`. Power is estimated from the switching
   activity of one MNIST inference.
@@ -424,7 +451,7 @@ inconclusive whole-run check) are stated next to the result.
 | M3 | NNA verification | Criteria 1 to 4 met |
 | M4 | SoC integration | PicoRV32 boots, UART prints, MNIST runs through the NNA; criterion 6 met |
 | M5 | Measurements and second workload | Criterion 7 measured; image filter demo runs |
-| M6 | Physical design | Criteria 8 and 9 met for Level 1; Level 2 attempted |
+| M6 | Physical design | Criteria 8 and 9 met for Level 1. Level 2 is optional (v0.8); closed on 2026-11-13 without a Level 2 attempt |
 | M7 | Write-up | README with architecture figure, results table and reproduction steps |
 
 Rough effort: 6 to 8 weeks at a steady pace. M3 and M6 carry the most risk.

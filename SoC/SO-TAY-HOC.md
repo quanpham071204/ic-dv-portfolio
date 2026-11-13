@@ -126,6 +126,7 @@ nguyên FPGA) đạt cho Level 1.
 3. Level 2 chưa thử. Bảng mốc của đặc tả ghi "Level 2 attempted", nên đây
    là một điểm lệch so với đặc tả; bảng rủi ro của đặc tả coi Level 2 là
    mục tiêu, không phải yêu cầu.
+   Đặc tả v0.8 đã sửa dòng M6 cho khớp thực tế.
 
 Ghi chú: biên setup +0,36 ns trên chu kỳ 20 ns là mỏng; con số 50,9 MHz
 suy từ slack, không phải quét tần số. Ai làm: lượt 01–03 và 12–14, power,
@@ -347,7 +348,7 @@ cho lượt kiểm này. Chưa có diện tích, Fmax, DRC/LVS/timing của Open
 
 Mốc hiện tại: **M0 đến M5 và M7 xong, Claude đã duyệt bằng lệnh chạy trên máy Quân** (M3 duyệt ngày 2026-11-13 trước phiên cloud; M4, M5, M7 duyệt sau khi sửa L29 và L30). M6 đóng ở Level 1 ngày 2026-11-13 (mục đầu của phần này); Level 2 chưa thử. RTL của bộ tăng tốc (`rtl/nna*.sv`) **không bị sửa** trong M4–M5 (`git diff 6b2110f -- rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv` rỗng); UVM và formal đã được **chạy lại** trên máy Quân sau M4 và vẫn đạt (bảng "chạy lại trên máy Quân" bên dưới). Còn mở: ba đề xuất cho đặc tả v0.8 chờ Quân quyết; bản C tối ưu tay chưa viết (L28); `soc_top` chưa được tổng hợp; CI chưa có.
 
-Ba điều M4 quyết định mà đặc tả v0.7 chưa ghi, **đề xuất đưa vào v0.8, chờ Quân duyệt**: (1) truy cập địa chỉ ngoài bản đồ hoàn tất sau 1 chu kỳ chờ, đọc ra 0; (2) cấu hình PicoRV32: `ENABLE_FAST_MUL`, `ENABLE_DIV`, `BARREL_SHIFTER`, `LATCHED_IRQ` bit 3 bằng 0; (3) mọi RAM là RAM đồng bộ, mỗi lần truy cập 2 chu kỳ. Thêm một câu trả lời cho câu hỏi để ngỏ ở đặc tả mục 9: firmware demo dài 13.812 byte với GCC 13.2 và 17.232 byte với GCC 16.1 (trong đó 5.384 byte trọng số) nên **không vừa** CPU RAM 8 KB của Level 2; với GCC 16.1 nó cũng không vừa 16 KB. Cần 32 KB, hoặc bỏ phần tự thử và bản C.
+**Đặc tả v0.8 (2026-11-13): Quân đã duyệt, Claude đã sửa `SPEC.md`** (mục 4, 9, 11; dòng M6 của bảng mốc đổi thành "Level 2 tùy chọn, đóng không thử Level 2"). Nội dung ba điều M4 quyết định, nay đã có trong đặc tả: (1) truy cập địa chỉ ngoài bản đồ hoàn tất sau 1 chu kỳ chờ, đọc ra 0; (2) cấu hình PicoRV32: `ENABLE_FAST_MUL`, `ENABLE_DIV`, `BARREL_SHIFTER`, `LATCHED_IRQ` bit 3 bằng 0; (3) mọi RAM là RAM đồng bộ, mỗi lần truy cập 2 chu kỳ. Thêm một câu trả lời cho câu hỏi để ngỏ ở đặc tả mục 9: firmware demo dài 13.812 byte với GCC 13.2 và 17.232 byte với GCC 16.1 (trong đó 5.384 byte trọng số) nên **không vừa** CPU RAM 8 KB của Level 2; với GCC 16.1 nó cũng không vừa 16 KB. Cần 32 KB, hoặc bỏ phần tự thử và bản C.
 
 Kết quả đo được đến nay (lệnh chạy trong thư mục `SoC`, trên WSL):
 
