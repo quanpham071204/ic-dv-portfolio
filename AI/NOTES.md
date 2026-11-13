@@ -1,4 +1,9 @@
 
+## 2026-11-13 — Claude (cloud) đóng M6, SPEC v0.8, gộp main, dọn file
+
+- M6 đóng ở Level 1; SPEC v0.8; SoC/LICENSE Apache-2.0; nhánh claude/keen-ptolemy-87e1d3 gộp fast-forward vào main.
+- Đã xóa 5 ghi chú bàn giao cũ (CLOUD-HANDOFF, HANDOFF-M6, GEMINI-M6, T031-CHECKPOINT, T031-close-docs-draft.py); xem bằng git show 612cf6f:<đường dẫn>. Chi tiết ở đầu mục 2 của SoC/SO-TAY-HOC.md.
+
 ## 2026-11-13 — Codex kiểm nền trước M6
 
 - HEAD đầu: `7370e88`, nhánh `claude/keen-ptolemy-87e1d3`, cây sạch.

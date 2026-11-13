@@ -93,6 +93,18 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 
 ## 2. Nhật ký tiến độ
 
+### Dọn ghi chú bàn giao cũ (2026-11-13, Quân yêu cầu)
+
+Đã xóa năm file ghi chú bàn giao giữa các AI vì nội dung lỗi thời và chồng
+lấn nhau: `SoC/CLOUD-HANDOFF.md`, `SoC/openlane/HANDOFF-M6.md`,
+`SoC/openlane/GEMINI-M6.md`, `AI/T031-CHECKPOINT.md`,
+`AI/T031-close-docs-draft.py` (script nháp chưa từng chạy). Các dòng nhật
+ký bên dưới còn nhắc tên những file này là lịch sử; nội dung của chúng xem
+bằng `git show 612cf6f:<đường dẫn>`. Trạng thái hiện tại nằm ở sổ này,
+`README.md`, `openlane/README.md`, `openlane/EXPERIMENTS.md` và hai báo cáo
+`AI/T031-M6-KETQUA.md`, `AI/T033-M6-REPORT.md`. Từ nay nhật ký phiên làm
+việc ghi thẳng vào mục này của sổ.
+
 ### Gộp vào `main` và giấy phép (2026-11-13, Quân yêu cầu)
 
 Thêm `SoC/LICENSE` (Apache-2.0, nguyên văn từ apache.org, 202 dòng); giấy
