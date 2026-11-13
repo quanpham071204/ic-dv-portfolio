@@ -93,6 +93,15 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 
 ## 2. Nhật ký tiến độ
 
+### Gộp vào `main` và giấy phép (2026-11-13, Quân yêu cầu)
+
+Thêm `SoC/LICENSE` (Apache-2.0, nguyên văn từ apache.org, 202 dòng); giấy
+phép chỉ áp dụng cho thư mục `SoC/`, `picorv32.v` giữ giấy phép ISC. Nhánh
+`claude/keen-ptolemy-87e1d3` được đưa vào `main` bằng fast-forward: trước
+khi gộp, `main` trên GitHub không có commit nào ngoài nhánh
+(`git rev-list --count HEAD..origin/main` = 0). Câu hỏi để ngỏ số 2 của
+đặc tả (giấy phép) đã chốt; tên repo vẫn để ngỏ.
+
 ### M6 đóng ở Level 1 — Claude duyệt, Quân quyết (2026-11-13)
 
 Đối chiếu tại HEAD `d8c5e07`. Quân quyết định đóng M6 ở Level 1 và nêu

@@ -463,7 +463,8 @@ milestone starts. The aim is that Quân can explain every block in an interview.
 ## 12. Open questions
 
 1. Repository name (`pico-nn-soc` is a placeholder).
-2. License: Apache-2.0 is proposed (PicoRV32 is ISC and compatible).
+2. License: settled on 2026-11-13, Apache-2.0 for the `SoC/` directory
+   (`LICENSE`); PicoRV32 stays under ISC.
 3. Clock target for sky130: 50 MHz, revised after the first OpenLane run if
    it cannot be met.
 

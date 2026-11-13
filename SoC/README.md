@@ -217,6 +217,14 @@ are zero. [FPGA reproduction](fpga/README.md), [full report](../AI/T033-M6-REPOR
   16.1), so it does not fit the 8 KB CPU RAM proposed
   for the full-SoC hardening in SPEC section 9.
 
+## License
+
+Everything in this directory is under the Apache License 2.0 ([LICENSE](LICENSE)),
+copyright 2026 Phạm Anh Quân, except `rtl/third_party/picorv32.v`, which is
+PicoRV32 by YosysHQ under the ISC license (text in the header of that file).
+The license covers the `SoC/` directory only, not the other projects in this
+repository.
+
 ## Layout
 
 ```
