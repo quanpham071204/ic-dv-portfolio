@@ -65,7 +65,7 @@ run-05 pattern nor4_* does not match the nor4b family. The fourth driver is
 a nor2_2 (_07734_, 0.823 ns against 0.75), left alone in this run.
 Command: bash openlane/run_nna.sh --run-tag m6-50mhz-07.
 
-07 finished exit 2: the 1.08 ns violator is gone. Slew 21 pins on 5 nets, all
+07 finished exit 2: the 1.08 ns violator is gone. Slew 21 pins on 4 nets (corrected from "5" with analyze_run.py), all
 within 4.4% of the limit (worst 0.7830 ns against 0.75) and **only in the
 max_ss_100C_1v60 corner** (nom_ss and min_ss: 0; run 06 had 9/6/12). Cap 0.
 Setup +1.9801 ns, hold +0.0883 ns (was +0.1062), antenna 5 nets/8 pins
@@ -125,7 +125,7 @@ Command: bash openlane/run_nna.sh --run-tag m6-50mhz-10.
 
 10 finished exit 2: signoff limit is 0.75 ns again (checks.rpt "Limit
 0.750000"). Slew: 4 pins on ONE net (_05384_, driver _11132_ nor2_1, loads two
-o211a_1 and three repair buffers wire229/max_cap230/max_cap231): 0.8529 ns at
+o211a_1 and one repair buffer max_cap231, a clkbuf_2; corrected with analyze_run.py): 0.8529 ns at
 max_ss, 0.7775 ns at nom_ss, none at min_ss. Pre-route STA (step 44, nom_ss,
 limit 0.60) listed no violator, so this net grew from under 0.60 to 0.78
 between the pre-route estimate and extraction. Cap 0; setup +1.7165 ns; hold

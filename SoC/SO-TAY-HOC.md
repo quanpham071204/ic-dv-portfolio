@@ -331,7 +331,7 @@ số đọc bằng `cat reports/m6/run-NN/summary.json` và `checks.rpt` gốc):
 |---|---|---|---|---|---|---|---|---|
 | 05 | (mốc so) | +2,8275 | +0,1064 | 12 / 4 / 1,1205 ns | 1 | 6 / 6 | 0 | 80.129,4 |
 | 06 | `CTS_CLK_MAX_WIRE_LENGTH` 0 lên 200 µm | +1,8408 | +0,1062 | 12 / 4 / 1,0816 ns | **0** | 9 / 10 | 0 | 80.219,4 |
-| 07 | cấm thêm cell `nor4b_*`, `nor4bb_*` | +1,9801 | +0,0883 | 21 / 5 / **0,7830 ns** | 0 | 5 / 8 | 0 | 79.322,3 |
+| 07 | cấm thêm cell `nor4b_*`, `nor4bb_*` | +1,9801 | +0,0883 | 21 / 4 / **0,7830 ns** | 0 | 5 / 8 | 0 | 79.322,3 |
 | 08 | `DEFAULT_CORNER` từ `nom_ss` sang `max_ss` | +2,1237 | +0,0904 | 30 / nhiều hơn / 0,8737 ns | 0 | 5 / 5 | 0 | 79.527,5 |
 
 Giới hạn slew là 0,75 ns. Lượt 07 là bản tốt nhất: mọi vi phạm slew còn lại
@@ -1777,11 +1777,16 @@ quy kết một thuật toán không sửa được lỗi. Không nới giới h
 
 - **Bài học từ lượt 08 (giả thuyết sai):** lập luận nghe hợp lý nhưng công cụ
   không hoạt động như mình tưởng. Chưa rõ vì sao; một manh mối đo được ở lượt
-  07: phép phân tích timing **trước** đi dây chi tiết báo 0 vi phạm slew ở góc
-  chậm (`44-openroad-stamidpnr-3/state_out.json`), còn **sau** khi trích điện
-  trở và điện dung thật của dây thì có 21 (`56-openroad-stapostpnr`). Tức là
-  vi phạm sinh ra do **ước lượng dây trước khi đi dây thấp hơn thực tế**, và
-  nhiều dây vi phạm có thêm diode antenna được chèn **sau** bước sửa. Đổi góc
+  07: cả 21 chân vi phạm đều nằm ở góc `max_ss` (dây dẫn xấu nhất); ở góc
+  `nom_ss` thì sau đi dây vẫn là 0. Bước phân tích timing giữa chừng
+  (`44-openroad-stamidpnr-3`) chỉ tính góc mặc định `nom_ss`, nên nó báo 0
+  là đúng với góc nó xét, và nó **không hề nhìn góc `max`**. Vậy số liệu lượt
+  07 chỉ cho thấy các bước sửa không được kiểm ở góc dây dẫn xấu nhất; nó
+  **chưa** chứng minh ước lượng trước đi dây thấp hơn thực tế. Bằng chứng
+  cho điều đó đến ở lượt 10: cùng góc `nom_ss`, một dây không bị liệt kê
+  trước đi dây (giới hạn 0,60 ns) nhưng sau trích thông số dây là 0,7775 ns
+  (`python3 openlane/analyze_run.py openlane/nna/runs/m6-50mhz-10`). Nhiều
+  dây vi phạm còn có thêm diode antenna được chèn **sau** bước sửa. Đổi góc
   mặc định không chữa được khoảng lệch đó. Một giả thuyết sai được ghi lại
   vẫn có ích: nó loại một hướng và chỉ sang hướng khác.
 - **"Số đếm tăng" khác "xấu đi":** từ lượt 06 sang 07, số chân vi phạm tăng
@@ -1790,7 +1795,7 @@ quy kết một thuật toán không sửa được lỗi. Không nới giới h
   | | Lượt 06 | Lượt 07 |
   |---|---|---|
   | Số chân vi phạm | 12 | 21 |
-  | Số dây | 4 | 5 |
+  | Số dây | 4 | 4 |
   | Vượt giới hạn nhiều nhất | 44% (1,0816 / 0,75) | 4,4% (0,7830 / 0,75) |
   | Số góc có vi phạm | 3 | 1 |
 
@@ -1810,7 +1815,7 @@ quy kết một thuật toán không sửa được lỗi. Không nới giới h
   violations`. "Hoãn lại" nghĩa là flow vẫn chạy hết để tạo đủ báo cáo rồi
   mới báo lỗi, nên có GDS mà không có thư mục `final/`. Từ lượt 06 chỉ còn
   `Max Slew`. Antenna chỉ bị ghi "Failed" trong báo cáo khả năng chế tạo.
-- **Trạng thái sau ba lượt:** bản tốt nhất là lượt 07. Còn lại: 5 dây slew sát
+- **Trạng thái sau ba lượt:** bản tốt nhất là lượt 07. Còn lại: 4 dây slew sát
   ngưỡng ở một góc, 5 dây antenna (xấu nhất 1,65 lần). Hướng kế tiếp, chưa
   làm: ép chặt giới hạn slew **chỉ trong lúc đặt và đi dây** (file ràng buộc
   riêng cho giai đoạn này qua `PNR_SDC_FILE`, ví dụ 0,6 ns) trong khi bước
