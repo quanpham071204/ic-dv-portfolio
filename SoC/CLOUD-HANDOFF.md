@@ -149,3 +149,8 @@ sửa: `make check lint rtl-test`, `make soc-test`, `make soc-mnist` (1.000/1.00
 34,62 lần), `tools/soc_mutations.py` (39 bắt, 1 lọt, 6 lỗi build), UVM và
 formal đều đạt. Số liệu đầy đủ ở mục 2 của sổ tay. Bản sửa chưa được chạy lại
 bằng bộ công cụ của cloud (Verilator 5.020, GCC 13.2).
+
+**Ghi chú cho phiên cloud nếu còn chạy:** nhánh đã có commit gộp từ máy Quân.
+`git pull` trước khi làm tiếp. Trong sổ tay, số **L29 và L30 đã dùng** (L29:
+tên header Verilator; L30: phép tự thử ghi đè trọng số, đã gồm cả bản sửa của
+cloud); bài mới đánh số từ **L31**. Bản gộp giữ bản sửa `T cram` của cloud.

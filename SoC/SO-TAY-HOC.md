@@ -127,6 +127,7 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 
 | 2026-11-13 | Quân bật máy lại; Claude kéo 5 commit của phiên cloud về và chạy lại trên máy Quân (Verilator 5.053, GCC RISC-V 16.1) | `make check lint` đạt. `make soc-test` **không build được** (L29); sửa xong thì **FAIL**: một byte trọng số bị phép tự thử ghi đè vì firmware dài hơn với GCC mới (L30). Sửa 3 file (`sim/soc/tb_soc.cpp`, `fw/main.c`, `fw/link.ld`), không đụng RTL |
 | 2026-11-13 | Claude duyệt M4, M5, M7: chạy lại toàn bộ trên máy Quân sau khi sửa | SoC 1.000/1.000 ảnh khớp; 46 lỗi tiêm cho đúng kết quả của cloud (39 bắt, 1 lọt tương đương, 6 lỗi build); UVM 9 test và formal chạy lại đều đạt; tăng tốc đo lại 34,62 lần |
+| 2026-11-13 | Phiên cloud đẩy thêm commit `976f645`: bản C tối ưu tay `fw/mnist_fast.c` (trả lời câu hỏi để ngỏ ở L28) và bản sửa riêng của nó cho L30; Claude gộp vào nhánh trên máy Quân | Sau khi gộp, `make soc-test` đạt (1 ảnh): so với bản C tối ưu tay, NNA nhanh hơn **11,95 lần** (`5.718.443 / 478.343`); so với mô hình chuẩn vẫn là 34,62 lần. Bản gộp **chưa** chạy lại 1.000 ảnh và toàn bộ lỗi tiêm |
 
 Mốc hiện tại: **M0 đến M5 và M7 xong, Claude đã duyệt bằng lệnh chạy trên máy Quân** (M3 duyệt ngày 2026-11-13 trước phiên cloud; M4, M5, M7 duyệt sau khi sửa L29 và L30). Chưa làm: M6 (OpenLane, cần Docker trên máy Quân). RTL của bộ tăng tốc (`rtl/nna*.sv`) **không bị sửa** trong M4–M5 (`git diff 6b2110f -- rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv` rỗng); UVM và formal đã được **chạy lại** trên máy Quân sau M4 và vẫn đạt (bảng "chạy lại trên máy Quân" bên dưới). Còn mở: ba đề xuất cho đặc tả v0.8 chờ Quân quyết; bản C tối ưu tay chưa viết (L28); `soc_top` chưa được tổng hợp; CI chưa có.
 
@@ -1035,6 +1036,18 @@ hỏi "công cụ đã thực sự chạy tới thiết kế chưa".
     trị, và phép thử thấy ngay.
   - `sim/soc/tb_soc.cpp`: dòng UART mong đợi đổi thành
     `T cram lo_kept=00000001 hi_ok=00000001`.
+- **Hai bên cùng sửa một lỗi (cập nhật cùng ngày):** trong lúc Claude trên
+  máy Quân sửa như trên, phiên cloud vẫn đang chạy, tự gặp đúng lỗi này khi
+  thêm bản C tối ưu tay làm firmware lớn lên, và đẩy bản sửa của nó lên trước
+  (commit `976f645`). Lệnh `git push` từ máy Quân bị từ chối, phải gộp. Hai
+  bản sửa cùng ý tưởng (chỉ ghi ô cao, chỉ đọc ô thấp, thêm `ASSERT`); khác ở
+  chỗ cloud dùng địa chỉ cố định `0x7000` và `0x3000` kèm
+  `ASSERT(_bss_end <= 0x7000)`, còn bản trên máy Quân lấy địa chỉ từ ký hiệu
+  linker. Bản gộp **giữ bản của cloud** cho `fw/main.c`, `fw/link.ld` và dòng
+  UART mong đợi (`T cram same=00000001 hi_ok=00000001`), giữ bản sửa L29 của
+  máy Quân cho các dòng `#include`. Sau khi gộp: `make soc-test` đạt, firmware
+  20.052 byte, lỗi tiêm T04 vẫn `CAUGHT`. Bài học phụ: hai bên cùng làm việc
+  trên một nhánh thì phải `git fetch` trước khi sửa, không chỉ trước khi push.
 - **Hai lỗi nhỏ của chính Claude khi sửa** (ghi lại vì cũng đáng học):
   (1) viết `_probe_hi - 0x4000` trong C; GCC 16 từ chối với
   `-Werror=array-bounds` vì trừ con trỏ ra ngoài đối tượng là hành vi không

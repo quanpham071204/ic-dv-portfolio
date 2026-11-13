@@ -11,8 +11,6 @@ MEMORY
 
 _stack_top   = ORIGIN(ram) + LENGTH(ram);
 _stack_bytes = 0x800;                      /* 2 KB reserved, checked below */
-_probe_hi    = _stack_top - _stack_bytes - 4;   /* free word used by the CPU RAM self-test */
-_probe_lo    = _probe_hi - 0x4000;              /* same address with bit 14 cleared (read only) */
 
 SECTIONS
 {
@@ -36,8 +34,9 @@ SECTIONS
         _bss_end = .;
     } > ram
 
-    ASSERT(_bss_end <= _probe_hi, "firmware image reaches the CPU RAM self-test word")
     ASSERT(_bss_end + _stack_bytes <= _stack_top, "firmware image leaves less than 2 KB of stack")
+    /* The CPU RAM self-test (fw/main.c, test_cpu_ram) writes the word at 0x7000. */
+    ASSERT(_bss_end <= 0x7000, "firmware image reaches the self-test word at 0x7000")
 
     /DISCARD/ : { *(.comment) *(.riscv.attributes) *(.note.*) *(.eh_frame) }
 }
