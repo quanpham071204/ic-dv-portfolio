@@ -125,9 +125,12 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 | 2026-11-13 | M5: đo tăng tốc theo đặc tả mục 10; thêm lọc ảnh Sobel và blur | 33,59 lần trên 20 ảnh (mục tiêu 10); giới hạn của con số ghi ở L28. Sobel và blur khớp bản C từng byte |
 | 2026-11-13 | M7: viết `README.md` cho thư mục `SoC` | Có hình kiến trúc, bảng kết quả, các bước tái hiện, câu ghi rõ code viết với sự hỗ trợ của AI |
 
-Mốc hiện tại: **M0 đến M5 và M7 xong về mặt code và số đo**; M4, M5, M7 làm trong phiên cloud và **chờ Quân duyệt** (M3 cũng còn chờ duyệt). Chưa làm: M6 (OpenLane, cần Docker trên máy Quân). RTL của bộ tăng tốc (`rtl/nna*.sv`) **không bị sửa** trong M4–M5 (`git diff 6b2110f -- rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv` rỗng), nên kết quả UVM và formal của M3 vẫn áp dụng; hai thứ đó **không được chạy lại** trên cloud vì không có xsim và SymbiYosys.
+| 2026-11-13 | Quân bật máy lại; Claude kéo 5 commit của phiên cloud về và chạy lại trên máy Quân (Verilator 5.053, GCC RISC-V 16.1) | `make check lint` đạt. `make soc-test` **không build được** (L29); sửa xong thì **FAIL**: một byte trọng số bị phép tự thử ghi đè vì firmware dài hơn với GCC mới (L30). Sửa 3 file (`sim/soc/tb_soc.cpp`, `fw/main.c`, `fw/link.ld`), không đụng RTL |
+| 2026-11-13 | Claude duyệt M4, M5, M7: chạy lại toàn bộ trên máy Quân sau khi sửa | SoC 1.000/1.000 ảnh khớp; 46 lỗi tiêm cho đúng kết quả của cloud (39 bắt, 1 lọt tương đương, 6 lỗi build); UVM 9 test và formal chạy lại đều đạt; tăng tốc đo lại 34,62 lần |
 
-Ba điều M4 quyết định mà đặc tả v0.7 chưa ghi, **đề xuất đưa vào v0.8, chờ Quân duyệt**: (1) truy cập địa chỉ ngoài bản đồ hoàn tất sau 1 chu kỳ chờ, đọc ra 0; (2) cấu hình PicoRV32: `ENABLE_FAST_MUL`, `ENABLE_DIV`, `BARREL_SHIFTER`, `LATCHED_IRQ` bit 3 bằng 0; (3) mọi RAM là RAM đồng bộ, mỗi lần truy cập 2 chu kỳ. Thêm một câu trả lời cho câu hỏi để ngỏ ở đặc tả mục 9: firmware demo dài 13.812 byte (trong đó 5.384 byte trọng số) nên **không vừa** CPU RAM 8 KB của Level 2; cần 16 KB hoặc bỏ phần tự thử và bản C.
+Mốc hiện tại: **M0 đến M5 và M7 xong, Claude đã duyệt bằng lệnh chạy trên máy Quân** (M3 duyệt ngày 2026-11-13 trước phiên cloud; M4, M5, M7 duyệt sau khi sửa L29 và L30). Chưa làm: M6 (OpenLane, cần Docker trên máy Quân). RTL của bộ tăng tốc (`rtl/nna*.sv`) **không bị sửa** trong M4–M5 (`git diff 6b2110f -- rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv` rỗng); UVM và formal đã được **chạy lại** trên máy Quân sau M4 và vẫn đạt (bảng "chạy lại trên máy Quân" bên dưới). Còn mở: ba đề xuất cho đặc tả v0.8 chờ Quân quyết; bản C tối ưu tay chưa viết (L28); `soc_top` chưa được tổng hợp; CI chưa có.
+
+Ba điều M4 quyết định mà đặc tả v0.7 chưa ghi, **đề xuất đưa vào v0.8, chờ Quân duyệt**: (1) truy cập địa chỉ ngoài bản đồ hoàn tất sau 1 chu kỳ chờ, đọc ra 0; (2) cấu hình PicoRV32: `ENABLE_FAST_MUL`, `ENABLE_DIV`, `BARREL_SHIFTER`, `LATCHED_IRQ` bit 3 bằng 0; (3) mọi RAM là RAM đồng bộ, mỗi lần truy cập 2 chu kỳ. Thêm một câu trả lời cho câu hỏi để ngỏ ở đặc tả mục 9: firmware demo dài 13.812 byte với GCC 13.2 và 17.232 byte với GCC 16.1 (trong đó 5.384 byte trọng số) nên **không vừa** CPU RAM 8 KB của Level 2; với GCC 16.1 nó cũng không vừa 16 KB. Cần 32 KB, hoặc bỏ phần tự thử và bản C.
 
 Kết quả đo được đến nay (lệnh chạy trong thư mục `SoC`, trên WSL):
 
@@ -167,6 +170,22 @@ Kết quả của M4 và M5 (phiên cloud 2026-11-13, Ubuntu 24.04, Verilator 5.
 | Thanh ghi `CYCLES` đúng với số chu kỳ `busy` thật | `make soc-test`, dòng `PROFILE` | `176.254 + 291.200 + 10.050 = 477.504`, testbench tự đếm ra đúng ba số |
 | Tăng tốc MNIST (tiêu chí 7, mục tiêu 10 lần) | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20`, dòng `CYCLES plain C` | C thuần 16.070.463 chu kỳ (trung bình 20 ảnh), NNA 478.347 chu kỳ: **33,59 lần**. Mốc so là mô hình chuẩn chưa tối ưu (L28) |
 | Lọc ảnh Sobel và blur khớp bản C | `make soc-test`, dòng `FILTER` | Sobel 1.352 byte và blur 676 byte khớp; tăng tốc 45,7 và 43,9 lần |
+
+Chạy lại trên máy Quân để duyệt (2026-11-13, WSL Ubuntu, Verilator 5.053, GCC RISC-V 16.1, Vivado xsim 2025.1; sau khi sửa L29 và L30):
+
+| Tiêu chí | Lệnh | Kết quả |
+|---|---|---|
+| Mô hình, đặc tả, lint, RTL bộ tăng tốc | `make check lint rtl-test` | Mã thoát 0; 8 nhóm test RTL qua (322 lớp, 6.096.316 chu kỳ) |
+| Firmware build | `make fw` | 17.232 byte (bản trước khi sửa L30: 17.088 byte; cloud với GCC 13.2: 13.812 byte) |
+| SoC, 2 ảnh và các phép tự thử | `make soc-test` | `RESULT: PASS  errors=0` |
+| SoC khớp mô hình C từng bit (tiêu chí 6) | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20` | 1.000/1.000 ảnh khớp; đúng nhãn 981; bản C thuần chạy trên **20 ảnh**; 833.441.482 chu kỳ mô phỏng trong khoảng 17 phút 40 giây (chạy cùng lúc với UVM và formal) |
+| Tăng tốc MNIST (tiêu chí 7) | cùng lệnh, dòng `CYCLES plain C` | C thuần 16.560.556 chu kỳ (trung bình 20 ảnh), NNA 478.343 chu kỳ: **34,62 lần** (`16.560.556 / 478.343`). Cloud đo 33,59 lần với GCC 13.2; chênh lệch đến từ trình biên dịch (L30), mốc so vẫn là bản C chưa tối ưu (L28) |
+| Lọc ảnh | `make soc-test`, dòng `FILTER` | Sobel 1.352 byte và blur 676 byte khớp; 44,56 và 42,78 lần |
+| Testbench SoC có bắt được lỗi không | `python3 tools/soc_mutations.py --jobs 4` | 46 lỗi tiêm: 40 mô phỏng, 39 bị bắt, 1 lọt (B06, tương đương), 6 lỗi build. Trùng kết quả của cloud |
+| UVM chạy lại sau M4 | `sim/uvm/run_uvm.sh 1` (Git Bash) | 9 test, 278 lớp, 0 sai lệch; functional coverage 100% |
+| Formal chạy lại sau M4 | `cd formal && sby -f nna_safety.sby`, `sby -f nna_cover.sby` | Mã thoát 0; các nhiệm vụ báo `DONE (PASS)` |
+
+Chưa kiểm trong lượt duyệt này: bản sửa L29 và L30 chưa được chạy lại bằng Verilator 5.020 và GCC 13.2 của cloud; `nna_run.sby` không chạy lại (vẫn là "hết giờ, chưa kết luận"); `soc_top` chưa tổng hợp; code coverage của RTL SoC mới chưa đo (tiêu chí 3 chỉ áp cho bộ tăng tốc).
 
 ## 3. Xử lý kết quả rà soát của AI thế nào
 
@@ -786,7 +805,7 @@ hỏi "công cụ đã thực sự chạy tới thiết kế chưa".
   | Sai giao thức nhưng dữ liệu vẫn đúng | B01, B02 (cầu nối bỏ pha SETUP của APB) | Hai ngoại vi của dự án chỉ nhìn `PSEL & PENABLE` nên vẫn ghi đúng | Bộ giám sát APB trong testbench: SETUP đúng 1 chu kỳ rồi ACCESS, địa chỉ và dữ liệu không đổi |
   | Sai giao thức nhưng dữ liệu vẫn đúng | B07 (CPU nhận `ready` sớm một chu kỳ), A06 (RAM bị truy cập hai lần) | PicoRV32 tình cờ vẫn giữ địa chỉ và dữ liệu sau khi hạ `valid` | Luật: `cpu_ready = 1` thì `cpu_valid` phải bằng 1 |
   | Sai giao thức nhưng dữ liệu vẫn đúng | A08 (NNA nhận `ready` của lần CPU truy cập) | Engine đang nghỉ nên bỏ qua `ready` | Luật: cổng nhớ NNA chỉ được có `ready` nếu chu kỳ trước có yêu cầu |
-  | Vùng chưa từng được dùng | T04 (CPU RAM mất bit địa chỉ cao: 16 KB trên trùng 16 KB dưới) | Firmware 12 KB và stack không chạm nhau dù RAM chỉ còn một nửa | Phép thử `T cram`: ghi hai giá trị khác nhau vào `0x3800` và `0x7800` |
+  | Vùng chưa từng được dùng | T04 (CPU RAM mất bit địa chỉ cao: 16 KB trên trùng 16 KB dưới) | Firmware 12 KB và stack không chạm nhau dù RAM chỉ còn một nửa | Phép thử `T cram`: ghi hai giá trị khác nhau vào `0x3800` và `0x7800` (địa chỉ viết cứng này về sau gây ra L30 và đã được thay bằng ký hiệu của linker) |
   | Vùng chưa từng được dùng | T06, B09 (giải mã địa chỉ quá rộng) | Firmware không bao giờ đụng địa chỉ ngoài bản đồ | Phép thử `T miss`: cố ý đọc 2 địa chỉ ngoài bản đồ; testbench đòi đúng 2 xung `bus_miss` |
   | Firmware không tạo ra tình huống | B03 (ghi một byte bị đổi thành đọc) | Firmware chỉ ghi thanh ghi bằng lệnh 32 bit | Ghi 1 byte vào `SRC_ADDR`, đọc lại phải ra `0x44444444` |
   | Firmware không tạo ra tình huống | U09 (`tx_busy` hạ sớm một bit) | Ở `CLKDIV` 4 và 7, CPU cần hơn một bit để gửi ký tự kế nên bit dừng vẫn đủ dài | Phép thử ở `CLKDIV = 64`: ký tự kế được ghi khi bit dừng chưa hết, bên nhận báo lỗi khung |
@@ -889,6 +908,165 @@ hỏi "công cụ đã thực sự chạy tới thiết kế chưa".
   PicoRV32. I would expect a lower figure against hand-tuned C; I have not
   measured that yet, and I say so.
 
+### L29 — Chạy được trên cloud, không build được trên máy Quân: tên file do công cụ sinh ra đổi theo phiên bản
+
+- **Phát hiện bởi:** Claude trên máy Quân, khi chạy lại `make soc-test` để duyệt
+  việc của phiên cloud. **Loại:** lỗi phụ thuộc phiên bản công cụ, nằm ở
+  testbench, không phải ở RTL.
+- **Hiện tượng:** trên cloud (Verilator 5.020) lệnh đạt. Trên máy Quân
+  (Verilator 5.053) lệnh dừng ở bước biên dịch C++:
+
+  ```
+  tb_soc.cpp:28:10: fatal error: Vsoc_top_soc_ram__Wd.h: No such file or directory
+  ```
+- **Vì sao:** Verilator dịch mỗi module Verilog thành một lớp C++. Module
+  `soc_ram` có tham số `WORD_ADDR_BITS` và được dùng hai lần với hai giá trị
+  (13 cho CPU RAM, 14 cho tensor RAM), nên Verilator sinh **hai lớp** và tự đặt
+  tên theo giá trị tham số. Quy tắc đặt tên đó không thuộc phần giao diện được
+  cam kết, và đã đổi giữa hai phiên bản (xem bằng `ls build/soc/*.h`):
+
+  | Bản Verilator | Lớp cho CPU RAM (13, trùng giá trị mặc định) | Lớp cho tensor RAM (14) |
+  |---|---|---|
+  | 5.020 (cloud) | `Vsoc_top_soc_ram__Wd` | `Vsoc_top_soc_ram__We` |
+  | 5.053 (máy Quân) | `Vsoc_top_soc_ram` (không hậu tố) | `Vsoc_top_soc_ram__We` |
+
+  Testbench cần hai file header này vì nó đọc và ghi thẳng mảng `mem` của RAM
+  (nạp firmware, nạp ảnh, so vùng kết quả), và phiên cloud đã viết cứng hai
+  tên file theo bản 5.020.
+- **Xung đột:** testbench muốn "thò tay" vào bên trong thiết kế để nạp bộ nhớ
+  cho nhanh (cách hợp lệ, đặc tả mục 4 cho phép). Nhưng càng thò sâu vào thứ
+  công cụ tự sinh ra thì càng phụ thuộc vào chi tiết nội bộ của công cụ.
+- **Lý thuyết:** một công cụ có hai loại "bề mặt". *Giao diện công khai* (tùy
+  chọn dòng lệnh, lớp đỉnh `Vsoc_top`, các cổng) được giữ ổn định qua các
+  phiên bản. *Chi tiết nội bộ* (tên lớp con, tên biến bên trong, thứ tự file)
+  có thể đổi bất cứ lúc nào. Code dựa vào chi tiết nội bộ thì chỉ đúng với
+  phiên bản đã thử. Nhật ký phiên cloud đã ghi sẵn ở mục "chưa kiểm": *chưa
+  chạy bằng 5.053*. Dòng ghi chú đó chỉ đúng vào chỗ có lỗi.
+- **Cách sửa:** trong `sim/soc/tb_soc.cpp`, thay hai dòng `#include` cứng bằng
+  `#if __has_include("...")` cho cả ba tên có thể có. `__has_include` là phép
+  hỏi của bộ tiền xử lý C++17: file có tồn tại thì mới include. Phần còn lại
+  của testbench dùng `r->u_cpu_ram->mem[...]`, tức là đi qua **tên instance**
+  (do mình đặt trong RTL), không nhắc tới tên lớp, nên không phải sửa.
+  Kiểm: `make soc-test` đạt trên 5.053; cách sửa không đụng tới RTL. **Chưa
+  kiểm:** bản sửa chưa được chạy lại trên 5.020.
+- **Cách khác (chưa làm):** bỏ hẳn việc truy cập nội bộ, cho testbench nạp bộ
+  nhớ qua hàm DPI-C hoặc `$readmemh`. Bền hơn nhưng phải thêm code vào RTL chỉ
+  để phục vụ mô phỏng.
+- **Bài học:** "chạy được trên máy tôi" chỉ là kết quả của **một** bộ phiên
+  bản. Ghi phiên bản công cụ cạnh mỗi kết quả, và khi đổi máy thì chạy lại
+  trước khi tin. Một dòng "chưa kiểm" trung thực có giá trị thật: nó chỉ đúng
+  chỗ cần nhìn.
+- **Nếu bị hỏi:** The SoC test bench built on Verilator 5.020 but not on
+  5.053, because it included headers whose names Verilator derives from module
+  parameters, and that naming changed. I made the includes conditional and
+  kept all access through instance names, which are mine, not the tool's.
+
+### L30 — Đổi trình biên dịch, một byte trọng số bị ghi đè: địa chỉ viết cứng trong phép tự thử
+
+- **Phát hiện bởi:** Claude trên máy Quân, ngay sau khi sửa L29. **Loại:** lỗi
+  thật trong firmware (giả định ngầm về kích thước), chỉ lộ ra khi đổi trình
+  biên dịch.
+- **Hiện tượng:** `make soc-test` build được nhưng FAIL:
+
+  ```
+  FAIL [cycle 17502965] image 0 region weights+biases: byte 3608 is 0x11, golden model 0xfe
+  FAIL [cycle 38393735] image 1 region NNA logits: byte 5 is 0xeb, golden model 0xe0
+  ```
+
+  Một byte trong bảng trọng số ở tensor RAM sai, và đến ảnh thứ hai thì kết
+  quả suy luận cũng sai theo. Trên cloud cùng mã nguồn này đạt.
+- **Lần theo dấu vết (đáng học hơn cả cách sửa):**
+  1. Giá trị sai là `0x11`. Tìm trong firmware xem ai ghi `0x11...`: phép tự
+     thử CPU RAM ghi `0x11111111` vào địa chỉ `0x3800` và `0x22222222` vào
+     `0x7800`.
+  2. Nhưng `0x3800` là địa chỉ trong **CPU RAM**, còn byte sai nằm trong
+     **tensor RAM**. Nối hai thứ lại: trọng số nằm trong ảnh firmware (ở CPU
+     RAM) và được chép sang tensor RAM lúc khởi động, **sau** phép tự thử
+     (dòng UART `T cram` in trước dòng `W copied`). Vậy nếu `0x3800` rơi vào
+     bản gốc của bảng trọng số, bản chép sẽ mang theo byte hỏng.
+  3. Kiểm bằng lệnh: `riscv64-unknown-elf-nm -n build/fw/firmware.elf` cho
+     `mnist_params` bắt đầu ở `0x29E8`. Phép tính: `0x3800 − 0x29E8 = 0xE18 =
+     3608`. Trùng đúng số byte trong thông báo FAIL.
+  4. Vì sao trên cloud không hỏng: kích thước firmware khác nhau.
+
+     | Máy | GCC RISC-V | Firmware | `0x3800` rơi vào |
+     |---|---|---|---|
+     | Cloud | 13.2 | 13.812 byte (hết ở `0x35F4`) | vùng trống phía trên ảnh firmware |
+     | Máy Quân | 16.1 | 17.088 byte (hết ở `0x42C0`) | giữa bảng trọng số (`0x29E8` đến `0x3EEF`) |
+
+     Cùng mã C, cùng cờ `-O2`, hai bản GCC sinh mã máy dài khác nhau 3.276
+     byte (`17.088 − 13.812`). Nguyên nhân cụ thể của phần chênh chưa được
+     phân tích.
+- **Vì sao:** phép tự thử có chú thích "hai địa chỉ nằm giữa cuối ảnh firmware
+  và vùng stack". Câu đó đúng với firmware 13,8 KB, nhưng **không có gì kiểm**
+  nó. Khi firmware lớn lên, giả định sai mà không ai báo.
+- **Xung đột:** phép thử muốn chứng minh nửa dưới và nửa trên của CPU RAM là
+  hai vùng nhớ khác nhau (bit địa chỉ 14 được giải mã thật, lỗi tiêm T04). Để
+  làm thế cần hai ô nhớ cách nhau đúng 16 KB. Nhưng firmware đã dài hơn 16 KB,
+  nên **mọi** ô ở nửa dưới đều thuộc ảnh firmware: không còn ô trống nào ở đó
+  để ghi thử.
+- **Lý thuyết: bản đồ bộ nhớ là của linker, không phải của người viết C.**
+  Người viết C không biết mã của mình sẽ dài bao nhiêu byte; chỉ linker biết,
+  sau khi đã xếp xong mọi phần. Vì vậy mọi địa chỉ "vùng trống" phải lấy từ
+  **ký hiệu của linker** (ví dụ `_bss_end`, `_stack_top`) và mọi giả định về
+  kích thước phải thành một dòng `ASSERT` trong linker script, để nếu sai thì
+  **build dừng** thay vì chương trình chạy sai.
+
+  ```
+  0x0000 +-------------------+
+         | .text (mã)        |   dài bao nhiêu là do trình biên dịch
+         | .rodata (trọng số)|
+         | .bss              |
+         +-------------------+ _bss_end   (GCC 16.1: 0x42C8)
+         |   vùng trống      |
+  0x77FC | _probe_hi         |   ô duy nhất phép thử được ghi
+  0x7800 +-------------------+
+         |  stack (2 KB)     |
+  0x8000 +-------------------+ _stack_top
+  ```
+- **Cách sửa (3 file, không đụng RTL):**
+  - `fw/link.ld`: thêm `_probe_hi = _stack_top - _stack_bytes - 4` (ô trống
+    cuối cùng dưới vùng stack), `_probe_lo = _probe_hi - 0x4000`, và
+    `ASSERT(_bss_end <= _probe_hi, ...)`.
+  - `fw/main.c`: phép thử **chỉ ghi vào `_probe_hi`**. Ô `_probe_lo` (có thể
+    nằm trong ảnh firmware) chỉ được đọc: nhớ giá trị cũ, ghi phần bù của nó
+    vào `_probe_hi`, rồi kiểm ô thấp vẫn giữ giá trị cũ và ô cao đọc lại đúng.
+    Nếu RAM làm mất bit địa chỉ 14, lần ghi vào ô cao sẽ làm ô thấp đổi giá
+    trị, và phép thử thấy ngay.
+  - `sim/soc/tb_soc.cpp`: dòng UART mong đợi đổi thành
+    `T cram lo_kept=00000001 hi_ok=00000001`.
+- **Hai lỗi nhỏ của chính Claude khi sửa** (ghi lại vì cũng đáng học):
+  (1) viết `_probe_hi - 0x4000` trong C; GCC 16 từ chối với
+  `-Werror=array-bounds` vì trừ con trỏ ra ngoài đối tượng là hành vi không
+  xác định trong C. Sửa bằng cách để linker tính và xuất ký hiệu `_probe_lo`.
+  (2) chèn code bằng script, chuỗi `'\n'` bị biến thành xuống dòng thật. Cả
+  hai bị trình biên dịch chặn ở bước build, chưa kịp chạy sai.
+- **Kiểm sau khi sửa:** `make soc-test` đạt với GCC 16.1 và Verilator 5.053;
+  `python3 tools/soc_mutations.py --only T04` vẫn báo `CAUGHT`. Lưu ý: với
+  firmware dài hơn 16 KB, lỗi T04 làm hỏng cả việc khởi động (mã ở nửa trên
+  bị đọc nhầm sang nửa dưới), nên nó bị bắt từ những ký tự UART đầu tiên
+  (`UART: unexpected byte 0x00` ở chu kỳ 6.876), trước khi tới phép thử
+  `T cram`. Phép thử này chỉ còn là lưới bắt riêng khi firmware nhỏ hơn 16 KB.
+  **Chưa kiểm:** bản sửa chưa được build lại bằng GCC 13.2.
+- **Bài học:**
+  1. Hằng số địa chỉ trong firmware là một giả định về kích thước. Hoặc lấy
+     từ linker, hoặc có `ASSERT` canh.
+  2. Phép tự thử có ghi bộ nhớ là một đoạn code nguy hiểm: nó có thể tự làm
+     hỏng thứ nó đang chạy trên đó. Ưu tiên phép thử chỉ đọc, hoặc chỉ ghi vào
+     vùng linker đã xác nhận là trống.
+  3. Đổi trình biên dịch là một phép thử miễn phí. Lỗi này nằm sẵn trong mã:
+     trên cloud firmware chỉ cần lớn thêm 524 byte (`0x3800 − 0x35F4`) là lộ.
+  4. Con số đo cũng đổi theo trình biên dịch: bản C thuần cho ảnh số 0 tốn
+     16.560.432 chu kỳ với GCC 16.1, khác con số trung bình 16.070.463 đo với
+     GCC 13.2 trên cloud. Thêm một điều kiện phải ghi cạnh tỉ số tăng tốc
+     (L28): **phiên bản trình biên dịch**.
+- **Nếu bị hỏi:** A firmware self-test wrote to a hard-coded "free" address.
+  With a newer GCC the image grew by 3 KB and that address landed inside the
+  weight table, so one weight byte was corrupted before being copied to the
+  tensor RAM. I traced it from the wrong byte value to the writer, confirmed
+  the offset with `nm`, then moved the probe address into the linker script
+  with an ASSERT and made the test read-only on the low word.
+
 ### Tự phát hiện và kể lại từng lỗi (L01–L07)
 
 | Lỗi | Cách tự phát hiện hoặc tái hiện | Nếu bị hỏi khi phỏng vấn (tình huống, xung đột, cách giải, kết quả) |
@@ -930,6 +1108,11 @@ hỏi "công cụ đã thực sự chạy tới thiết kế chưa".
 - [ ] Vùng địa chỉ, bit địa chỉ, kiểu ghi nào firmware chưa từng dùng? (L26)
 - [ ] Báo cáo tiêm lỗi: đã tách lỗi build khỏi lỗi bị test bắt? (L27)
 - [ ] Con số tăng tốc: đã ghi CPU, cờ biên dịch, bản phần mềm mốc và khoảng đo? (L28)
+- [ ] Kết quả: đã ghi phiên bản công cụ, và đã chạy lại khi đổi máy? (L29)
+- [ ] Testbench có dựa vào tên do công cụ tự sinh (tên lớp, tên file) không? (L29)
+- [ ] Địa chỉ viết cứng trong firmware: lấy từ linker chưa, có `ASSERT` canh chưa? (L30)
+- [ ] Phép tự thử có ghi bộ nhớ: vùng ghi có chắc là trống với mọi kích thước firmware? (L30)
+- [ ] Con số tăng tốc: đã ghi phiên bản trình biên dịch? (L30)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
 

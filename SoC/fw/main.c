@@ -191,17 +191,25 @@ static void test_uart(void)
     set_clkdiv(4u);
 }
 
-/* CPU RAM: the two halves of the 32 KB must be different storage. Both
- * addresses lie between the end of the image and the 2 KB stack area. */
+/* CPU RAM: the two halves of the 32 KB must be different storage.
+ * "hi" is the last free word below the 2 KB stack area (address from the
+ * linker script, which also asserts that the image ends below it). "lo" is
+ * the word 16 KB lower, whose address differs only in bit 14; it may lie
+ * inside the firmware image, so it is only read, never written. If the RAM
+ * dropped address bit 14, the write to "hi" would change what "lo" reads.
+ * (An earlier version wrote to the fixed addresses 0x3800 and 0x7800; with a
+ * compiler that produced a 17 KB image, 0x3800 was inside the weight table.) */
+extern char _probe_hi[], _probe_lo[];
+
 static void test_cpu_ram(void)
 {
-    volatile uint32_t *lo = (volatile uint32_t *)0x3800u;
-    volatile uint32_t *hi = (volatile uint32_t *)0x7800u;
+    volatile uint32_t *hi = (volatile uint32_t *)(void *)_probe_hi;
+    volatile uint32_t *lo = (volatile uint32_t *)(void *)_probe_lo;
+    uint32_t old = *lo;
 
-    *lo = 0x11111111u;
-    *hi = 0x22222222u;
-    put_kv("T cram lo=", *lo);
-    put_kv(" hi=", *hi);
+    *hi = ~old;
+    put_kv("T cram lo_kept=", (uint32_t)(*lo == old));
+    put_kv(" hi_ok=", (uint32_t)(*hi == ~old));
     put_char('\n');
 }
 

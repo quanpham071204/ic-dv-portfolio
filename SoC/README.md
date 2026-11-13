@@ -64,6 +64,14 @@ Ubuntu 24.04, Verilator 5.020, riscv64-unknown-elf-gcc 13.2. M1 to M3
 results: the author's machine (WSL, Verilator 5.053, Vivado xsim 2025.1,
 SymbiYosys).
 
+The M4 and M5 commands were then re-run on the author's machine (Verilator
+5.053, riscv64-unknown-elf-gcc 16.1) and pass there too: 1000/1000 images
+bit-exact, the same mutation result, and a speed-up of **34.62x** (16,560,556
+against 478,343 cycles). The plain-C cycle count, the firmware size (13.8 KB
+with GCC 13.2, 17.2 KB with GCC 16.1) and therefore the speed-up depend on
+the compiler version. That re-run exposed two version-dependent bugs, now
+fixed (notebook entries L29 and L30).
+
 | What | Command | Result |
 |---|---|---|
 | Golden model against hand-computed cases | `make model-test` | 34 of 34 |
@@ -143,7 +151,8 @@ with `RESULT: PASS  errors=0`. The MNIST data needed for these targets
   changed since then.
 - PicoRV32 itself is not verified here beyond running this firmware.
 - The software baseline is not hand-optimised (see the caveat above).
-- The demo firmware is 13.8 KB, so it does not fit the 8 KB CPU RAM proposed
+- The demo firmware is 13.8 to 17.2 KB depending on the compiler, so it does
+  not fit the 8 KB CPU RAM proposed
   for the full-SoC hardening in SPEC section 9.
 
 ## Layout

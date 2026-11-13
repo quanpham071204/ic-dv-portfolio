@@ -25,8 +25,19 @@
 
 #include "Vsoc_top.h"
 #include "Vsoc_top_soc_top.h"
+// Verilator names the class of a parameterised module after its parameter
+// values, and the rule differs between versions: 5.020 emits soc_ram__Wd and
+// soc_ram__We, 5.053 emits soc_ram (the instance that keeps the default) and
+// soc_ram__We. Include whichever headers this version generated.
+#if __has_include("Vsoc_top_soc_ram.h")
+#include "Vsoc_top_soc_ram.h"
+#endif
+#if __has_include("Vsoc_top_soc_ram__Wd.h")
 #include "Vsoc_top_soc_ram__Wd.h"
+#endif
+#if __has_include("Vsoc_top_soc_ram__We.h")
 #include "Vsoc_top_soc_ram__We.h"
+#endif
 #include "verilated.h"
 
 extern "C" {
@@ -535,7 +546,7 @@ private:
         expect_exact("T div7 ok");
         expect_exact("T div2 ok clkdiv=00000001");
         expect_exact("T div64 ok");
-        expect_exact("T cram lo=11111111 hi=22222222");
+        expect_exact("T cram lo_kept=00000001 hi_ok=00000001");
         expect_exact("T miss apb=00000000 top=00000000");
         if (misses.size() != 2 || misses[0] != 0x40002000u || misses[1] != 0x40010004u) {
             fail("%zu unmapped accesses seen%s%08x; expected exactly 0x40002000 then 0x40010004",

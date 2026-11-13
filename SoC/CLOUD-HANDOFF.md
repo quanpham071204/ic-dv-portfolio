@@ -138,3 +138,14 @@ xsim, không có SymbiYosys.
    (cloud không làm được hai việc này).
 5. Tác giả các commit của phiên này hiện là tên mặc định của máy cloud
    (`Claude`), không phải tên Quân; đổi lại nếu cần trước khi công khai repo.
+
+### Sau phiên cloud — 2026-11-13, trên máy Quân (Claude duyệt)
+
+Kéo 5 commit về, chạy lại bằng Verilator 5.053 và GCC RISC-V 16.1. Hai lỗi lộ
+ra và đã sửa (sổ tay L29, L30): tên header Verilator đổi theo phiên bản
+(`sim/soc/tb_soc.cpp`); phép tự thử CPU RAM ghi vào địa chỉ cứng `0x3800`, với
+firmware 17 KB thì rơi vào bảng trọng số (`fw/main.c`, `fw/link.ld`). Sau khi
+sửa: `make check lint rtl-test`, `make soc-test`, `make soc-mnist` (1.000/1.000,
+34,62 lần), `tools/soc_mutations.py` (39 bắt, 1 lọt, 6 lỗi build), UVM và
+formal đều đạt. Số liệu đầy đủ ở mục 2 của sổ tay. Bản sửa chưa được chạy lại
+bằng bộ công cụ của cloud (Verilator 5.020, GCC 13.2).
