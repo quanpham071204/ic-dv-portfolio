@@ -133,7 +133,7 @@ xsim, không có SymbiYosys.
 2. Chạy lại `sim/uvm/run_uvm.sh 1` và `cd formal && sby -f nna_safety.sby`
    để có lượt chạy mới sau M4 (không bắt buộc về logic, nhưng nên có).
 3. Duyệt M4, M5, M7 theo quy tắc cuối mỗi mốc; quyết định ba đề xuất cho
-   đặc tả v0.8 và kích thước CPU RAM của Level 2 (firmware 17.0 KB).
+   đặc tả v0.8 và kích thước CPU RAM của Level 2 (firmware 17,0 KB).
 4. Chép `SO-TAY-HOC.md` ra `Desktop\SoC-So-tay\` và đồng bộ `AI/_nhom`
    (cloud không làm được hai việc này).
 5. Tác giả các commit của phiên này hiện là tên mặc định của máy cloud
