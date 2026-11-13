@@ -6,7 +6,9 @@
  *   T <name> ...      self-test result
  *   @DIV <n>          the next characters are sent with CLKDIV = n
  *   @IMG <i>          ask the test bench to load image i into the tensor RAM
- *   R <i> n=<digit> nc=<cycles> [c=<digit> cc=<cycles> eq=<0|1>]
+ *   R <i> n=<digit> nc=<cycles> [c=<digit> cc=<cycles> eq=<0|1>
+ *                                f=<digit> fc=<cycles> feq=<0|1>]
+ *     c.. = reference C (model/nna_ref.c), f.. = hand-optimised C
  *   P n1.. n3 (NNA CYCLES register per layer), f1.. f3 (the same layers
  *     timed by the CPU, register writes and polling included), c1.. c3
  *     (plain C per layer); printed once, for image 0
@@ -19,6 +21,7 @@
 #include "mnist_layout.h"
 #include "mnist_cfg.h"
 #include "filters.h"
+#include "mnist_fast.h"
 
 volatile uint32_t irq_count;
 volatile uint32_t irq_pending;
@@ -191,17 +194,23 @@ static void test_uart(void)
     set_clkdiv(4u);
 }
 
-/* CPU RAM: the two halves of the 32 KB must be different storage. Both
- * addresses lie between the end of the image and the 2 KB stack area. */
+/* CPU RAM: the two halves of the 32 KB must be different storage. The test
+ * writes only the upper word (0x7000: above the image, below the 2 KB stack
+ * area, both guaranteed by ASSERTs in link.ld) and checks that the word
+ * 0x4000 below it, which may be part of the firmware image, did not change.
+ * An earlier version wrote both words at fixed addresses and destroyed
+ * weights when the image grew past 0x3800 (notebook L29). */
 static void test_cpu_ram(void)
 {
-    volatile uint32_t *lo = (volatile uint32_t *)0x3800u;
-    volatile uint32_t *hi = (volatile uint32_t *)0x7800u;
+    volatile uint32_t *lo = (volatile uint32_t *)0x3000u;
+    volatile uint32_t *hi = (volatile uint32_t *)0x7000u;
+    uint32_t before = *lo;
+    uint32_t after;
 
-    *lo = 0x11111111u;
-    *hi = 0x22222222u;
-    put_kv("T cram lo=", *lo);
-    put_kv(" hi=", *hi);
+    *hi = ~before;
+    after = *lo;
+    put_kv("T cram same=", (uint32_t)(after == before));
+    put_kv(" hi_ok=", (uint32_t)(*hi == ~before));
     put_char('\n');
 }
 
@@ -535,6 +544,24 @@ int main(void)
             put_str(" cc=");
             put_dec(t1 - t0);
             put_str(" eq=");
+            put_dec(eq);
+
+            /* Second software baseline: hand-optimised C (fw/mnist_fast.c). */
+            uart_wait_idle();
+            t0 = rdcycle32();
+            mnist_fast(ram, OFF_F_FM1, OFF_F_FM2, OFF_F_OUT);
+            t1 = rdcycle32();
+            eq = 1u;
+            for (k = 0u; k < 10u; ++k) {
+                if (ram[MNIST_OFF_OUT + k] != ram[OFF_F_OUT + k]) {
+                    eq = 0u;
+                }
+            }
+            put_str(" f=");
+            put_dec(argmax10(TENSOR_BASE + OFF_F_OUT));
+            put_str(" fc=");
+            put_dec(t1 - t0);
+            put_str(" feq=");
             put_dec(eq);
         }
         put_char('\n');

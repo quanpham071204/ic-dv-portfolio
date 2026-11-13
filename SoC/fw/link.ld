@@ -35,6 +35,8 @@ SECTIONS
     } > ram
 
     ASSERT(_bss_end + _stack_bytes <= _stack_top, "firmware image leaves less than 2 KB of stack")
+    /* The CPU RAM self-test (fw/main.c, test_cpu_ram) writes the word at 0x7000. */
+    ASSERT(_bss_end <= 0x7000, "firmware image reaches the self-test word at 0x7000")
 
     /DISCARD/ : { *(.comment) *(.riscv.attributes) *(.note.*) *(.eh_frame) }
 }

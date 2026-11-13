@@ -25,7 +25,7 @@ SOC_FIRST ?= 0
 RISCV_PREFIX ?= riscv64-unknown-elf-
 # Measurement conditions of SPEC section 10: -O2 -march=rv32im -mabi=ilp32.
 FW_CFLAGS := -O2 -march=rv32im -mabi=ilp32 -ffreestanding -nostdlib -std=c99 -Wall -Wextra -Werror -Imodel -Ifw -I$(MNIST_DATA)
-FW_OBJS := $(FW_BUILD_DIR)/start.o $(FW_BUILD_DIR)/main.o $(FW_BUILD_DIR)/nna_ref.o
+FW_OBJS := $(FW_BUILD_DIR)/start.o $(FW_BUILD_DIR)/main.o $(FW_BUILD_DIR)/nna_ref.o $(FW_BUILD_DIR)/mnist_fast.o
 
 .PHONY: all check model-test model-diff model-rv32 spec-check train mnist-check hello lint clean rtl-test rtl-mnist fw soc-build soc-test soc-mnist
 
@@ -96,7 +96,10 @@ $(FW_BUILD_DIR):
 $(FW_BUILD_DIR)/start.o: fw/start.S $(MNIST_DATA)/mnist_params.bin | $(FW_BUILD_DIR)
 	$(RISCV_PREFIX)gcc -march=rv32im -mabi=ilp32 -DMNIST_PARAMS_BIN='"$(MNIST_DATA)/mnist_params.bin"' -c fw/start.S -o $@
 
-$(FW_BUILD_DIR)/main.o: fw/main.c fw/soc.h fw/filters.h model/nna_ref.h model/mnist_layout.h $(MNIST_DATA)/mnist_cfg.h | $(FW_BUILD_DIR)
+$(FW_BUILD_DIR)/mnist_fast.o: fw/mnist_fast.c fw/mnist_fast.h model/mnist_layout.h $(MNIST_DATA)/mnist_cfg.h | $(FW_BUILD_DIR)
+	$(RISCV_PREFIX)gcc $(FW_CFLAGS) -c fw/mnist_fast.c -o $@
+
+$(FW_BUILD_DIR)/main.o: fw/main.c fw/soc.h fw/filters.h fw/mnist_fast.h model/nna_ref.h model/mnist_layout.h $(MNIST_DATA)/mnist_cfg.h | $(FW_BUILD_DIR)
 	$(RISCV_PREFIX)gcc $(FW_CFLAGS) -c fw/main.c -o $@
 
 $(FW_BUILD_DIR)/nna_ref.o: model/nna_ref.c model/nna_ref.h | $(FW_BUILD_DIR)

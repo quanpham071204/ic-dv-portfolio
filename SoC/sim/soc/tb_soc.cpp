@@ -39,6 +39,7 @@ extern "C" {
 namespace {
 
 const uint32_t OFF_C_FM1 = 0x3000, OFF_C_FM2 = 0x3800, OFF_C_OUT = 0x3A00;
+const uint32_t OFF_F_FM1 = 0x6000, OFF_F_FM2 = 0x6800, OFF_F_OUT = 0x6A00;
 const uint32_t OFF_SCRATCH = 0x8000;
 const uint32_t OFF_TBC = 0xFF00;
 const uint32_t TBC_MAGIC_VALUE = 0x4E4E4131;
@@ -108,7 +109,7 @@ public:
 
         uint64_t limit = opt.max_cycles;
         if (limit == 0) {
-            limit = 60000000ull + (uint64_t)opt.images * 3000000ull + (uint64_t)opt.cimages * 60000000ull;
+            limit = 60000000ull + (uint64_t)opt.images * 3000000ull + (uint64_t)opt.cimages * 80000000ull;
         }
 
         top->clk = 0;
@@ -158,7 +159,7 @@ private:
     uint32_t results = 0;
     uint32_t c_results = 0;
     uint32_t label_ok = 0;
-    uint64_t sum_nc = 0, sum_cc = 0, sum_nc_of_c = 0;
+    uint64_t sum_nc = 0, sum_cc = 0, sum_nc_of_c = 0, sum_fc = 0;
     uint32_t min_nc = 0xffffffffu, max_nc = 0;
     uint64_t stalled_cycles = 0;
 
@@ -360,6 +361,7 @@ private:
         std::memcpy(ref + MNIST_OFF_IMG, img, MNIST_IMG_BYTES);
         ref_run(MNIST_OFF_FM1, MNIST_OFF_FM2, MNIST_OFF_OUT);
         ref_run(OFF_C_FM1, OFF_C_FM2, OFF_C_OUT);
+        ref_run(OFF_F_FM1, OFF_F_FM2, OFF_F_OUT);
         loaded = (int)idx;
         tram_w32(OFF_TBC + 0xC, idx + 1);
     }
@@ -382,9 +384,10 @@ private:
 
     void check_result(const std::string &s)
     {
-        unsigned idx = 0, n = 0, nc = 0, c = 0, cc = 0, eq = 0;
-        const int got = std::sscanf(s.c_str(), "R %u n=%u nc=%u c=%u cc=%u eq=%u", &idx, &n, &nc, &c, &cc, &eq);
-        if (got != 3 && got != 6) {
+        unsigned idx = 0, n = 0, nc = 0, c = 0, cc = 0, eq = 0, f = 0, fc = 0, feq = 0;
+        const int got = std::sscanf(s.c_str(), "R %u n=%u nc=%u c=%u cc=%u eq=%u f=%u fc=%u feq=%u",
+                                    &idx, &n, &nc, &c, &cc, &eq, &f, &fc, &feq);
+        if (got != 3 && got != 9) {
             fail("malformed result line '%s'", s.c_str());
             return;
         }
@@ -395,7 +398,7 @@ private:
         }
         const uint32_t ds = opt.first + idx;
         const bool want_c = idx < opt.cimages;
-        if (want_c != (got == 6)) fail("image %u: plain-C fields %s", idx, want_c ? "missing" : "not expected");
+        if (want_c != (got == 9)) fail("image %u: plain-C fields %s", idx, want_c ? "missing" : "not expected");
 
         compare_region("weights+biases", 0, MNIST_PARAMS_BYTES);
         compare_region("image", MNIST_OFF_IMG, MNIST_IMG_BYTES);
@@ -413,7 +416,14 @@ private:
         if (nc < min_nc) min_nc = nc;
         if (nc > max_nc) max_nc = nc;
 
-        if (got == 6) {
+        if (got == 9) {
+            compare_region("fast C FM1", OFF_F_FM1, MNIST_FM1_BYTES);
+            compare_region("fast C FM2", OFF_F_FM2, MNIST_FM2_BYTES);
+            compare_region("fast C logits", OFF_F_OUT, MNIST_OUT_BYTES);
+            if (f != want) fail("image %u: firmware printed fast-C digit %u, golden model %u", idx, f, want);
+            if (feq != 1) fail("image %u: firmware reports NNA and fast-C logits differ", idx);
+            if (fc >= cc) std::printf("note  image %u: hand-optimised C (%u cycles) not faster than reference C (%u)\n", idx, fc, cc);
+            sum_fc += fc;
             compare_region("C FM1", OFF_C_FM1, MNIST_FM1_BYTES);
             compare_region("C FM2", OFF_C_FM2, MNIST_FM2_BYTES);
             compare_region("C logits", OFF_C_OUT, MNIST_OUT_BYTES);
@@ -535,7 +545,7 @@ private:
         expect_exact("T div7 ok");
         expect_exact("T div2 ok clkdiv=00000001");
         expect_exact("T div64 ok");
-        expect_exact("T cram lo=11111111 hi=22222222");
+        expect_exact("T cram same=00000001 hi_ok=00000001");
         expect_exact("T miss apb=00000000 top=00000000");
         if (misses.size() != 2 || misses[0] != 0x40002000u || misses[1] != 0x40010004u) {
             fail("%zu unmapped accesses seen%s%08x; expected exactly 0x40002000 then 0x40010004",
@@ -616,6 +626,10 @@ private:
         }
         if (c_results != 0) {
             const uint64_t a = sum_cc / c_results, b = sum_nc_of_c / c_results;
+            std::printf("CYCLES hand-optimised C: avg=%llu over %u images; speed-up of the NNA against it=%llu.%02llu\n",
+                        (unsigned long long)(sum_fc / c_results), c_results,
+                        (unsigned long long)(sum_fc / sum_nc_of_c),
+                        (unsigned long long)((sum_fc * 100 / sum_nc_of_c) % 100));
             std::printf("CYCLES plain C: avg=%llu over %u images; NNA on the same images avg=%llu; speed-up=%llu.%02llu\n",
                         (unsigned long long)a, c_results, (unsigned long long)b,
                         (unsigned long long)(sum_cc / sum_nc_of_c),

@@ -46,6 +46,9 @@
 #define OFF_C_FM1   0x3000u   /* plain-C run, layer 1 output (1352 bytes) */
 #define OFF_C_FM2   0x3800u   /* plain-C run, layer 2 output (400 bytes)  */
 #define OFF_C_OUT   0x3A00u   /* plain-C run, logits (10 bytes)           */
+#define OFF_F_FM1   0x6000u   /* hand-optimised C run, layer 1 output    */
+#define OFF_F_FM2   0x6800u   /* hand-optimised C run, layer 2 output    */
+#define OFF_F_OUT   0x6A00u   /* hand-optimised C run, logits            */
 #define OFF_SCRATCH 0x8000u   /* self-test scratch words                  */
 
 uint32_t rdcycle32(void);
