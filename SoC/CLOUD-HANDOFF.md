@@ -104,10 +104,10 @@ xsim, không có SymbiYosys.
 | M4: RTL SoC (`rtl/soc/`), `picorv32.v` commit `ef203c2`, firmware (`fw/`), testbench (`sim/soc/tb_soc.cpp`) | `make lint`, `make soc-test` | Lint exit 0; `RESULT: PASS` |
 | M4: tiêu chí 6 | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20` | 1.000/1.000 ảnh khớp từng bit qua NNA; bản C thuần chạy trên **20 ảnh**; đúng nhãn 981 |
 | M4: tiêm lỗi | `python3 tools/soc_mutations.py --jobs 3` | Vòng 1: 35 mô phỏng, bắt 24, lọt 11, 6 lỗi build. Sau khi thêm giám sát và phép thử: 40 mô phỏng, bắt 39, lọt 1 (B06, tương đương), 6 lỗi build |
-| M5: tăng tốc | cùng lệnh `soc-mnist` | 33,59 lần (16.070.463 so với 478.347 chu kỳ); mốc so là mô hình chuẩn chưa tối ưu |
+| M5: tăng tốc | cùng lệnh `soc-mnist` | 33,59 lần so với mô hình chuẩn (16.070.463 chu kỳ); 12,17 lần so với C tối ưu tay `fw/mnist_fast.c` (5.825.509 chu kỳ); NNA 478.347 chu kỳ |
 | M5: Sobel, blur | `make soc-test` | Khớp bản C từng byte; 45,7 và 43,9 lần |
 | M7 | `README.md` | Hình kiến trúc, bảng kết quả, bước tái hiện, câu về AI |
-| Sổ tay | `make spec-check` | L25–L28, mục 7.13–7.20, Q10–Q11, bài tập 9.12–9.13; 35 + 75 phép kiểm đạt |
+| Sổ tay | `make spec-check` | L25–L29, mục 7.13–7.20, Q10–Q11, bài tập 9.12–9.13; 35 + 76 phép kiểm đạt |
 
 **Không sửa** `rtl/nna.sv`, `rtl/nna_regs.sv`, `rtl/nna_engine.sv`
 (`git diff 6b2110f -- rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv` rỗng).
@@ -121,7 +121,7 @@ xsim, không có SymbiYosys.
   bằng 5.053.
 - Lỗi tiêm U11 (UART nhận ghi ở pha SETUP) bị lint chặn và chưa có biến thể
   build được, nên chưa biết testbench có bắt được không.
-- Bản C tối ưu tay chưa viết, chưa đo (L28).
+- Bản C tối ưu tay đã viết và đo (L28, L29); chưa thử hợp ngữ và chưa thử `-O3`.
 - Chưa tổng hợp `soc_top` bằng Yosys hay Vivado; chưa chạy netlist.
 - M6 chưa bắt đầu. CI (GitHub Actions) chưa thêm đích `soc-test`.
 - `SPEC.md` chưa sửa. Đề xuất cho v0.8 nằm ở mục 2 của sổ (chờ Quân duyệt).
@@ -133,8 +133,30 @@ xsim, không có SymbiYosys.
 2. Chạy lại `sim/uvm/run_uvm.sh 1` và `cd formal && sby -f nna_safety.sby`
    để có lượt chạy mới sau M4 (không bắt buộc về logic, nhưng nên có).
 3. Duyệt M4, M5, M7 theo quy tắc cuối mỗi mốc; quyết định ba đề xuất cho
-   đặc tả v0.8 và kích thước CPU RAM của Level 2 (firmware 13,8 KB).
+   đặc tả v0.8 và kích thước CPU RAM của Level 2 (firmware 17.0 KB).
 4. Chép `SO-TAY-HOC.md` ra `Desktop\SoC-So-tay\` và đồng bộ `AI/_nhom`
    (cloud không làm được hai việc này).
 5. Tác giả các commit của phiên này hiện là tên mặc định của máy cloud
    (`Claude`), không phải tên Quân; đổi lại nếu cần trước khi công khai repo.
+
+### Bàn giao cho Codex (khi Claude hết hạn mức)
+
+Quân dặn: khi hạn mức 5 giờ của Claude đầy thì Codex chạy tiếp. Trạng thái
+tại commit mới nhất của nhánh `claude/keen-ptolemy-87e1d3`:
+
+- **Xong, có lệnh kiểm:** M4, M5 (kể cả bản C tối ưu tay), M7. Chạy
+  `make check lint`, `make soc-test` (khoảng 15 giây), `make soc-mnist`
+  (khoảng 3 phút), `python3 tools/soc_mutations.py --jobs 3` (khoảng 10
+  phút) để tự xác nhận trước khi làm gì tiếp; kết quả mong đợi ở bảng trên.
+- **Không có việc nào dang dở giữa chừng.** Cây làm việc sạch sau mỗi commit.
+- **Việc còn mở, theo thứ tự đề nghị:**
+  1. Thêm `make soc-test` vào GitHub Actions (đặc tả mục 8 yêu cầu lint và
+     test hệ thống chạy trên CI). Chưa có file workflow nào cho `SoC/`.
+  2. Viết biến thể build được cho lỗi tiêm U11 trong `tools/soc_mutations.py`
+     và xem testbench có bắt không.
+  3. Tổng hợp `soc_top` bằng Yosys để chắc RTL mới tổng hợp được (chưa thử).
+  4. Trên máy Quân: chạy lại UVM và formal; M6 (OpenLane).
+  5. Soạn đặc tả v0.8 từ ba đề xuất ở mục 2 của sổ, **sau khi Quân duyệt**.
+- **Quy tắc giữ nguyên:** không sửa `rtl/nna*.sv` nếu không bắt buộc; không
+  báo "đạt" khi chưa chạy lệnh; tách điều đã kiểm và chưa kiểm; ghi sổ theo
+  khuôn (lỗi mới từ L30); chỉ push nhánh này, không mở PR, không đụng `main`.

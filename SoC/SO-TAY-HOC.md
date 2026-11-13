@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-13, phiên cloud (xong mốc M4 ghép SoC và M5 đo tăng tốc, do Claude tự viết code vì máy Quân tắt; thêm L25–L28, mục 7.13–7.20, câu phỏng vấn Q10–Q11, nhóm bài tập 9.12–9.13; UVM và formal **chưa chạy lại** trên cloud, RTL bộ tăng tốc không đổi). Người giữ sổ: Claude.
+Cập nhật lần cuối: 2026-11-13, phiên cloud (xong mốc M4 ghép SoC và M5 đo tăng tốc, do Claude tự viết code vì máy Quân tắt; thêm L25–L29, mục 7.13–7.20, câu phỏng vấn Q10–Q11, nhóm bài tập 9.12–9.13; UVM và formal **chưa chạy lại** trên cloud, RTL bộ tăng tốc không đổi). Người giữ sổ: Claude.
 
 ## 0. Sổ này dùng thế nào
 
@@ -123,11 +123,12 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 | 2026-11-13 | M4: Claude tự viết RTL ghép SoC (`rtl/soc/`, 5 file, 559 dòng), firmware (`fw/`), testbench cả SoC (`sim/soc/tb_soc.cpp`); tải `picorv32.v` commit `ef203c2`, không sửa | Lint lần đầu báo `TIMESCALEMOD` vì `picorv32.v` có `timescale` còn RTL của dự án thì không (cùng loại với L22); thêm `--timescale 1ns/1ps` vào lệnh, không sửa RTL. Lượt chạy đầu FAIL một dòng do giá trị mong đợi sai (L25); sau đó CPU khởi động, UART in, MNIST qua NNA khớp mô hình C |
 | 2026-11-13 | M4: chạy 1.000 ảnh; tiêm lỗi vào RTL mới, hai vòng | 1.000/1.000 ảnh khớp từng bit (tiêu chí 6). Vòng 1: 35 lỗi mô phỏng, bắt 24, lọt 11 (L26), 6 lỗi build (L27). Thêm 3 luật giám sát bus và 4 phép tự thử. Vòng 2: 40 mô phỏng, bắt 39, lọt 1 (tương đương), 6 lỗi build |
 | 2026-11-13 | M5: đo tăng tốc theo đặc tả mục 10; thêm lọc ảnh Sobel và blur | 33,59 lần trên 20 ảnh (mục tiêu 10); giới hạn của con số ghi ở L28. Sobel và blur khớp bản C từng byte |
+| 2026-11-13 | M5 bổ sung (Quân yêu cầu): viết bản C tối ưu tay `fw/mnist_fast.c`, đo lại | Khớp từng bit trên 20 ảnh; 5.825.509 chu kỳ mỗi ảnh, nhanh hơn mô hình chuẩn 2,76 lần; NNA nhanh hơn nó **12,17 lần**. Thêm code làm lộ một lỗi của phép tự thử (L29) |
 | 2026-11-13 | M7: viết `README.md` cho thư mục `SoC` | Có hình kiến trúc, bảng kết quả, các bước tái hiện, câu ghi rõ code viết với sự hỗ trợ của AI |
 
 Mốc hiện tại: **M0 đến M5 và M7 xong về mặt code và số đo**; M4, M5, M7 làm trong phiên cloud và **chờ Quân duyệt** (M3 cũng còn chờ duyệt). Chưa làm: M6 (OpenLane, cần Docker trên máy Quân). RTL của bộ tăng tốc (`rtl/nna*.sv`) **không bị sửa** trong M4–M5 (`git diff 6b2110f -- rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv` rỗng), nên kết quả UVM và formal của M3 vẫn áp dụng; hai thứ đó **không được chạy lại** trên cloud vì không có xsim và SymbiYosys.
 
-Ba điều M4 quyết định mà đặc tả v0.7 chưa ghi, **đề xuất đưa vào v0.8, chờ Quân duyệt**: (1) truy cập địa chỉ ngoài bản đồ hoàn tất sau 1 chu kỳ chờ, đọc ra 0; (2) cấu hình PicoRV32: `ENABLE_FAST_MUL`, `ENABLE_DIV`, `BARREL_SHIFTER`, `LATCHED_IRQ` bit 3 bằng 0; (3) mọi RAM là RAM đồng bộ, mỗi lần truy cập 2 chu kỳ. Thêm một câu trả lời cho câu hỏi để ngỏ ở đặc tả mục 9: firmware demo dài 13.812 byte (trong đó 5.384 byte trọng số) nên **không vừa** CPU RAM 8 KB của Level 2; cần 16 KB hoặc bỏ phần tự thử và bản C.
+Ba điều M4 quyết định mà đặc tả v0.7 chưa ghi, **đề xuất đưa vào v0.8, chờ Quân duyệt**: (1) truy cập địa chỉ ngoài bản đồ hoàn tất sau 1 chu kỳ chờ, đọc ra 0; (2) cấu hình PicoRV32: `ENABLE_FAST_MUL`, `ENABLE_DIV`, `BARREL_SHIFTER`, `LATCHED_IRQ` bit 3 bằng 0; (3) mọi RAM là RAM đồng bộ, mỗi lần truy cập 2 chu kỳ. Thêm một câu trả lời cho câu hỏi để ngỏ ở đặc tả mục 9: firmware demo dài 17.032 byte (trong đó 5.384 byte trọng số) nên **không vừa** CPU RAM 8 KB của Level 2; cần 16 KB hoặc bỏ phần tự thử và bản C.
 
 Kết quả đo được đến nay (lệnh chạy trong thư mục `SoC`, trên WSL):
 
@@ -159,13 +160,14 @@ Kết quả của M4 và M5 (phiên cloud 2026-11-13, Ubuntu 24.04, Verilator 5.
 |---|---|---|
 | Trạng thái gốc trước khi viết code mới | `make check lint` và `make rtl-test` | `All checks passed`, lint exit 0, 8 nhóm test RTL qua (322 lớp) |
 | RTL mới sạch cảnh báo, kể cả khi ghép với PicoRV32 | `make lint` | exit 0 (cảnh báo riêng của `picorv32.v` được miễn trong `rtl/soc/soc_lint.vlt`) |
-| Firmware build không cần thư viện C | `make fw` | 13.812 byte trên 32.768 byte CPU RAM; liên kết không thiếu ký hiệu |
+| Firmware build không cần thư viện C | `make fw` | 17.032 byte trên 32.768 byte CPU RAM; liên kết không thiếu ký hiệu |
 | CPU khởi động, UART in, 16 dòng tự thử đúng, 2 ảnh MNIST | `make soc-test` | `RESULT: PASS  errors=0` |
-| SoC khớp mô hình C từng bit (tiêu chí 6: ít nhất 1.000 ảnh) | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20` | 1.000/1.000 ảnh: 5 vùng tensor RAM và chữ số in ra đều khớp; đúng nhãn 981/1.000 (trùng con số của M2); 824.010.542 chu kỳ mô phỏng trong 2 phút 31 giây |
+| SoC khớp mô hình C từng bit (tiêu chí 6: ít nhất 1.000 ảnh) | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20` | 1.000/1.000 ảnh: 5 vùng tensor RAM và chữ số in ra đều khớp; đúng nhãn 981/1.000 (trùng con số của M2); 940.582.399 chu kỳ mô phỏng trong 2 phút 26 giây |
 | Bản C thuần trên CPU khớp mô hình C | cùng lệnh | **20 ảnh** (không phải 1.000): 3 vùng kết quả khớp từng byte |
 | Testbench SoC có bắt được lỗi không | `python3 tools/soc_mutations.py --jobs 3` | 46 lỗi tiêm: 40 chạy mô phỏng, **39 bị bắt, 1 lọt** (B06, tương đương vì `PREADY` luôn bằng 1), 6 không build được (không tính là bắt) |
 | Thanh ghi `CYCLES` đúng với số chu kỳ `busy` thật | `make soc-test`, dòng `PROFILE` | `176.254 + 291.200 + 10.050 = 477.504`, testbench tự đếm ra đúng ba số |
 | Tăng tốc MNIST (tiêu chí 7, mục tiêu 10 lần) | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20`, dòng `CYCLES plain C` | C thuần 16.070.463 chu kỳ (trung bình 20 ảnh), NNA 478.347 chu kỳ: **33,59 lần**. Mốc so là mô hình chuẩn chưa tối ưu (L28) |
+| Tăng tốc so với bản C tối ưu tay | cùng lệnh, dòng `CYCLES hand-optimised C` | C tối ưu tay 5.825.509 chu kỳ (trung bình 20 ảnh, khớp từng bit): NNA nhanh hơn **12,17 lần** |
 | Lọc ảnh Sobel và blur khớp bản C | `make soc-test`, dòng `FILTER` | Sobel 1.352 byte và blur 676 byte khớp; tăng tốc 45,7 và 43,9 lần |
 
 ## 3. Xử lý kết quả rà soát của AI thế nào
@@ -786,7 +788,7 @@ hỏi "công cụ đã thực sự chạy tới thiết kế chưa".
   | Sai giao thức nhưng dữ liệu vẫn đúng | B01, B02 (cầu nối bỏ pha SETUP của APB) | Hai ngoại vi của dự án chỉ nhìn `PSEL & PENABLE` nên vẫn ghi đúng | Bộ giám sát APB trong testbench: SETUP đúng 1 chu kỳ rồi ACCESS, địa chỉ và dữ liệu không đổi |
   | Sai giao thức nhưng dữ liệu vẫn đúng | B07 (CPU nhận `ready` sớm một chu kỳ), A06 (RAM bị truy cập hai lần) | PicoRV32 tình cờ vẫn giữ địa chỉ và dữ liệu sau khi hạ `valid` | Luật: `cpu_ready = 1` thì `cpu_valid` phải bằng 1 |
   | Sai giao thức nhưng dữ liệu vẫn đúng | A08 (NNA nhận `ready` của lần CPU truy cập) | Engine đang nghỉ nên bỏ qua `ready` | Luật: cổng nhớ NNA chỉ được có `ready` nếu chu kỳ trước có yêu cầu |
-  | Vùng chưa từng được dùng | T04 (CPU RAM mất bit địa chỉ cao: 16 KB trên trùng 16 KB dưới) | Firmware 12 KB và stack không chạm nhau dù RAM chỉ còn một nửa | Phép thử `T cram`: ghi hai giá trị khác nhau vào `0x3800` và `0x7800` |
+  | Vùng chưa từng được dùng | T04 (CPU RAM mất bit địa chỉ cao: 16 KB trên trùng 16 KB dưới) | Firmware 12 KB và stack không chạm nhau dù RAM chỉ còn một nửa | Phép thử `T cram`: ghi hai giá trị khác nhau vào `0x3800` và `0x7800` (về sau đổi cách làm, xem L29) |
   | Vùng chưa từng được dùng | T06, B09 (giải mã địa chỉ quá rộng) | Firmware không bao giờ đụng địa chỉ ngoài bản đồ | Phép thử `T miss`: cố ý đọc 2 địa chỉ ngoài bản đồ; testbench đòi đúng 2 xung `bus_miss` |
   | Firmware không tạo ra tình huống | B03 (ghi một byte bị đổi thành đọc) | Firmware chỉ ghi thanh ghi bằng lệnh 32 bit | Ghi 1 byte vào `SRC_ADDR`, đọc lại phải ra `0x44444444` |
   | Firmware không tạo ra tình huống | U09 (`tx_busy` hạ sớm một bit) | Ở `CLKDIV` 4 và 7, CPU cần hơn một bit để gửi ký tự kế nên bit dừng vẫn đủ dài | Phép thử ở `CLKDIV = 64`: ký tự kế được ghi khi bit dừng chưa hết, bên nhận báo lỗi khung |
@@ -873,8 +875,17 @@ hỏi "công cụ đã thực sự chạy tới thiết kế chưa".
   Phần còn lại là do cách viết: mỗi byte đọc qua một hàm có phép trừ và phép
   AND địa chỉ, chỉ số được nhân lại ở mỗi vòng. Một bản C tối ưu tay (dùng con
   trỏ chạy, giống cách engine làm ở mục 7.8) sẽ nhanh hơn rõ rệt, và tỉ số
-  tăng tốc so với bản đó sẽ **thấp hơn 33,6**. Bản tối ưu đó **chưa được viết
-  và chưa được đo**.
+  tăng tốc so với bản đó sẽ **thấp hơn 33,6**.
+- **Đã đo (bổ sung cùng ngày, Quân yêu cầu):** `fw/mnist_fast.c` là bản tối ưu
+  tay: con trỏ chạy, mỗi cửa sổ 3x3 thành ba tích vô hướng liền mạch, kích
+  thước lớp là hằng số lúc biên dịch, pool lấy max của bốn tổng thô rồi mới
+  làm tròn một lần. Nó khớp mô hình chuẩn từng bit trên 20 ảnh và tốn
+  5.825.509 chu kỳ mỗi ảnh, tức `5.825.509 / 167.872 = 34,7` chu kỳ cho một
+  phép nhân-cộng (vòng trong là 7 lệnh máy). So với nó NNA nhanh hơn
+  `5.825.509 / 478.347 = 12,17` lần. Vậy cùng một phần cứng có hai con số
+  đúng: 33,6 lần so với mô hình chuẩn, 12,2 lần so với C tối ưu tay; cả hai
+  đều trên mục tiêu 10 lần. Đây là tối ưu ở mức C; chưa thử viết hợp ngữ, và
+  chưa thử cờ `-O3`.
 - **Xung đột:** đặc tả mục 7 yêu cầu dùng *một* bản C duy nhất cho cả ba vai
   (mô hình chuẩn, scoreboard, bản phần mềm so tốc độ) để khỏi lệch nhau. Lựa
   chọn đó tốt cho việc kiểm chứng nhưng làm bản so tốc độ chậm hơn mức một kỹ
@@ -886,8 +897,40 @@ hỏi "công cụ đã thực sự chạy tới thiết kế chưa".
 - **Bài học:** một tỉ số tăng tốc là phép chia của hai thứ; phải mô tả cả mẫu
   số lẫn tử số. Số đẹp mà giấu điều kiện đo thì không dùng được khi bị hỏi.
 - **Nếu bị hỏi:** 33.6x against the unoptimised reference C at -O2 on
-  PicoRV32. I would expect a lower figure against hand-tuned C; I have not
-  measured that yet, and I say so.
+  PicoRV32, and 12.2x against a hand-tuned C version that I wrote and
+  checked bit-exact. I quote both and say which baseline each one uses.
+
+### L29 — Phép tự thử ghi đè lên trọng số khi firmware lớn lên
+
+- **Phiên bản:** sau commit `5945310`, khi thêm `fw/mnist_fast.c`. **Phát hiện
+  bởi:** testbench (`make soc-test`). **Loại:** lỗi của firmware tự thử.
+- **Hiện tượng:** thêm bản C tối ưu tay (không đụng gì tới NNA) thì testbench
+  báo `region weights+biases: byte 3700 is 0x11, golden model 0x09`, và logit
+  của ảnh thứ hai lệch.
+- **Vì sao sinh ra:** phép thử `T cram` (thêm ở L26) ghi `0x11111111` vào địa
+  chỉ cố định `0x3800` của CPU RAM, lúc đó là vùng trống. Firmware lớn từ
+  13.812 lên hơn 17.000 byte, vượt qua `0x3800` (= 14.336). Địa chỉ ấy giờ rơi
+  vào bảng trọng số nằm trong ảnh firmware; phép thử ghi đè 4 byte, rồi
+  firmware chép bảng đã hỏng sang tensor RAM.
+- **Xung đột:** người viết phép thử chọn địa chỉ theo kích thước firmware *của
+  hôm đó*. Không có gì buộc hai thứ đi cùng nhau, nên một thay đổi không liên
+  quan (thêm code) làm hỏng dữ liệu.
+- **Ví dụ bằng số:** byte `0x11` chính là một byte của `0x11111111`. Trọng số
+  bắt đầu ở địa chỉ `0x3800 - 3700 = 10.636` trong ảnh firmware.
+- **Vì sao bắt được:** testbench so cả vùng trọng số trong tensor RAM với file
+  gốc sau *mỗi* ảnh, không chỉ so kết quả. Ảnh đầu vẫn ra đúng chữ số dù trọng
+  số đã hỏng; nếu chỉ so chữ số thì lỗi này lọt.
+- **Cách sửa:** phép thử không ghi vào nửa dưới nữa: đọc ô `0x3000`, ghi phần
+  bù của nó vào `0x7000`, rồi kiểm ô `0x3000` không đổi. Thêm một `ASSERT`
+  trong `fw/link.ld` để bước liên kết thất bại nếu firmware chạm tới `0x7000`.
+- **Ca kiểm lại:** `make soc-test` PASS; lỗi tiêm T04 (RAM mất bit địa chỉ
+  cao), lý do có phép thử này, vẫn bị bắt.
+- **Bài học:** địa chỉ, kích thước, độ sâu viết cứng trong test là một giả
+  định về phần còn lại của hệ thống; hoặc tính nó ra từ nguồn thật (ký hiệu
+  của linker), hoặc đặt một phép kiểm làm build thất bại khi giả định hết đúng.
+- **Nếu bị hỏi:** a self-test wrote to a fixed "free" address; the image grew
+  over it and the test corrupted the weights. The memory compare caught it. I
+  made the test non-destructive and added a link-time assertion.
 
 ### Tự phát hiện và kể lại từng lỗi (L01–L07)
 
@@ -930,6 +973,7 @@ hỏi "công cụ đã thực sự chạy tới thiết kế chưa".
 - [ ] Vùng địa chỉ, bit địa chỉ, kiểu ghi nào firmware chưa từng dùng? (L26)
 - [ ] Báo cáo tiêm lỗi: đã tách lỗi build khỏi lỗi bị test bắt? (L27)
 - [ ] Con số tăng tốc: đã ghi CPU, cờ biên dịch, bản phần mềm mốc và khoảng đo? (L28)
+- [ ] Địa chỉ viết cứng trong test: có phép kiểm nào báo khi nó hết đúng? (L29)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
 
@@ -1604,7 +1648,8 @@ của engine. Muốn nhanh hơn nữa thì phải sửa engine (ví dụ đọc 
 
 | Việc | C thuần (chu kỳ) | Qua NNA (chu kỳ) | Tăng tốc |
 |---|---|---|---|
-| MNIST cả mạng, trung bình 20 ảnh | 16.070.463 | 478.347 | 33,59 |
+| MNIST cả mạng, trung bình 20 ảnh, C là mô hình chuẩn | 16.070.463 | 478.347 | 33,59 |
+| MNIST cả mạng, trung bình 20 ảnh, C tối ưu tay (`fw/mnist_fast.c`) | 5.825.509 | 478.347 | 12,17 |
 | Lớp 1 (ảnh đầu) | 7.948.271 | 176.545 | 45,0 |
 | Lớp 2 (ảnh đầu) | 7.895.591 | 291.476 | 27,1 |
 | Lớp 3 (ảnh đầu) | 226.484 | 10.333 | 21,9 |
@@ -1705,16 +1750,19 @@ Phần này viết song ngữ: tiếng Việt để hiểu, tiếng Anh để t�
   tiên của lớp 1 đến lúc thăm dò thấy lớp 3 xong, nên có tính cả phần CPU ghi
   thanh ghi và chờ; việc chép trọng số nằm ngoài khoảng đo của cả hai lượt.
   Phải nói thêm một điều: bản C làm mốc là mô hình chuẩn viết cho dễ đọc, biên
-  dịch `-O2`, chưa tối ưu tay. So với C tối ưu thì tỉ số sẽ thấp hơn, và tôi
-  chưa đo con số đó.
+  dịch `-O2`, chưa tối ưu tay. Tôi viết thêm một bản C tối ưu tay, kiểm khớp
+  từng bit, và so với nó thì bộ tăng tốc nhanh hơn 12,2 lần. Tôi luôn nêu cả
+  hai con số kèm mốc so của từng con.
 - *English:* One MNIST image takes about 16.07 million cycles in plain C on
   PicoRV32 and 478 thousand cycles through the accelerator, a 33.6x speed-up
   against a target of 10x. I measured it with the CPU cycle counter, from the
   first register write of layer 1 to the poll that sees layer 3 done, so the
   CPU's register writes and polling are included; copying the weights is
   outside the interval for both runs. One caveat: the software baseline is
-  the readable reference model compiled at -O2, not hand-tuned code. Against
-  tuned C the ratio would be lower, and I have not measured that.
+  the readable reference model compiled at -O2, not hand-tuned code. I also
+  wrote a hand-tuned C version, checked it bit-exact, and against that the
+  accelerator is 12.2x faster. I always quote both numbers with their
+  baselines.
 
 **Q10 — câu trả lời mẫu** (nhãn: *đã chạy, có log*)
 
@@ -1922,11 +1970,12 @@ D. The firmware never writes any register, so the bridge was not exercised by th
 **Bài 13.1 (Dễ - mục 7.20):** Bản C tốn trung bình `16.070.463` chu kỳ mỗi ảnh, qua NNA tốn `478.347`. (a) Tăng tốc bao nhiêu lần (2 chữ số thập phân, làm tròn xuống)? (b) Với từng lớp (`7.948.271` so với `176.545`; `7.895.591` so với `291.476`; `226.484` so với `10.333`), tăng tốc bao nhiêu (làm tròn 1 chữ số)?
 **Bài 13.2 (Trung bình - L28):** Ba lớp có `48.672`, `115.200`, `4.000` phép nhân-cộng. Tính số chu kỳ cho mỗi phép nhân-cộng của bản C và của NNA ở từng lớp (làm tròn 1 chữ số). Vì sao lớp 1 của bản C đắt nhất?
 **Bài 13.3 (Khó - mục 7.20):** Tổng bản C của ảnh đầu là `16.070.346` chu kỳ. (a) Nếu chỉ lớp 1 và 2 chạy trên NNA còn lớp 3 chạy C, tăng tốc là bao nhiêu (làm tròn 1 chữ số)? (b) Nếu NNA nhanh vô hạn ở lớp 1 và 2, trần tăng tốc là bao nhiêu (làm tròn xuống)?
+**Bài 13.5 (Trung bình - L28):** Bản C tối ưu tay tốn `5.825.509` chu kỳ mỗi ảnh (`167.872` phép nhân-cộng). (a) Nó nhanh hơn mô hình chuẩn (`16.070.463`) bao nhiêu lần (2 chữ số, làm tròn xuống)? (b) NNA (`478.347`) nhanh hơn nó bao nhiêu lần? (c) Mỗi phép nhân-cộng tốn bao nhiêu chu kỳ (1 chữ số)? Vòng trong có 7 lệnh máy; trung bình mỗi lệnh khoảng bao nhiêu chu kỳ?
 **Bài 13.4 (Trung bình - mục 7.20):** (a) Lượt Sobel (ảnh 28x28, kernel 3x3, 2 kênh ra) và lượt blur (1 kênh ra) có bao nhiêu phép nhân-cộng? (b) Blur dùng 9 trọng số bằng 7 và `shift = 6`. Một vùng 3x3 toàn giá trị `100` cho đầu ra bao nhiêu, và trung bình thật là bao nhiêu?
 **Multiple-Choice Question 13 (L28):**
 Which statement about the measured 33.6x speed-up is the most accurate one to give in an interview?
 A. It holds for any C implementation because the cycle counter measures hardware time, not code.
-B. It is against the unoptimised reference C at -O2; tuned C would likely narrow the gap, unmeasured.
+B. It is against the unoptimised reference C at -O2; against hand-tuned C the figure drops to 12.2x.
 C. It is a lower bound, since the plain-C run did not have to copy weights into the tensor RAM first.
 D. It was measured on one image only, so it may change by a factor of two on the other test images.
 
@@ -2093,4 +2142,6 @@ D. It was measured on one image only, so it may change by a factor of two on the
 
 **Bài 13.4 (mục 7.20):** Đáp án: (a) `12.168` và `6.084`; (b) `98`, trung bình thật `100`.
 - (a) `26 x 26 x 2 x 9` và `26 x 26 x 1 x 9`. (b) `(9 x 100 x 7 + 32) >> 6 = 6.332 >> 6 = 98`.
-**MCQ 13:** **B** — Tỉ số phụ thuộc bản C được chọn làm mốc; phải nói rõ đó là mô hình chuẩn chưa tối ưu và bản tối ưu chưa được đo.
+**Bài 13.5 (L28):** Đáp án: (a) `2,75`; (b) `12,17`; (c) `34,7` chu kỳ, khoảng `5` chu kỳ mỗi lệnh.
+- (a) `16.070.463 / 5.825.509 = 2,758`. (b) `5.825.509 / 478.347 = 12,178`. (c) `5.825.509 / 167.872 = 34,7`; `34,7 / 7 = 4,96`, là cận trên vì con số 34,7 còn gánh cả phần việc ngoài vòng trong.
+**MCQ 13:** **B** — Tỉ số phụ thuộc bản C được chọn làm mốc; phải nói rõ đó là mô hình chuẩn chưa tối ưu, và so với bản tối ưu tay thì còn 12,2 lần.
