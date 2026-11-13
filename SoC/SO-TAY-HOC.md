@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-13, T033 đo power MNIST và Vivado Artix-7; hold biên FPGA còn FAIL, chờ Claude duyệt (L44–L46).
+Cập nhật lần cuối: 2026-11-13, Claude (cloud) duyệt T031/T033 và **đóng M6 ở Level 1** theo quyết định của Quân; ba giới hạn nêu ở đầu mục 2. Lịch sử các lượt trước giữ bên dưới.
 
 ## 0. Sổ này dùng thế nào
 
@@ -92,6 +92,46 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 đạt thì trả lại (tối đa 2 lần) -> ghi bài học vào sổ.
 
 ## 2. Nhật ký tiến độ
+
+### M6 đóng ở Level 1 — Claude duyệt, Quân quyết (2026-11-13)
+
+Đối chiếu tại HEAD `d8c5e07`. Quân quyết định đóng M6 ở Level 1 và nêu
+công khai ba giới hạn thay vì chạy thêm lượt sửa.
+
+**Đã kiểm bằng lệnh thật trên cloud:**
+
+| Điều kiểm | Lệnh | Kết quả |
+|---|---|---|
+| RTL không đổi trong M6 | `git diff --stat 8dc1bb2 HEAD -- SoC/rtl` | Rỗng; UVM và formal không cần chạy lại |
+| Nền | `make check lint`, `make rtl-test`, `make soc-test`, `make soc-mnist SOC_IMAGES=100 SOC_CIMAGES=2`, `make soc-synth` | Cả năm mã thoát 0 |
+| Số lượt 14 khớp file thô | đọc `reports/m6/run-14/metrics.json` | Setup +0,3638 ns, hold +0,0455 ns, slew/cap/antenna/DRC/LVS đều 0, cell 91.874,4 µm², fanout 361 |
+| Power và FPGA khớp file JSON | đọc `reports/m6/power/summary.json`, `reports/m6/fpga-*-v2/` | 4,091753 mW; SoC 2.701 LUT, 1.603 FF, hold biên −1,249 ns |
+| Test công cụ | `python3 openlane/test_*.py` | 3 file OK; `test_check_power.py` không chạy được vì cần `mnist.saif` chỉ có trên máy Quân |
+
+**Chưa kiểm được:** OpenLane, Vivado và mô phỏng công suất không chạy lại
+được trên cloud (không có Docker, Vivado). Phần đó chỉ là đối chiếu báo
+cáo với file report đã commit, không phải tái lập.
+
+**Đối chiếu tiêu chí đặc tả:** tiêu chí 8 (GDS của NNA sạch DRC, LVS,
+timing ở clock đã chọn) và 9 (diện tích, số cell, tần số, công suất, tài
+nguyên FPGA) đạt cho Level 1.
+
+**Ba giới hạn nêu công khai, không sửa:**
+
+1. Fanout: 361 driver vượt giới hạn 10, lớn nhất 35. Flow không coi là
+   lỗi chặn; slew, cap, timing sạch.
+2. FPGA: hold âm ở biên khối khi chạy out-of-context với input delay tối
+   thiểu 0 ns (NNA −1,528 ns, SoC −1,249 ns); nội bộ đạt 50 MHz. Chưa
+   chứng minh được là sạch khi có ngữ cảnh tích hợp.
+3. Level 2 chưa thử. Bảng mốc của đặc tả ghi "Level 2 attempted", nên đây
+   là một điểm lệch so với đặc tả; bảng rủi ro của đặc tả coi Level 2 là
+   mục tiêu, không phải yêu cầu.
+
+Ghi chú: biên setup +0,36 ns trên chu kỳ 20 ns là mỏng; con số 50,9 MHz
+suy từ slack, không phải quét tần số. Ai làm: lượt 01–03 và 12–14, power,
+FPGA do Codex; lượt 04–11 do phiên Claude trên máy; Gemini không để lại
+kết quả nào trong nhật ký. Các tiêu đề "chờ Claude duyệt" bên dưới là
+lịch sử, đã được duyệt bởi mục này.
 
 ### T033 — Power/FPGA, chờ Claude duyệt
 
@@ -305,7 +345,7 @@ cho lượt kiểm này. Chưa có diện tích, Fmax, DRC/LVS/timing của Open
 | 2026-11-13 | Phiên cloud đẩy thêm commit `976f645`: bản C tối ưu tay `fw/mnist_fast.c` (trả lời câu hỏi để ngỏ ở L28) và bản sửa riêng của nó cho L30; Claude gộp vào nhánh trên máy Quân | Sau khi gộp, `make soc-test` đạt (1 ảnh): so với bản C tối ưu tay, NNA nhanh hơn **11,95 lần** (`5.718.443 / 478.343`); so với mô hình chuẩn vẫn là 34,62 lần. Bản gộp **chưa** chạy lại 1.000 ảnh và toàn bộ lỗi tiêm |
 | 2026-11-13 | Phiên cloud chạy tiếp sau khi kéo bản gộp từ máy Quân (Verilator 5.020, GCC 13.2): chạy lại bản gộp; làm ba việc còn mở | Bản gộp đạt trên bộ công cụ cloud (`make check lint`, `make soc-test`). Tổng hợp thử cả SoC bằng Yosys đạt (`make soc-synth`). Biến thể U11b của lỗi tiêm U11 chạy được và **lọt**, xếp loại tương đương (L27). Thêm workflow CI `.github/workflows/soc.yml`; lượt chạy đầu trên GitHub (commit `b54ac04`, Ubuntu 24.04) qua cả 5 bước trong 2 phút 21 giây |
 
-Mốc hiện tại: **M0 đến M5 và M7 xong, Claude đã duyệt bằng lệnh chạy trên máy Quân** (M3 duyệt ngày 2026-11-13 trước phiên cloud; M4, M5, M7 duyệt sau khi sửa L29 và L30). Chưa làm: M6 (OpenLane, cần Docker trên máy Quân). RTL của bộ tăng tốc (`rtl/nna*.sv`) **không bị sửa** trong M4–M5 (`git diff 6b2110f -- rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv` rỗng); UVM và formal đã được **chạy lại** trên máy Quân sau M4 và vẫn đạt (bảng "chạy lại trên máy Quân" bên dưới). Còn mở: ba đề xuất cho đặc tả v0.8 chờ Quân quyết; bản C tối ưu tay chưa viết (L28); `soc_top` chưa được tổng hợp; CI chưa có.
+Mốc hiện tại: **M0 đến M5 và M7 xong, Claude đã duyệt bằng lệnh chạy trên máy Quân** (M3 duyệt ngày 2026-11-13 trước phiên cloud; M4, M5, M7 duyệt sau khi sửa L29 và L30). M6 đóng ở Level 1 ngày 2026-11-13 (mục đầu của phần này); Level 2 chưa thử. RTL của bộ tăng tốc (`rtl/nna*.sv`) **không bị sửa** trong M4–M5 (`git diff 6b2110f -- rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv` rỗng); UVM và formal đã được **chạy lại** trên máy Quân sau M4 và vẫn đạt (bảng "chạy lại trên máy Quân" bên dưới). Còn mở: ba đề xuất cho đặc tả v0.8 chờ Quân quyết; bản C tối ưu tay chưa viết (L28); `soc_top` chưa được tổng hợp; CI chưa có.
 
 Ba điều M4 quyết định mà đặc tả v0.7 chưa ghi, **đề xuất đưa vào v0.8, chờ Quân duyệt**: (1) truy cập địa chỉ ngoài bản đồ hoàn tất sau 1 chu kỳ chờ, đọc ra 0; (2) cấu hình PicoRV32: `ENABLE_FAST_MUL`, `ENABLE_DIV`, `BARREL_SHIFTER`, `LATCHED_IRQ` bit 3 bằng 0; (3) mọi RAM là RAM đồng bộ, mỗi lần truy cập 2 chu kỳ. Thêm một câu trả lời cho câu hỏi để ngỏ ở đặc tả mục 9: firmware demo dài 13.812 byte với GCC 13.2 và 17.232 byte với GCC 16.1 (trong đó 5.384 byte trọng số) nên **không vừa** CPU RAM 8 KB của Level 2; với GCC 16.1 nó cũng không vừa 16 KB. Cần 32 KB, hoặc bỏ phần tự thử và bản C.
 

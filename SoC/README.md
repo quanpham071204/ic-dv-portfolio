@@ -162,7 +162,22 @@ Slew/cap violations: 0/0; antenna: 0 nets/0 pins.
 DRC Magic/KLayout/routing and LVS: [0, 0, 0, 0]; flow exit 0.
 Cell area: 91874.4 µm². Full evidence: reports/m6/run-14/.
 Original flow exits 12/13 remain unknown. Fanout is reported separately.
-Activity-based power and FPGA reports are now available below; M6 remains open.
+Activity-based power and FPGA reports are available below.
+
+**M6 is closed at Level 1** (2026-11-13): SPEC criteria 8 (NNA GDS with DRC,
+LVS and timing clean at 50 MHz) and 9 (area, cell count, frequency, power
+estimate, FPGA utilization) are met for the NNA alone. Three limits are stated
+rather than fixed:
+
+- 361 drivers exceed the fanout limit of 10 (largest 35). The flow does not
+  treat fanout as a blocking check; slew, capacitance and timing are clean.
+- FPGA out-of-context hold is negative at the block boundary under the
+  recorded I/O assumptions (see below); internal register timing passes.
+- Level 2 (full SoC with SRAM macros) was not attempted, although the SPEC
+  milestone row says "Level 2 attempted".
+
+The setup margin is thin (+0.36 ns of 20 ns), and the 50.9 MHz figure is
+derived from that slack, not from a frequency sweep.
 No RTL changes; UVM/formal/1,000-image results were not rerun.
 See [OpenLane](openlane/README.md) and ../AI/T031-M6-KETQUA.md.
 
@@ -187,10 +202,12 @@ are zero. [FPGA reproduction](fpga/README.md), [full report](../AI/T033-M6-REPOR
 
 ## Not done or not re-checked
 
-- M6 Level 1 (NNA only) has been run through OpenLane/sky130; results and
-  remaining violations are in [openlane/README.md](openlane/README.md).
+- M6 is closed at Level 1 (NNA only, OpenLane/sky130) with the three limits
+  listed in the M6 section; details in [openlane/README.md](openlane/README.md).
   Full-SoC ASIC physical design (Level 2) and silicon measurements have not
-  been performed. Vivado OOC reports now exist; boundary hold remains open.
+  been performed. OpenLane, Vivado and the power simulation were run on the
+  author's machine; the reviewer checked the committed reports against the
+  claims but could not re-run those tools.
 - The whole SoC synthesises with Yosys to generic gates (`make soc-synth`:
   22,751 cells, 1,741 of them flip-flops, RAMs kept as memories). That is a
   smoke test only: no timing, no area against a real cell library.

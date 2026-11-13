@@ -389,3 +389,11 @@ Chọn cấu hình 14 làm mặc định sau khi flow và analyzer cùng qua. Kh
 Power 4,091753 mW, năng lượng 30,7340 µJ/ảnh trong cửa sổ ghi.
 Global FPGA hold FAIL, nội bộ PASS; startup shortcut còn cần Administrator.
 Báo cáo mới: AI/T033-M6-REPORT.md từ gốc repo.
+
+### M6 đóng ở Level 1 — Claude (cloud) duyệt, 2026-11-13
+
+Duyệt tại `d8c5e07`: RTL không đổi, năm lệnh nền mã 0 trên cloud, số
+lượt 14 / power / FPGA khớp file thô. OpenLane, Vivado, mô phỏng công
+suất không tái lập được trên cloud. Quân quyết định đóng M6 ở Level 1 với
+ba giới hạn công khai: fanout 361, hold biên FPGA âm, Level 2 chưa thử.
+Chi tiết: đầu mục 2 của sổ và mục M6 trong README. Còn mở: đặc tả v0.8.
