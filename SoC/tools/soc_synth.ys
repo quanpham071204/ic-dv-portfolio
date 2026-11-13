@@ -18,7 +18,8 @@ memory -nomap
 opt -full
 techmap
 opt -fast
-abc -fast
+# Use the default ABC script; newer Yosys versions removed -fast.
+abc
 opt_clean
 check -assert
 stat

@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-13, Codex kiểm tra nền trên máy Quân: dừng ở `make check lint` do PATH thiếu công cụ; thêm L31. Chưa chạy M6. Lịch sử các lượt Claude/cloud được giữ bên dưới.
+Cập nhật lần cuối: 2026-11-13, T031 M6 sau lượt 03: timing 50 MHz qua, tổng thể FAIL do slew/cap/antenna; chờ Claude duyệt.
 
 ## 0. Sổ này dùng thế nào
 
@@ -92,6 +92,45 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 đạt thì trả lại (tối đa 2 lần) -> ghi bài học vào sổ.
 
 ## 2. Nhật ký tiến độ
+
+### T031 — M6 sau lượt 03 (2026-11-13, chưa được Claude duyệt)
+
+| Việc | Lệnh từ SoC/ | Kết quả |
+|---|---|---|
+| So ba lượt hậu routing | `python3 openlane/compare_reports.py` | Bảng đủ từng góc ở reports/m6/comparison.md; tổng thể cả ba FAIL |
+| Timing lượt 03 tại 50 MHz | `cat reports/m6/run-03/timing-summary.rpt` | setup +3,2604 ns, hold +0,1061 ns; cả chín góc không vi phạm setup/hold |
+| Vật lý lượt 03 | `cat reports/m6/run-03/summary.json` | DRC/LVS 0; slew 26, cap 1, antenna 9 net/11 pin; cell area 79.253,5 µm² |
+| Kiểm nền cuối phiên | `bash -lc 'make check lint'` | mã 0; log reports/m6/baseline/check-lint-resumed.log |
+| Collector | `python3 openlane/test_collect_reports.py` | PASS cả tình huống thiếu metric và thiếu exit status |
+
+Lượt 03 giảm slew so với 02 nhưng antenna xấu hơn, hold giảm nhẹ. Chi tiết,
+lệnh thu và việc còn lại ở cuối CLOUD-HANDOFF.md. Không mở 04 theo yêu cầu
+Quân chừa quota. Không kết luận phải sửa RTL; chưa có bản sạch toàn bộ.
+
+
+### T031 — Kiểm lại nền tại 8dc1bb2, WSL trên máy Quân (2026-11-13)
+
+`git.exe pull --ff-only` báo `Already up to date`; HEAD `8dc1bb2`, đúng nhánh
+`claude/keen-ptolemy-87e1d3`, cây sạch lúc bắt đầu. Chạy make trực tiếp trong
+WSL qua `bash -lc` để nạp PATH. Verilator 5.053, GCC RISC-V 16.1.0,
+Yosys 0.70+201 (`0ad867ab5`). Log đầy đủ: `reports/m6/baseline/`.
+
+| Lệnh trong SoC/ | Kết quả thật |
+|---|---|
+| `make check lint` | Mã 0; C `ALL PASS`; so chéo 300/300; RV32 0 ký hiệu thiếu; đặc tả/bài tập đều qua; lint sạch |
+| `make rtl-test` | Mã 0; `RESULT: PASS groups=8 layers_run=322 cycles=6096316` |
+| `make soc-test` | Mã 0; 2/2 ảnh NNA khớp từng bit, C chạy 1 ảnh; Sobel 1.352 byte, blur 676 byte khớp; `errors=0` |
+| `make soc-mnist SOC_IMAGES=100 SOC_CIMAGES=2` | Mã 0; NNA 100/100 khớp, đúng nhãn 99, C chạy 2 ảnh; 113.547.124 chu kỳ mô phỏng; `errors=0` |
+| `make soc-synth` lần đầu | Mã 2; Yosys không nhận `abc -fast`; dừng và chẩn đoán (L32) |
+| `make soc-synth` sau sửa script | Mã 0; `check -assert`: 0 vấn đề; 20.919 cell theo `stat`, gồm 11 `$scopeinfo` siêu dữ liệu, 3 `$mem_v2`, 1.741 flip-flop; chưa có diện tích vật lý hay timing |
+
+MNIST: NNA trung bình 478.343 chu kỳ; C chuẩn 16.560.525 chu kỳ trên 2 ảnh
+(tăng tốc 34,62 lần), C tối ưu tay 5.718.619 chu kỳ (11,95 lần). Số cell
+không so trực tiếp với 22.751 của Yosys 0.33: phiên bản và kịch bản ABC khác.
+Bốn lệnh đầu dùng sản phẩm build có sẵn nếu make thấy còn mới; đây là lượt
+chạy kiểm thật, **không phải clean rebuild**. Không sửa RTL NNA/PicoRV32.
+UVM/formal và 1.000 ảnh không chạy lại trong T031; không dùng lượt 100 ảnh
+để tuyên bố đã kiểm mới tiêu chí 1.000 ảnh. M6 chưa có kết quả ở phần này.
 
 ### Kiểm tra nền Codex trên máy Quân — 2026-11-13
 
@@ -1220,6 +1259,132 @@ nên bốn lệnh nền còn lại và M6 trên máy vẫn chưa chạy.
 **Bài học.** Chỉ chấp nhận PASS sau khi công cụ thực sự chạy thành công;
 ghi lại môi trường và không lấy kết quả lịch sử thay cho kiểm chứng mới.
 
+### L32 — Tùy chọn và định dạng thống kê Yosys thay đổi theo phiên bản
+
+**Hiện tượng.** `make soc-synth` trên Yosys 0.70+201 dừng ở `abc -fast`,
+`Unknown option`, make mã 2. Sau khi bỏ `-fast`, Yosys chạy hết nhưng recipe
+chưa in bảng cell vì đang tìm chuỗi cũ `Number of cells`.
+
+**Vì sao.** Script được kiểm trên Yosys 0.33. Bản mới không còn tùy chọn
+`-fast` trong `help abc`, và `stat` in số trước chữ `cells`.
+
+**Xung đột.** RTL không đổi vẫn có thể bị công cụ từ chối. Lệnh tổng hợp
+thành công cũng không đảm bảo bộ trích log lấy đúng dữ liệu.
+
+**Lý thuyết.** ABC ánh xạ logic sang cổng; chiến lược tối ưu ảnh hưởng số
+cổng. `check -assert` phát hiện cấu trúc bất hợp lệ, không thay cho chứng minh
+tương đương hay kiểm timing theo thư viện công nghệ. `$scopeinfo` là siêu dữ
+liệu tên phân cấp, không phải cổng silicon.
+
+**Ví dụ.** Lượt mới `stat` đếm 20.919 cell, trong đó 11 `$scopeinfo` và 3
+`$mem_v2`. Không được biến con số đó thành diện tích µm², cũng không kết luận
+mạch nhanh hơn chỉ vì số cell nhỏ hơn 22.751 của lượt cũ.
+
+**Cách sửa.** Đọc `yosys -Q -T -p 'help abc'`; dùng `abc` mặc định trong
+`tools/soc_synth.ys`, giữ `check -assert`. Makefile trích từ `=== soc_top ===`
+đến `End of script`. Chạy lại `make soc-synth`: mã 0, 0 vấn đề, bảng cell có
+thật. Log trước/sau nằm ở `reports/m6/baseline/`. Chưa chạy script sửa trên
+Yosys 0.33 trong lượt này; chưa kiểm tương đương netlist mới.
+
+**Bài học.** Ghi cả phiên bản, lệnh và log; dừng tìm nguyên nhân khi lệnh hỏng,
+không đổi số liệu cũ thành kết quả mới. Sửa tầng công cụ khi lỗi ở công cụ,
+không sửa RTL để chữa một tùy chọn dòng lệnh.
+
+### L33 — Có Docker client chưa có nghĩa là chạy được container trong WSL
+
+**Hiện tượng.** Ban đầu `docker version` chỉ in Client Windows rồi báo
+`The command 'docker' could not be found in this WSL 2 distro`. Chưa có
+`/var/run/docker.sock`. Git Windows trong sandbox cũng lỗi
+`UtilBindVsockAnyPort: socket failed 1`. Cài OpenLane Python trên host xong,
+CLI lại lỗi `ModuleNotFoundError: No module named 'tkinter'`.
+
+**Vì sao.** Client là bên gửi lệnh, engine mới tạo container. Docker Desktop
+chưa cung cấp integration cho Ubuntu. Sandbox cũng hạn chế socket Windows
+interop và Docker. CLI OpenLane trên host có phụ thuộc Tcl/Tk dù chạy headless.
+
+**Xung đột.** `command -v docker`, `docker --version` hoặc `pip install`
+thành công không chứng minh toàn bộ đường chạy RTL-to-GDS đã sẵn sàng.
+
+**Lý thuyết.** Phải kiểm từng tầng: shell tìm executable → client kết nối
+engine → image chứa công cụ → PDK cung cấp thư viện công nghệ → flow chạy.
+Một lỗi môi trường ở tầng đầu không phải là lỗi của thiết kế số.
+
+**Ví dụ.** Trước sửa chỉ thấy Client; sau khi Quân bật WSL integration,
+`docker version` thấy cả Client Linux và Server 29.9.3. Số vi phạm DRC vẫn
+chưa biết ở bước này, không được điền 0.
+
+**Cách xử lý.** Git Windows và Docker được chạy ngoài sandbox sau cấp quyền;
+Quân bật integration. Pip gặp DNS bị chặn trong sandbox nên tải lại ngoài
+sandbox vào `/tmp/soc-m6-venv`. Thử `sudo -n apt-get install -y python3-tk`
+không thực hiện được vì cần mật khẩu; không xin hay ghi mật khẩu. Chuyển sang
+chạy image OpenLane chính thức trực tiếp qua `openlane/run_nna.sh`, dùng đủ
+phụ thuộc đã có trong container. Image 2.3.10 được khóa bằng digest;
+open_pdks là `0fe599b2afb6708d281543108caf8310912f54af`.
+
+**Bài học.** Báo rõ tầng nào đã kiểm. Để công cụ trong image cố định giúp
+giảm phụ thuộc host, nhưng vẫn cần ghi phiên bản PDK và kết quả chạy thật.
+
+### L34 — Có GDS, DRC/LVS sạch nhưng chưa đạt M6
+
+**Hiện tượng.** Lượt 01 có GDS và DRC/LVS bằng không, nhưng setup xấu nhất
+−1,2162 ns; lượt 02 sửa được setup nhưng vẫn lỗi antenna/slew/cap.
+Lệnh xem: `cat reports/m6/run-01/timing-summary.rpt reports/m6/run-02/manufacturability.rpt`.
+
+**Vì sao.** Mỗi phép kiểm trả lời một câu hỏi khác nhau: hình học, kết nối,
+thời điểm dữ liệu, hoặc độ an toàn điện. Tăng tốc đường dữ liệu bằng buffer
+và cell lớn có thể tăng tải, diện tích và đổi tuyến dây.
+
+**Xung đột.** Setup tốt hơn không đồng nghĩa mọi chỉ tiêu tốt hơn. Lượt 02
+có 6 antenna net so với 3, 52 slew so với 41, cap vẫn 1. Diện tích cell tăng
+63.674,8 → 79.177,2 µm²; lệnh: `cat reports/m6/run-0{1,2}/summary.json`.
+
+**Lý thuyết.** Xem 7.21–7.23. Đường tới hạn có thể đổi khi tối ưu. Không
+được đoán nó luôn là bộ nhân-cộng: báo cáo lượt 02 bắt đầu ở net
+`u_engine.co[0]` và kết thúc tại cổng `mem_addr[31]`.
+
+**Ví dụ.** `head -n 115 reports/m6/run-02/sta/max_ss_100C_1v60/max.rpt`
+cho đường đó. `cat reports/m6/comparison.md` cho đủ các góc, kể cả góc xấu đi.
+
+**Cách sửa.** Lượt 03 giữ nguyên RTL và timing, chỉ tăng nhóm margin sửa
+slew/cap; lý do trước khi chạy nằm trong `openlane/EXPERIMENTS.md`. Kết quả hậu routing 03: slew 52→26, cap vẫn 1, antenna 6/6→9/11
+net/pin; lệnh `cat reports/m6/run-03/summary.json`. Không mở lượt mới theo
+yêu cầu Quân chừa quota; nguyên tắc là chờ đủ RC/STA mới đánh giá hiệu quả.
+
+**Bài học.** Kết luận theo từng phép kiểm; chỉ tuyên bố toàn bộ đạt khi
+đủ bằng chứng. Không đổi mục tiêu clock hoặc bỏ góc xấu để làm đẹp báo cáo.
+
+### L35 — Khóa metric sai và flow thất bại không có thư mục final
+
+**Hiện tượng.** Collector cũ đọc khóa `timing__max_slew_vio__count` nên ra
+`null`; khóa thật là `design__max_slew_violation__count`. Lượt 02 kết thúc
+mã container 2 (`docker wait b6d7ee2b39ca`), không có `final/metrics.json`;
+lệnh thu thông thường báo `FileNotFoundError`. `error.log` rỗng dù flow thất bại.
+
+**Vì sao.** Tên metric phụ thuộc giao diện công cụ. Flow đã chạy đến báo
+manufacturability nhưng không xuất final khi checker cuối còn lỗi. Log của
+lệnh bao ngoài phiên cũ không đủ để thay cho trạng thái bên trong container.
+
+**Xung đột.** Tự thay null bằng 0 sẽ tạo PASS giả. Không có final cũng không
+có nghĩa mọi bước trước đó chưa chạy; cần giữ nguồn gốc chính xác của chúng.
+
+**Lý thuyết.** Tách ba trạng thái: PASS (có số và đạt), FAIL (có số và vi
+phạm), không biết (thiếu số hoặc mã thoát). Exit status là kênh riêng với
+nội dung báo cáo. Exit 0 chưa đủ cho signoff; exit khác 0 cần điều tra.
+
+**Ví dụ.** `cat reports/m6/run-02/summary.json` ghi nguồn là
+`76-misc-reportmanufacturability/state_out.json`, final absent, exit 2.
+Không tạo một thư mục final giả. Run-01 vẫn giữ mã wrapper 127 do phiên trước
+đã ghi; mã container gốc và nguyên nhân 127 chưa biết.
+
+**Cách sửa.** Collector đọc khóa đúng, giữ metric thiếu trong danh sách riêng,
+cho phép bỏ mã thoát để lưu null, và chỉ đọc state thay final khi người gọi
+chỉ định `--state`. Lệnh tái hiện đầy đủ ở `openlane/README.md`.
+Kiểm hồi quy: `python3 openlane/test_collect_reports.py` đạt (một test với
+các tình huống sạch, có vi phạm, thiếu metric, thiếu exit status).
+
+**Bài học.** Không chữa thiếu bằng chứng bằng giá trị mặc định. Luôn lưu
+đường dẫn nguồn và phân biệt GDS trung gian với flow xuất final thành công.
+
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
 - [ ] Tài nguyên dùng chung: đã liệt kê mọi bên dùng, kể cả stack? (L01)
@@ -1954,6 +2119,67 @@ trong 1.352 byte là số âm); blur dùng 9 trọng số bằng 7 và `shift = 
 `tổng x 7 / 64`, lệch `1/64 = 1,6%` so với chia 9 thật. Cả hai khớp bản C từng
 byte. Kernel và địa chỉ nằm trong `fw/filters.h`, dùng chung cho firmware và
 testbench để hai bên không lệch nhau.
+
+### 7.21 Từ RTL đến GDS và các góc PVT/RC (M6)
+
+```text
+RTL → tổng hợp cell → floorplan/nguồn → placement → CTS
+    → global routing → detailed routing → trích RC → STA/DRC/LVS → GDS
+```
+
+Tổng hợp chọn cổng từ thư viện; placement chọn vị trí; CTS dựng cây clock;
+routing tạo dây thật. Trích RC biến hình học dây thành điện trở và điện dung
+để tính trễ. GDS là hình học chế tạo, có GDS chưa chứng minh các kiểm tra đạt.
+
+PVT là process (sai khác chế tạo transistor), voltage (nguồn), temperature
+(nhiệt độ). Với thư viện đang dùng: tt/25°C/1,80 V, ss/100°C/1,60 V,
+ff/−40°C/1,95 V. Mỗi bộ ghép với RC min/nom/max thành chín góc.
+Kiểm cấu hình thật: `python3 -c "import json; print(json.load(open('reports/m6/run-02/resolved.json'))['STA_CORNERS'])"`.
+`DEFAULT_CORNER` chọn góc mặc định cho các bước dùng nó; không thay cho việc
+kiểm đủ `STA_CORNERS`. Nguồn: [OpenLane timing corners](https://openlane2.readthedocs.io/en/stable/usage/timing_corners.html).
+
+### 7.22 Setup, hold, slack và giới hạn của Fmax ước lượng
+
+```text
+FF phát ── clock-to-Q + logic + dây ──> FF nhận
+          dữ liệu cần đến trước hạn setup
+          và không đổi quá sớm trong cửa sổ hold
+```
+
+Setup slack = thời điểm yêu cầu đến − thời điểm dữ liệu đến. Hold slack
+= thời điểm dữ liệu đến sớm nhất − thời điểm sớm nhất được phép đổi.
+Slack âm là vi phạm. Tăng chu kỳ thường giúp setup, nhưng không trực tiếp
+chữa hold: hold xét dữ liệu thay đổi ngay quanh cùng cạnh clock.
+Ở các góc của thiết kế này, ss làm trễ dài nên quyết định setup; ff làm trễ
+ngắn nên quyết định hold. Đây là kết quả cần kiểm bằng STA, không phải quy
+luật thay thế việc xét cả chín góc. Clock skew cũng ảnh hưởng cả hai.
+
+Đọc số thật: `cat reports/m6/run-02/timing-summary.rpt`.
+Ước lượng từ một lượt là `1000/(T−worst_setup_slack)` MHz nếu T/slack dùng ns.
+Ví dụ lượt 01: `python3 -c "print(1000/(20+1.216))"` ≈ 47,13 MHz.
+Đó là ước lượng với layout và ràng buộc I/O cố định, không phải lượt chạy ở
+tần số mới, cũng không chứng minh slew, cap hay antenna sạch. Kiểm đường cụ
+thể bằng `head -n 115 reports/m6/run-02/sta/max_ss_100C_1v60/max.rpt`.
+
+### 7.23 Slew, capacitance, antenna, DRC và LVS
+
+Slew là thời gian cạnh tín hiệu chuyển mức; tải điện dung lớn thường làm cạnh
+chậm. Buffer chia tải hoặc cell mạnh hơn có thể giúp, nhưng tăng diện tích,
+công suất và thay đổi routing. Cap là tải điện dung mà chân phát phải kéo.
+Giới hạn slew/cap giữ hoạt động trong miền thư viện đã đặc trưng; setup dương
+không cho phép bỏ qua chúng. Đọc pin/giới hạn/thực tế trong
+`cat reports/m6/run-02/sta/max_ss_100C_1v60/checks.rpt`.
+
+Antenna là nguy cơ tích điện trên kim loại trong quá trình chế tạo gây hại
+oxide cổng. Diode hoặc đổi đường dây có thể giảm nguy cơ; diode lại thêm tải.
+Đây không phải anten vô tuyến. DRC kiểm quy tắc hình học (bề rộng, khoảng
+cách…); LVS so kết nối trích từ layout với netlist. DRC sạch không chứng minh
+LVS sạch, và cả hai đều không thay cho timing. Đọc:
+`cat reports/m6/run-02/manufacturability.rpt reports/m6/run-02/lvs.rpt`.
+
+Khi tối ưu, chỉ đổi một nhóm tham số mỗi lượt để biết hiệu ứng đến từ đâu.
+Margin slew/cap của bước repair là phần dự phòng, không phải nới giới hạn
+signoff. Tham khảo [biến bước OpenLane](https://openlane2.readthedocs.io/en/stable/reference/step_config_vars.html).
 
 ## 8. Chuẩn bị phỏng vấn từ dự án
 

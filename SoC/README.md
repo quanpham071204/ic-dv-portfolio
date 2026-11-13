@@ -154,10 +154,23 @@ with `RESULT: PASS  errors=0`. The MNIST data needed for these targets
 soc-mnist` and `make soc-synth` also run in GitHub Actions on every push that
 touches this directory (`.github/workflows/soc.yml`).
 
+## M6 physical-design result (NNA only)
+
+**Overall FAIL after run 03.** Post-route STA at 50 MHz passes all nine
+corners (worst setup +3.2604 ns, hold +0.1061 ns); Magic/KLayout/routing DRC
+and LVS report zero. Remaining violations: 26 slew, 1 capacitance, antenna
+on 9 nets / 11 pins. Read `reports/m6/run-03/summary.json`, or regenerate the
+comparison with `python3 openlane/compare_reports.py`. OpenLane exits 2;
+there is no clean final export. GDS exists locally, with hashes in
+`reports/m6/run-03/artifacts.json`; large archives are not committed.
+Reproduction and next steps: [OpenLane](openlane/README.md).
+
 ## Not done or not re-checked
 
-- Physical design (milestone M6: OpenLane on sky130, Vivado synthesis
-  reports) has not been started.
+- M6 Level 1 (NNA only) has been run through OpenLane/sky130; results and
+  remaining violations are in [openlane/README.md](openlane/README.md).
+  Full-SoC physical design (Level 2), Vivado synthesis and silicon measurements
+  have not been performed.
 - The whole SoC synthesises with Yosys to generic gates (`make soc-synth`:
   22,751 cells, 1,741 of them flip-flops, RAMs kept as memories). That is a
   smoke test only: no timing, no area against a real cell library.

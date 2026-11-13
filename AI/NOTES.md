@@ -30,3 +30,14 @@
 - agy Flash High được giao rà runner chỉ đọc, timeout 180s, không có kết quả dùng được; Codex tự kiểm và tổng hợp.
 - Báo cáo: SoC/M3-REVIEW.md; SoC/verification/m3-results.json. Sổ thêm phần M3/L18–L22 và đề xuất SPEC v0.7 chờ Claude review.
 - Quota đo đầu: còn 61% cửa sổ 5 giờ, 79% tuần; lần đo sau còn 48%/77%, cùng tài khoản; không quy hết chênh lệch cho việc này.
+
+## 2026-11-13 — T031, kiểm nền và chuẩn bị M6
+
+- HEAD đầu 8dc1bb2; chỉ nhánh claude/keen-ptolemy-87e1d3, cây sạch.
+- 4 lệnh mô hình/lint/mô phỏng qua; soc-synth hỏng ở abc -fast, sửa script
+  dùng abc mặc định và sửa cách trích stat; chạy lại qua (sổ L32).
+- Log ở SoC/reports/m6/baseline/. Không sửa RTL; không chạy lại UVM/formal.
+- Docker đã kết nối sau khi Quân bật integration; đang tải OpenLane 2.3.10.
+- Codex làm trực tiếp, không dùng subagent.
+
+2026-11-13 — T031 M6: tiếp quản, thu 02 và chạy 03. Timing 50 MHz PASS; M6 tổng FAIL (03: slew 26, cap 1, antenna 9 net/11 pin). Chừa quota theo yêu cầu Quân, không mở 04. Báo cáo: AI/T031-M6-KETQUA.md, SoC/CLOUD-HANDOFF.md cuối file. Chờ Claude duyệt.

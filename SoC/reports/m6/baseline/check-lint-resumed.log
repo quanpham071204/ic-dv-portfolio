@@ -1,0 +1,78 @@
+./build/test_nna_ref
+PASS  1a. Notebook 7.5 (relu=1, pool=1 -> [7])
+PASS  1b. Notebook 7.5 (relu=1, pool=0 -> [1,0,5,7])
+PASS  1c. Notebook 7.5 (relu=0, pool=0 -> [1,-5,5,7])
+PASS  2a. L08 overflow counter-example (bias=INT32_MAX, shift=1 -> 127)
+PASS  2b. L08 INT32_MIN (bias=-2147483648, shift=31, relu=0 -> -1)
+PASS  2c. L08 INT32_MIN (bias=-2147483648, shift=31, relu=1 -> 0)
+PASS  3a. Rounding half up (acc=[5,-5], shift=1 -> [3,-2])
+PASS  3b. Rounding shift=0 unchanged (acc=[5,-5], shift=0 -> [5,-5])
+PASS  4. Saturation (acc=140 -> 127, acc=-150 -> -128)
+PASS  5. Odd size 3x3 with pool=1 drops last row/col -> 1x1 max=25
+PASS  6a. 3x3 on 4x4x2->2 single non-zero weight checks HWC & [Cout][Kh][Kw][Cin]
+PASS  6b. 3x3 on 4x4x2->2 two channels with biases
+PASS  7. Kernel 1x3 on 1x5 -> 1x3 [-56, 59, 8]
+PASS  8a. Illegal height = 0
+PASS  8b. Illegal height = 33
+PASS  8c. Illegal width = 0
+PASS  8d. Illegal width = 33
+PASS  8e. Illegal height < kernel (2 < 3)
+PASS  8f. Illegal width < kernel (2 < 3 for 1x3)
+PASS  8g. Illegal cin = 0
+PASS  8h. Illegal cin = 513
+PASS  8i. Illegal cout = 0
+PASS  8j. Illegal cout = 33
+PASS  8k. Illegal kernel = 3
+PASS  8l. Illegal pool=1 with conv output < 2x2 (1x2)
+PASS  8m. Illegal pool=1 with 1x3 conv output 1x3 (hc < 2)
+PASS  8n. Illegal unaligned src_addr
+PASS  8o. Illegal unaligned wgt_addr
+PASS  8p. Illegal unaligned bias_addr
+PASS  8q. Illegal unaligned dst_addr
+PASS  8r. Illegal src_addr below tensor RAM
+PASS  8s. Illegal dst_addr above tensor RAM
+PASS  9. Write only 10 output bytes; all other 65,526 bytes stay 0xA5
+PASS  10. Max channels valid boundary (1x1, cin=512, cout=32 FC layer)
+ALL PASS
+python3 model/random_diff.py --cli ./build/nna_cli --cases 300 --seed 1
+PASS: 300/300 random cases matched (seed=1, valid=255, illegal=45, wrap=49).
+PASS  model-rv32: 0 undefined symbols
+python3 tools/spec_check.py
+PASS  layer 1 conv output: got 26, want 26
+PASS  layer 1 pooled: got 13, want 13
+PASS  layer 2 conv output: got 11, want 11
+PASS  layer 2 pooled (floor): got 5, want 5
+PASS  FC input size: got 400, want 400
+PASS  weight bytes: got 5224, want 5224
+PASS  weights + biases bytes: got 5360, want 5360
+PASS  MNIST tensor RAM bytes: got 7906, want 7906
+PASS  fits in 64 KB: got True, want True
+PASS  fits in 16 KB (Level 2): got True, want True
+PASS  largest sum of products: got 75497472, want 75497472
+PASS  bits for sum: got 28, want 28
+PASS  bits for bias + sum + rounding: got 33, want 33
+PASS  exact result: got 1073741824, want 1073741824
+PASS  exact result saturated: got 127, want 127
+PASS  32-bit wrapped result: got -1073741824, want -1073741824
+PASS  32-bit wrapped saturated: got -128, want -128
+PASS  5 >> 1 (floor): got 2, want 2
+PASS  -5 >> 1 (floor): got -3, want -3
+PASS  5 round half up: got 3, want 3
+PASS  -5 round half up: got -2, want -2
+PASS  saturate 140: got 127, want 127
+PASS  saturate -150: got -128, want -128
+PASS  140 truncated to 8 bits: got -116, want -116
+PASS  7.5 acc: got [1, -11, 9, 13], want [1, -11, 9, 13]
+PASS  7.5 after round and saturate: got [1, -5, 5, 7], want [1, -5, 5, 7]
+PASS  7.5 after ReLU and pool: got 7, want 7
+PASS  7.5 pool without ReLU: got 7, want 7
+PASS  width/height field holds 32: got True, want True
+PASS  cin field holds 512: got True, want True
+PASS  cout field holds 32: got True, want True
+PASS  shift field holds 31: got True, want True
+PASS  largest weight set bytes: got 147456, want 147456
+PASS  largest run multiply-adds: got 132710400, want 132710400
+PASS  1000 MNIST images bytes: got 784000, want 784000
+
+All checks passed.
+python3 tools/exercise_check.py

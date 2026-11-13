@@ -1,0 +1,44 @@
+{
+  "source_head": "8dc1bb2",
+  "branch": "claude/keen-ptolemy-87e1d3",
+  "shell": "bash -lc",
+  "cwd": "SoC",
+  "clean_rebuild": false,
+  "commands": [
+    {
+      "command": "make check lint",
+      "exit_code": 0,
+      "log": "check-lint.log"
+    },
+    {
+      "command": "make rtl-test",
+      "exit_code": 0,
+      "log": "rtl-test.log"
+    },
+    {
+      "command": "make soc-test",
+      "exit_code": 0,
+      "log": "soc-test.log"
+    },
+    {
+      "command": "make soc-mnist SOC_IMAGES=100 SOC_CIMAGES=2",
+      "exit_code": 0,
+      "log": "soc-mnist.log"
+    },
+    {
+      "command": "make soc-synth",
+      "exit_code": 2,
+      "log": "soc-synth-failed.log",
+      "note": "Original script: unsupported abc -fast."
+    },
+    {
+      "command": "make soc-synth",
+      "exit_code": 0,
+      "log": "soc-synth.log",
+      "note": "Default abc script; updated stat extraction."
+    }
+  ],
+  "rtl_changed": false,
+  "uvm_rerun": false,
+  "formal_rerun": false
+}

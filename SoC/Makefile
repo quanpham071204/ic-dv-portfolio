@@ -136,7 +136,7 @@ soc-mnist: soc-build
 # Synthesis smoke test of the whole SoC (generic gates, RAMs kept as memories).
 soc-synth: | $(BUILD_DIR)
 	yosys -q -l $(BUILD_DIR)/soc_synth.log tools/soc_synth.ys
-	@sed -n '/Number of cells/,/mem_v2/p' $(BUILD_DIR)/soc_synth.log
+	@sed -n '/=== soc_top ===/,/End of script/p' $(BUILD_DIR)/soc_synth.log
 	@echo "PASS  soc-synth: check -assert passed, log in $(BUILD_DIR)/soc_synth.log"
 
 check: model-test model-diff model-rv32 spec-check

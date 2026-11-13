@@ -1,0 +1,39 @@
+./build/soc/Vsoc_top --fw build/fw/firmware.bin --data data/mnist --images 2 --cimages 1
+uart| BOOT pico-nn-soc
+uart| T uart clkdiv=00000004 busy=00000000
+uart| T txbusy A busy=00000001
+uart| @DIV 7
+uart| T div7 ok
+uart| @DIV 1
+uart| T div2 ok clkdiv=00000001
+uart| @DIV 64
+uart| T div64 ok
+uart| @DIV 4
+uart| T cram same=00000001 hi_ok=00000001
+uart| T miss apb=00000000 top=00000000
+uart| T tram w=a1b2c3d4 b=66b2c355 h=7788c355 rb=00000088 rh=0000c355 w1=01020304
+uart| T apb src=10001800 dim=00001c1c nna28=00000000 uart0c=00000000 byte=44444444
+uart| T err status=00000006 cleared=00000000
+uart| W copied bytes=5384
+uart| @IMG 0
+uart| T stall rd=0b000400 el=0002b09f nna=0002b07e status=00000002
+uart| T stallw rb=cafef00d el=0002b0a3 nna=0002b07e
+uart| T srst rd=cafef00d el=00000026 status=00000000
+uart| T irq count=00000001 pend=00000008 status=00000000
+uart| @IMG 0
+uart| R 0 n=7 nc=478343 c=7 cc=16560432 eq=1 f=7 fc=5718443 feq=1
+uart| P n1=176254 n2=291200 n3=10050 f1=176549 f2=291480 f3=10337 c1=7679842 c2=8622138 c3=258461
+PROFILE nna busy cycles: 176254 + 291200 + 10050 = 477504; CPU-side: 176549 + 291480 + 10337 = 478366
+PROFILE plain C cycles: 7679842 + 8622138 + 258461 = 16560441; per-layer speed-up: 43.50 29.58 25.00
+uart| F sobel nc=47144 cc=2100738 eq=1 sum=18c889cc
+FILTER sobel: 1352 bytes bit-exact (378 non-zero, 194 negative); NNA 47144 cycles, plain C 2100738 cycles, speed-up 44.56
+uart| F blur nc=24724 cc=1057670 eq=1 sum=45d7252c
+FILTER blur: 676 bytes bit-exact (197 non-zero, 0 negative); NNA 24724 cycles, plain C 1057670 cycles, speed-up 42.78
+uart| @IMG 1
+uart| R 1 n=2 nc=478343
+uart| @END
+SUMMARY images=0..1 nna_bit_exact=2 c_images=1 label_correct=2 uart_chars=928 cycles=44117615
+CYCLES nna: avg=478343 min=478343 max=478343 over 2 images
+CYCLES hand-optimised C: avg=5718443 over 1 images; speed-up of the NNA against it=11.95
+CYCLES plain C: avg=16560432 over 1 images; NNA on the same images avg=478343; speed-up=34.62
+RESULT: PASS  errors=0
