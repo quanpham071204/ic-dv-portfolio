@@ -175,6 +175,15 @@ check("13.4 filter MACs", [26 * 26 * 2 * 9, 26 * 26 * 9], [12_168, 6_084])
 check("13.4 blur value", rs(9 * 100 * 7, 6), 98)
 check("13.4 filter speed-up", [round(2_155_132 / 47_148, 1), round(1_085_024 / 24_728, 1)], [45.7, 43.9])
 
+# ---- 9.14 physical design, power, FPGA (milestone M6)
+check("14.1 Fmax estimate", [round(1000 / (20 - 0.3638), 2), round(1000 / (20 + 1.2162), 2)], [50.93, 47.13])
+check("14.2 area", [round((91_874.4 - 63_674.8) / 63_674.8 * 100, 1), round(91_874.4 / 208_940 * 100, 1)], [44.3, 44.0])
+check("14.3 power", [round(375_560 * 20e-6, 4), round(4.091753 * 375_560 * 20e-6, 2),
+                     round((4.091753 - 3.137402) / 4.091753 * 100, 1), round(1.548090 / 4.091753 * 100, 1)],
+      [7.5112, 30.73, 23.3, 37.8])
+check("14.4 FPGA Fmax", [round(1000 / (20 - 6.173), 2), round(1000 / (20 - 6.201), 2)], [72.32, 72.47])
+check("14.5 fanout", [361 - 23, round(361 / 39, 1)], [338, 9.3])
+
 print()
 if fails:
     print(f"{len(fails)} check(s) FAILED: {', '.join(fails)}")
