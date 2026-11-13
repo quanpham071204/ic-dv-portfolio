@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-13, T031 M6 sau lượt 03: timing 50 MHz qua, tổng thể FAIL do slew/cap/antenna; chờ Claude duyệt.
+Cập nhật lần cuối: 2026-11-13, Claude duyệt M6 Level 1 sau lượt 05: 50 MHz đạt về setup và hold ở 9 góc, DRC và LVS bằng 0; **chưa sạch** về slew (12), cap (1) và antenna (6 net), nên M6 chưa đóng (L37).
 
 ## 0. Sổ này dùng thế nào
 
@@ -93,7 +93,40 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 
 ## 2. Nhật ký tiến độ
 
-### T031 — M6 sau lượt 03 (2026-11-13, chưa được Claude duyệt)
+### M6 Level 1 sau lượt 05: Claude duyệt (2026-11-13, 17:30)
+
+Phạm vi duyệt: đối chiếu số trong `reports/m6/run-0N/summary.json` với báo
+cáo gốc của OpenROAD, kiểm RTL không đổi, chạy lại phép kiểm nền. Kết luận:
+**số liệu của Codex đúng; M6 chưa đóng** vì chưa có lượt nào sạch hoàn toàn.
+
+| Kiểm | Lệnh từ `SoC/` | Kết quả |
+|---|---|---|
+| Thu lượt 05 (Codex khởi động, chưa ai thu) | `python3 openlane/collect_reports.py openlane/nna/runs/m6-50mhz-05 reports/m6/run-05 --command-exit-code 2 --state openlane/nna/runs/m6-50mhz-05/76-misc-reportmanufacturability/state_out.json` | Mã 0; `signoff_metrics_clean: false` |
+| Script thu báo cáo | `python3 openlane/test_collect_reports.py` | Mã 0 |
+| Bảng so 5 lượt | `python3 openlane/compare_reports.py > reports/m6/comparison.md` | Mã 0; đủ 9 góc cho 5 lượt |
+| Slack trong metrics khớp báo cáo STA gốc | `grep -m1 -B2 "slack" openlane/nna/runs/m6-50mhz-05/56-openroad-stapostpnr/max_ss_100C_1v60/max.rpt` | `2.827522 slack (MET)`, trùng `timing__setup__ws` |
+| Số vi phạm khớp báo cáo gốc | `tail -3 .../56-openroad-stapostpnr/max_ss_100C_1v60/checks.rpt` | slew 12, cap 1 (thêm fanout 43, không nằm trong tiêu chí thu) |
+| Lập luận của L36 | đọc `GRT_DESIGN_REPAIR_MAX_SLEW_PCT` trong `reports/m6/run-0{3,4}/resolved.json` | 10 ở lượt 03, 40 ở lượt 04: đúng như L36 viết |
+| RTL không bị sửa trong M6 | `git diff --quiet 8dc1bb2 -- SoC/rtl` | Mã 0 |
+| Phép kiểm nền | `make check lint` | Mã 0 |
+
+Năm lượt, đều ở chu kỳ 20 ns (50 MHz), đủ 9 góc (`cat reports/m6/run-0N/summary.json`):
+
+| Lượt | Đổi gì so với lượt trước | Setup xấu nhất (ns) | Hold xấu nhất (ns) | Slew / cap | Antenna net / pin | DRC, LVS | Cell (µm²) |
+|---|---|---|---|---|---|---|---|
+| 01 | cấu hình tối thiểu | −1,2162 (24 đường) | +0,1114 | 41 / 1 | 3 / 3 | 0 | 63.674,8 |
+| 02 | tối ưu theo góc ss, tổng hợp ưu tiên tốc độ, sửa timing sau global routing | +3,1775 | +0,1076 | 52 / 1 | 6 / 6 | 0 | 79.177,2 |
+| 03 | `DESIGN_REPAIR_MAX_*_PCT` 20 lên 40 | +3,2604 | +0,1061 | 26 / 1 | 9 / 11 | 0 | 79.253,5 |
+| 04 | `GRT_DESIGN_REPAIR_MAX_*_PCT` 10 lên 40 (L36) | +3,3006 | +0,1074 | 31 / 1 | 13 / 15 | 0 | 79.552,5 |
+| 05 | cấm cell `a2111oi_*` và `nor4_*` | +2,8275 | +0,1064 | **12** / 1 | 6 / 6 | 0 | 80.129,4 |
+
+Lượt 02 đến 05 đều kết thúc với mã thoát 2 và không có thư mục `final/`.
+
+Chưa kiểm trong lượt duyệt này: không mở GDS bằng KLayout; không chạy mô
+phỏng mức cổng trên netlist sau đi dây; không chạy lại UVM, formal, 1.000 ảnh
+(RTL không đổi); chưa xác minh thông báo lỗi nào làm flow thoát mã 2.
+
+### T031 — M6 sau lượt 03 (2026-11-13, Codex viết; số liệu đã được Claude đối chiếu ở mục trên)
 
 | Việc | Lệnh từ SoC/ | Kết quả |
 |---|---|---|
@@ -1385,6 +1418,127 @@ các tình huống sạch, có vi phạm, thiếu metric, thiếu exit status).
 **Bài học.** Không chữa thiếu bằng chứng bằng giá trị mặc định. Luôn lưu
 đường dẫn nguồn và phân biệt GDS trung gian với flow xuất final thành công.
 
+### L36 — Hai bước repair dùng hai bộ margin khác nhau
+
+**Hiện tượng.** Lượt 03 đặt `DESIGN_REPAIR_MAX_SLEW_PCT=40` nhưng hậu routing
+vẫn còn slew. Lệnh đọc: `cat reports/m6/run-03/summary.json`.
+
+**Vì sao.** Trong OpenLane 2.3.10, `repair_design.tcl` dùng
+`DESIGN_REPAIR_*`, còn `repair_design_postgrt.tcl` dùng
+`GRT_DESIGN_REPAIR_*`. Lượt 03 chưa đặt nhóm sau, nên nó giữ margin 10%.
+Lệnh kiểm: `python3 -c "import json; c=json.load(open('reports/m6/run-03/resolved.json')); print({k:v for k,v in c.items() if k.startswith('GRT_DESIGN_REPAIR')})"`.
+
+**Xung đột.** Tên gần giống nhau dễ làm người đọc tưởng đã tăng dự phòng
+ở mọi bước. Placement ước lượng dây; global routing biết tuyến dây rõ hơn.
+Sửa một giai đoạn không đảm bảo giai đoạn sau dùng cùng mục tiêu.
+
+**Lý thuyết.** Cấu hình đầu vào ngắn chỉ nêu giá trị ghi đè; resolved config
+mới cho biết cả mặc định. Đọc script của đúng phiên bản để biết biến được
+sử dụng ở đâu. Các metric trong state có thể được kế thừa từ bước trước:
+không coi mọi state_out là một lần đo STA mới.
+
+**Ví dụ.** Run-03 đo STA trước detailed routing có 3 slew, sau trích RC có
+26; đọc `44-openroad-stamidpnr-3/state_out.json` và `56-openroad-stapostpnr/summary.rpt`
+trong `openlane/nna/runs/m6-50mhz-03/`. Không lấy số trước routing thay số cuối.
+
+**Cách sửa.** Lượt 04 chỉ đổi `GRT_DESIGN_REPAIR_MAX_SLEW_PCT` và
+`GRT_DESIGN_REPAIR_MAX_CAP_PCT` từ 10 lên 40; giữ margin placement và các
+nhóm khác. Lệnh: `bash openlane/run_nna.sh --run-tag m6-50mhz-04`.
+Kết quả 04: slew 31, cap 1, antenna 13 net/15 pin, setup/hold vẫn qua.
+Lệnh `cat reports/m6/run-04/summary.json`; tăng margin chưa giải quyết được.
+
+**Bài học.** Xác minh tên biến, mặc định và bước tiêu thụ biến trước khi
+quy kết một thuật toán không sửa được lỗi. Không nới giới hạn signoff.
+
+### L37 — "Xong rồi" mà đĩa không đổi; và 12 vi phạm thật ra là 4 dây
+
+- **Phát hiện bởi:** Claude khi duyệt M6 lúc 17:27 ngày 2026-11-13. **Loại:**
+  một lỗi quy trình (báo xong không có bằng chứng) và một bài học đọc báo cáo.
+- **Hiện tượng 1:** Quân báo Gemini đã làm xong phần tiếp quản M6. Trên đĩa:
+
+  ```
+  find . -newermt "2026-11-13 16:22" -type f -not -path "./.git/*" -not -path "*/runs/*"
+  ./SoC/reports/m6/openlane-05.exit
+  ./SoC/reports/m6/openlane-05.log
+  ```
+
+  Từ lúc Gemini khởi động (16:24, theo `ps -o lstart`) chỉ có hai file đổi,
+  và cả hai do container OpenLane mà Codex khởi động trước đó ghi. Không có
+  commit, không có lượt 06, `reports/m6/run-05/` chỉ có `input-config.json`.
+- **Vì sao phải kiểm kiểu này:** một AI (hay một người) nói "xong" là một lời
+  khẳng định, chưa phải bằng chứng. Bằng chứng là thứ đổi trên đĩa: file mới,
+  commit, log có giờ. Kiểm ba thứ theo thứ tự rẻ dần: `git status` và
+  `git log` (có commit không), `find -newermt` (có file nào đổi sau giờ bắt
+  đầu không), `docker ps` và `ps` (có gì còn chạy không). Mất chưa tới một
+  phút và trả lời được câu "thật ra đã làm gì".
+- **Xử lý:** Claude tự thu lượt 05 và duyệt phần Codex để lại chưa commit
+  (lượt 04, 05, bài L36). Không ghi nhận việc gì cho Gemini ở mốc này.
+- **Hiện tượng 2 (đọc báo cáo):** metric ghi "12 vi phạm slew". Mở báo cáo gốc
+  `56-openroad-stapostpnr/max_ss_100C_1v60/checks.rpt` của lượt 05:
+
+  ```
+  Pin            Limit      Slew       Slack
+  _05827_/D      0.750000   1.120509   -0.370509 (VIOLATED)
+  max_cap49/A    0.750000   1.120509   -0.370509 (VIOLATED)
+  _05822_/Y      0.750000   1.120508   -0.370508 (VIOLATED)
+  _06180_/Y      0.750000   0.839128   -0.089128 (VIOLATED)
+  ...
+  fanout540/A    0.750000   0.769841   -0.019841 (VIOLATED)
+  ```
+
+  Mười hai dòng nhưng giá trị slew đi theo từng nhóm ba dòng giống nhau:
+  1,1205; 0,8391; 0,7774; 0,7698 ns. Mỗi nhóm là **một dây** (net): một chân
+  ra lái (`/Y`) và các chân vào nó nối tới (`/A`, `/B`, `/D`). Công cụ đếm
+  theo **chân**, nên một dây chậm thành ba vi phạm. Thực chất có **4 dây**
+  vượt giới hạn 0,75 ns: một dây vượt rõ (1,12 ns, gấp 1,5 lần giới hạn), ba
+  dây còn lại vượt dưới 12% (`0,839 / 0,75 = 1,12`).
+- **Lý thuyết ngắn:** *slew* (thời gian chuyển mức) là thời gian tín hiệu đi
+  từ mức thấp lên mức cao. Cổng lái yếu kéo một dây dài hoặc nhiều tải thì
+  cạnh xung bị "nằm nghiêng". Giới hạn slew có hai lý do: mô hình trễ trong
+  thư viện chỉ được đo tới một slew nhất định (vượt ra ngoài thì con số trễ
+  STA tính ra kém tin cậy), và cạnh chậm làm cổng nhận dẫn dòng ngắn mạch lâu
+  hơn. Vì vậy slew vi phạm **làm yếu chính kết quả timing**: slack +2,83 ns
+  của lượt 05 được tính với 4 dây nằm ngoài vùng thư viện mô tả tốt.
+
+  ```
+  cạnh nhanh (đạt)          cạnh chậm (vi phạm)
+        ______                      ______
+       |                          /
+       |                        /
+  _____|                 _____/
+       <->  0,2 ns            <----->  1,12 ns  (giới hạn 0,75 ns)
+  ```
+- **Ba chi tiết khác đọc được từ báo cáo gốc, không có trong bảng tóm tắt:**
+  1. Vi phạm cap duy nhất nằm ở `clkbuf_0_clk/X`, bộ đệm gốc của cây clock:
+     0,2292 pF trên giới hạn 0,2 pF (vượt 15%). Nó không đổi qua bốn lượt vì
+     chưa lượt nào đụng tới tham số của cây clock.
+  2. Sáu dây antenna có tỉ số vượt từ 1,06 đến 3,10 lần; dây nặng nhất
+     (`net152`, 3,10 lần) nối ra một cổng ra của khối.
+  3. Đường setup xấu nhất **không phải đường giữa hai flip-flop** mà là đường
+     từ flip-flop ra cổng `mem_addr[30]`. Slack của nó phụ thuộc giả định
+     "bên ngoài cần 4 ns" (`IO_DELAY_CONSTRAINT` 20% của 20 ns), một con số
+     mặc định của OpenLane chứ chưa phải yêu cầu thật của SoC. Kiểm:
+     `sed -n 7,8p .../max.rpt` và dòng `output external delay -4.000000`.
+     Đây là điều phải nói kèm khi báo "đạt 50 MHz": ước lượng 58,2 MHz
+     (`1000 / (20 − 2,8275)`) là theo ràng buộc I/O mặc định đó.
+- **Bài học:**
+  1. Duyệt bắt đầu bằng câu "đĩa đã đổi gì", không bắt đầu bằng bản báo cáo.
+  2. Một con số đếm vi phạm chưa nói lên mức độ. Mở báo cáo gốc để biết bao
+     nhiêu đối tượng thật, vượt bao nhiêu phần trăm, nằm ở đâu.
+  3. Slack "đạt" chỉ có nghĩa trong bộ ràng buộc đã dùng; phải biết đường tới
+     hạn là đường trong khối hay đường qua cổng vào ra.
+- **Hướng cho lượt 06 (chưa làm):** mỗi lượt một nhóm. (a) Cây clock: tham số
+  CTS để chia tải bộ đệm gốc, nhắm vi phạm cap. (b) Antenna: bật chèn diode ở
+  cổng và tăng số vòng sửa. (c) Bốn dây slew: xem từng cell lái, cân nhắc cấm
+  thêm loại cell lái yếu như đã làm ở lượt 05. Không nới giới hạn của bộ
+  kiểm, không bỏ góc.
+- **Nếu bị hỏi:** The flow closed setup and hold at 50 MHz in all nine
+  corners with clean DRC and LVS, but I do not call it signed off: four nets
+  exceed the slew limit, the clock root buffer exceeds its capacitance limit
+  by 15%, and six nets have antenna violations. I also checked that the
+  worst path is an I/O path under a default 20% output delay, so the Fmax
+  estimate depends on that assumption.
+
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
 - [ ] Tài nguyên dùng chung: đã liệt kê mọi bên dùng, kể cả stack? (L01)
@@ -1420,6 +1574,9 @@ các tình huống sạch, có vi phạm, thiếu metric, thiếu exit status).
 - [ ] Phép tự thử có ghi bộ nhớ: vùng ghi có chắc là trống với mọi kích thước firmware? (L30)
 - [ ] Con số tăng tốc: đã ghi phiên bản trình biên dịch? (L30)
 - [ ] Địa chỉ viết cứng trong test: có phép kiểm nào báo khi nó hết đúng? (L30)
+- [ ] Ai đó báo "xong": đĩa đã đổi gì (`git status`, `git log`, `find -newermt`)? (L37)
+- [ ] Số đếm vi phạm: đã mở báo cáo gốc xem bao nhiêu dây thật, vượt bao nhiêu phần trăm? (L37)
+- [ ] Slack đạt: đường tới hạn là đường trong khối hay đường qua cổng vào ra, theo ràng buộc nào? (L37)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
 

@@ -1,3 +1,7 @@
+> Tiếp tục theo yêu cầu Quân: lượt 04 FAIL; lượt 05 đang thử loại cell
+> a2111oi/nor4. Xem EXPERIMENTS.md,
+> kiểm docker ps trước khi chạy gì khác. Báo cáo sau 03 bên dưới là lịch sử.
+
 > Bản gốc bên dưới là bàn giao trước lượt 02. Xem cập nhật cuối file và
 > cuối `../CLOUD-HANDOFF.md` trước khi chạy tiếp.
 
