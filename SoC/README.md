@@ -156,24 +156,15 @@ touches this directory (`.github/workflows/soc.yml`).
 
 ## M6 physical-design result (NNA only)
 
-**Run 13: FAIL under the current physical acceptance checks.**
-Post-route STA is evaluated at 50 MHz across all nine corners: worst setup
-+0.5667 ns, hold +0.0464 ns. Remaining violations: slew
-0, capacitance
-0, antenna
-2 nets / 2 pins.
-Magic/KLayout/routing DRC and LVS are zero. Original flow exit: unknown (stored as null). Cell area: 87517.7 µm².
-
-Read `reports/m6/run-13/summary.json` and `analysis.txt`, or regenerate
-`reports/m6/comparison.md` with `python3 openlane/compare_reports.py`.
-Runs 12/13 have unknown flow exits after wrapper loss; neither is recorded
-as zero. GDS and complete compressed reports remain local; artifact hashes
-and selected reports are versioned. The learning notebook records the
-constraint inheritance and wrapper errors (L39–L42).
-
-The complete M6 milestone is still open: activity-based power and FPGA
-reports are pending, and Level 2 requires a separate scope decision.
-Reproduction: [OpenLane](openlane/README.md).
+**Run 14: PASS under the current physical acceptance checks.**
+50 MHz across all nine corners: worst setup +0.3638 ns, hold +0.0455 ns.
+Slew/cap violations: 0/0; antenna: 0 nets/0 pins.
+DRC Magic/KLayout/routing and LVS: [0, 0, 0, 0]; flow exit 0.
+Cell area: 91874.4 µm². Full evidence: reports/m6/run-14/.
+Original flow exits 12/13 remain unknown. Fanout is reported separately.
+The full M6 milestone remains open (activity-based power, FPGA, Level 2 scope).
+No RTL changes; UVM/formal/1,000-image results were not rerun.
+See [OpenLane](openlane/README.md) and ../AI/T031-M6-KETQUA.md.
 
 ## Not done or not re-checked
 

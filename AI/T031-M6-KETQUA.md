@@ -1,77 +1,50 @@
-# T031 — Tiếp nhận Claude và tiếp M6 Level 1 (2026-11-13)
+# T031 — Lượt 14 xử lý antenna (2026-11-13)
 
-KẾT QUẢ: FAIL — kiểm tra vật lý lượt 13 theo bộ metric hiện tại.
-Nhận tại HEAD `8f2c25d`, nhánh `claude/keen-ptolemy-87e1d3`; giữ các file 11a/11b Claude chưa commit.
-Đã đối chiếu 11a/11b, chạy 12/13 và thu kết quả cuối lượt 13; clock 20 ns, đủ 9 góc, không sửa RTL.
-M6 toàn bộ chưa đóng: còn báo cáo power theo hoạt động MNIST, FPGA và phần Level 2 theo phạm vi được duyệt.
-Chưa chạy: quét Fmax, gate-level simulation, tương đương netlist, silicon, Level 2.
-Không chạy lại UVM/formal/1.000 ảnh vì RTL không đổi; không gọi các kết quả cũ là kiểm mới.
-Chờ Claude duyệt; Codex không tự đánh dấu Đã duyệt.
+KẾT QUẢ: PASS — bộ kiểm vật lý NNA lượt 14; analyzer exit 0, flow exit 0.
+Quân cho phép chạy 14 sau khi chốt 13, rồi cho tự tiếp tục khi rời laptop.
+Chỉ giảm HEURISTIC_ANTENNA_THRESHOLD 200→150 µm so với 13; không sửa RTL.
+Giữ 50 MHz, đủ 9 góc, PNR slew 0,50 ns/signoff 0,75 ns, GRT margin 60%.
+M6 toàn bộ chưa đóng: power theo hoạt động MNIST, FPGA và phạm vi Level 2 còn mở.
+Không chạy thêm 15 hay Level 2. Chờ Claude duyệt; không tự đánh dấu Đã duyệt.
 
-| Lượt | Setup (ns) | Hold (ns) | Slew / cap | Antenna dây / chân | Cell (µm²) | Exit |
+| Lượt | Setup ns | Hold ns | Slew/cap | Antenna dây/chân | Cell µm² | Flow exit |
 |---|---:|---:|---:|---:|---:|---:|
-| 10 | +1.7165 | +0.0812 | 4 / 0 | 8 / 8 | 82039.9 | 2 |
-| 11a | +0.6543 | +0.0454 | 0 / 0 | 4 / 6 | 83068.4 | 0 |
-| 11b | +0.9713 | +0.0745 | 20 / 2 | 0 / 0 | 101121 | 2 |
-| 12 | +0.5706 | +0.0452 | 0 / 0 | 3 / 3 | 87264.9 | không biết |
-| 13 | +0.5667 | +0.0464 | 0 / 0 | 2 / 2 | 87517.7 | không biết |
+| 11a | +0.6543 | +0.0454 | 0/0 | 4/6 | 83068.4 | 0 |
+| 11b | +0.9713 | +0.0745 | 20/2 | 0/0 | 101121 | 2 |
+| 12 | +0.5706 | +0.0452 | 0/0 | 3/3 | 87264.9 | không biết |
+| 13 | +0.5667 | +0.0464 | 0/0 | 2/2 | 87517.7 | không biết |
+| 14 | +0.3638 | +0.0455 | 0/0 | 0/0 | 91874.4 | 0 |
 
-Số setup/hold là xấu nhất trong 9 góc; DRC Magic/KLayout/routing và LVS
-của các lượt trong bảng đều bằng 0 (kiểm trong summary.json).
-Lượt 11a/11b là hai biến thể độc lập từ 10; xem EXPERIMENTS.md để biết
-đúng cấu hình gốc. Lượt 11a exit 0 nhưng vẫn antenna 4 dây/6 chân.
-Ước lượng Fmax từ slack không phải quét tần số; không dùng nó thay kết quả
-STA đã kiểm ở 50 MHz. Số fanout được ghi riêng trong analysis.txt, không
-nằm trong bộ metric chấp nhận hiện tại.
+Setup/hold là giá trị xấu nhất trong chín góc. DRC/LVS lượt 14:
+`{"magic__drc_error__count": 0, "klayout__drc_error__count": 0, "route__drc_errors": 0, "design__lvs_error__count": 0}`.
+Diện tích cell so với 13 đổi +4356.7 µm².
+Chọn cấu hình 14 làm mặc định sau khi flow và analyzer cùng qua.
 
-Đã làm:
-- Nhận các script `analyze_run.py`, `run_variant.sh`, `test_analyze_run.py`
-  Claude để lại; bổ sung kiểm đủ metric/góc/báo cáo, mã thoát và lỗi collector.
-- Thêm test cho wrapper và các tình huống thiếu/mâu thuẫn bằng chứng.
-- Cập nhật bảng so sánh, sổ L39–L42, nhật ký và tài liệu bàn giao.
-- Lượt 12 lấy 11a làm nền: chỉ bật nhóm heuristic diode, ngưỡng 200 µm;
-  giữ PNR 0,50 ns và signoff 0,75 ns. Không nới checker hay bỏ góc.
-- Lượt 13 chỉ tăng GRT_ANTENNA_MARGIN từ 30% lên 60% so với 12.
+Hai dây lỗi ở 13 là _02503_ và _04480_; chỉ đối chiếu cùng tên nếu netlist
+giữ tên đó, không coi số dây giảm là chứng minh hai nhánh cũ đều đã sạch.
+Phân tích đầy đủ các dây hiện tại: reports/m6/run-14/analysis.txt.
+Fanout: 361 chân vượt giới hạn (lượt 13: 204), được ghi riêng; chưa được
+chứng nhận bởi bộ kiểm này. Không gọi đây là mọi ràng buộc điện đều sạch.
 
-Lệnh đã kiểm (từ SoC/):
-- `make check lint`: mã 0, C ALL PASS, 300/300 so chéo, RV32 không thiếu
-  symbol, spec/bài tập qua, lint NNA và SoC sạch.
-- `python3 openlane/test_analyze_run.py`: 7 test methods PASS.
-- `python3 openlane/test_collect_reports.py`: PASS.
-- `python3 openlane/test_run_variant.py`: PASS (flow/collector/analyzer lỗi
-  đều không trả thành công; tag cũ bị từ chối).
-- `bash -n openlane/run_variant.sh openlane/run_nna.sh`: PASS.
-- `python3 openlane/analyze_run.py openlane/nna/runs/m6-50mhz-13 --check`:
-  mã 1 (đúng kỳ vọng FAIL: antenna và mã flow chưa biết); xem analysis.txt.
+Đã đo bằng flow RTL→GDS và collector, đối chiếu metric và báo cáo từng góc.
+Lệnh: `bash openlane/run_variant.sh 14 openlane/nna/variant-14.json`;
+`python3 openlane/analyze_run.py openlane/nna/runs/m6-50mhz-14 --check`.
+Wrapper tách khỏi phiên tương tác, lưu log và mã wrapper riêng; mã flow
+đọc thật từ openlane-14.exit, không suy từ thư mục final hay Flow complete.
+Không sửa runner/config/SDC đang dùng trong khi chạy.
 
-Lỗi gặp và xử lý:
-- Git Linux không đọc được đường dẫn worktree Windows; dùng git.exe.
-  Git Windows/Docker cần quyền ngoài sandbox; chạy sau khi được cấp quyền.
-- Test thêm metric null phát hiện lỗi tính min() của analyzer; sửa để vẫn
-  báo thiếu dữ liệu, không đổi giá trị thiếu thành 0.
-- Collector hoặc bước lưu cấu hình lỗi phải dừng wrapper; bổ sung xử lý
-  mã thoát, giữ riêng mã flow để không lẫn với mã phân tích.
-- Lượt 12: Codex sửa shell script khi nó đang chờ Docker, khiến Bash lỗi
-  khi đọc tiếp. Wrapper trả 2, mã Docker gốc không được lưu: summary để
-  null. Thu lại từ final/; không suy mã 0 từ dòng Flow complete. Lượt 13
-  giữ nguyên runner suốt thời gian chạy. Bài học L41.
+Kiểm nền trước commit: make check lint; xem reports/m6/run-14/baseline-check.log.
+Không chạy lại UVM/formal/1.000 ảnh vì RTL giữ nguyên; không gọi số cũ là kiểm mới.
+Chưa kiểm: quét Fmax, gate-level simulation, tương đương netlist, silicon,
+power theo hoạt động, FPGA, Level 2. PASS nếu có chỉ áp dụng bộ kiểm vật lý nêu trên.
 
-Bằng chứng: `reports/m6/run-13/summary.json`, `analysis.txt`, các báo cáo
-STA, `resolved.json`, bản sao input/PNR/signoff, hash GDS trong artifacts.json.
-Log đầy đủ và GDS nén giữ cục bộ (Git bỏ qua); không tuyên bố repo chứa GDS. Mã thoát lượt 12
-không biết do lỗi wrapper, được giữ là null thay vì điền 0.
-Trạng thái git workspace 261 trước/sau (file cục bộ, Git bỏ qua): `AI/T031-status-before.txt` và
-`AI/T031-status-after.txt`; các thay đổi ngoài SoC/AI đã có sẵn, không sửa.
+Lỗi và xử lý: lượt 12/13 mất mã thoát khi wrapper lỗi/mất phiên (L41–L42).
+Lượt 14 dùng giám sát tách phiên, lưu mã flow và wrapper riêng; giữ nguyên
+bằng chứng 12/13 là null. Nếu còn vi phạm, báo đúng số từ hậu routing;
+không nới giới hạn hay bỏ góc. Sổ L43 ghi kết quả giả thuyết ngưỡng 150 µm.
 
-Khi tiếp quản lượt 13, wrapper không còn lưu `.exit`, container `--rm` đã mất.
-`flow.log` có Flow complete và đủ final/, nhưng không suy mã 0 từ đó;
-`command_exit_code` của cả 12/13 giữ null. Console log 13 dừng sớm, nên
-không dùng nó để xác nhận hoàn tất (L42).
-
-Chọn cấu hình 13 làm nền tái lập trong config.json, phục hồi PNR 0,50 ns
-và đường dẫn dir::pnr.sdc; signoff giữ 0,75 ns. So với 12: antenna 3→2,
-cell +252,8 µm², setup −0,0039 ns, hold +0,0012 ns. Chưa sạch.
-Hai dây còn lại: _02503_ (tỉ số 1,10), _04480_ (1,07).
-Fanout 204 chân được ghi riêng, chưa được chứng nhận bởi bộ chấp nhận này.
-Không mở 14 hay Level 2. Snapshot phiên tiếp quản: AI/T031-status-resume-before.txt
-và AI/T031-status-resume-after.txt (cục bộ, bỏ qua Git).
+Bằng chứng: reports/m6/run-14/summary.json, metrics.json, resolved.json,
+input-config.json, pnr.sdc/signoff.sdc, sta/, analysis.txt, artifacts.json,
+flow-tail.log và antenna-summary.rpt. GDS và báo cáo nén đầy đủ giữ cục bộ.
+Snapshot workspace 261 trước/sau: AI/T031-status-resume-before.txt và
+AI/T031-status-resume-after.txt (cục bộ); không sửa project khác.

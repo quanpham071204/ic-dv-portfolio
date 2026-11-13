@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-13, sau lượt 13: bộ kiểm vật lý FAIL. M6 toàn bộ chưa đóng; kết quả mới chờ Claude duyệt (L39–L42).
+Cập nhật lần cuối: 2026-11-13, lượt 14 vật lý PASS; M6 chưa đóng, chờ Claude duyệt (L43).
 
 ## 0. Sổ này dùng thế nào
 
@@ -92,6 +92,20 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 đạt thì trả lại (tối đa 2 lần) -> ghi bài học vào sổ.
 
 ## 2. Nhật ký tiến độ
+
+### T031 — Lượt 14, Quân cho chạy thêm (chờ Claude duyệt)
+
+| Lượt | Setup ns | Hold ns | Slew/cap | Antenna dây/chân | Cell µm² | Flow exit |
+|---|---:|---:|---:|---:|---:|---:|
+| 11a | +0.6543 | +0.0454 | 0/0 | 4/6 | 83068.4 | 0 |
+| 11b | +0.9713 | +0.0745 | 20/2 | 0/0 | 101121 | 2 |
+| 12 | +0.5706 | +0.0452 | 0/0 | 3/3 | 87264.9 | không biết |
+| 13 | +0.5667 | +0.0464 | 0/0 | 2/2 | 87517.7 | không biết |
+| 14 | +0.3638 | +0.0455 | 0/0 | 0/0 | 91874.4 | 0 |
+
+Bộ kiểm vật lý: **PASS**. Lệnh `bash openlane/run_variant.sh 14 openlane/nna/variant-14.json`.
+Chọn cấu hình 14 làm mặc định sau khi flow và analyzer cùng qua.
+M6 chưa đóng; không mở 15/Level 2.
 
 ### T031 — Chốt lượt 13 theo yêu cầu Quân (Codex, chờ Claude duyệt)
 
@@ -1764,6 +1778,32 @@ này, cần giám sát bền qua bàn giao và lưu mã thoát ngay sau lệnh g
 
 **Bài học.** Tách PASS từng tiêu chí, FAIL vật lý và thông tin chưa biết.
 Lượt 13 giảm antenna từ 3 xuống 2 với giá diện tích tăng; chưa đóng M6.
+
+### L43 — Chèn diode sớm hơn cần đo lại cả antenna lẫn timing
+
+**Hiện tượng.** Lượt 13 sạch timing/slew/cap/DRC/LVS nhưng còn antenna 2/2.
+Quân yêu cầu thử lượt 14 và đo lại.
+
+**Nguyên nhân/giả thuyết.** Diode bảo vệ theo ngưỡng 200 µm có thể bỏ sót
+nhánh ngắn nhưng tỉ số kim loại/cổng lớn. Lượt 13 đã đạt zero trong vòng
+repair thứ 4/8 rồi xuất hiện lại sau reroute; tăng số vòng không chắc chữa.
+
+**Xung đột.** Thêm diode bảo vệ nhiều nhánh hơn cũng tăng tải và đổi đường
+dây, có thể làm slew/cap hoặc setup/hold xấu đi.
+
+**Lý thuyết.** Antenna được kiểm theo từng lớp và từng nhánh tới gate;
+một diode trên net không tự bảo đảm mọi nhánh được bảo vệ ở mọi lớp.
+Thay đổi hình học routing phải được kiểm lại hậu routing và extraction.
+
+**Ví dụ.** Chỉ đổi ngưỡng 200→150 µm, giữ PNR 0,50 ns/signoff 0,75 ns,
+50 MHz, đủ 9 góc. Kết quả: PASS, setup +0.3638 ns, hold +0.0455 ns,
+slew/cap 0/0, antenna 0/0, cell 91874.4 µm².
+
+**Cách xử lý.** Lưu nguyên input/SDC, mã flow 0, báo cáo từng góc và
+analysis.txt. Chọn cấu hình 14 làm mặc định sau khi flow và analyzer cùng qua. Không đổi checker để biến FAIL thành PASS.
+
+**Bài học.** Kết luận theo số đo cuối; giả thuyết không phải lời hứa hội tụ.
+Wrapper tách phiên giúp lưu mã thật; M6 toàn bộ vẫn cần các phần còn lại.
 
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 

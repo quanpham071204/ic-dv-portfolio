@@ -1,3 +1,6 @@
+> Mới nhất: lượt 14 **PASS**; flow exit 0. M6 toàn bộ chưa đóng.
+> [Báo cáo T031](../../AI/T031-M6-KETQUA.md); nội dung dưới chứa lịch sử.
+
 > Cập nhật mới nhất: Codex đã tiếp nhận Claude và chạy lượt 13.
 > Kết quả vật lý lượt này: **FAIL**; M6 toàn bộ chưa đóng.
 > Đọc [báo cáo T031](../../AI/T031-M6-KETQUA.md). Các phần cũ bên dưới là lịch sử.
@@ -245,3 +248,16 @@ không lưu mã gốc. Cấu hình mặc định tái lập 13, PNR 0,50 ns/sign
 0,75 ns. Không mở 14, không sửa RTL, không mở Level 2, chưa đóng M6.
 Kiểm mới: make check lint, analyzer/collector/wrapper tests, bash -n PASS.
 Chi tiết: AI/T031-M6-KETQUA.md (từ gốc repo), sổ L39–L42.
+
+
+### T031 lượt 14 — PASS, chờ Claude duyệt
+
+| Lượt | Setup ns | Hold ns | Slew/cap | Antenna dây/chân | Cell µm² | Flow exit |
+|---|---:|---:|---:|---:|---:|---:|
+| 11a | +0.6543 | +0.0454 | 0/0 | 4/6 | 83068.4 | 0 |
+| 11b | +0.9713 | +0.0745 | 20/2 | 0/0 | 101121 | 2 |
+| 12 | +0.5706 | +0.0452 | 0/0 | 3/3 | 87264.9 | không biết |
+| 13 | +0.5667 | +0.0464 | 0/0 | 2/2 | 87517.7 | không biết |
+| 14 | +0.3638 | +0.0455 | 0/0 | 0/0 | 91874.4 | 0 |
+
+Chọn cấu hình 14 làm mặc định sau khi flow và analyzer cùng qua. Không mở 15/Level 2.

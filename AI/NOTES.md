@@ -63,3 +63,10 @@
 - Chọn config 13 làm nền tái lập, phục hồi PNR 0,50 ns và signoff 0,75 ns.
 - Kiểm mới: make check lint PASS; analyzer 7, collector 1, wrapper 1 test PASS; bash -n PASS; analyzer --check 13 trả 1 đúng vì antenna và thiếu mã gốc.
 - Codex trực tiếp, không subagent; không sửa RTL, không chạy lại UVM/formal/1.000 ảnh. Không đo được quota.
+
+## 2026-11-13 — T031 chạy thêm lượt 14 theo yêu cầu Quân
+
+- Chỉ đổi heuristic diode threshold 200→150 µm từ nền 13. Vật lý PASS, flow 0, analyzer 0.
+- Setup +0.3638 ns, hold +0.0455 ns, slew/cap 0/0, antenna 0/0, cell 91874.4 µm².
+- Đo đầy đủ 9 góc; giữ RTL và checker. Wrapper tách phiên lưu mã thật. Sổ L43, báo cáo T031 cập nhật. Không mở 15/Level 2, chưa đóng M6.
+- Codex trực tiếp, không subagent; không đo được quota.

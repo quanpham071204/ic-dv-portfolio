@@ -1,0 +1,168 @@
+./build/test_nna_ref
+PASS  1a. Notebook 7.5 (relu=1, pool=1 -> [7])
+PASS  1b. Notebook 7.5 (relu=1, pool=0 -> [1,0,5,7])
+PASS  1c. Notebook 7.5 (relu=0, pool=0 -> [1,-5,5,7])
+PASS  2a. L08 overflow counter-example (bias=INT32_MAX, shift=1 -> 127)
+PASS  2b. L08 INT32_MIN (bias=-2147483648, shift=31, relu=0 -> -1)
+PASS  2c. L08 INT32_MIN (bias=-2147483648, shift=31, relu=1 -> 0)
+PASS  3a. Rounding half up (acc=[5,-5], shift=1 -> [3,-2])
+PASS  3b. Rounding shift=0 unchanged (acc=[5,-5], shift=0 -> [5,-5])
+PASS  4. Saturation (acc=140 -> 127, acc=-150 -> -128)
+PASS  5. Odd size 3x3 with pool=1 drops last row/col -> 1x1 max=25
+PASS  6a. 3x3 on 4x4x2->2 single non-zero weight checks HWC & [Cout][Kh][Kw][Cin]
+PASS  6b. 3x3 on 4x4x2->2 two channels with biases
+PASS  7. Kernel 1x3 on 1x5 -> 1x3 [-56, 59, 8]
+PASS  8a. Illegal height = 0
+PASS  8b. Illegal height = 33
+PASS  8c. Illegal width = 0
+PASS  8d. Illegal width = 33
+PASS  8e. Illegal height < kernel (2 < 3)
+PASS  8f. Illegal width < kernel (2 < 3 for 1x3)
+PASS  8g. Illegal cin = 0
+PASS  8h. Illegal cin = 513
+PASS  8i. Illegal cout = 0
+PASS  8j. Illegal cout = 33
+PASS  8k. Illegal kernel = 3
+PASS  8l. Illegal pool=1 with conv output < 2x2 (1x2)
+PASS  8m. Illegal pool=1 with 1x3 conv output 1x3 (hc < 2)
+PASS  8n. Illegal unaligned src_addr
+PASS  8o. Illegal unaligned wgt_addr
+PASS  8p. Illegal unaligned bias_addr
+PASS  8q. Illegal unaligned dst_addr
+PASS  8r. Illegal src_addr below tensor RAM
+PASS  8s. Illegal dst_addr above tensor RAM
+PASS  9. Write only 10 output bytes; all other 65,526 bytes stay 0xA5
+PASS  10. Max channels valid boundary (1x1, cin=512, cout=32 FC layer)
+ALL PASS
+python3 model/random_diff.py --cli ./build/nna_cli --cases 300 --seed 1
+PASS: 300/300 random cases matched (seed=1, valid=255, illegal=45, wrap=49).
+PASS  model-rv32: 0 undefined symbols
+python3 tools/spec_check.py
+PASS  layer 1 conv output: got 26, want 26
+PASS  layer 1 pooled: got 13, want 13
+PASS  layer 2 conv output: got 11, want 11
+PASS  layer 2 pooled (floor): got 5, want 5
+PASS  FC input size: got 400, want 400
+PASS  weight bytes: got 5224, want 5224
+PASS  weights + biases bytes: got 5360, want 5360
+PASS  MNIST tensor RAM bytes: got 7906, want 7906
+PASS  fits in 64 KB: got True, want True
+PASS  fits in 16 KB (Level 2): got True, want True
+PASS  largest sum of products: got 75497472, want 75497472
+PASS  bits for sum: got 28, want 28
+PASS  bits for bias + sum + rounding: got 33, want 33
+PASS  exact result: got 1073741824, want 1073741824
+PASS  exact result saturated: got 127, want 127
+PASS  32-bit wrapped result: got -1073741824, want -1073741824
+PASS  32-bit wrapped saturated: got -128, want -128
+PASS  5 >> 1 (floor): got 2, want 2
+PASS  -5 >> 1 (floor): got -3, want -3
+PASS  5 round half up: got 3, want 3
+PASS  -5 round half up: got -2, want -2
+PASS  saturate 140: got 127, want 127
+PASS  saturate -150: got -128, want -128
+PASS  140 truncated to 8 bits: got -116, want -116
+PASS  7.5 acc: got [1, -11, 9, 13], want [1, -11, 9, 13]
+PASS  7.5 after round and saturate: got [1, -5, 5, 7], want [1, -5, 5, 7]
+PASS  7.5 after ReLU and pool: got 7, want 7
+PASS  7.5 pool without ReLU: got 7, want 7
+PASS  width/height field holds 32: got True, want True
+PASS  cin field holds 512: got True, want True
+PASS  cout field holds 32: got True, want True
+PASS  shift field holds 31: got True, want True
+PASS  largest weight set bytes: got 147456, want 147456
+PASS  largest run multiply-adds: got 132710400, want 132710400
+PASS  1000 MNIST images bytes: got 784000, want 784000
+
+All checks passed.
+python3 tools/exercise_check.py
+PASS  1.1 min product: got -16256, want -16256
+PASS  1.1 max product: got 16384, want 16384
+PASS  1.1 bits: got 16, want 16
+PASS  1.2 max sum: got 75497472, want 75497472
+PASS  1.2 bits: got 28, want 28
+PASS  1.3 max: got 3296722943, want 3296722943
+PASS  1.3 min: got -2222981120, want -2222981120
+PASS  1.3 min with real products: got -2222391296, want -2222391296
+PASS  1.3 bits: got 33, want 33
+PASS  2.1 round half up: got -2, want -2
+PASS  2.1 floor: got -3, want -3
+PASS  2.2 saturate: got [127, -128, -18], want [127, -128, -18]
+PASS  2.2 truncate 140: got -116, want -116
+PASS  2.2 difference: got 243, want 243
+PASS  2.3a: got 127, want 127
+PASS  2.3b: got -128, want -128
+PASS  3.1 conv: got 26, want 26
+PASS  3.1 bytes: got 1352, want 1352
+PASS  3.2 conv: got 11, want 11
+PASS  3.2 dropped per channel: got 21, want 21
+PASS  3.2 bytes: got 400, want 400
+PASS  3.3a width: got 13, want 13
+PASS  3.3a bytes: got 104, want 104
+PASS  3.3b STATUS (done|error): got 6, want 6
+PASS  4.1 byte address: got 0x1000005d, want 0x1000005d
+PASS  4.1 word address: got 0x1000005c, want 0x1000005c
+PASS  4.1 lane: got 1, want 1
+PASS  4.2 size: got 1152, want 1152
+PASS  4.2 address: got 0x10000206, want 0x10000206
+PASS  4.3a address: got 0x10001408, want 0x10001408
+PASS  4.3a bytes: got [254, 254, 255, 255], want [254, 254, 255, 255]
+PASS  4.3b last word: got 0x10001ec8, want 0x10001ec8
+PASS  4.3b strobe: got 0011, want 0011
+PASS  5.1 completion cycles: got [3, 5], want [3, 5]
+PASS  5.1 wait cycles: got 3, want 3
+PASS  6.1 stall: got 49990, want 49990
+PASS  6.3 one image: got 7906, want 7906
+PASS  6.3 all images: got 791122, want 791122
+PASS  6.3 excess: got 725586, want 725586
+PASS  6.3 images only excess: got 718464, want 718464
+PASS  7.1 DIM: got 0x1c1c, want 0x1c1c
+PASS  7.1 CHAN: got 0x80001, want 0x80001
+PASS  7.1 CFG: got 0x30701, want 0x30701
+PASS  7.2 fields: got [15, 2, 512, 16, 1, 5, 0, 1], want [15, 2, 512, 16, 1, 5, 0, 1]
+PASS  7.2 illegal (height < 3): got True, want True
+PASS  7.3 CTRL readback (irq_en only): got 4, want 4
+PASS  8.2 largest: got 132710400, want 132710400
+PASS  8.2 reduced: got 576, want 576
+PASS  8.3 weight bytes: got 147456, want 147456
+PASS  10.1 MACs: got [48672, 115200, 4000, 167872], want [48672, 115200, 4000, 167872]
+PASS  10.2 cycles: got 375458, want 375458
+PASS  10.2 memory share: got 52, want 52
+PASS  10.3 max acc and out: got [42080, 10], want [42080, 10]
+PASS  10.3 visibility: got [0, 0, 75, 80], want [0, 0, 75, 80]
+PASS  11.1 illegal cases: got [12, 16], want [12, 16]
+PASS  11.2 events: got [56784, 117600, 4030, 178414], want [56784, 117600, 4030, 178414]
+PASS  11.2 equals cycle-ledger rows: got 178414, want 178414
+PASS  11.3 gap and bound: got [9, 36270], want [9, 36270]
+PASS  11.4 mutants: got [14, 33], want [14, 33]
+PASS  12.1 decode: got [('cpu_ram', 32764), ('tensor_ram', 9216), ('uart', 4), ('none', 0)], want [('cpu_ram', 32764), ('tensor_ram', 9216), ('uart', 4), ('none', 0)]
+PASS  12.2 frame: got [0, 1, 0, 0, 0, 0, 0, 1, 0, 1], want [0, 1, 0, 0, 0, 0, 0, 1, 0, 1]
+PASS  12.2 timing: got [40, 18, 1201240], want [40, 18, 1201240]
+PASS  12.3 busy cycles in the SoC: got [477504, 477504], want [477504, 477504]
+PASS  12.3 CPU share: got [843, 17], want [843, 17]
+PASS  12.4 stall: got [176287, 176254, 33], want [176287, 176254, 33]
+PASS  12.5 mutants: got [11, 68, 73, 97], want [11, 68, 73, 97]
+PASS  13.1 speed-up: got 3359, want 3359
+PASS  13.1 per layer: got [45.0, 27.1, 21.9], want [45.0, 27.1, 21.9]
+PASS  13.2 C cycles per MAC: got [163.3, 68.5, 56.6], want [163.3, 68.5, 56.6]
+PASS  13.2 NNA cycles per MAC: got [3.6, 2.5, 2.6], want [3.6, 2.5, 2.6]
+PASS  13.3 Amdahl: got [23.1, 70], want [23.1, 70]
+PASS  13.3 C total: got 16070346, want 16070346
+PASS  13.5 hand-optimised C: got [275, 1217, 34.7], want [275, 1217, 34.7]
+PASS  13.4 filter MACs: got [12168, 6084], want [12168, 6084]
+PASS  13.4 blur value: got 98, want 98
+PASS  13.4 filter speed-up: got [45.7, 43.9], want [45.7, 43.9]
+
+All checks passed.
+verilator --lint-only -Wall sim/hello/hello_counter.sv
+- V e r i l a t i o n   R e p o r t: Verilator 5.053 devel rev v5.052-555-g043f7aa51 (mod)
+- Verilator: Built from 0.034 MB sources in 3 modules, into 0.017 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.022 s (elab=0.001, cvt=0.006, bld=0.000); cpu 0.014 s on 1 threads; allocated 19.000 MB
+verilator --lint-only -Wall --top-module nna rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv
+- V e r i l a t i o n   R e p o r t: Verilator 5.053 devel rev v5.052-555-g043f7aa51 (mod)
+- Verilator: Built from 0.098 MB sources in 5 modules, into 0.148 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.038 s (elab=0.003, cvt=0.012, bld=0.000); cpu 0.025 s on 1 threads; allocated 20.875 MB
+verilator --lint-only -Wall --timescale 1ns/1ps --top-module soc_top rtl/soc/soc_lint.vlt rtl/soc/soc_top.sv rtl/soc/soc_ram.sv rtl/soc/soc_tensor_mux.sv rtl/soc/soc_apb_bridge.sv rtl/soc/soc_uart_tx.sv rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv rtl/third_party/picorv32.v
+- V e r i l a t i o n   R e p o r t: Verilator 5.053 devel rev v5.052-555-g043f7aa51 (mod)
+- Verilator: Built from 0.430 MB sources in 18 modules, into 0.380 MB in 10 C++ files needing 0.000 MB
+- Verilator: Walltime 0.159 s (elab=0.017, cvt=0.047, bld=0.000); cpu 0.099 s on 1 threads; allocated 26.160 MB

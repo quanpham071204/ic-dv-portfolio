@@ -47,18 +47,18 @@ không tự có GDS, phải chạy lại flow. `resolved.json` giữ cấu hình
 `input-config.json` (nếu có) giữ cấu hình đầu vào ngắn. Nhật ký thử:
 [EXPERIMENTS.md](EXPERIMENTS.md); bảng số liệu: [comparison.md](../reports/m6/comparison.md).
 
-## Kết quả mới nhất — lượt 13
+## Kết quả mới nhất — lượt 14
 
-| Lượt | Setup (ns) | Hold (ns) | Slew / cap | Antenna dây / chân | Cell (µm²) | Exit |
+| Lượt | Setup ns | Hold ns | Slew/cap | Antenna dây/chân | Cell µm² | Flow exit |
 |---|---:|---:|---:|---:|---:|---:|
-| 10 | +1.7165 | +0.0812 | 4 / 0 | 8 / 8 | 82039.9 | 2 |
-| 11a | +0.6543 | +0.0454 | 0 / 0 | 4 / 6 | 83068.4 | 0 |
-| 11b | +0.9713 | +0.0745 | 20 / 2 | 0 / 0 | 101121 | 2 |
-| 12 | +0.5706 | +0.0452 | 0 / 0 | 3 / 3 | 87264.9 | không biết |
-| 13 | +0.5667 | +0.0464 | 0 / 0 | 2 / 2 | 87517.7 | không biết |
+| 11a | +0.6543 | +0.0454 | 0/0 | 4/6 | 83068.4 | 0 |
+| 11b | +0.9713 | +0.0745 | 20/2 | 0/0 | 101121 | 2 |
+| 12 | +0.5706 | +0.0452 | 0/0 | 3/3 | 87264.9 | không biết |
+| 13 | +0.5667 | +0.0464 | 0/0 | 2/2 | 87517.7 | không biết |
+| 14 | +0.3638 | +0.0455 | 0/0 | 0/0 | 91874.4 | 0 |
 
-Kết quả bộ kiểm vật lý lượt 13: **FAIL**; M6 toàn bộ chưa đóng.
-Đọc `../../AI/T031-M6-KETQUA.md` để biết phạm vi kiểm và phần chưa làm.
+Bộ kiểm vật lý 14: **PASS**; M6 chưa đóng. Chọn cấu hình 14 làm mặc định sau khi flow và analyzer cùng qua.
+Chi tiết: `../../AI/T031-M6-KETQUA.md`.
 
 ## Chạy một biến thể và kiểm kết quả
 

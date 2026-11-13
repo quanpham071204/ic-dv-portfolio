@@ -201,3 +201,24 @@ Not clean. Default config now reproduces 13, with PNR 0.50 ns and
 SIGNOFF_SDC_FILE explicit (0.75 ns). No new run or Level 2 at user request.
 Analyzer records 204 fanout pins separately; fanout is not certified by
 the current acceptance checks. See run-13/analysis.txt and L42.
+
+14 (Codex, explicitly requested by Quan after closing run 13): relative
+to 13, change ONLY HEURISTIC_ANTENNA_THRESHOLD 200 -> 150 um.
+Evidence: run 13 leaves _02503_/_10150_/A1 on met3 (1.10) and
+_04480_/_10180_/B on met2 (1.07). The latter already appears after
+antenna repair's final re-routing; more iterations alone cannot be assumed
+to fix it. The repair log reached zero on iteration 4 of 8 before reroute.
+Hypothesis: earlier heuristic protection of shorter wires adds diodes
+near sinks before routing, reducing unprotected lower-layer segments.
+This is a hypothesis, not a guarantee; changing routing can create new
+violations. Keep GRT margin 60%, PNR 0.50 ns, signoff 0.75 ns, clock
+20 ns, nine corners, CTS, exclusions and RTL unchanged. Watch diode
+loading, slew/cap, setup/hold and area. 90 um in 11b cost slew/cap, so
+150 um tests an intermediate threshold with the tighter PNR target.
+Command: bash openlane/run_variant.sh 14 openlane/nna/variant-14.json
+Run detached with wrapper output and wrapper exit recorded separately;
+freeze runner, SDC and variant until the flow and collector finish.
+
+14 finished: flow exit 0, analyzer exit 0; physical checks PASS.
+Setup +0.3638 ns, hold +0.0455 ns, slew/cap 0/0, antenna 0/0, cell 91874.4 um2.
+DRC/LVS: {"magic__drc_error__count": 0, "klayout__drc_error__count": 0, "route__drc_errors": 0, "design__lvs_error__count": 0}. Chọn cấu hình 14 làm mặc định sau khi flow và analyzer cùng qua.

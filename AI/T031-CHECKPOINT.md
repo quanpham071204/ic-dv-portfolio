@@ -1,3 +1,6 @@
+> Mới nhất: lượt 14 đã thu, vật lý PASS, flow exit 0; không còn flow chạy.
+> Xem T031-M6-KETQUA.md; nội dung dưới là lịch sử.
+
 > Đã xử lý checkpoint: thu xong final lượt 13, antenna 2/2 nên FAIL;
 > mã thoát gốc không biết. Không mở lượt mới. Xem T031-M6-KETQUA.md.
 > Nội dung dưới là lịch sử bàn giao lúc flow còn chạy.
