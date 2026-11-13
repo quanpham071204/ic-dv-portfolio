@@ -187,10 +187,11 @@ Kéo bản gộp của máy Quân về và chạy lại trên Verilator 5.020, G
 |---|---|---|
 | Tổng hợp thử cả SoC | `make soc-synth` | Đạt: 22.751 cell, 1.741 flip-flop, 3 khối nhớ; chưa có timing |
 | Biến thể U11b | `python3 tools/soc_mutations.py --only U11,U11b` | U11b lọt, xếp loại tương đương (sổ tay L27). Tổng: 47 lỗi, 41 mô phỏng, 39 bắt, 2 lọt, 6 lỗi build |
-| CI | `.github/workflows/soc.yml` | Đã thêm; các lệnh trong đó đều đã chạy tay trên cloud và đạt. **Chưa thấy workflow chạy trên GitHub** |
+| CI | `.github/workflows/soc.yml` | Đã thêm. Lượt chạy đầu trên GitHub (commit `b54ac04`) thành công cả 5 bước, 2 phút 21 giây |
 
-**Chưa kiểm:** lượt chạy đủ 47 lỗi tiêm trong một lần (mới chạy riêng U11 và
-U11b sau lượt 46 lỗi); `make soc-synth` trên máy Quân; kết quả CI thật.
+Lượt chạy đủ 47 lỗi tiêm trong một lần cũng đã xong và ra đúng các con số trên.
+
+**Chưa kiểm:** `make soc-synth` trên máy Quân (Yosys bản khác).
 
 **Còn mở:** M6 trên máy Quân; đặc tả v0.8 sau khi Quân duyệt. Lỗi mới trong
 sổ đánh số từ L31.

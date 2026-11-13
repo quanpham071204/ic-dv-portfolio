@@ -150,6 +150,10 @@ with `RESULT: PASS  errors=0`. The MNIST data needed for these targets
 (weights, the first 1,000 test images, labels, reference logits) is in
 `data/mnist/`; `make train` regenerates everything and needs PyTorch.
 
+`make check lint`, `make rtl-test`, `make soc-test`, a 100-image `make
+soc-mnist` and `make soc-synth` also run in GitHub Actions on every push that
+touches this directory (`.github/workflows/soc.yml`).
+
 ## Not done or not re-checked
 
 - Physical design (milestone M6: OpenLane on sky130, Vivado synthesis
