@@ -41,3 +41,25 @@
 - Codex làm trực tiếp, không dùng subagent.
 
 2026-11-13 — T031 M6: tiếp quản, thu 02 và chạy 03. Timing 50 MHz PASS; M6 tổng FAIL (03: slew 26, cap 1, antenna 9 net/11 pin). Chừa quota theo yêu cầu Quân, không mở 04. Báo cáo: AI/T031-M6-KETQUA.md, SoC/CLOUD-HANDOFF.md cuối file. Chờ Claude duyệt.
+
+## 2026-11-13 — Codex nhận phiên cuối Claude, tiếp T031 từ 11a/11b
+
+- HEAD 8f2c25d; các kết quả 11a/11b và script analyze_run/run_variant/test_analyze_run chưa commit là phần Claude bàn giao, đã giữ lại.
+- Đã đối chiếu: 11a flow exit 0 nhưng antenna 4 dây/6 chân; 11b antenna 0 nhưng slew 20/cap 2. Cả hai chưa sạch; M6 chưa đóng.
+- Lượt 12 từ nền 11a, bật heuristic diode với ngưỡng 200 µm; dự đoán ghi trước trong EXPERIMENTS.md. Không sửa RTL.
+- make check lint PASS. Bổ sung kiểm thiếu metric/góc/báo cáo/mã thoát vào analyzer; test ban đầu phát hiện null làm lỗi min(), đã sửa và 7 test qua.
+- Sổ thêm L39–L40. Codex làm trực tiếp, không dùng subagent; không đo được quota.
+
+- Lượt 12 có final/: slew/cap 0, setup +0,5706 ns, hold +0,0452 ns, DRC/LVS 0; antenna 3/3. Codex sửa runner đang chạy gây lỗi Bash, wrapper exit 2 và mất exit gốc; collector ghi null, lỗi ghi L41. Lượt 13 chỉ đổi GRT_ANTENNA_MARGIN 30→60%; giữ runner nguyên trong lúc chạy. Quân yêu cầu xong lượt đang chạy thì chốt báo cáo final.
+
+- Quân yêu cầu xuất checkpoint để AI khác tiếp quản: AI/T031-CHECKPOINT.md, kèm script NHÁP AI/T031-close-docs-draft.py. Run 13 còn chạy tại lúc bàn giao; Codex không chờ/chạy thêm và chưa commit/push.
+
+- Lượt 13 đã thu xong: bộ metric vật lý FAIL; số chi tiết ở AI/T031-M6-KETQUA.md. M6 chưa tự đóng, chờ Claude duyệt.
+
+## 2026-11-13 — Tiếp tục checkpoint và chốt T031 lượt 13
+
+- Thu final/ thành công: setup +0,5667 ns, hold +0,0464 ns, đủ 9 góc; slew/cap/DRC/LVS 0, antenna 2 dây/2 chân. Vật lý FAIL, chưa đóng M6.
+- Wrapper không lưu exit, container --rm mất; giữ mã null. Bài học L42; không chạy lượt 14 hay Level 2.
+- Chọn config 13 làm nền tái lập, phục hồi PNR 0,50 ns và signoff 0,75 ns.
+- Kiểm mới: make check lint PASS; analyzer 7, collector 1, wrapper 1 test PASS; bash -n PASS; analyzer --check 13 trả 1 đúng vì antenna và thiếu mã gốc.
+- Codex trực tiếp, không subagent; không sửa RTL, không chạy lại UVM/formal/1.000 ảnh. Không đo được quota.

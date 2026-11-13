@@ -156,14 +156,24 @@ touches this directory (`.github/workflows/soc.yml`).
 
 ## M6 physical-design result (NNA only)
 
-**Overall FAIL after run 03.** Post-route STA at 50 MHz passes all nine
-corners (worst setup +3.2604 ns, hold +0.1061 ns); Magic/KLayout/routing DRC
-and LVS report zero. Remaining violations: 26 slew, 1 capacitance, antenna
-on 9 nets / 11 pins. Read `reports/m6/run-03/summary.json`, or regenerate the
-comparison with `python3 openlane/compare_reports.py`. OpenLane exits 2;
-there is no clean final export. GDS exists locally, with hashes in
-`reports/m6/run-03/artifacts.json`; large archives are not committed.
-Reproduction and next steps: [OpenLane](openlane/README.md).
+**Run 13: FAIL under the current physical acceptance checks.**
+Post-route STA is evaluated at 50 MHz across all nine corners: worst setup
++0.5667 ns, hold +0.0464 ns. Remaining violations: slew
+0, capacitance
+0, antenna
+2 nets / 2 pins.
+Magic/KLayout/routing DRC and LVS are zero. Original flow exit: unknown (stored as null). Cell area: 87517.7 µm².
+
+Read `reports/m6/run-13/summary.json` and `analysis.txt`, or regenerate
+`reports/m6/comparison.md` with `python3 openlane/compare_reports.py`.
+Runs 12/13 have unknown flow exits after wrapper loss; neither is recorded
+as zero. GDS and complete compressed reports remain local; artifact hashes
+and selected reports are versioned. The learning notebook records the
+constraint inheritance and wrapper errors (L39–L42).
+
+The complete M6 milestone is still open: activity-based power and FPGA
+reports are pending, and Level 2 requires a separate scope decision.
+Reproduction: [OpenLane](openlane/README.md).
 
 ## Not done or not re-checked
 

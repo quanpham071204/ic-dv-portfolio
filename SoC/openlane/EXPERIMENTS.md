@@ -133,3 +133,71 @@ between the pre-route estimate and extraction. Cap 0; setup +1.7165 ns; hold
 82039.9 um2; 1854 timing-repair buffers; 84 antenna diodes. Deferred error:
 Max Slew at max_ss and nom_ss only.
 
+11a and 11b (Claude) run in parallel, each one change relative to 10, from
+variant files next to config.json (NNA_CONFIG=openlane/nna/variant-11X.json;
+copies in reports/m6/run-11X/input-config.json).
+11a: place-and-route max transition 0.60 -> 0.50 ns (variant-pnr-050.sdc).
+Prediction: the last net (pre-route under 0.60, post-route 0.78/0.85) gets
+enough margin to stay under 0.75 after extraction; cost: more repair
+buffers, area, possibly setup. If the count does not drop, the residual is
+not a margin problem.
+11b: RUN_HEURISTIC_DIODE_INSERTION true (HEURISTIC_ANTENNA_THRESHOLD stays at
+the PDK default, 90 um). Prediction: antenna violations after detailed
+routing drop from 8 nets towards 0 because long nets get a diode before
+global routing instead of relying on the router's estimate; cost: more
+diode cells and extra load on long nets, so slew and hold may move.
+Commands: NNA_CONFIG=openlane/nna/variant-11a.json bash openlane/run_nna.sh
+--run-tag m6-50mhz-11a (and 11b likewise).
+
+
+11a/11b collected and independently inspected by Codex, 2026-11-13:
+11a flow exit 0 and final/ exists, but NOT CLEAN: antenna 4 nets/6 pins
+(worst ratio 3.04). Slew/cap 0 at all 9 corners, setup +0.6543 ns,
+hold +0.0454 ns, area 83068.4 um2. Exit 0 alone is not acceptance.
+11b exit 2: antenna 0, but slew 20 and cap 2; setup +0.9713 ns,
+hold +0.0745 ns, area 101121 um2. Heuristic diodes at the default 90 um
+increased loading substantially (including four diodes on the worst slew
+net). Evidence: summary.json, checks.rpt, antenna_summary.rpt and final
+netlist, inspected with analyze_run.py.
+
+12 (Codex): relative to 11a, change only the heuristic diode group:
+RUN_HEURISTIC_DIODE_INSERTION=true, HEURISTIC_ANTENNA_THRESHOLD=200 um.
+Keep the 0.50 ns PNR target, 0.75 ns signoff limit, clock, CTS, margins,
+cell exclusions and RTL unchanged. Hypothesis: earlier protection of long
+nets reduces antenna without as much added loading as the 90 um threshold
+in 11b. This is not a direct threshold-only comparison to 11b: 11b used
+0.60 ns PNR. Watch setup (only 0.6543 ns headroom), hold, cap and slew.
+Official parameter reference: https://openlane2.readthedocs.io/en/latest/reference/step_config_vars.html
+Command (SoC/): bash openlane/run_variant.sh 12 openlane/nna/variant-12.json
+
+12 completed the physical flow (final/ and Flow complete message), but the
+wrapper failed with exit 2 because Codex edited its shell source while it
+was running. The original flow exit was not saved; it is UNKNOWN, not 0.
+Collect directly from final/ without --command-exit-code. Keep this
+failure distinct from physical results. Never edit an executing runner.
+Post-route STA: setup +0.5706 ns, hold +0.0452 ns; slew/cap zero at all
+nine corners. Antenna 3 nets/3 pins, worst ratio 1.22 (was 4/6, 3.04 in
+11a). Cell area 87264.9 um2; DRC/LVS inspected from final metrics before 13.
+
+13 (Codex): relative to 12, change ONLY GRT_ANTENNA_MARGIN 30 -> 60 percent.
+The three residual antenna ratios in detailed-route checks are 1.22, 1.07,
+1.02. Hypothesis: more conservative global-route antenna repair catches
+nets whose estimated ratio falls below the limit but exceeds it after
+routing. Keep heuristic threshold 200 um, PNR 0.50 ns, signoff 0.75 ns,
+50 MHz, all corners, CTS and RTL unchanged. Watch added diode load and
+setup/hold. Source semantics checked in installed antenna_repair.tcl:
+GRT_ANTENNA_MARGIN is passed to repair_antennas -ratio_margin.
+Command: bash openlane/run_variant.sh 13 openlane/nna/variant-13.json
+Freeze the runner until it returns; do not edit it during this run.
+
+13 collected after handoff: final/ and Flow complete in flow.log, but no
+.exit file; the --rm container is gone, so original exit is UNKNOWN/null.
+The console log stopped early; it is not the completion source.
+Setup +0.5667 ns, hold +0.0464 ns, slew/cap 0 across all nine corners,
+DRC Magic/KLayout/routing and LVS 0. Antenna 2 nets/2 pins (ratios 1.10,
+1.07). Cell area 87517.7 um2, 14437 instances. Relative to 12, antenna
+3 -> 2, cell +252.8 um2, setup -0.0039 ns, hold +0.0012 ns.
+Not clean. Default config now reproduces 13, with PNR 0.50 ns and
+SIGNOFF_SDC_FILE explicit (0.75 ns). No new run or Level 2 at user request.
+Analyzer records 204 fanout pins separately; fanout is not certified by
+the current acceptance checks. See run-13/analysis.txt and L42.

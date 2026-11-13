@@ -29,7 +29,7 @@ set_max_fanout $::env(MAX_FANOUT_CONSTRAINT) [current_design]
 # Place-and-route only: tighter than the signoff limit (0.75 ns, from
 # MAX_TRANSITION_CONSTRAINT in the default signoff SDC) to absorb the gap
 # between pre-route wire estimates and extracted parasitics.
-set_max_transition 0.60 [current_design]
+set_max_transition 0.50 [current_design]
 if { [info exists ::env(MAX_CAPACITANCE_CONSTRAINT)] } {
     set_max_capacitance $::env(MAX_CAPACITANCE_CONSTRAINT) [current_design]
 } 

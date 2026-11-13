@@ -1,3 +1,7 @@
+> Cập nhật mới nhất: Codex đã tiếp nhận Claude và chạy lượt 13.
+> Kết quả vật lý lượt này: **FAIL**; M6 toàn bộ chưa đóng.
+> Đọc [báo cáo T031](../AI/T031-M6-KETQUA.md). Các phần cũ bên dưới là lịch sử.
+
 # Bàn giao cho phiên cloud (2026-11-13)
 
 ## Codex kiểm tra nền trên máy Quân — 2026-11-13
@@ -343,3 +347,14 @@ và chạy lại thành công. Sổ tay đã thêm L34–L35 và 7.21–7.23.
 GDS/hash chỉ là bằng chứng output, chưa phải bản signoff sạch. Fmax ước lượng
 lượt 03 là 59,74 MHz (`1000/(20−3,2604)`), **không phải tần số đã chạy kiểm**;
 tần số STA được kiểm là 50 MHz với ràng buộc I/O của resolved config/SDC.
+
+
+### T031 — Chốt lượt 13 (2026-11-13, chờ Claude duyệt)
+
+KẾT QUẢ: FAIL — antenna còn 2 dây/2 chân. Timing 50 MHz đủ 9 góc
+(setup +0,5667 ns, hold +0,0464 ns); slew/cap/DRC/LVS 0. Mã flow
+12/13 chưa biết, giữ null; flow.log 13 có Flow complete nhưng wrapper
+không lưu mã gốc. Cấu hình mặc định tái lập 13, PNR 0,50 ns/signoff
+0,75 ns. Không mở 14, không sửa RTL, không mở Level 2, chưa đóng M6.
+Kiểm mới: make check lint, analyzer/collector/wrapper tests, bash -n PASS.
+Chi tiết: AI/T031-M6-KETQUA.md (từ gốc repo), sổ L39–L42.

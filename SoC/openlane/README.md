@@ -47,11 +47,38 @@ không tự có GDS, phải chạy lại flow. `resolved.json` giữ cấu hình
 `input-config.json` (nếu có) giữ cấu hình đầu vào ngắn. Nhật ký thử:
 [EXPERIMENTS.md](EXPERIMENTS.md); bảng số liệu: [comparison.md](../reports/m6/comparison.md).
 
-## Kết luận sau lượt 03
+## Kết quả mới nhất — lượt 13
 
-M6 tổng thể **FAIL**. Lượt 03: STA ở 50 MHz qua đủ chín góc, worst setup
-+3,2604 ns, hold +0,1061 ns; DRC/LVS 0. Còn slew 26, cap 1, antenna
-9 net/11 pin. Đọc `../reports/m6/run-03/summary.json` và `comparison.md`.
-Mã thoát 2; không có final/, thu bằng `--state` như lượt 02, thay 02 bằng 03.
-Bản max.rpt/min.rpt trong Git chỉ trích đường đầu tiên; bản đầy đủ ở archive cục bộ.
-Chưa có bản sạch toàn bộ. Không chạy lượt 04 để chừa quota theo yêu cầu Quân.
+| Lượt | Setup (ns) | Hold (ns) | Slew / cap | Antenna dây / chân | Cell (µm²) | Exit |
+|---|---:|---:|---:|---:|---:|---:|
+| 10 | +1.7165 | +0.0812 | 4 / 0 | 8 / 8 | 82039.9 | 2 |
+| 11a | +0.6543 | +0.0454 | 0 / 0 | 4 / 6 | 83068.4 | 0 |
+| 11b | +0.9713 | +0.0745 | 20 / 2 | 0 / 0 | 101121 | 2 |
+| 12 | +0.5706 | +0.0452 | 0 / 0 | 3 / 3 | 87264.9 | không biết |
+| 13 | +0.5667 | +0.0464 | 0 / 0 | 2 / 2 | 87517.7 | không biết |
+
+Kết quả bộ kiểm vật lý lượt 13: **FAIL**; M6 toàn bộ chưa đóng.
+Đọc `../../AI/T031-M6-KETQUA.md` để biết phạm vi kiểm và phần chưa làm.
+
+## Chạy một biến thể và kiểm kết quả
+
+```sh
+bash openlane/run_variant.sh TAG openlane/nna/variant-TAG.json
+python3 openlane/analyze_run.py openlane/nna/runs/m6-50mhz-TAG --check
+python3 openlane/test_analyze_run.py
+python3 openlane/test_run_variant.py
+```
+
+Mỗi tag dùng một lần. Wrapper lưu cấu hình/SDC, log, mã thoát thật của flow,
+thu báo cáo và phân tích từng dây. Thành công yêu cầu cả flow và bộ kiểm
+đều qua; collector thất bại thì dừng. Lượt 11a chứng minh exit 0 của flow
+không đủ: antenna vẫn có thể vi phạm. Analyzer kiểm đủ góc trong resolved.json
+và từ chối PASS khi thiếu metric, báo cáo hoặc mã thoát.
+`--slew-limit` chỉ để chẩn đoán số liệu cũ, luôn không chứng nhận signoff.
+
+Variant và run trung gian bị Git bỏ qua. Khi tái lập một biến thể đã lưu,
+chép `reports/m6/run-TAG/input-config.json` về cạnh `nna/config.json`, rồi
+khôi phục các file SDC từ `pnr.sdc`/`signoff.sdc` của báo cáo vào đúng tên
+`dir::...` mà cấu hình chỉ định. Chọn tag mới để giữ bằng chứng cũ.
+Giới hạn slew PNR của 11a/12/13 là 0,50 ns; signoff vẫn 0,75 ns.
+Lượt 09 lỡ dùng 0,60 ns ở signoff: số slew không so trực tiếp với các lượt khác.

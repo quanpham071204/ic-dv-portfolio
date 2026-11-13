@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-13, sau lượt OpenLane 08: bản tốt nhất là **lượt 07** (50 MHz đạt setup và hold ở 9 góc, DRC, LVS, cap bằng 0; còn 5 dây slew vượt dưới 4,4% ở một góc và 5 dây antenna). M6 chưa đóng (L37, L38).
+Cập nhật lần cuối: 2026-11-13, sau lượt 13: bộ kiểm vật lý FAIL. M6 toàn bộ chưa đóng; kết quả mới chờ Claude duyệt (L39–L42).
 
 ## 0. Sổ này dùng thế nào
 
@@ -92,6 +92,48 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 đạt thì trả lại (tối đa 2 lần) -> ghi bài học vào sổ.
 
 ## 2. Nhật ký tiến độ
+
+### T031 — Chốt lượt 13 theo yêu cầu Quân (Codex, chờ Claude duyệt)
+
+| Lượt | Setup (ns) | Hold (ns) | Slew / cap | Antenna dây / chân | Cell (µm²) | Exit |
+|---|---:|---:|---:|---:|---:|---:|
+| 10 | +1.7165 | +0.0812 | 4 / 0 | 8 / 8 | 82039.9 | 2 |
+| 11a | +0.6543 | +0.0454 | 0 / 0 | 4 / 6 | 83068.4 | 0 |
+| 11b | +0.9713 | +0.0745 | 20 / 2 | 0 / 0 | 101121 | 2 |
+| 12 | +0.5706 | +0.0452 | 0 / 0 | 3 / 3 | 87264.9 | không biết |
+| 13 | +0.5667 | +0.0464 | 0 / 0 | 2 / 2 | 87517.7 | không biết |
+
+DRC Magic/KLayout/routing và LVS bằng 0 ở các lượt trên; setup/hold qua đủ
+9 góc. Mã lượt 12/13 không biết, không điền 0. Lượt 12 lỗi wrapper ở L41;
+lượt 13 mất wrapper khi bàn giao (L42).
+Lệnh xem kết quả: `python3 openlane/analyze_run.py openlane/nna/runs/m6-50mhz-13 --check`.
+Báo cáo chi tiết: `../AI/T031-M6-KETQUA.md`. Lượt 13 chỉ tăng dự phòng sửa
+antenna 30% lên 60% so với 12, giữ PNR 0,50 ns và signoff 0,75 ns.
+Kết quả bộ kiểm hiện tại: **FAIL**. M6 toàn bộ chưa đóng; không tự
+đánh dấu Đã duyệt. Không mở lượt thử tiếp theo sau yêu cầu chốt của Quân.
+
+### T031 — Codex nhận bàn giao lượt 11a/11b (2026-11-13, chờ Claude duyệt)
+
+HEAD nhận là `8f2c25d`; Claude còn để các script phân tích và kết quả 11a/11b
+chưa commit. Đọc trực tiếp báo cáo sau đi dây, không dùng trạng thái cũ trong
+`HANDOFF-M6.md` làm kết quả hiện tại. Lệnh từ `SoC/`:
+`python3 openlane/analyze_run.py openlane/nna/runs/m6-50mhz-11a --check`
+(và thay 11a bằng 11b). Cả hai trả 1 vì còn vi phạm.
+
+| Lượt | Setup / hold xấu nhất (ns) | Slew / cap | Antenna dây / chân | Cell (µm²) | Mã flow |
+|---|---|---|---|---|---|
+| 10 | +1,7165 / +0,0812 | 4 / 0 | 8 / 8 | 82.039,9 | 2 |
+| 11a | +0,6543 / +0,0454 | 0 / 0 | 4 / 6 | 83.068,4 | **0, vẫn chưa sạch** |
+| 11b | +0,9713 / +0,0745 | 20 / 2 | 0 / 0 | 101.121 | 2 |
+
+Cả ba có setup/hold qua đủ chín góc và DRC/LVS bằng 0. Lượt 11a giảm giới
+hạn slew lúc đặt/đi dây từ 0,60 xuống 0,50 ns. Lượt 11b độc lập với 11a:
+nó giữ 0,60 ns của lượt 10 và bật chèn diode heuristic, ngưỡng mặc định 90 µm.
+Lượt 12 lấy nền 11a, bật heuristic ở ngưỡng 200 µm; dự đoán và lệnh chạy
+ở `openlane/EXPERIMENTS.md`. Kết quả cuối xem bảng chốt mới ở đầu mục 2.
+
+`make check lint` đã trả mã 0 trong phiên nhận bàn giao; RTL giữ nguyên.
+Không chạy lại UVM/formal/1.000 ảnh, không bắt đầu Level 2.
 
 ### M6 Level 1 sau lượt 05: Claude duyệt (2026-11-13, 17:30)
 
@@ -1621,6 +1663,107 @@ quy kết một thuật toán không sửa được lỗi. Không nới giới h
   family I found in the netlist. A third change, switching the optimisation
   corner, made things worse and I reverted it. Each run changed one thing and
   had a written prediction, so I know which changes actually worked.
+
+### L39 — Giới hạn lúc tối ưu và giới hạn lúc kiểm cuối phải được tách thật
+
+- **Hiện tượng:** lượt 09 đặt `PNR_SDC_FILE` để tối ưu slew theo 0,60 ns,
+  tưởng kiểm cuối vẫn là 0,75 ns. Nhưng `checks.rpt` cuối in `Limit 0.600000`.
+  Số 43 vi phạm vì vậy không so trực tiếp được với các lượt dùng 0,75 ns.
+- **Nguyên nhân:** khi chỉ đặt file PNR, flow dùng luôn nó ở bước kiểm cuối.
+  Ý định trong ghi chú không thay thế cấu hình mà công cụ thật sự đã đọc.
+- **Xung đột:** muốn tối ưu chặt để dự phòng sai số dây, nhưng vẫn phải đánh
+  giá các lượt trên cùng một yêu cầu cuối.
+- **Lý thuyết:** SDC chứa ràng buộc thiết kế. Ép mục tiêu nội bộ chặt hơn có
+  thể làm công cụ thêm bộ đệm; đó không phải thay đổi tiêu chí chấp nhận.
+- **Ví dụ:** một cạnh 0,70 ns vi phạm mục tiêu nội bộ 0,60 ns, nhưng đạt yêu
+  cầu 0,75 ns. Trộn hai mức khiến bảng so sánh hiểu sai kết quả.
+- **Cách sửa:** từ lượt 10 đặt cả `PNR_SDC_FILE` và `SIGNOFF_SDC_FILE`, lưu
+  bản sao hai file cùng kết quả. Kiểm lại `checks.rpt` in 0,75 ns và
+  `resolved.json` trỏ đúng hai file. Lượt 11a ép PNR xuống 0,50 ns nhưng giữ
+  signoff 0,75 ns; slew về 0, đổi lại setup giảm còn +0,6543 ns.
+- **Bài học:** so sánh cần cùng thước đo; kiểm file ràng buộc thực tế và đơn
+  vị, không chỉ nhìn số lỗi. Nguồn: `reports/m6/run-09/`, `run-10/`,
+  `run-11a/` và nhật ký `openlane/EXPERIMENTS.md` của Claude.
+
+### L40 — Mã thoát 0 chưa có nghĩa là đạt mọi tiêu chí
+
+- **Hiện tượng:** lượt 11a có `final/` và mã thoát 0, nhưng còn antenna
+  4 dây/6 chân; dây xấu nhất có tỉ số 3,04 lần giới hạn. Collector đúng khi
+  ghi `signoff_metrics_clean: false`.
+- **Nguyên nhân:** trong cấu hình đang dùng, antenna được báo trong bản
+  manufacturability nhưng không trở thành lỗi dừng flow. Tương tự, script
+  phân tích mới ban đầu chỉ kiểm một phần metric và các dòng nó phân tích
+  được; thiếu báo cáo một góc có thể bị hiểu thành không có lỗi.
+- **Xung đột:** chương trình kết thúc bình thường khác với thiết kế thỏa
+  mọi tiêu chí. Càng tự động hóa càng phải giữ rõ ranh giới này.
+- **Lý thuyết:** bộ kiểm phải từ chối kết luận đạt khi thiếu bằng chứng.
+  Mã thoát, số lỗi tổng, số lỗi từng góc và báo cáo chi tiết là các lớp kiểm
+  bổ sung cho nhau. Không suy `không thấy dòng lỗi` thành `đã kiểm và sạch`.
+- **Ví dụ:** nếu một góc bị mất `checks.rpt`, danh sách dây lỗi có thể rỗng;
+  chỉ khi biết đủ các góc trong `resolved.json` mới phát hiện được thiếu sót.
+- **Cách sửa:** Codex bổ sung vào `analyze_run.py` việc kiểm tất cả metric,
+  đủ góc cấu hình, báo cáo có dòng tổng kết, slack không âm và mã thoát đã
+  biết bằng 0. Tùy chọn đổi ngưỡng chỉ dùng chẩn đoán, không chứng nhận sạch.
+  `run_variant.sh` dừng khi thu báo cáo thất bại. Kiểm hồi quy có cả trường
+  hợp thiếu dữ liệu, dữ liệu mâu thuẫn và mã thoát lỗi; lệnh:
+  `python3 openlane/test_analyze_run.py`.
+- **Bài học:** chỉ ghi PASS khi có đủ bằng chứng cho mọi tiêu chí; một số
+  đẹp không thay thế kết luận cả lượt. Khi sửa script, ca thử metric null
+  từng gây lỗi tính `min`; đã bỏ giá trị thiếu khỏi phép tính và vẫn báo
+  thiếu bằng chứng, không đổi null thành 0.
+
+### L41 — Không sửa file shell khi chính nó đang chạy
+
+- **Hiện tượng:** lượt 12 chạy xong OpenLane và có thư mục `final/`, nhưng
+  Bash báo lỗi cú pháp ở phần thu báo cáo. Không có file lưu mã thoát gốc.
+- **Nguyên nhân:** Codex đã sửa `run_variant.sh` trong khi tiến trình Bash
+  đang chờ Docker. Bash có thể đọc tiếp file sau khi lệnh con kết thúc;
+  nội dung đổi giữa chừng khiến vị trí đọc không còn khớp. File hiện tại
+  vẫn qua `bash -n`, nhưng điều đó không cứu được tiến trình đang đọc bản
+  cũ và mới lẫn nhau.
+- **Xung đột:** sửa công cụ để an toàn hơn, nhưng áp dụng sửa ngay lên nguồn
+  mà một tiến trình sống đang sử dụng lại làm mất bằng chứng mã thoát.
+- **Lý thuyết:** tiến trình shell không bảo đảm chụp nguyên file đầu vào
+  ngay lúc khởi động. Mã nguồn đang chạy cũng là tài nguyên cần giữ ổn định.
+- **Ví dụ:** log OpenLane in `Flow complete`, wrapper trả 2. Không được lấy
+  2 làm mã OpenLane, cũng không được đoán 0 từ dòng thông báo thành công.
+- **Cách xử lý:** giữ nguyên run-12, thu báo cáo trực tiếp từ `final/`, bỏ
+  `--command-exit-code` để lưu null; ghi riêng mã wrapper 2 và lỗi trong
+  `reports/m6/openlane-12-wrapper-error.txt`. Lượt 13 chạy script đã kiểm
+  xong và giữ nguyên file trong suốt quá trình. Không chạy lại lượt 12 chỉ
+  để thay mã không biết bằng một con số đẹp.
+- **Bài học:** hoàn thiện và kiểm runner trước khi khởi chạy; mọi bản sửa
+  tiếp theo áp dụng sau khi tiến trình cũ kết thúc, hoặc chạy bản snapshot
+  riêng. Giữ riêng kết quả thiết kế, lỗi điều phối và phần bằng chứng bị mất.
+
+### L42 — Flow hoàn tất nhưng phiên giám sát mất trước khi lưu mã thoát
+
+**Hiện tượng.** Khi tiếp quản lượt 13, `flow.log` có `Flow complete` và
+`final/metrics.json` đầy đủ, nhưng console log dừng ở extraction, không có
+`openlane-13.exit`; container dùng `--rm` đã mất.
+
+**Nguyên nhân.** Có bằng chứng flow hoàn tất, nhưng không còn bằng chứng
+mã thoát của lệnh gốc. Chưa xác minh chính xác vì sao wrapper không lưu mã;
+không quy lỗi này cho thiết kế hay suy mã 0 từ thư mục final.
+
+**Xung đột.** Cần chốt báo cáo, nhưng chạy lại để lấy mã sẽ tạo một thí
+nghiệm khác và trái yêu cầu không mở lượt mới của Quân.
+
+**Lý thuyết.** Tiến trình con có thể tiếp tục khi phiên giám sát mất;
+kết quả trên đĩa và mã thoát là hai bằng chứng riêng. Container `--rm`
+không giữ trạng thái sau khi thoát.
+
+**Ví dụ.** Lượt 13 vẫn còn antenna 2 dây/2 chân, dù setup +0,5667 ns,
+hold +0,0464 ns, slew/cap và DRC/LVS đều qua. Kết luận vật lý FAIL
+không phụ thuộc việc mã thoát chưa biết.
+
+**Cách xử lý.** Thu từ final bằng collector không truyền mã thoát, giữ
+`command_exit_code: null`; analyzer `--check` trả 1 vì antenna và mã chưa
+biết. Không sửa log/điền 0, không chạy lượt 14. Nếu chạy các việc dài sau
+này, cần giám sát bền qua bàn giao và lưu mã thoát ngay sau lệnh gốc.
+
+**Bài học.** Tách PASS từng tiêu chí, FAIL vật lý và thông tin chưa biết.
+Lượt 13 giảm antenna từ 3 xuống 2 với giá diện tích tăng; chưa đóng M6.
 
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
