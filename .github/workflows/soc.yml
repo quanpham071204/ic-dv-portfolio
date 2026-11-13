@@ -1,0 +1,41 @@
+name: SoC checks
+
+# Lint, model tests and the Verilator system tests of SoC/ (SPEC section 8).
+on:
+  push:
+    paths:
+      - "SoC/**"
+      - ".github/workflows/soc.yml"
+  pull_request:
+    paths:
+      - "SoC/**"
+      - ".github/workflows/soc.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  soc:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: SoC
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y verilator yosys gcc-riscv64-unknown-elf make gcc g++ python3
+          verilator --version
+          riscv64-unknown-elf-gcc --version | head -1
+      - name: Model tests, spec numbers, lint
+        run: make check lint
+      - name: Accelerator RTL against the C model
+        run: make rtl-test
+      - name: Whole SoC, firmware self-tests, 2 images, filters
+        run: make soc-test
+      - name: Whole SoC, 100 images through the NNA, 2 also in plain C
+        run: make soc-mnist SOC_IMAGES=100 SOC_CIMAGES=2
+      - name: Synthesis smoke test
+        run: make soc-synth

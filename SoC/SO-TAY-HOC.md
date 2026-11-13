@@ -129,6 +129,7 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 | 2026-11-13 | Quân bật máy lại; Claude kéo 5 commit của phiên cloud về và chạy lại trên máy Quân (Verilator 5.053, GCC RISC-V 16.1) | `make check lint` đạt. `make soc-test` **không build được** (L29); sửa xong thì **FAIL**: một byte trọng số bị phép tự thử ghi đè vì firmware dài hơn với GCC mới (L30). Sửa 3 file (`sim/soc/tb_soc.cpp`, `fw/main.c`, `fw/link.ld`), không đụng RTL |
 | 2026-11-13 | Claude duyệt M4, M5, M7: chạy lại toàn bộ trên máy Quân sau khi sửa | SoC 1.000/1.000 ảnh khớp; 46 lỗi tiêm cho đúng kết quả của cloud (39 bắt, 1 lọt tương đương, 6 lỗi build); UVM 9 test và formal chạy lại đều đạt; tăng tốc đo lại 34,62 lần |
 | 2026-11-13 | Phiên cloud đẩy thêm commit `976f645`: bản C tối ưu tay `fw/mnist_fast.c` (trả lời câu hỏi để ngỏ ở L28) và bản sửa riêng của nó cho L30; Claude gộp vào nhánh trên máy Quân | Sau khi gộp, `make soc-test` đạt (1 ảnh): so với bản C tối ưu tay, NNA nhanh hơn **11,95 lần** (`5.718.443 / 478.343`); so với mô hình chuẩn vẫn là 34,62 lần. Bản gộp **chưa** chạy lại 1.000 ảnh và toàn bộ lỗi tiêm |
+| 2026-11-13 | Phiên cloud chạy tiếp sau khi kéo bản gộp từ máy Quân (Verilator 5.020, GCC 13.2): chạy lại bản gộp; làm ba việc còn mở | Bản gộp đạt trên bộ công cụ cloud (`make check lint`, `make soc-test`). Tổng hợp thử cả SoC bằng Yosys đạt (`make soc-synth`). Biến thể U11b của lỗi tiêm U11 chạy được và **lọt**, xếp loại tương đương (L27). Thêm workflow CI `.github/workflows/soc.yml`; **chưa thấy nó chạy trên GitHub** |
 
 Mốc hiện tại: **M0 đến M5 và M7 xong, Claude đã duyệt bằng lệnh chạy trên máy Quân** (M3 duyệt ngày 2026-11-13 trước phiên cloud; M4, M5, M7 duyệt sau khi sửa L29 và L30). Chưa làm: M6 (OpenLane, cần Docker trên máy Quân). RTL của bộ tăng tốc (`rtl/nna*.sv`) **không bị sửa** trong M4–M5 (`git diff 6b2110f -- rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv` rỗng); UVM và formal đã được **chạy lại** trên máy Quân sau M4 và vẫn đạt (bảng "chạy lại trên máy Quân" bên dưới). Còn mở: ba đề xuất cho đặc tả v0.8 chờ Quân quyết; bản C tối ưu tay chưa viết (L28); `soc_top` chưa được tổng hợp; CI chưa có.
 
@@ -187,6 +188,15 @@ Chạy lại trên máy Quân để duyệt (2026-11-13, WSL Ubuntu, Verilator 5
 | Testbench SoC có bắt được lỗi không | `python3 tools/soc_mutations.py --jobs 4` | 46 lỗi tiêm: 40 mô phỏng, 39 bị bắt, 1 lọt (B06, tương đương), 6 lỗi build. Trùng kết quả của cloud |
 | UVM chạy lại sau M4 | `sim/uvm/run_uvm.sh 1` (Git Bash) | 9 test, 278 lớp, 0 sai lệch; functional coverage 100% |
 | Formal chạy lại sau M4 | `cd formal && sby -f nna_safety.sby`, `sby -f nna_cover.sby` | Mã thoát 0; các nhiệm vụ báo `DONE (PASS)` |
+
+Bổ sung của phiên cloud sau bản gộp (Verilator 5.020, Yosys 0.33, GCC RISC-V 13.2):
+
+| Tiêu chí | Lệnh | Kết quả |
+|---|---|---|
+| Bản gộp từ máy Quân chạy được trên bộ công cụ cloud | `make check lint`, `make soc-test` | Đạt; `RESULT: PASS  errors=0` |
+| Cả SoC tổng hợp được | `make soc-synth` (script `tools/soc_synth.ys`) | Yosys chạy hết, `check -assert` qua: 22.751 cell cổng chung, trong đó 1.741 flip-flop, và 3 khối nhớ giữ nguyên dạng bộ nhớ (CPU RAM, tensor RAM, 32 thanh ghi của CPU). Chỉ là phép thử "tổng hợp được"; chưa có timing, chưa có diện tích theo thư viện thật |
+| Lỗi tiêm U11 viết lại cho build được | `python3 tools/soc_mutations.py --only U11,U11b` | U11b **lọt**. Tổng mới: 47 lỗi tiêm, 41 mô phỏng, 39 bị bắt, 2 lọt (B06 và U11b, đều tương đương với bên chủ đúng luật), 6 lỗi build. Con số 39 và 6 là của lượt chạy đủ 46 lỗi trước đó; lượt này chỉ chạy riêng U11 và U11b |
+| CI ngắn dùng được trong vài phút | `make soc-mnist SOC_IMAGES=100 SOC_CIMAGES=2` | 100/100 ảnh khớp, đúng nhãn 99 |
 
 Chưa kiểm trong lượt duyệt này: bản sửa L29 và L30 chưa được chạy lại bằng Verilator 5.020 và GCC 13.2 của cloud; `nna_run.sby` không chạy lại (vẫn là "hết giờ, chưa kết luận"); `soc_top` chưa tổng hợp; code coverage của RTL SoC mới chưa đo (tiêu chí 3 chỉ áp cho bộ tăng tốc).
 
@@ -864,8 +874,15 @@ hỏi "công cụ đã thực sự chạy tới thiết kế chưa".
   phỏng (L16). Với 5 trong 6 lỗi build, viết thêm biến thể *cùng ý* nhưng vẫn
   dùng đủ tín hiệu (ví dụ đổi chỗ hai đầu vào của bộ chọn thay vì bỏ một đầu)
   để chúng chạy được tới testbench: cả 5 đều bị bắt. Lỗi thứ sáu (U11, UART
-  nhận lệnh ghi ngay ở pha SETUP) chưa được viết biến thể, nên vẫn nằm ở cột
-  build và **chưa biết** testbench có bắt được hay không.
+  nhận lệnh ghi ngay ở pha SETUP) về sau có biến thể U11b và nó **lọt**. Lý
+  do: cầu nối giữ địa chỉ và dữ liệu đứng yên từ SETUP sang ACCESS, nên UART
+  nhận lệnh ghi sớm một chu kỳ vẫn nhận đúng dữ liệu; lần ghi thứ hai ở pha
+  ACCESS thì hoặc bị bỏ qua vì `tx_busy` đã lên (với `TXDATA`), hoặc ghi lại
+  đúng giá trị cũ (với `CLKDIV`). Nhìn từ chân `uart_tx` chỉ thấy khung bắt
+  đầu sớm một chu kỳ, điều đặc tả không quy định. Xếp loại: tương đương khi
+  bên chủ đúng luật APB; sẽ thành lỗi thật nếu gắn với một bên chủ đổi dữ
+  liệu trong pha SETUP. Bộ giám sát hiện có chỉ kiểm phía chủ của APB, không
+  kiểm ngoại vi lấy lệnh ở pha nào.
 - **Bài học:** "không PASS" chưa phải "bị bắt". Luôn hỏi công cụ nào đã dừng
   và nó đã chạy tới thiết kế chưa (L22).
 - **Nếu bị hỏi:** six mutants never reached simulation because lint rejected

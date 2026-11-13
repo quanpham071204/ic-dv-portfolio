@@ -84,7 +84,7 @@ fixed (notebook entries L29 and L30).
 | Whole SoC against the C model (criterion 6) | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20` | 1,000 of 1,000 images bit-exact through the NNA (five tensor RAM regions and the printed digit per image); 981 labels correct; plain C on the CPU checked on 20 of those images |
 | Speed-up, NNA against plain C on the same CPU (criterion 7, target 10x) | same command | **33.59x** against the reference C (16,070,463 cycles, mean of 20 images) and **12.17x** against hand-optimised C (5,825,509 cycles); the NNA takes 478,347 cycles |
 | Image filters against plain C | `make soc-test` | Sobel (1,352 bytes) and box blur (676 bytes) bit-exact; 45.7x and 43.9x |
-| Does the SoC test bench catch bugs? | `python3 tools/soc_mutations.py` | 46 injected bugs: 40 simulated, 39 caught, 1 survivor that is equivalent in this SoC, 6 rejected by lint at build time (not counted as caught) |
+| Does the SoC test bench catch bugs? | `python3 tools/soc_mutations.py` | 47 injected bugs: 41 simulated, 39 caught, 2 survivors that are equivalent in this SoC, 6 rejected by lint at build time (not counted as caught) |
 
 How the speed-up was measured (SPEC section 10): firmware built with
 `-O2 -march=rv32im -mabi=ilp32`; PicoRV32 with the fast multiplier, divider
@@ -138,7 +138,11 @@ make soc-mnist       # whole SoC: 1,000 images, 20 of them also in plain C (abou
 ```
 
 ```bash
-python3 tools/soc_mutations.py --jobs 3    # inject 46 bugs, one at a time (about 10 min)
+make soc-synth       # Yosys synthesis smoke test of the whole SoC (about 20 s, needs yosys)
+```
+
+```bash
+python3 tools/soc_mutations.py --jobs 3    # inject 47 bugs, one at a time (about 10 min)
 ```
 
 `make soc-test` prints the UART output of the firmware line by line and ends
@@ -150,9 +154,9 @@ with `RESULT: PASS  errors=0`. The MNIST data needed for these targets
 
 - Physical design (milestone M6: OpenLane on sky130, Vivado synthesis
   reports) has not been started.
-- The UVM and formal results are from milestone M3. They were not re-run
-  after the SoC was added; the accelerator RTL (`rtl/nna*.sv`) has not
-  changed since then.
+- The whole SoC synthesises with Yosys to generic gates (`make soc-synth`:
+  22,751 cells, 1,741 of them flip-flops, RAMs kept as memories). That is a
+  smoke test only: no timing, no area against a real cell library.
 - PicoRV32 itself is not verified here beyond running this firmware.
 - The hand-optimised C baseline is C only; no assembly tuning and no `-O3` run.
 - The demo firmware is 17 to 20 KB depending on the compiler (GCC 13.2 or

@@ -176,3 +176,22 @@ bằng bộ công cụ của cloud (Verilator 5.020, GCC 13.2).
 `git pull` trước khi làm tiếp. Trong sổ tay, số **L29 và L30 đã dùng** (L29:
 tên header Verilator; L30: phép tự thử ghi đè trọng số, đã gồm cả bản sửa của
 cloud); bài mới đánh số từ **L31**. Bản gộp giữ bản sửa `T cram` của cloud.
+
+### Phiên cloud chạy tiếp — 2026-11-13, sau bản gộp `8bb5db7`
+
+Kéo bản gộp của máy Quân về và chạy lại trên Verilator 5.020, GCC 13.2:
+`make check lint` và `make soc-test` đạt, tức bản sửa L29 (tên header) chạy
+được trên cả hai phiên bản Verilator.
+
+| Việc | Lệnh | Kết quả |
+|---|---|---|
+| Tổng hợp thử cả SoC | `make soc-synth` | Đạt: 22.751 cell, 1.741 flip-flop, 3 khối nhớ; chưa có timing |
+| Biến thể U11b | `python3 tools/soc_mutations.py --only U11,U11b` | U11b lọt, xếp loại tương đương (sổ tay L27). Tổng: 47 lỗi, 41 mô phỏng, 39 bắt, 2 lọt, 6 lỗi build |
+| CI | `.github/workflows/soc.yml` | Đã thêm; các lệnh trong đó đều đã chạy tay trên cloud và đạt. **Chưa thấy workflow chạy trên GitHub** |
+
+**Chưa kiểm:** lượt chạy đủ 47 lỗi tiêm trong một lần (mới chạy riêng U11 và
+U11b sau lượt 46 lỗi); `make soc-synth` trên máy Quân; kết quả CI thật.
+
+**Còn mở:** M6 trên máy Quân; đặc tả v0.8 sau khi Quân duyệt. Lỗi mới trong
+sổ đánh số từ L31.
+

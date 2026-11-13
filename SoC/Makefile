@@ -27,7 +27,7 @@ RISCV_PREFIX ?= riscv64-unknown-elf-
 FW_CFLAGS := -O2 -march=rv32im -mabi=ilp32 -ffreestanding -nostdlib -std=c99 -Wall -Wextra -Werror -Imodel -Ifw -I$(MNIST_DATA)
 FW_OBJS := $(FW_BUILD_DIR)/start.o $(FW_BUILD_DIR)/main.o $(FW_BUILD_DIR)/nna_ref.o $(FW_BUILD_DIR)/mnist_fast.o
 
-.PHONY: all check model-test model-diff model-rv32 spec-check train mnist-check hello lint clean rtl-test rtl-mnist fw soc-build soc-test soc-mnist
+.PHONY: all check model-test model-diff model-rv32 spec-check train mnist-check hello lint clean rtl-test rtl-mnist fw soc-build soc-test soc-mnist soc-synth
 
 all: check
 
@@ -129,6 +129,12 @@ soc-test: soc-build
 # Criterion 6: SOC_IMAGES images through the NNA, the first SOC_CIMAGES also in plain C.
 soc-mnist: soc-build
 	./$(SOC_BUILD_DIR)/Vsoc_top --fw $(FW_BUILD_DIR)/firmware.bin --data $(MNIST_DATA) --first $(SOC_FIRST) --images $(SOC_IMAGES) --cimages $(SOC_CIMAGES) --quiet
+
+# Synthesis smoke test of the whole SoC (generic gates, RAMs kept as memories).
+soc-synth: | $(BUILD_DIR)
+	yosys -q -l $(BUILD_DIR)/soc_synth.log tools/soc_synth.ys
+	@sed -n '/Number of cells/,/mem_v2/p' $(BUILD_DIR)/soc_synth.log
+	@echo "PASS  soc-synth: check -assert passed, log in $(BUILD_DIR)/soc_synth.log"
 
 check: model-test model-diff model-rv32 spec-check
 
