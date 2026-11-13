@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-13, Claude (cloud) rà lại sổ để AI giảng bài bắt kịp: thêm mục 2.0 "Tình trạng hiện tại", mục 7.24–7.27 (M6), Q12–Q14, nhóm bài 9.14, thuật ngữ và danh sách kiểm cho M6. Dự án: M0–M7 đã đóng, đặc tả v0.8, đã gộp vào `main`.
+Cập nhật lần cuối: 2026-11-13, Claude (cloud) rà lại sổ để AI giảng bài (Codex) bắt kịp: mục 2.0 "Tình trạng hiện tại", mục 7.20b (thiết kế vật lý từ con số không) và 7.24–7.27 (M6), Q12–Q14, nhóm bài 9.14, thuật ngữ và danh sách kiểm cho M6; viết lại L44–L46 theo khuôn đầy đủ. Dự án: M0–M7 đã đóng, đặc tả v0.8, đã gộp vào `main`.
 
 ## 0. Sổ này dùng thế nào
 
@@ -63,7 +63,9 @@ kết luận cuối nằm ở mục 2.0. Khi mục 2.0 và một dòng nhật k�
 nhau, mục 2.0 đúng.
 
 **Đường học cho phần thiết kế vật lý (M6).** Phần này được làm trong lúc
-Quân không theo sát, nên giảng chậm và theo thứ tự: mục 7.21 (luồng từ RTL
+Quân không theo sát, và Quân yêu cầu giảng lại từ đầu, càng chi tiết càng
+tốt. Giảng chậm và theo thứ tự: mục 7.20b (thiết kế vật lý từ con số không,
+có một đường setup và một đường hold tính bằng số thật), 7.21 (luồng từ RTL
 đến GDS, góc PVT), 7.22 (setup, hold, slack), 7.23 (slew, cap, antenna, DRC,
 LVS), 7.24 (mười bốn lượt chạy, đọc như một chuỗi thí nghiệm), 7.25 (fanout
 và diode), 7.26 (công suất), 7.27 (FPGA). Sau đó mới đọc các lỗi L32–L46,
@@ -1948,49 +1950,119 @@ analysis.txt. Chọn cấu hình 14 làm mặc định sau khi flow và analyzer
 **Bài học.** Kết luận theo số đo cuối; giả thuyết không phải lời hứa hội tụ.
 Wrapper tách phiên giúp lưu mã thật; M6 toàn bộ vẫn cần các phần còn lại.
 
-### L44 — Power mặc định không phải power của workload
+### L44 — Công suất mặc định không phải công suất của bài toán
 
-**Hiện tượng.** OpenLane có số power dù chưa chạy ảnh MNIST.
-**Nguyên nhân.** STA có thể dùng hoạt động giả định; nguồn switching chưa
-phải dữ liệu inference. **Xung đột.** Cần số power nhưng không được gắn
-nhãn workload cho số mặc định. **Lý thuyết.** Switching phụ thuộc điện dung,
-điện áp và tần suất chuyển mức; SAIF ghi thời gian mức và số chuyển trạng thái.
-**Ví dụ.** Cùng TT/netlist14: default 3,137402 mW, SAIF một ảnh 4,091753 mW.
-**Cách xử lý.** Mô phỏng netlist, so cả 3 lớp/logits với C, ghi375.560 chu kỳ;
-OpenSTA đọc SAIF+SPEF+SDC, kiểm37.947 chân chức năng không có unknown.
-1.414 unknown đều là trạng thái nội bộ Liberty, tách riêng. 7 ca kiểm evidence
-qua, gồm6 ca dữ liệu hỏng bị từ chối. **Bài học.** Phải ghi nguồn activity
-và giới hạn: zero-delay bỏ glitch, chưa tính CPU/RAM và cell vật lý thiếu
-power model; không biến ước lượng một ảnh thành số đo silicon.
+- **Phát hiện bởi:** Codex khi làm T033. **Loại:** hiểu sai ý nghĩa một con
+  số do công cụ in ra.
 
-### L45 — Vivado exit0 nhưng XDC bị bỏ qua; ràng buộc đúng làm lộ hold âm
+**Hiện tượng.** Sau lượt 14, OpenLane đã in sẵn một con số công suất, dù
+chưa ai cho mạch chạy ảnh MNIST nào.
 
-**Hiện tượng.** Lượt FPGA đầu báo PASS nhưng check_timing phát hiện81 input
-NNA và 1 input SoC thiếu input delay. **Nguyên nhân.** remove_from_collection
-không được hỗ trợ trong XDC; tool ghi critical warning và tiếp tục.
-**Xung đột.** Slack đẹp khi thiếu ràng buộc không phải kết quả hợp lệ.
-**Lý thuyết.** Coverage ràng buộc là điều kiện để đọc STA; hold độc lập chu
-kỳ, nới clock không tự chữa hold. **Ví dụ.** V2 input min 0 ns, captureclock
-1,899ns và data 0,924 ns ở mem_rdata[20]→bias_reg[20]/D tạo hold −1,528 ns.
-**Cách xử lý.** Sửa XDC, kiểm12 nhóm coverage 0, chạy lại thật; giữ global
-FPGA FAIL. Đo reg→reg riêng cho thấy nội bộ qua 50 MHz, nhưng không dùng
-PASS nội bộ để thay global FAIL. OOC thiếu vị trí cổng vật lý phải báo giới
-hạn. **Bài học.** Không nới min input hoặc bỏ đường lỗi để lấy PASS; không
-gọi Fmax ước lượng từ setup là tần số toàn giao tiếp đạt được.
+**Vì sao.** Công suất động phụ thuộc vào số lần mỗi tín hiệu đổi mức. Khi
+không được cho biết, công cụ STA tự giả định một tỉ lệ đổi mức chung cho
+mọi tín hiệu. Con số in ra là của giả định đó, không phải của một lượt suy
+luận.
+
+**Xung đột.** Tiêu chí 9 của đặc tả đòi "ước lượng công suất từ hoạt động
+của một lượt suy luận MNIST". Lấy con số có sẵn thì nhanh nhưng không đáp
+ứng đúng câu chữ, và người đọc sẽ hiểu nhầm nó là công suất của bài toán.
+
+**Lý thuyết.** Mỗi lần một dây đổi mức, điện dung của nó được nạp hoặc xả,
+tiêu một lượng năng lượng tỉ lệ với điện dung và bình phương điện áp. Dây
+đổi mức nhiều thì tốn nhiều; dây đứng yên gần như không tốn. File SAIF ghi
+lại, cho từng tín hiệu trong một lượt mô phỏng, thời gian ở mức 0, ở mức 1
+và số lần đổi mức. Chi tiết ở mục 7.26.
+
+**Ví dụ bằng số.** Cùng netlist lượt 14, cùng góc tt/25°C/1,8 V, cùng 50
+MHz: hoạt động mặc định cho 3,137402 mW; hoạt động của một ảnh thật cho
+4,091753 mW. Lệch 0,954351 mW, tức con số mặc định thấp hơn 23,3%. Phần
+switching lệch nhiều nhất: 0,898 mW so với 1,548 mW.
+
+**Cách xử lý.** Mô phỏng netlist sau đặt dây chạy ảnh số 0, so cả ba lớp
+và logits với mô hình C (khớp), ghi SAIF trong cửa sổ 375.560 chu kỳ, rồi
+cho OpenSTA đọc SAIF cùng SPEF và SDC (`bash openlane/run_power.sh`). Kiểm
+độ phủ: 37.947 chân chức năng đều có hoạt động; 1.414 chân "không biết"
+đều là chân trạng thái nội bộ của mô hình thư viện, được tách riêng.
+`openlane/check_power.py` từ chối kết quả khi thiếu bằng chứng; 7 ca thử
+của nó gồm 1 ca dữ liệu thật và 6 ca dữ liệu hỏng phải bị từ chối.
+
+**Bài học.** Một con số công suất chỉ có nghĩa khi đi kèm nguồn hoạt động
+và giới hạn của nó. Ở đây: mô phỏng không trễ nên bỏ glitch, chỉ một ảnh,
+chỉ riêng NNA, không gồm cell vật lý thiếu mô hình công suất. Đây là ước
+lượng, không phải số đo trên chip.
+
+### L45 — Vivado thoát mã 0 nhưng ràng buộc bị bỏ qua; ràng buộc đúng làm lộ hold âm
+
+- **Phát hiện bởi:** script kiểm report độc lập của Codex (T033).
+  **Loại:** kết quả đẹp do thiếu ràng buộc.
+
+**Hiện tượng.** Lượt FPGA đầu tiên chạy hết, mã thoát 0, slack đều dương.
+Nhưng báo cáo `check_timing` cho thấy 81 cổng vào của NNA và 1 cổng vào
+của SoC không có trễ vào.
+
+**Vì sao.** File ràng buộc dùng lệnh `remove_from_collection`, lệnh này
+không được hỗ trợ trong file XDC. Vivado in một cảnh báo nghiêm trọng, bỏ
+qua dòng đó và chạy tiếp. Dòng bị bỏ lại chính là dòng đặt trễ vào.
+
+**Xung đột.** Công cụ báo thành công, trong khi một cổng không có ràng
+buộc thì không được phân tích thời gian. Slack dương lúc đó chỉ có nghĩa
+là "những đường được kiểm thì đạt", không phải "mọi đường đều đạt".
+
+**Lý thuyết.** STA chỉ kiểm những đường nó được bảo phải kiểm. Với một
+cổng vào, nó cần biết dữ liệu tới cổng sớm nhất và muộn nhất lúc nào so
+với clock; đó là trễ vào tối thiểu và tối đa. Thiếu thì đường từ cổng đó
+bị bỏ qua. Độ phủ ràng buộc là điều kiện để tin một báo cáo timing, giống
+độ phủ test là điều kiện để tin "test qua hết" (L14). Ngoài ra hold không
+phụ thuộc chu kỳ clock, nên nới tần số không chữa được nó (mục 7.20b).
+
+**Ví dụ bằng số.** Sau khi sửa ràng buộc (trễ vào tối thiểu 0 ns, tối đa 4
+ns), đường `mem_rdata[20]` → `bias_reg[20]` lộ ra: dữ liệu mất 0,924 ns để
+tới flip-flop, clock mất 1,899 ns. Dữ liệu mới tới trước clock, hold slack
+−1,528 ns. Giải thích từng bước ở mục 7.27.
+
+**Cách xử lý.** Sửa lệnh trong XDC, chạy lại thật (lượt v2), kiểm 12 nhóm
+của `check_timing` đều bằng 0. Giữ kết luận FAIL cho timing toàn bộ. Đo
+riêng các đường flip-flop đến flip-flop (`fpga/report_internal.tcl`): đạt
+50 MHz ở cả NNA và SoC. Lượt đầu bị loại; bằng chứng của nó giữ ở
+`reports/m6/fpga-initial-constraint-error.json`.
+
+**Bài học.** Trước khi đọc slack, đọc độ phủ ràng buộc. Không nới trễ vào
+tối thiểu hay loại đường lỗi ra khỏi phép kiểm để lấy chữ PASS. Không gọi
+tần số suy từ slack nội bộ là tần số của cả giao tiếp.
 
 ### L46 — Registry còn tên công cụ nhưng thư mục cũ đã mất
 
-**Hiện tượng.** Registry/startup ghi D:/Chip_lab, thư mục không tồn tại.
-**Nguyên nhân.** Bản cài hoạt động nằm D:/Hoc/251/ChipLab/Lab/2025.1/Vivado;
-shortcut Xilinx Information Center vẫn gọi xic.exe ở đường cũ.
-**Xung đột.** AI cần chung đường dẫn hiện hành, nhưng không cần chép lại SDK.
-**Lý thuyết.** Registry chỉ là metadata; kiểm bằng launcher và batch thực.
-**Ví dụ.** Shared entry D:/Hoc/261/_tools/fpga gọi được Vivado 2025.1.
-**Cách xử lý.** ConfigJSON+Use-Vivado.ps1 chỉ đổi PATH của tiến trình.
-Sao lưu shortcut; Rename bị Windows Access denied vì CommonStartup cần admin,
-nên giữ nguyên và cung cấp script có kiểm target để user chạy Administrator.
-**Bài học.** Không nói đã sửa startup khi mới tạo backup; không nhầm phần
-mềm tìm thấy với đường dẫn đã kiểm chạy.
+- **Phát hiện bởi:** Codex khi tìm Vivado cho T033. **Loại:** môi trường.
+  Lỗi này nằm ở máy, không ở dự án; ghi lại vì cách kiểm đáng học.
+
+**Hiện tượng.** Registry và một shortcut khởi động của Windows trỏ tới
+`D:/Chip_lab`, thư mục này không còn tồn tại. Mỗi lần khởi động máy có một
+thông báo lỗi của Xilinx Information Center.
+
+**Vì sao.** Bản Vivado đang dùng được nằm ở
+`D:/Hoc/251/ChipLab/Lab/2025.1/Vivado`. Shortcut cũ vẫn gọi `xic.exe` ở
+đường dẫn của bản cài trước.
+
+**Xung đột.** Các AI cần một đường dẫn chung, đúng, tới Vivado. Sửa PATH
+toàn máy hay chép lại bộ cài thì chạm vào thứ ngoài phạm vi dự án.
+
+**Lý thuyết.** Registry và shortcut chỉ là ghi chú về nơi phần mềm từng
+được cài. Chỉ có một cách biết công cụ dùng được: chạy nó. Cùng tinh thần
+với L31: "tìm thấy tên" khác "đã chạy thành công".
+
+**Ví dụ.** Lệnh `-version` in đúng 2025.1 nhưng launcher trả mã 1; hai
+lượt tổng hợp và đặt dây thật mới là bằng chứng công cụ chạy được.
+
+**Cách xử lý.** Tạo `D:/Hoc/261/_tools/fpga/Use-Vivado.ps1` cùng một file
+cấu hình JSON; script chỉ đổi PATH của tiến trình đang chạy, không đổi
+PATH toàn máy. Shortcut hỏng được sao lưu; việc đổi tên nó bị Windows từ
+chối vì thư mục khởi động chung cần quyền Administrator. Shortcut gốc vì
+vậy còn nguyên, và lỗi lúc khởi động **chưa được sửa**; có sẵn script
+`Disable-Stale-XilinxStartup.ps1` để Quân chạy bằng PowerShell quyền
+Administrator.
+
+**Bài học.** Không nói "đã sửa" khi mới tạo bản sao lưu. Không nhầm "phần
+mềm có tên trong registry" với "đường dẫn đã kiểm là chạy được".
 
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
@@ -2763,6 +2835,118 @@ trong 1.352 byte là số âm); blur dùng 9 trọng số bằng 7 và `shift = 
 `tổng x 7 / 64`, lệch `1/64 = 1,6%` so với chia 9 thật. Cả hai khớp bản C từng
 byte. Kernel và địa chỉ nằm trong `fw/filters.h`, dùng chung cho firmware và
 testbench để hai bên không lệch nhau.
+
+### 7.20b Thiết kế vật lý từ con số không (đọc trước 7.21)
+
+Mục này dành cho người chưa từng làm layout. Mọi con số lấy từ lượt 14.
+
+**1. RTL chưa phải là mạch.** RTL nói "mỗi cạnh clock, thanh ghi này nhận
+tổng của hai thanh ghi kia". Nhà máy thì cần hình vẽ: mỗi lớp kim loại,
+mỗi vùng silicon nằm ở đâu, tính bằng micromet. Thiết kế vật lý là việc
+biến câu mô tả thành hình vẽ đó, và chứng minh hình vẽ vẫn chạy đúng ở tốc
+độ mong muốn.
+
+**2. Cell.** Không ai vẽ từng transistor. Nhà máy cho sẵn một thư viện vài
+trăm khối nhỏ đã vẽ và đã đo: cổng NAND 2 đầu vào, flip-flop, bộ đệm, mỗi
+loại có vài cỡ mạnh yếu. Mỗi khối là một *standard cell*. Tên như
+`sky130_fd_sc_hd__nor2_1` đọc là: công nghệ sky130, thư viện `hd`, cổng NOR
+2 đầu vào, cỡ 1 (yếu nhất). Công cụ tổng hợp dịch RTL thành một danh sách
+cell và dây nối giữa chúng, gọi là *netlist*.
+
+**3. Vì sao có chuyện "kịp" hay "không kịp".** Một cổng đổi đầu ra không
+tức thì: nó phải nạp hoặc xả điện dung của dây và của các cổng nó kéo. Dây
+càng dài, càng nhiều cổng bám vào thì càng chậm. Thư viện ghi sẵn trễ của
+mỗi cell theo tải; dây thì phải vẽ xong mới biết điện trở và điện dung. Vì
+vậy timing thật chỉ biết sau khi đi dây, và thường xấu hơn ước lượng lúc
+đầu. Đây là lý do nhiều vi phạm ở mục 7.24 chỉ lộ ra sau bước trích dây.
+
+**4. Flip-flop và hai luật thời gian.** Flip-flop chụp giá trị ở chân D tại
+cạnh lên của clock. Để chụp đúng, D phải đứng yên một khoảng trước cạnh
+(*setup time*) và một khoảng sau cạnh (*hold time*).
+
+```text
+clk      ____|‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾|____________________|‾‾‾‾
+              ^ cạnh phát                              ^ cạnh nhận
+D của FF nhận  ........ đang đổi ........|<- đứng yên ->|<-giữ->|
+                                          setup time     hold
+```
+
+- **Setup:** dữ liệu phát ở cạnh này phải đi hết logic và tới nơi *trước*
+  cạnh kế tiếp. Logic quá dài thì trượt. Chữa bằng cách giảm tần số, hoặc
+  rút ngắn logic.
+- **Hold:** dữ liệu mới phát ở cạnh này không được tới nơi *quá sớm* đến
+  mức đè lên giá trị cũ mà flip-flop nhận còn đang chụp ở chính cạnh này.
+  Logic quá ngắn thì trượt. Giảm tần số không chữa được, vì hai sự kiện
+  xảy ra quanh cùng một cạnh; phải thêm trễ vào đường dữ liệu.
+
+**5. Một đường setup tính bằng số thật.** Đường xấu nhất của lượt 14, góc
+chậm nhất `max_ss_100C_1v60`, từ flip-flop `_12174_` đến flip-flop
+`_12042_` (file `reports/m6/run-14/sta/max_ss_100C_1v60/max.rpt`):
+
+```text
+Dữ liệu tới nơi (kể cả thời gian clock đi tới FF phát)      21,393990 ns
+Cạnh nhận: 20 ns + thời gian clock đi tới FF nhận            22,280392 ns
+  trừ dự phòng sai lệch clock (uncertainty)                  − 0,250000
+  trừ setup time của FF nhận                                 − 0,272570
+Hạn chót                                                     21,757822 ns
+Slack = hạn chót − lúc tới = 21,757822 − 21,393990 =         + 0,363833 ns
+```
+
+Dương nghĩa là kịp, dư 0,36 ns. Chú ý clock cũng mất hơn 2 ns để đi từ
+chân `clk` qua cây bộ đệm tới flip-flop; cả hai phía đều cộng khoản này.
+
+**6. Một đường hold tính bằng số thật.** Đường sát nhất, góc nhanh nhất
+`min_ff_n40C_1v95`, flip-flop `_12315_` đưa đầu ra quay về chính nó
+(`.../min_ff_n40C_1v95/min.rpt`):
+
+```text
+Dữ liệu mới tới nơi sớm nhất                                  1,103279 ns
+Clock tới FF nhận                                             0,824180 ns
+  cộng dự phòng sai lệch clock                               + 0,250000
+  hold time của FF (ở đây âm)                                − 0,016399
+Không được đổi trước                                          1,057781 ns
+Slack = lúc tới − mốc không được đổi = 1,103279 − 1,057781 = + 0,045498 ns
+```
+
+Dư 0,045 ns: đạt, nhưng sát.
+
+**7. Vì sao phải kiểm nhiều "góc".** Transistor chế tạo ra có con nhanh
+con chậm; điện áp và nhiệt độ lúc chạy cũng đổi; dây có thể dày mỏng hơn
+bản vẽ. Chip phải chạy đúng trong mọi trường hợp. Góc chậm (`ss`, nóng,
+điện áp thấp) làm mọi thứ chậm nên dễ trượt setup; góc nhanh (`ff`, lạnh,
+điện áp cao) làm mọi thứ nhanh nên dễ trượt hold. Hai ví dụ ở trên rơi
+đúng vào hai góc đó. Dự án kiểm 9 góc: 3 bộ điều kiện transistor nhân 3
+mức điện trở và điện dung dây (mục 7.21).
+
+**8. Ba luật không liên quan tới clock nhưng vẫn phải đạt.**
+
+- *Slew:* cạnh tín hiệu không được lên xuống quá chậm (giới hạn kiểm cuối
+  0,75 ns). Cạnh chậm làm cổng sau tiêu hao nhiều và trễ khó đoán, vì thư
+  viện chỉ đo cell trong một khoảng slew nhất định.
+- *Cap:* một đầu ra không được kéo quá nhiều điện dung.
+- *Antenna:* trong lúc chế tạo, một dây kim loại dài chưa nối xong có thể
+  tích điện và phóng qua lớp oxide rất mỏng của cổng transistor. Chữa bằng
+  cách gắn một diode nhỏ để xả, hoặc đổi đường dây. Không liên quan gì tới
+  anten vô tuyến.
+
+**9. Hai phép kiểm hình vẽ.** *DRC* hỏi: hình vẽ có đúng luật của nhà máy
+không (dây đủ rộng, đủ cách nhau). *LVS* hỏi: hình vẽ có đúng là mạch
+trong netlist không (không chập, không đứt, không thiếu cell). Hai phép
+này sạch chưa nói gì về timing; timing sạch cũng chưa nói gì về hai phép
+này (L34).
+
+**10. Muốn biết điều gì thì mở file nào** (trong `reports/m6/run-14/`):
+
+| Câu hỏi | File |
+|---|---|
+| Tổng quát: đạt hay chưa, diện tích, slack xấu nhất | `summary.json` |
+| Slack từng góc | `timing-summary.rpt` |
+| Đường setup xấu nhất đi qua những cell nào | `sta/<góc>/max.rpt` |
+| Đường hold sát nhất | `sta/<góc>/min.rpt` |
+| Dây nào vi phạm slew, cap, fanout | `sta/<góc>/checks.rpt`, `analysis.txt` |
+| Antenna | `antenna-summary.rpt` |
+| DRC, LVS | `manufacturability.rpt`, `lvs.rpt` |
+| Lượt này chạy với cấu hình và ràng buộc nào | `input-config.json`, `pnr.sdc`, `signoff.sdc` |
 
 ### 7.21 Từ RTL đến GDS và các góc PVT/RC (M6)
 
