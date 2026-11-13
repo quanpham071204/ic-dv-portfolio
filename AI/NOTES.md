@@ -1,4 +1,13 @@
 
+## 2026-11-13 — Codex kiểm nền trước M6
+
+- HEAD đầu: `7370e88`, nhánh `claude/keen-ptolemy-87e1d3`, cây sạch.
+- `make check lint` thất bại do thiếu PATH công cụ WSL; recipe `model-rv32`
+  báo PASS giả khi `nm` không chạy được. Đã chẩn đoán, chưa sửa; sổ tay L31.
+- Dừng trước bốn lệnh nền còn lại và OpenLane theo yêu cầu người dùng.
+- Chỉ cập nhật sổ và nhật ký, không sửa RTL. Codex trực tiếp làm;
+  không dùng subagent. Quota đầu/cuối: không xác định, không có tool usage.
+
 ## Kiểm tra đồng bộ 2026-11-03
 - main local và GitHub đều ở 6e33305692d6ffb058592f44a95c0fad7f92db8a (đối chiếu git ls-remote).
 - Chưa đồng bộ đầy đủ: commit 74873da (Study 6; 16 file thay đổi) đã có trên nhánh remote claude/project-thread-j6rgrn nhưng chưa vào main.

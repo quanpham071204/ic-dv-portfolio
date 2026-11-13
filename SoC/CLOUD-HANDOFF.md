@@ -1,5 +1,26 @@
 # Bàn giao cho phiên cloud (2026-11-13)
 
+## Codex kiểm tra nền trên máy Quân — 2026-11-13
+
+- Phạm vi người dùng giao trực tiếp: 5 lệnh nền, sau đó M6 nếu nền đạt;
+  chỉ nhánh `claude/keen-ptolemy-87e1d3`. HEAD trước lượt kiểm: `7370e88`,
+  cây Git sạch. Đã đọc tài liệu bắt buộc và bảng khóa chung (không có khóa).
+- `make check lint` chạy thật trong WSL Ubuntu bằng `bash -lc`, thất bại:
+  mô hình C `ALL PASS`, so chéo `300/300`, đặc tả/bài tập `All checks passed`;
+  `riscv64-unknown-elf-nm: not found` nhưng in PASS giả; lint dừng với
+  `verilator: Not a directory`, `Error 127`. WSL trả mã 1.
+- Chẩn đoán: PATH không chứa các bộ công cụ dưới `~/tools/`; xác nhận có
+  thư mục `oss-cad-suite` và `riscv`. Makefile bỏ qua mã lỗi của `nm`.
+  Chi tiết và hướng sửa ở sổ tay L31; chưa sửa PATH hay recipe.
+- Theo yêu cầu dừng khi lệnh hỏng, chưa chạy `make rtl-test`, `make soc-test`,
+  `make soc-mnist SOC_IMAGES=100 SOC_CIMAGES=2`, `make soc-synth` hoặc OpenLane.
+  Chưa có số diện tích/Fmax/DRC/LVS/timing mới; UVM/formal chưa chạy lại.
+- Không sửa `rtl/nna*.sv` hay `rtl/third_party/picorv32.v`.
+- Lỗi công cụ phụ: sandbox không tạo được tiến trình (`setup refresh had
+  errors`); các lệnh shell được chạy ngoài sandbox sau khi được cấp quyền.
+- Codex trực tiếp làm, không dùng subagent; quota trước/sau không xác định.
+
+
 Quân tắt máy và cho phép: push nhánh `claude/keen-ptolemy-87e1d3`, chạy tiếp
 trên cloud, tải `picorv32.v`. File này dành cho phiên Claude chạy trên cloud.
 

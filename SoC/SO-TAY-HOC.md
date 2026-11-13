@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-13, phiên cloud (xong mốc M4 ghép SoC và M5 đo tăng tốc, do Claude tự viết code vì máy Quân tắt; thêm L25–L30, mục 7.13–7.20, câu phỏng vấn Q10–Q11, nhóm bài tập 9.12–9.13; UVM và formal **chưa chạy lại** trên cloud, RTL bộ tăng tốc không đổi). Người giữ sổ: Claude.
+Cập nhật lần cuối: 2026-11-13, Codex kiểm tra nền trên máy Quân: dừng ở `make check lint` do PATH thiếu công cụ; thêm L31. Chưa chạy M6. Lịch sử các lượt Claude/cloud được giữ bên dưới.
 
 ## 0. Sổ này dùng thế nào
 
@@ -92,6 +92,22 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 đạt thì trả lại (tối đa 2 lần) -> ghi bài học vào sổ.
 
 ## 2. Nhật ký tiến độ
+
+### Kiểm tra nền Codex trên máy Quân — 2026-11-13
+
+Đối chiếu tại HEAD `7370e88`, nhánh `claude/keen-ptolemy-87e1d3`.
+Lượt này dừng ở lệnh đầu theo yêu cầu của Quân; chưa bắt đầu M6.
+
+| Lệnh trong `SoC/` | Kết quả thật của lượt này |
+|---|---|
+| `make check lint` (WSL Ubuntu, `bash -lc`) | Thất bại: mô hình C `ALL PASS`, so chéo 300/300; đặc tả và bài tập `All checks passed`; `nm: not found` nhưng recipe vẫn in PASS; lint lỗi `verilator: Not a directory`, `Error 127`; tiến trình WSL trả mã 1 |
+| `make rtl-test` | Chưa chạy vì lệnh trước hỏng |
+| `make soc-test` | Chưa chạy |
+| `make soc-mnist SOC_IMAGES=100 SOC_CIMAGES=2` | Chưa chạy |
+| `make soc-synth` | Chưa chạy |
+
+Nguyên nhân và hướng xử lý: L31. Không dùng kết quả cũ trong sổ để thay
+cho lượt kiểm này. Chưa có diện tích, Fmax, DRC/LVS/timing của OpenLane.
 
 | Ngày | Việc | Kết quả |
 |---|---|---|
@@ -1158,6 +1174,41 @@ khớp với bài trên.
 | L05 | Nhân số ảnh với kích thước ảnh, so với dung lượng RAM | 1.000 ảnh cần 784 KB, RAM có 64 KB; dùng testbench nạp thẳng từng ảnh; chip không phải thêm bộ nhớ chỉ để kiểm |
 | L06 | Ước số bước của một lần chạy lớn nhất trước khi viết property | Formal không xét nổi cấu hình lớn; chứng minh đủ cho khối điều khiển, thu nhỏ cho phần còn lại; nêu rõ phạm vi từng chứng minh |
 | L07 | Chạy `wsl -- bash -lc 'echo $HOME'` từ Git Bash và xem có in ra gì không | Kết quả kiểm tra rỗng do lớp shell ngoài nuốt biến; chuyển sang chạy file script; phát hiện công cụ thật ra đã cài sẵn |
+
+### L31 — Thiếu công cụ trong PATH và phép kiểm báo PASS khi lệnh con hỏng
+
+**Hiện tượng.** Lượt Codex ngày 2026-11-13 chạy `make check lint` bằng
+WSL Ubuntu `bash -lc`: `riscv64-unknown-elf-nm: not found` nhưng ngay sau đó
+in `PASS model-rv32: 0 undefined symbols`; lint dừng với
+`make: verilator: Not a directory`, `Error 127`.
+
+**Vì sao.** `printenv PATH` không có thư mục công cụ dưới
+`/home/quanpham071204/tools/`. `ls` xác nhận có `tools/oss-cad-suite` và
+`tools/riscv`, nhưng không có Verilator tại `/usr/bin` hay `/usr/local/bin`.
+Đã xác định thiếu PATH; chưa kiểm tra executable và thư viện của các bản
+cài này. Recipe `model-rv32` trong Makefile gán stdout của `nm` vào `undef`
+nhưng không kiểm mã thoát của phép gán, rồi chỉ kiểm chuỗi có rỗng không.
+
+**Xung đột.** Chuỗi rỗng do công cụ không chạy bị hiểu thành không có ký
+hiệu thiếu. File build sẵn khiến bước biên dịch không chạy lại, nên thiếu
+toolchain chưa bị phát hiện tại bước biên dịch.
+
+**Lý thuyết.** stdout và exit status là hai kênh khác nhau. Không có dữ liệu
+không chứng minh phép kiểm thành công. Môi trường shell không tương tác có
+thể có PATH khác terminal thường dùng.
+
+**Ví dụ.** Khi `nm` không tồn tại, shell báo lỗi và stdout rỗng; kiểm
+`[ -n "$undef" ]` cho kết quả sai, nên nhánh PASS vẫn chạy dù chưa kiểm
+được bất kỳ ký hiệu nào.
+
+**Cách xử lý.** Đã dừng chuỗi nền và chưa sang M6. Bước sửa tiếp theo:
+xác nhận executable ở bộ công cụ đã cài, nạp PATH cho riêng lượt chạy;
+sửa recipe để thất bại ngay nếu `nm` thất bại; kiểm tình huống thiếu `nm`,
+rồi chạy lại từ `make check lint`. Những bước sửa/chạy lại này **chưa làm**.
+Không sửa RTL hoặc cài thêm phần mềm trong lượt chẩn đoán.
+
+**Bài học.** Chỉ chấp nhận PASS sau khi công cụ thực sự chạy thành công;
+ghi lại môi trường và không lấy kết quả lịch sử thay cho kiểm chứng mới.
 
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
