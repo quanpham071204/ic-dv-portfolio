@@ -82,7 +82,7 @@ fixed (notebook entries L29 and L30).
 | NNA formal (SymbiYosys) | `cd formal && sby -f nna_safety.sby` | 3 unbounded safety tasks pass; whole-run termination is a written argument, the whole-run check times out (see `formal/README.md`) |
 | Whole SoC: boot, UART, 16 bus self-test lines | `make soc-test` | PASS |
 | Whole SoC against the C model (criterion 6) | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20` | 1,000 of 1,000 images bit-exact through the NNA (five tensor RAM regions and the printed digit per image); 981 labels correct; plain C on the CPU checked on 20 of those images |
-| Speed-up, NNA against plain C on the same CPU (criterion 7, target 10x) | same command | **33.59x**: 16,070,463 cycles in plain C (mean of 20 images), 478,347 cycles through the NNA |
+| Speed-up, NNA against plain C on the same CPU (criterion 7, target 10x) | same command | **33.59x** against the reference C (16,070,463 cycles, mean of 20 images) and **12.17x** against hand-optimised C (5,825,509 cycles); the NNA takes 478,347 cycles |
 | Image filters against plain C | `make soc-test` | Sobel (1,352 bytes) and box blur (676 bytes) bit-exact; 45.7x and 43.9x |
 | Does the SoC test bench catch bugs? | `python3 tools/soc_mutations.py` | 46 injected bugs: 40 simulated, 39 caught, 1 survivor that is equivalent in this SoC, 6 rejected by lint at build time (not counted as caught) |
 
@@ -93,10 +93,14 @@ slow; the CPU cycle counter is read before the first register write of layer
 1 and after the poll that sees layer 3 done, so register writes and polling
 are included; copying the weights is outside the interval for both runs.
 
-Read the speed-up with this caveat: the software baseline is the reference
-model itself, written for clarity and bit-exactness, not hand-optimised. It
-spends 57 to 163 cycles per multiply-accumulate, the NNA 2.5 to 3.6. Against
-hand-tuned C the ratio would be lower; that has not been measured.
+Two software baselines are reported because the ratio depends on the code it
+is compared with. The reference model (`model/nna_ref.c`) is written for
+clarity and bit-exactness and spends 57 to 163 cycles per multiply-accumulate.
+`fw/mnist_fast.c` is a hand-optimised C version of the same network (running
+pointers, straight dot products, compile-time layer sizes); it is bit-exact
+on the 20 images it was run on and spends about 35 cycles per
+multiply-accumulate. The NNA spends 2.5 to 3.6. No assembly-level tuning was
+tried.
 
 Per layer, first test image:
 
@@ -150,9 +154,9 @@ with `RESULT: PASS  errors=0`. The MNIST data needed for these targets
   after the SoC was added; the accelerator RTL (`rtl/nna*.sv`) has not
   changed since then.
 - PicoRV32 itself is not verified here beyond running this firmware.
-- The software baseline is not hand-optimised (see the caveat above).
-- The demo firmware is 13.8 to 17.2 KB depending on the compiler, so it does
-  not fit the 8 KB CPU RAM proposed
+- The hand-optimised C baseline is C only; no assembly tuning and no `-O3` run.
+- The demo firmware is 17 to 20 KB depending on the compiler (GCC 13.2 or
+  16.1), so it does not fit the 8 KB CPU RAM proposed
   for the full-SoC hardening in SPEC section 9.
 
 ## Layout
