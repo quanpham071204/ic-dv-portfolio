@@ -94,3 +94,42 @@ after the repair step. Next candidate (not run): over-constrain slew during
 place and route only, through PNR_SDC_FILE (e.g. max transition 0.6 ns),
 keeping signoff at 0.75 ns.
 
+09 (Claude): relative to 07, adds only PNR_SDC_FILE = nna/pnr.sdc, a copy of
+OpenLane's base.sdc whose max transition is 0.60 ns instead of 0.75. Signoff
+SDC unchanged (0.75). Prediction: the repair steps now fix nets down to
+0.36 ns (0.60 with the 40% margin), so the post-extraction slew at max_ss
+stays under 0.75; cost: more buffers/area, possibly setup and hold shifts.
+Command: bash openlane/run_nna.sh --run-tag m6-50mhz-09.
+
+09 finished exit 2. Two findings.
+(a) My assumption was wrong: with only PNR_SDC_FILE set, signoff STA also
+used pnr.sdc, so its slew limit became 0.60 ns (checks.rpt "Limit 0.600000").
+The reported 43 slew violations are against 0.60, not comparable with
+earlier runs. Against 0.75 ns run 09 has 6 pins on 2 nets at max_ss (worst
+0.7976 ns, driver o41ai_1; 0.7531 ns, driver nor3b_1) and 3 pins on 1 net
+at nom_ss (the o41ai_1 net, 0.7723 ns).
+(b) The tighter target did help the nets with strong drivers (the nor2/and3b
+nets of run 07 are gone) but the resizer cannot bring weak multi-input
+"...oi_1" gates under the target even by its own pre-route estimate
+(44-openroad-stamidpnr-3: _10028_/Y, an o41ai_1 with two buffer loads, at
+0.734 ns). Those gates have 3-4 transistors in series; buffering the load
+does not fix their output edge. Setup +1.3453 ns, hold +0.0925 ns, cap 0,
+antenna 5 nets/8 pins, DRC/LVS 0, cell area 80206.9 um2.
+
+10 (Claude): relative to 09, (1) correction, not a tuning change:
+SIGNOFF_SDC_FILE = nna/signoff.sdc, an unmodified copy of base.sdc, so that
+signoff is again checked at 0.75 ns; (2) the one tuning change: exclude
+sky130_fd_sc_hd__o41ai_* and nor3b_*, the two families that drive the nets
+above 0.75 ns in run 09. PNR limit stays 0.60.
+Command: bash openlane/run_nna.sh --run-tag m6-50mhz-10.
+
+10 finished exit 2: signoff limit is 0.75 ns again (checks.rpt "Limit
+0.750000"). Slew: 4 pins on ONE net (_05384_, driver _11132_ nor2_1, loads two
+o211a_1 and three repair buffers wire229/max_cap230/max_cap231): 0.8529 ns at
+max_ss, 0.7775 ns at nom_ss, none at min_ss. Pre-route STA (step 44, nom_ss,
+limit 0.60) listed no violator, so this net grew from under 0.60 to 0.78
+between the pre-route estimate and extraction. Cap 0; setup +1.7165 ns; hold
++0.0812 ns; antenna 8 nets/8 pins (worst ratio 2.07); DRC/LVS 0; cell area
+82039.9 um2; 1854 timing-repair buffers; 84 antenna diodes. Deferred error:
+Max Slew at max_ss and nom_ss only.
+
