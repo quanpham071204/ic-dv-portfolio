@@ -429,3 +429,19 @@ run_nna.sh and run_variant.sh (NNA_CTS_OVERLAY=0 reproduces runs 01-20).
 Price, stated: against run 19, setup slack 0.4594 -> 0.2807 ns and cell
 area +1.7%. Run 19 remains the better layout if the real-load fanout limit
 is not required; its configuration is reports/m6/run-19/input-config.json.
+
+## Recovering setup slack after run 22 (2026-11-14, Claude, cloud)
+
+Run 22's worst setup path (nom/max ss_100C_1v60) starts at
+u_engine.in_ptr[0] and passes about 20 repair buffers (max_capNNN, wireNNN,
+fanoutNNN) that each add 0.2-0.3 ns. Against run 21 the antenna margin 80
+cost 0.10 ns. Three runs from run 22, ONE change each, run in parallel:
+24: GRT_ANTENNA_MARGIN 80 -> 70. Prediction: setup between 21 and 22
+(+0.28..+0.38); antenna clean is not guaranteed (60 left one net).
+25: FP_CORE_UTIL 35 -> 45. Prediction: shorter wires, fewer wire/max_cap
+buffers, setup up; risk: congestion and new antenna nets.
+26: DESIGN_REPAIR_* and GRT_DESIGN_REPAIR_* slew/cap margins 40 -> 30.
+Prediction: fewer repair buffers, setup up; risk: slew violations return
+(the margins were raised 20 -> 40 to remove them).
+Accept a run only if the analyzer says CLEAN and no net has more than 10
+non-diode loads; otherwise run 22 stays the default.
