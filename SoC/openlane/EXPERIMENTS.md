@@ -331,3 +331,31 @@ cap, which the fanout limit exists to protect, are measured directly and are
 Target: the 12 leaf buffers with 11 loads (10 flops + one). Prediction:
 leaves stop exceeding 10; the number of leaves rises (about 81 and 92), so the
 level-3 buffers may exceed 10 more often unless CTS adds a level. Watch hold.
+
+19 finished: exit 0, final/, analyzer CLEAN. Setup +0.4594 ns, hold +0.0618
+ns, slew/cap/antenna/DRC/LVS 0, cell area 90813.3 um2, 16070 instances.
+CTS: 80 leaf buffers, 3 levels. Fanout count 345; by real loads 4 nets over
+10, all level-3 clock buffers (11, 12, 14 and 15 leaf buffers). No leaf
+buffer and no data net exceeds 10 real loads any more.
+20 finished: exit 0, final/, analyzer CLEAN. Setup +0.2894 ns, hold +0.0591
+ns, area 90973.5 um2, 90 leaf buffers; fanout count 344, by real loads 6
+nets over 10 (largest 16). Smaller clusters gave more leaves and pushed the
+excess up to level 3, as predicted, and cost setup.
+
+Comparison (all clean except where noted; fanout "real" = nets with more
+than 10 non-diode loads, from the final netlist):
+
+| Run | Cluster size / diameter | Setup ns | Hold ns | Cell um2 | Fanout metric | Real > 10 | Largest real |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 14/15 | 25 / 50 | +0.3638 | +0.0455 | 91874.4 | 361 | 23 | 17 |
+| 18 | 10 / 100 | +0.4705 | +0.0482 | 90525.6 | 358 | 15 | 12 |
+| 19 | 9 / 100 | +0.4594 | +0.0618 | 90813.3 | 345 | 4 | 15 |
+| 20 | 8 / 100 | +0.2894 | +0.0591 | 90973.5 | 344 | 6 | 16 |
+
+Decision (Claude, 2026-11-14): config.json now equals variant-19 (cluster
+size 9, diameter 100 um, everything else as run 14). Reason: fewest real
+fanout violations, best hold margin, setup and area both better than run 14.
+Not fixed, and stated as such: 4 level-3 clock buffers drive 11-15 leaf
+buffers; the fanout metric still counts about 340 nets whose excess is only
+antenna diodes. Stopped here: the next step would change the clock-tree
+topology itself, not a sizing knob.
