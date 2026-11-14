@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-14, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
+Cập nhật lần cuối: 2026-11-14, Claude (laptop): Level 2 bước 4, OpenLane cả SoC lượt 01–03 (lượt 03 chạy hết flow, LVS đạt, KLayout DRC 0, nhưng hold −2,446 ns sau khi thêm bộ đệm dây clock; diode làm slew tăng; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
 
 ## 0. Sổ này dùng thế nào
 
@@ -69,7 +69,7 @@ có một đường setup và một đường hold tính bằng số thật), 7.
 đến GDS, góc PVT), 7.22 (setup, hold, slack), 7.23 (slew, cap, antenna, DRC,
 LVS), 7.24 (mười bốn lượt chạy, đọc như một chuỗi thí nghiệm), 7.24b (các
 lượt 15–26 trên máy thứ hai: sửa fanout, rồi thử lấy lại setup), 7.25 (fanout: đếm cái gì, cái gì vượt
-thật), 7.26 (công suất), 7.27 (FPGA). Sau đó mới đọc các lỗi L32–L50,
+thật), 7.26 (công suất), 7.27 (FPGA). Sau đó mới đọc các lỗi L32–L50 (rồi mục nhật ký "Level 2 bước 4" với L52, L53 cho layout cả SoC),
 làm nhóm bài 9.14 và tập Q12–Q14. Hai lỗi nên kể lại bằng lời mình trước
 tiên: L38 (ba giả thuyết, một sai) và L40 (mã thoát 0 chưa phải là đạt).
 
@@ -150,7 +150,7 @@ bảng kết quả hoặc file report được dẫn; mục này chỉ gom lại
 thật, nhưng metric của flow vẫn ghi 417 vì đếm cả diode antenna; phải giải
 thích con số này khi bị hỏi (mục 7.25, L47). Biên setup chỉ còn +0,28 ns. (2) Trên FPGA, hold âm ở biên khối khi
 chạy out-of-context: NNA −1,528 ns, SoC −1,249 ns (mục 7.27). (3) Level 2,
-tức làm layout cả SoC với SRAM macro, chưa thử; đặc tả v0.8 coi là tùy chọn.
+tức làm layout cả SoC với SRAM macro, đang làm (mở 2026-11-14; lượt 01–03 ở mục nhật ký "Level 2 bước 4"); đặc tả coi là tùy chọn.
 
 **Mức kiểm chứng.** OpenLane lượt 01–14, Vivado và lần đo công suất đầu
 chạy trên máy Quân. Ngày 2026-11-14, Claude chạy OpenLane trên một máy thứ
@@ -178,6 +178,81 @@ không được (L50), đòn bẩy còn lại là sửa RTL đường địa ch�
 chạy lại Vivado và UVM trên máy có Vivado; quét tần
 số thật thay cho ước lượng; thử Level 2 với CPU RAM 32 KB; đo bản C với
 `-O3`; đặt tên repo (đã xong: `ic-dv-portfolio`, 2026-11-14).
+
+### Level 2 bước 4, lượt 01–03: OpenLane cả SoC (2026-11-14, Claude cloud chạy; Claude laptop ghi sổ)
+
+**Làm gì.** Đưa cả SoC (PicoRV32, NNA, 16 macro SRAM 2 KB) qua OpenLane, cùng
+image và PDK như các lượt NNA (OpenLane 2.3.10, sky130A `0fe599b`), clock
+25 MHz (chu kỳ 40 ns), khuôn (die) rộng khoảng 3,3 mm. Nguồn số: 
+`openlane/soc/EXPERIMENTS.md` và `reports/m6-l2/soc-01`…`soc-03`. Mục này
+chỉ lấy số từ hai chỗ đó. Lượt 04 đang chạy trên cloud lúc viết, chưa có ở đây.
+
+**Ba lần thử dựng flow (dừng ở bước PDN).** (1) Tên instance macro viết
+sẵn dấu thoát (`g_bank\[0\]`) trong khi OpenLane tự thoát, nên phải viết
+trơn `g_bank[0]`. (2) `soc_sram_bank.sv` nối chân nguồn macro với `1'b1`/`1'b0`
+khi có `USE_POWER_PINS`; bước Set Power Connections không ánh xạ được hằng
+số sang lưới nguồn (KeyError '1'). Bỏ phần nối đó; chân nguồn do
+`PDN_MACRO_CONNECTIONS` nối. Mô phỏng không định nghĩa `USE_POWER_PINS`
+nên `sram-test` và `lint` không đổi. (3) PDN dựng xong, cả 16 macro khớp
+mẫu `g_.*u_macro`.
+
+**Ba lượt, đọc như một chuỗi thí nghiệm.**
+
+| Hạng mục | Lượt 01 | Lượt 02 | Lượt 03 |
+|---|---:|---:|---:|
+| Thay đổi chính | mặc định, chỉ đặt floorplan | sửa sau GRT, margin slew/cap 40%, sửa antenna GRT 8 vòng/80%, diode heuristic 150 µm; GDS cuối từ KLayout | lượt 02 + `CTS_CLK_MAX_WIRE_LENGTH` 200 µm; tắt KLayout XOR; Magic DRC đọc DEF/LEF |
+| Dừng ở đâu | bước 52, Magic streamout (lớp lạ trong GDS macro) | bước 59, KLayout XOR (GDS của Magic hỏng) | chạy hết 71 bước, thoát với "deferred errors" |
+| Setup xấu nhất (ns) | +8,30 | +6,61 | +3,39 |
+| Hold xấu nhất (ns) | +0,0475 | +0,029 | **−2,446** (1.558 đường) |
+| Vi phạm slew (chân, góc max_ss) | 2.718 | 5.288 | 5.219 |
+| Vi phạm cap | 830 | 767 | 740 |
+| Antenna (dây) | 180 | 13 | 15 |
+| LVS | chưa tới | chưa tới | đạt, 0 khác biệt |
+| DRC | chưa tới | chưa tới | KLayout 0; Magic 4.363 |
+
+Các lỗi đáng học, mỗi lỗi có mục riêng ở mục 4:
+
+1. **Một tùy chọn đúng cho NNA làm hold vỡ trên khuôn 3,3 mm** (L52).
+   `CTS_CLK_MAX_WIRE_LENGTH` 200 µm chữa được dây clock dài nhưng đặt 15
+   bộ đệm trước gốc cây clock; clock tới lá chậm từ khoảng 6,4 ns lên khoảng
+   13,8 ns, và các đường đi từ cổng vào `resetn` vỡ hold.
+2. **Diode heuristic sửa antenna nhưng làm slew tăng** (L53). Antenna 180
+   xuống 13, nhưng vi phạm slew tăng gấp đôi; lượt 03 có 10.462 diode.
+3. **"Deferred error": flow chạy tới cuối nhưng vẫn thất bại** (bổ sung
+   vào L40). Phải đọc báo cáo, không nhìn flow dừng ở bước nào.
+4. **Dự đoán ghi trước của Claude sai hai lần** (bên dưới).
+
+**Dự đoán ghi trước sai ở đâu.** Cả hai dự đoán được ghi vào
+`EXPERIMENTS.md` trước khi chạy (cách làm từ L50), nên đối chiếu được:
+
+| Lượt | Dự đoán | Thực tế | Sai vì đâu |
+|---|---|---|---|
+| 02 | Slew và cap giảm ít nhất 10 lần | Slew 2.718 → 5.288 (gấp đôi); cap 830 → 767 | Chỉ nghĩ tới tác dụng của bước sửa (bộ đệm, đổi cỡ cell), quên rằng diode chèn thêm cũng là tải. 3.779/5.288 chân vi phạm là chân DIODE; dây clock vào dài, không bộ đệm, lại mang thêm diode, nên `clkbuf_0_clk/A` có slew 2,74 ns. |
+| 03 | Slew xuống dưới 1.000, vì sửa được dây clock gốc | 5.219 | Từ một dây xấu nhất (clock gốc) suy ra cả tổng. Thật ra tổng do diode quyết định: khoảng 4.500 mục vi phạm là chân DIODE. Số đếm là số chân, nên một dây chậm mang 88 diode đếm thành gần trăm vi phạm (cùng loại với L47). |
+| 03 | Không nói gì về hold | Hold −2,446 ns, 1.558 đường | Coi bộ đệm trên dây clock chỉ là cách sửa slew, không tính rằng mỗi bộ đệm cộng độ trễ vào clock. |
+
+Đúng ở đâu: lượt 02, antenna giảm mạnh và setup vẫn dương; lượt 03, flow tới
+được LVS và DRC. Dự đoán "208 chân `addr0`/`wmask0`/`addr1` của macro vẫn vi
+phạm" cũng đúng: thư viện macro cho các chân này `max_transition` 40 ps, cả
+góc nhanh nhất cũng không đạt (tốt nhất 43,9 ps ở max_ff). Đây là tính chất
+của thư viện macro (chỉ có một thư viện TT), sẽ nêu công khai như một giới
+hạn, không giấu.
+
+**Lỗi Magic DRC 4.363 có lẽ là giả.** Cả 4.363 lỗi đều là nwell.4 ("nwell
+phải có tap N+ nối kim loại"), mỗi lỗi là một dải cao 2,83 µm dọc một hàng
+cell, trên 575 hàng: mọi dải nwell của khuôn, không phải một lỗi cục bộ
+(`reports/m6-l2/soc-03/magic-drc-head.rpt`). Khi Magic đọc DEF/LEF, nó chỉ
+thấy cell dưới dạng khung LEF, không thấy tap bên trong; KLayout đọc GDS
+thật và thấy 0 lỗi. Lỗi phủ đều khắp khuôn là dấu hiệu của cách đọc, không
+phải của thiết kế. Nhưng đây mới là cách hiểu, chưa phải bằng chứng; lượt 04
+cho Magic đọc GDS cuối để kiểm.
+
+**Đã kiểm và chưa kiểm.** Đã kiểm (Claude laptop, khi viết mục này): mọi số
+trong mục khớp `EXPERIMENTS.md`; các số của lượt 03 khớp
+`reports/m6-l2/soc-03/sta-summary.rpt`, `manufacturability.rpt`,
+`hold-worst-max_ss.rpt` (đường hold xấu nhất, ví dụ ở L52 lấy từ đây) và
+`magic-drc-head.rpt`. Chưa kiểm: không chạy lại OpenLane trên laptop; lượt 04
+và các dự đoán của nó chưa có kết quả.
 
 ### Level 2 bước 3: tổng hợp Yosys cấu hình Level 2 (2026-11-14, T038: Gemini 4 Argon qua 9router làm)
 
@@ -2195,6 +2270,18 @@ quy kết một thuật toán không sửa được lỗi. Không nới giới h
   đẹp không thay thế kết luận cả lượt. Khi sửa script, ca thử metric null
   từng gây lỗi tính `min`; đã bỏ giá trị thiếu khỏi phép tính và vẫn báo
   thiếu bằng chứng, không đổi null thành 0.
+- **Gặp lại ở Level 2, lượt 03 của cả SoC (2026-11-14): "deferred
+  error".** Lượt 01 và 02 dừng giữa chừng (bước 52, bước 59), nên ai cũng
+  thấy là hỏng. Lượt 03 chạy đủ 71 bước, từ 13:43 tới 15:06, có LVS đạt và
+  KLayout DRC 0, rồi mới thoát với "deferred errors". OpenLane 2 cho một số
+  bước kiểm ghi lỗi mà không dừng ngay, để các bước sau vẫn chạy và sinh đủ
+  báo cáo; cuối flow nó gom các lỗi đó lại và báo thất bại. Bản
+  `reports/m6-l2/soc-03/manufacturability.rpt` ghi: antenna thất bại (16
+  chân, 15 dây), LVS đạt, DRC thất bại (KLayout 0, Magic 4.363). Bảng timing
+  ghi thêm hold −2,446 ns. Vậy câu hỏi "flow dừng ở bước nào" chỉ cho biết
+  lỗi làm gãy flow; lỗi đã bị hoãn thì chỉ hiện ở báo cáo. Đọc
+  `manufacturability.rpt` và bảng tổng kết timing của mọi lượt, kể cả lượt
+  chạy tới cuối.
 
 ### L41 — Không sửa file shell khi chính nó đang chạy
 
@@ -2602,6 +2689,115 @@ gọi nó: có yêu cầu nào thật sự được gửi đi chưa. Một con s
 0) cho biết không có yêu cầu nào tới máy chủ, chứ chưa nói vì sao. Khi dọn
 tiến trình, đừng để lệnh tìm kiếm khớp chính nó.
 
+### L52 — Tùy chọn đúng ở khuôn nhỏ làm hold vỡ ở khuôn lớn: bộ đệm trên dây clock cộng độ trễ
+
+- **Phát hiện bởi:** Claude cloud, lượt 03 của OpenLane cả SoC (Level 2
+  bước 4), 2026-11-14. **Loại:** cấu hình thiết kế vật lý.
+
+**Hiện tượng.** Lượt 02 có hold +0,029 ns. Lượt 03 chỉ thêm
+`CTS_CLK_MAX_WIRE_LENGTH` 200 µm (cùng hai thay đổi về DRC/XOR không đụng
+tới timing), và hold thành −2,446 ns ở góc max_ss, 1.558 đường vi phạm trên
+các góc. Setup vẫn dương (+3,39 ns).
+
+**Vì sao sinh ra.** Ở lượt 02, chân `clk` nằm ở mép khuôn, còn bộ đệm gốc
+của cây clock nằm gần giữa; dây nối dài, không có bộ đệm và mang thêm diode, nên cạnh clock ở
+`clkbuf_0_clk/A` chậm 2,74 ns. Cấu hình NNA có sẵn cách chữa: buộc chèn bộ
+đệm trên mọi dây clock dài hơn 200 µm. Đem sang SoC, tùy chọn làm đúng điều
+nó hứa, nhưng khuôn 3,3 mm cần một chuỗi 15 bộ đệm trước gốc (trong báo cáo
+là `wire15` … `wire1`) và thêm nhiều bộ đệm nữa bên trong cây. Mỗi bộ đệm
+cộng 0,2–0,6 ns. Clock tới gốc lúc 4,48 ns (lượt 02: 1,98 ns), tới lá khoảng
+13,8 ns (lượt 02: khoảng 6,4 ns).
+
+**Xung đột.** Hai ràng buộc kéo ngược nhau: slew của dây clock muốn nhiều
+bộ đệm, còn độ trễ clock (latency) muốn ít bộ đệm. Trên khuôn NNA nhỏ, chuỗi
+bộ đệm ngắn nên latency gần như không đổi; trên khuôn lớn, chính cách chữa
+làm latency gấp đôi. Thêm nữa, phần latency chung không làm hại đường từ flip-flop tới
+flip-flop khi hai đầu trễ như nhau, nhưng làm hại đường từ cổng vào, vì cổng vào
+được ràng buộc theo clock lý tưởng ở chân, không theo clock đã trễ.
+
+**Lý thuyết.** Kiểm hold hỏi: dữ liệu mới có tới flip-flop quá sớm, trước
+khi cạnh clock hiện tại kịp chốt dữ liệu cũ không? Điều kiện:
+thời điểm dữ liệu tới ≥ thời điểm clock tới flip-flop + độ bất định + thời
+gian hold. Với cổng vào, OpenLane đặt `IO_DELAY_CONSTRAINT` 20% chu kỳ: tín
+hiệu ngoài được coi là đổi 8 ns sau cạnh clock (20% của 40 ns). Nếu clock
+tới flip-flop sau 8 ns cộng đường đi của dữ liệu, thì flip-flop thấy giá trị
+mới ngay trong cửa sổ hold của cạnh đang chốt. Ở lượt 02 clock tới trước 8 ns
+nên không sao; ở lượt 03 thì không. Xem thêm mục 7.22.
+
+**Ví dụ bằng số** (đường xấu nhất, `reports/m6-l2/soc-03/hold-worst-max_ss.rpt`,
+từ cổng `resetn` tới flip-flop `_40590_`):
+
+```
+Dữ liệu:  resetn đổi lúc                  8,000 ns  (ràng buộc cổng vào)
+          qua cổng trễ hold916 (flow chèn để sửa hold) +1,095
+          qua các bộ đệm fanout và một cổng logic
+          tới chân D lúc                 11,536 ns
+Clock:    chân clk -> 15 bộ đệm -> gốc    4,477 ns
+          -> cây clock -> chân CLK       13,827 ns
+          + độ bất định 0,250 − thời gian hold thư viện 0,095
+          = phải tới không sớm hơn       13,982 ns
+Slack:    11,536 − 13,982 =              −2,446 ns
+```
+
+Flow đã tự chèn cổng trễ (`hold916`, hơn 1 ns), nhưng không bù nổi 2,4 ns.
+Ở các góc ss, 913 đường trong danh sách bắt đầu từ `resetn`. Phần còn lại
+là chuyện khác: ở các góc tt/ff có 3–22 đường từ flip-flop vào
+`g_cpu_sram.u_cpu_ram.g_bank[5].u_macro` hụt 0,09–0,22 ns, vì chân `clk0`
+của macro đó nằm cuối một chuỗi bộ đệm dây riêng.
+
+**Cách sửa.** Lượt 04 bỏ `CTS_CLK_MAX_WIRE_LENGTH` (về mặc định), chấp nhận
+slew ở dây clock gốc khoảng 1 ns ở max_ss, đổi lại clock lá về gần 6,5 ns
+và hold dương. Đây là dự đoán ghi trước, chưa có kết quả. Một câu hỏi để
+ngỏ: ràng buộc 8 ns cho `resetn` có đúng với mạch thật không, vì reset thường
+được đồng bộ hóa trước khi dùng; chưa ai kiểm.
+
+**Bài học.** Một tùy chọn thiết kế vật lý đúng ở một khối không mang sang
+khối khác được mà không đo lại: hiệu quả của nó phụ thuộc kích thước khuôn.
+Mỗi bộ đệm sửa slew cũng là độ trễ; trên đường clock, độ trễ đó dịch cả cửa
+sổ hold. Sau khi đổi cây clock, đọc ngay latency của clock (gốc và lá) và
+các đường từ cổng vào, không chỉ nhìn setup.
+
+### L53 — Diode heuristic sửa antenna nhưng làm slew tăng gấp đôi
+
+- **Phát hiện bởi:** Claude cloud, lượt 02–03 của OpenLane cả SoC,
+  2026-11-14. **Loại:** cấu hình thiết kế vật lý, dự đoán sai.
+
+**Hiện tượng.** Lượt 01 có 180 dây antenna và 2.718 chân vi phạm slew.
+Lượt 02 bật các cách sửa đã dùng cho NNA, trong đó có chèn diode heuristic
+ở 150 µm và sửa antenna sau GRT. Antenna xuống 13 dây, nhưng slew lên
+5.288. Lượt 03 vẫn 5.219.
+
+**Vì sao sinh ra.** Diode heuristic chèn diode vào mọi dây dài hơn ngưỡng,
+không cần biết dây đó có vi phạm antenna hay không. Trên khuôn 3,3 mm có rất
+nhiều dây dài hơn 150 µm, nên số diode rất lớn: lượt 03 có 10.462 diode,
+có dây mang tới 88 cái. Mỗi diode là một tiếp giáp PN nối vào dây, tức thêm
+điện dung; dây càng nhiều diode thì cạnh tín hiệu càng chậm.
+
+**Xung đột.** Antenna và slew kéo ngược nhau: diode bảo vệ cổng transistor
+khi chế tạo, nhưng là tải lúc mạch chạy. Ở khối NNA nhỏ, số dây dài ít nên
+cái giá này nhỏ (L43); ở khuôn lớn, cái giá áp lên hàng nghìn dây.
+
+**Lý thuyết.** Slew của một dây tăng theo tổng điện dung mà cổng phát phải
+kéo (mục 7.23). Báo cáo `checks.rpt` đếm theo chân, nên một dây chậm có
+nhiều diode được đếm nhiều lần (L47). Sửa antenna sau GRT chỉ chèn diode ở
+chỗ thật sự vi phạm, còn heuristic chèn trước, rải rộng.
+
+**Ví dụ bằng số.** Lượt 02: 3.779/5.288 chân vi phạm là chân DIODE. Lượt 03:
+khoảng 4.500 mục vi phạm ở max_ss là chân DIODE, xấu nhất 2,02 ns so với giới
+hạn 0,75 ns. Phần còn lại đáng kể là chân macro (din0 242, addr0 144, wmask0
+64), loại vi phạm không chữa được bằng flow (giới hạn 40 ps của thư viện
+macro, xem mục nhật ký Level 2 bước 4).
+
+**Cách sửa.** Lượt 04 tắt diode heuristic (`RUN_HEURISTIC_DIODE_INSERTION`
+false), giữ sửa antenna sau GRT. Dự đoán ghi trước: diode dưới 1.500, slew
+dưới 2.718 của lượt 01, antenna tăng nhưng dưới 60 dây. Chưa có kết quả.
+
+**Bài học.** Một cách sửa có tác dụng phụ trên chính thứ khác mà nó chạm
+vào; trước khi bật, hỏi nó thêm gì vào mạch và thêm bao nhiêu. Khi đổi
+kích thước thiết kế, một cách sửa "rải đều theo ngưỡng" nhân cái giá lên theo
+số dây. Dự đoán của Claude ở lượt 02 sai đúng ở chỗ này: chỉ tính phần
+được, không tính phần mất.
+
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
 - [ ] Tài nguyên dùng chung: đã liệt kê mọi bên dùng, kể cả stack? (L01)
@@ -2660,6 +2856,9 @@ tiến trình, đừng để lệnh tìm kiếm khớp chính nó.
 - [ ] Đổi máy chạy: đã lặp lại một lượt cũ không đổi gì để so trước chưa? (mục 7.24b)
 - [ ] Gán nguyên nhân cho một chênh lệch giữa hai lượt: chênh lệch đó có lớn hơn khoảng dao động khi đổi một tham số vô hại không? (L50)
 - [ ] Công cụ "không sửa được": log nói nó dừng vì đâu, và đã thử riêng bước đó chưa? (L49)
+- [ ] Mang một tùy chọn OpenLane sang khối khác cỡ: đã đo lại latency clock và hold từ cổng vào chưa? (L52)
+- [ ] Bật một cách sửa rải theo ngưỡng (diode, bộ đệm): nó thêm bao nhiêu tải trên khuôn này? (L53)
+- [ ] Flow chạy tới cuối: đã đọc `manufacturability.rpt` và bảng timing, không chỉ xem bước dừng? (L40)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
 
