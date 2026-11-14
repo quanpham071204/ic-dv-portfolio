@@ -14,6 +14,8 @@ NNA_IMAGES ?= 20
 
 # SoC (milestone M4): PicoRV32 + RAMs + APB bridge + UART + NNA
 SOC_BUILD_DIR := $(BUILD_DIR)/soc
+SOC_SRAM_BUILD_DIR := $(BUILD_DIR)/soc-sram
+SOC_SRAM_RTL := rtl/soc/soc_sram_bank.sv sim/sram/sky130_sram_2kbyte_1rw1r_32x512_8.sv
 FW_BUILD_DIR := $(BUILD_DIR)/fw
 SOC_RTL := rtl/soc/soc_top.sv rtl/soc/soc_ram.sv rtl/soc/soc_tensor_mux.sv rtl/soc/soc_apb_bridge.sv rtl/soc/soc_uart_tx.sv
 SOC_VLT := rtl/soc/soc_lint.vlt
@@ -27,7 +29,7 @@ RISCV_PREFIX ?= riscv64-unknown-elf-
 FW_CFLAGS := -O2 -march=rv32im -mabi=ilp32 -ffreestanding -nostdlib -std=c99 -Wall -Wextra -Werror -Imodel -Ifw -I$(MNIST_DATA)
 FW_OBJS := $(FW_BUILD_DIR)/start.o $(FW_BUILD_DIR)/main.o $(FW_BUILD_DIR)/nna_ref.o $(FW_BUILD_DIR)/mnist_fast.o
 
-.PHONY: all check model-test model-diff model-rv32 spec-check train mnist-check hello lint clean rtl-test rtl-mnist sram-test fw soc-build soc-test soc-mnist soc-synth
+.PHONY: all check model-test model-diff model-rv32 spec-check train mnist-check hello lint clean rtl-test rtl-mnist sram-test fw soc-build soc-test soc-mnist soc-build-sram soc-test-sram soc-mnist-sram soc-synth
 
 all: check
 
@@ -77,7 +79,8 @@ mnist-check: $(BUILD_DIR)/mnist_host
 lint:
 	$(VERILATOR) --lint-only -Wall sim/hello/hello_counter.sv
 	$(VERILATOR) --lint-only -Wall --top-module nna $(NNA_RTL)
-	$(VERILATOR) --lint-only -Wall --timescale 1ns/1ps --top-module soc_top $(SOC_VLT) $(SOC_RTL) $(NNA_RTL) $(PICORV32)
+	$(VERILATOR) --lint-only -Wall --timescale 1ns/1ps --top-module soc_top $(SOC_VLT) $(SOC_RTL) $(SOC_SRAM_RTL) $(NNA_RTL) $(PICORV32)
+	$(VERILATOR) --lint-only -Wall --timescale 1ns/1ps --top-module soc_top -GUSE_SRAM_MACROS=1 $(SOC_VLT) $(SOC_RTL) $(SOC_SRAM_RTL) $(NNA_RTL) $(PICORV32)
 
 hello: | $(BUILD_DIR)
 	$(VERILATOR) -Wall --cc --exe --build --Mdir $(HELLO_BUILD_DIR) sim/hello/hello_counter.sv $(CURDIR)/sim/hello/main.cpp
@@ -131,10 +134,24 @@ $(FW_BUILD_DIR)/firmware.bin: $(FW_BUILD_DIR)/firmware.elf
 fw: $(FW_BUILD_DIR)/firmware.bin
 
 # ---- whole-SoC simulation ----
-$(SOC_BUILD_DIR)/Vsoc_top: $(SOC_RTL) $(SOC_VLT) $(NNA_RTL) $(PICORV32) sim/soc/tb_soc.cpp fw/filters.h model/nna_ref.c model/nna_ref.h model/mnist_layout.h $(MNIST_DATA)/mnist_cfg.h | $(BUILD_DIR)
+$(SOC_BUILD_DIR)/Vsoc_top: Makefile $(SOC_SRAM_RTL) $(SOC_RTL) $(SOC_VLT) $(NNA_RTL) $(PICORV32) sim/soc/tb_soc.cpp sim/soc/ram_access.h fw/filters.h model/nna_ref.c model/nna_ref.h model/mnist_layout.h $(MNIST_DATA)/mnist_cfg.h | $(BUILD_DIR)
 	$(VERILATOR) -Wall --timescale 1ns/1ps --cc --exe --build -O3 --top-module soc_top --Mdir $(SOC_BUILD_DIR) \
 		-CFLAGS "-I$(CURDIR)/model -I$(CURDIR)/fw -I$(CURDIR)/$(MNIST_DATA) -O2" \
-		$(SOC_VLT) $(SOC_RTL) $(NNA_RTL) $(PICORV32) $(CURDIR)/sim/soc/tb_soc.cpp $(CURDIR)/model/nna_ref.c
+		$(SOC_VLT) $(SOC_RTL) $(SOC_SRAM_RTL) $(NNA_RTL) $(PICORV32) $(CURDIR)/sim/soc/tb_soc.cpp $(CURDIR)/model/nna_ref.c
+
+# Elaborate the same top and bench with both RAMs implemented by SRAM macros.
+$(SOC_SRAM_BUILD_DIR)/Vsoc_top: Makefile $(SOC_RTL) $(SOC_SRAM_RTL) $(SOC_VLT) $(NNA_RTL) $(PICORV32) sim/soc/tb_soc.cpp sim/soc/ram_access.h fw/filters.h model/nna_ref.c model/nna_ref.h model/mnist_layout.h $(MNIST_DATA)/mnist_cfg.h | $(BUILD_DIR)
+	$(VERILATOR) -Wall --timescale 1ns/1ps --cc --exe --build -O3 --top-module soc_top -GUSE_SRAM_MACROS=1 --Mdir $(SOC_SRAM_BUILD_DIR) \
+		-CFLAGS "-I$(CURDIR)/model -I$(CURDIR)/fw -I$(CURDIR)/$(MNIST_DATA) -O2" \
+		$(SOC_VLT) $(SOC_RTL) $(SOC_SRAM_RTL) $(NNA_RTL) $(PICORV32) $(CURDIR)/sim/soc/tb_soc.cpp $(CURDIR)/model/nna_ref.c
+
+soc-build-sram: $(SOC_SRAM_BUILD_DIR)/Vsoc_top $(FW_BUILD_DIR)/firmware.bin
+
+soc-test-sram: soc-build-sram
+	./$(SOC_SRAM_BUILD_DIR)/Vsoc_top --fw $(FW_BUILD_DIR)/firmware.bin --data $(MNIST_DATA) --images 2 --cimages 1
+
+soc-mnist-sram: soc-build-sram
+	./$(SOC_SRAM_BUILD_DIR)/Vsoc_top --fw $(FW_BUILD_DIR)/firmware.bin --data $(MNIST_DATA) --first $(SOC_FIRST) --images $(SOC_IMAGES) --cimages $(SOC_CIMAGES) --quiet
 
 soc-build: $(SOC_BUILD_DIR)/Vsoc_top $(FW_BUILD_DIR)/firmware.bin
 

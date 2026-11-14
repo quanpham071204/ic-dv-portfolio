@@ -11,8 +11,9 @@
 // `bus_miss`; the test bench allows only the two deliberate misses of the
 // firmware self-test.
 module soc_top #(
-    parameter int unsigned CPU_RAM_WORD_BITS    = 13,   // 32 KB
-    parameter int unsigned TENSOR_RAM_WORD_BITS = 14    // 64 KB
+    parameter int unsigned CPU_RAM_WORD_BITS /* verilator public */ = 13, // 32 KB
+    parameter int unsigned TENSOR_RAM_WORD_BITS /* verilator public */ = 14, // 64 KB
+    parameter bit USE_SRAM_MACROS /* verilator public */ = 0
 ) (
     input  logic clk,
     input  logic resetn,
@@ -114,16 +115,26 @@ module soc_top #(
         else         ram_ready <= ram_en;
     end
 
-    soc_ram #(
-        .WORD_ADDR_BITS (CPU_RAM_WORD_BITS)
-    ) u_cpu_ram (
-        .clk   (clk),
-        .en    (ram_en),
-        .wstrb (cpu_wstrb),
-        .addr  (cpu_addr[CPU_RAM_WORD_BITS+1:2]),
-        .wdata (cpu_wdata),
-        .rdata (ram_rdata)
-    );
+    if (USE_SRAM_MACROS) begin : g_cpu_sram
+        soc_sram_bank #(
+            .WORD_ADDR_BITS (CPU_RAM_WORD_BITS)
+        ) u_cpu_ram (
+            .clk(clk), .en(ram_en), .wstrb(cpu_wstrb),
+            .addr(cpu_addr[CPU_RAM_WORD_BITS+1:2]),
+            .wdata(cpu_wdata), .rdata(ram_rdata)
+        );
+    end else begin : g_cpu_ram
+        soc_ram #(
+            .WORD_ADDR_BITS (CPU_RAM_WORD_BITS)
+        ) u_cpu_ram (
+            .clk   (clk),
+            .en    (ram_en),
+            .wstrb (cpu_wstrb),
+            .addr  (cpu_addr[CPU_RAM_WORD_BITS+1:2]),
+            .wdata (cpu_wdata),
+            .rdata (ram_rdata)
+        );
+    end
 
     // --------------------------------------------------------- tensor RAM
     logic        tc_ready;
@@ -160,16 +171,25 @@ module soc_top #(
         .ram_wdata (tram_wdata)
     );
 
-    soc_ram #(
-        .WORD_ADDR_BITS (TENSOR_RAM_WORD_BITS)
-    ) u_tensor_ram (
-        .clk   (clk),
-        .en    (tram_en),
-        .wstrb (tram_wstrb),
-        .addr  (tram_addr),
-        .wdata (tram_wdata),
-        .rdata (tram_rdata)
-    );
+    if (USE_SRAM_MACROS) begin : g_tensor_sram
+        soc_sram_bank #(
+            .WORD_ADDR_BITS (TENSOR_RAM_WORD_BITS)
+        ) u_tensor_ram (
+            .clk(clk), .en(tram_en), .wstrb(tram_wstrb), .addr(tram_addr),
+            .wdata(tram_wdata), .rdata(tram_rdata)
+        );
+    end else begin : g_tensor_ram
+        soc_ram #(
+            .WORD_ADDR_BITS (TENSOR_RAM_WORD_BITS)
+        ) u_tensor_ram (
+            .clk   (clk),
+            .en    (tram_en),
+            .wstrb (tram_wstrb),
+            .addr  (tram_addr),
+            .wdata (tram_wdata),
+            .rdata (tram_rdata)
+        );
+    end
 
     // ------------------------------------------------- APB bridge + slaves
     logic        apb_ready;

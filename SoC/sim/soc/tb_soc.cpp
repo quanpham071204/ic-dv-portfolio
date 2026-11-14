@@ -25,20 +25,8 @@
 
 #include "Vsoc_top.h"
 #include "Vsoc_top_soc_top.h"
-// Verilator names the class of a parameterised module after its parameter
-// values, and the rule differs between versions: 5.020 emits soc_ram__Wd and
-// soc_ram__We, 5.053 emits soc_ram (the instance that keeps the default) and
-// soc_ram__We. Include whichever headers this version generated.
-#if __has_include("Vsoc_top_soc_ram.h")
-#include "Vsoc_top_soc_ram.h"
-#endif
-#if __has_include("Vsoc_top_soc_ram__Wd.h")
-#include "Vsoc_top_soc_ram__Wd.h"
-#endif
-#if __has_include("Vsoc_top_soc_ram__We.h")
-#include "Vsoc_top_soc_ram__We.h"
-#endif
 #include "verilated.h"
+#include "ram_access.h"
 
 extern "C" {
 #include "nna_ref.h"
@@ -88,6 +76,14 @@ public:
     {
         top = new Vsoc_top;
         r = top->soc_top;
+        const std::string root = std::string(top->name()) + ".soc_top.";
+        const bool macros = r->USE_SRAM_MACROS;
+        cpu_ram.bind(root + (macros ? "g_cpu_sram" : "g_cpu_ram") + ".u_cpu_ram",
+                     r->CPU_RAM_WORD_BITS, macros);
+        tensor_ram.bind(root + (macros ? "g_tensor_sram" : "g_tensor_ram") + ".u_tensor_ram",
+                        r->TENSOR_RAM_WORD_BITS, macros);
+        // The current full firmware places its control block at 0xFF00.
+        if (OFF_TBC + 16u > tensor_ram.bytes()) die("tensor RAM too small for the firmware control block");
         params = read_file(opt.data + "/mnist_params.bin");
         images = read_file(opt.data + "/test_images_1000.bin");
         labels = read_file(opt.data + "/test_labels_1000.bin");
@@ -106,12 +102,12 @@ public:
     int run()
     {
         std::vector<uint8_t> fw = read_file(opt.fw);
-        const size_t ram_bytes = 32768u;
+        const size_t ram_bytes = cpu_ram.bytes();
         if (fw.size() > ram_bytes) die("firmware larger than the CPU RAM");
-        for (uint32_t i = 0; i < 8192; ++i) r->u_cpu_ram->mem[i] = 0;
-        for (uint32_t i = 0; i < 16384; ++i) r->u_tensor_ram->mem[i] = 0;
+        cpu_ram.clear();
+        tensor_ram.clear();
         for (size_t i = 0; i < fw.size(); ++i) {
-            r->u_cpu_ram->mem[i >> 2] |= (uint32_t)fw[i] << (8 * (i & 3));
+            cpu_ram.write(i >> 2, cpu_ram.read(i >> 2) | ((uint32_t)fw[i] << (8 * (i & 3))));
         }
         tram_w32(OFF_TBC + 0x0, TBC_MAGIC_VALUE);
         tram_w32(OFF_TBC + 0x4, opt.images);
@@ -148,6 +144,7 @@ private:
     Options opt;
     Vsoc_top *top;
     Vsoc_top_soc_top *r;
+    RamAccess cpu_ram, tensor_ram;
     std::vector<uint8_t> params, images, labels, logits;
     uint32_t dataset = 0;
     uint8_t ref[NNA_TENSOR_BYTES];
@@ -211,18 +208,18 @@ private:
 
     uint8_t tram_r8(uint32_t off) const
     {
-        return (uint8_t)(r->u_tensor_ram->mem[(off & 0xffffu) >> 2] >> (8 * (off & 3)));
+        return (uint8_t)(tensor_ram.read((off & (tensor_ram.bytes() - 1u)) >> 2) >> (8 * (off & 3)));
     }
 
-    uint32_t tram_r32(uint32_t off) const { return r->u_tensor_ram->mem[(off & 0xffffu) >> 2]; }
+    uint32_t tram_r32(uint32_t off) const { return tensor_ram.read((off & (tensor_ram.bytes() - 1u)) >> 2); }
 
-    void tram_w32(uint32_t off, uint32_t v) { r->u_tensor_ram->mem[(off & 0xffffu) >> 2] = v; }
+    void tram_w32(uint32_t off, uint32_t v) { tensor_ram.write((off & (tensor_ram.bytes() - 1u)) >> 2, v); }
 
     void tram_w8(uint32_t off, uint8_t v)
     {
-        uint32_t &w = r->u_tensor_ram->mem[(off & 0xffffu) >> 2];
+        uint32_t w = tram_r32(off);
         const int sh = 8 * (off & 3);
-        w = (w & ~(0xffu << sh)) | ((uint32_t)v << sh);
+        tram_w32(off, (w & ~(0xffu << sh)) | ((uint32_t)v << sh));
     }
 
     // ---------------------------------------------------------- bus rules
