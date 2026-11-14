@@ -179,6 +179,43 @@ chạy lại Vivado và UVM trên máy có Vivado; quét tần
 số thật thay cho ước lượng; thử Level 2 với CPU RAM 32 KB; đo bản C với
 `-O3`; đặt tên repo (đã xong: `ic-dv-portfolio`, 2026-11-14).
 
+### Level 2 bước 2: cấu hình 16 KB + 16 KB và firmware rút gọn (2026-11-14, T037: Codex qua 9router làm, Claude duyệt)
+
+Quân thêm ba yêu cầu vào đề: RAM tensor cũng 16 KB và testbench không được
+cắt địa chỉ âm thầm; firmware rút gọn là target riêng, mọi lệnh mặc định
+không đổi; đẩy lên nhánh, CI nhánh đạt mới lên main.
+
+Thay đổi:
+- `soc_top`: RAM tensor được chọn theo `TENSOR_RAM_WORD_BITS` (trước là cả
+  cửa sổ 64 KB). Với RAM 16 KB, `0x1000_4000` trở lên là địa chỉ không ánh
+  xạ đúng SPEC mục 4 (đọc 0, `bus_miss`), không gập vào RAM. Với tham số mặc
+  định, phép so sánh y như cũ.
+- `fw/main.c` với `-DFW_L2`: bỏ tự kiểm, C thuần, C tối ưu tay, bộ lọc;
+  giữ khởi động, chép trọng số, MNIST qua NNA. `fw/link-l2.ld` cho RAM
+  16 KB, vẫn kiểm chừa 2 KB stack. Khối điều khiển testbench nằm ở
+  `cỡ RAM tensor − 0x100` (64 KB vẫn là `0xFF00`).
+- `tb_soc.cpp`: địa chỉ tensor ra ngoài RAM là lỗi có thông báo; chế độ
+  `--l2` không đòi dòng tự kiểm và bắt `--cimages 0`.
+- Target `fw-l2`, `soc-test-l2`, `soc-mnist-l2`; lint thêm cấu hình
+  16 KB; CI thêm `make soc-test-l2`. `sim/soc/l2_negative.py` chạy các kiểm
+  "có răng" trên bản build tạm, không đụng file trong repo.
+
+Claude chạy lại trên build sạch (Verilator 5.053, GCC 16.1):
+
+| Kiểm | Kết quả |
+|---|---|
+| Cấu hình đầy đủ: `check lint`, `sram-test`, `soc-test`, `soc-test-sram`, 100 ảnh hai kiểu RAM | Trùng từng số với trước T037: firmware 20.052 byte, tổng chu kỳ 44.117.615 và 113.547.124, 478.343 chu kỳ/ảnh |
+| `fw-l2` | 7.072 byte code, 8 byte bss |
+| `soc-mnist-l2` 1.000 ảnh | 1.000/1.000 khớp từng bit, 981 nhãn đúng (như cấu hình đầy đủ), 478.345 chu kỳ NNA/ảnh |
+| `l2_negative.py` | Dữ liệu đặt ở `0x4000` bị báo "outside 16384 bytes"; CPU đọc `0x1000_4000` ra 0, không gập, có `bus_miss`; `--l2` từ chối `--cimages 1` |
+
+Vì sao firmware rút gọn đo 478.345 mà bản đầy đủ đo 478.343: phép đo dùng
+`rdcycle` ở phía CPU nên gồm vài lệnh firmware quanh phần chạy NNA, và mã
+quanh đó khác nhau giữa hai bản (cùng hiện tượng với 478.343/478.347 ở bước
+1b). Số chu kỳ chính NNA bận không đổi.
+
+Còn lại cho Level 2: tổng hợp cả SoC với macro là hộp đen, rồi OpenLane.
+
 ### Level 2 bước 1b: cả SoC chạy với RAM macro (2026-11-14, T036: Codex qua 9router làm, Claude duyệt)
 
 Từ việc này, Codex được gọi qua 9router (`codex9`, mô hình

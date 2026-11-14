@@ -62,6 +62,13 @@ khớp từng bit qua NNA). Bản firmware đầy đủ vẫn chạy được tr
    hai kiểu RAM); `make soc-test-sram`, `soc-mnist-sram`. 100 ảnh: hai kiểu
    RAM trùng từng dòng, kể cả tổng chu kỳ 113.547.124.
 2. (Phương án B) firmware rút gọn và đo kích thước; kiểm 1.000 ảnh.
+   **Xong (2026-11-14, T037: Codex qua 9router làm, Claude duyệt):**
+   cấu hình RAM CPU 16 KB + RAM tensor 16 KB, cả hai 8 macro; firmware
+   rút gọn `make fw-l2` 7.072 byte (GCC 16.1), còn trống khoảng 7 KB sau
+   khi chừa 2 KB stack; `make soc-mnist-l2 SOC_IMAGES=1000`: 1.000/1.000 ảnh
+   khớp từng bit, 981 nhãn đúng, 478.345 chu kỳ NNA mỗi ảnh. Bộ giải mã địa
+   chỉ RAM tensor theo tham số; testbench báo lỗi khi địa chỉ tensor ra
+   ngoài RAM thay vì gập vào; `make soc-test-l2` vào CI.
 3. Tổng hợp cả SoC với macro là hộp đen; đếm cell, xem đường dài nhất.
 4. OpenLane cho cả SoC: đặt macro bằng tay (file vị trí), PDN cho macro,
    halo quanh macro. Bắt đầu ở 25 MHz để có một layout sạch trước, rồi mới
