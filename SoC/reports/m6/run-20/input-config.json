@@ -1,0 +1,48 @@
+{
+  "DESIGN_NAME": "nna",
+  "PDK": "sky130A",
+  "STD_CELL_LIBRARY": "sky130_fd_sc_hd",
+  "VERILOG_FILES": [
+    "dir::../../rtl/nna.sv",
+    "dir::../../rtl/nna_regs.sv",
+    "dir::../../rtl/nna_engine.sv"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 20,
+  "FP_CORE_UTIL": 35,
+  "DEFAULT_CORNER": "nom_ss_100C_1v60",
+  "SYNTH_STRATEGY": "DELAY 0",
+  "RUN_POST_GRT_DESIGN_REPAIR": true,
+  "RUN_POST_GRT_RESIZER_TIMING": true,
+  "GRT_RESIZER_SETUP_SLACK_MARGIN": 1.0,
+  "GRT_ANTENNA_ITERS": 8,
+  "GRT_ANTENNA_MARGIN": 60,
+  "TIMING_VIOLATION_CORNERS": [
+    "*"
+  ],
+  "MAX_SLEW_VIOLATION_CORNERS": [
+    "*"
+  ],
+  "MAX_CAP_VIOLATION_CORNERS": [
+    "*"
+  ],
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 40,
+  "DESIGN_REPAIR_MAX_CAP_PCT": 40,
+  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 40,
+  "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 40,
+  "EXTRA_EXCLUDED_CELLS": [
+    "sky130_fd_sc_hd__a2111oi_*",
+    "sky130_fd_sc_hd__nor4_*",
+    "sky130_fd_sc_hd__nor4b_*",
+    "sky130_fd_sc_hd__nor4bb_*",
+    "sky130_fd_sc_hd__o41ai_*",
+    "sky130_fd_sc_hd__nor3b_*"
+  ],
+  "CTS_CLK_MAX_WIRE_LENGTH": 200,
+  "PNR_SDC_FILE": "dir::pnr.sdc",
+  "SIGNOFF_SDC_FILE": "dir::signoff.sdc",
+  "RUN_HEURISTIC_DIODE_INSERTION": true,
+  "HEURISTIC_ANTENNA_THRESHOLD": 150,
+  "CTS_SINK_CLUSTERING_SIZE": 8,
+  "CTS_SINK_CLUSTERING_MAX_DIAMETER": 100
+}
