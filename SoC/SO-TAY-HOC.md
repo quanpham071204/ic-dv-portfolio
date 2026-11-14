@@ -218,12 +218,44 @@ Claude chạy lại (Yosys 0.70+201):
 | `$mem` còn lại | 3 (hai RAM và `cpuregs`) | 1: `soc_top/u_cpu.cpuregs` |
 | `check -assert` | 0 vấn đề | 0 vấn đề |
 
-Level 2 nhiều hơn 70 FF và 1.204 cell. Nguồn dự kiến là phần thêm của hai
-khối `soc_sram_bank` (thanh ghi giữ dữ liệu đọc, chọn bank, bộ chọn 8 đường
-lấy dữ liệu ra), nhưng chưa phân tích từng cell nên chưa khớp được con số:
-cộng `hold_q`, `bank_q`, `read_q` của hai khối ra 72 chứ không phải 70, có lẽ
-vì thanh ghi đọc của `soc_ram` cũ đã nằm trong cell `$mem`. Đây vẫn là cổng
-generic, không phải diện tích sky130; số thật đến từ OpenLane ở bước 4.
+**Vì sao Level 2 nhiều hơn đúng 70 FF** (T039: Gemini 4 Argon đo, Codex rà
+soát, Claude đếm lại độc lập bằng cách xuất netlist JSON và so tên dây Q của
+từng flip-flop). 1.710 FF trùng tên ở hai cấu hình; phần khác nhau:
+
+| Tín hiệu | Bit | Đổi |
+|---|---:|---:|
+| `g_cpu_sram.u_cpu_ram.read_q`, `bank_q[2:0]`, `hold_q[31:0]` | 36 | +36 |
+| `g_tensor_sram.u_tensor_ram.read_q`, `bank_q[2:0]`, `hold_q[31:0]` | 36 | +36 |
+| `u_nna.u_engine.out_ptr[15:14]` | 2 | −2 |
+| Tổng | | **+70** |
+
+- Dự đoán của Quân đúng cả hai nửa. +72 là thanh ghi của hai khối
+  `soc_sram_bank` (`2 × (1 + 3 + 32)`). −2 là con trỏ ghi của engine NNA:
+  bộ chọn RAM tensor chỉ lấy `n_addr[WORD_ADDR_BITS+1:2]`, nên khi
+  `flatten` cho Yosys nhìn xuyên ranh giới khối, các bit cao hơn của
+  `out_ptr` không có tải và bị xóa: `[31:16]` với RAM 64 KB, `[31:14]` với
+  RAM 16 KB. Bớt thêm đúng hai bit 14 và 15. (Phép cộng tăng con trỏ không
+  đẩy ảnh hưởng từ bit cao xuống bit thấp, nên bỏ bit cao không đổi kết quả.)
+- Vì sao cấu hình cũ không có thanh ghi đọc riêng: thanh ghi `rdata` của
+  `soc_ram` bị bước `memory -nomap` gộp vào cổng đọc đồng bộ của cell `$mem`
+  (log ghi "merging output FF to cell"), nên không hiện thành FF rời. Ở Level
+  2, thanh ghi tương ứng nằm trong macro hộp đen, còn `hold_q` là thanh ghi
+  thêm để giữ dữ liệu như `soc_ram`. Hai cách không tương đương hoàn toàn:
+  sau một lần ghi, `soc_ram` trả từ cũ ở địa chỉ vừa ghi, còn khối macro trả
+  lần đọc trước (`soc_sram_bank.sv` đã ghi rõ, và không bên dùng nào đọc
+  `rdata` sau lần ghi).
+- Khi bỏ `flatten`, tổng thành 1.805 và 1.877 (chênh +72): Yosys phải giữ đủ
+  cổng của từng khối, nên còn 77 FF trong PicoRV32 mà bên ngoài không dùng
+  (32 `eoi`, 29 bit `irq_pending` luôn 0 vì ngắt chưa nối, 15 bit
+  `pcpi_insn` mà khối nhân/chia không đọc, 1 `mem_instr`) và 16 hoặc 18 bit
+  cao của `out_ptr`. Đây là bài học về đọc số: số FF "của một khối" phụ
+  thuộc việc tổng hợp có được nhìn xuyên ranh giới khối hay không.
+
+Đây vẫn là cổng generic, không phải diện tích sky130; số thật đến từ OpenLane
+ở bước 4. Ba chỗ mô tả trong báo cáo của Gemini được Codex chỉ ra và Claude
+sửa khi ghi vào đây: `dbg_mem_instr` chỉ là tên khác của `mem_instr`; tên
+instance đúng là `genblk1.pcpi_mul`, `genblk2.pcpi_div`; câu "tương đương
+hoàn toàn" giữa `soc_ram` và khối macro là quá tay.
 
 ### Level 2 bước 2: cấu hình 16 KB + 16 KB và firmware rút gọn (2026-11-14, T037: Codex qua 9router làm, Claude duyệt)
 
