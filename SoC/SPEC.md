@@ -2,7 +2,9 @@
 
 Status: v0.9 (2026-11-14). Records that the bounded whole-run formal check
 `formal/nna_run.sby` now finishes and passes (section 8), and the repository
-name (section 12). Approved by Quân. No design behaviour changes.
+name (section 12). Approved by Quân. No design behaviour changes. Same day,
+Quân chose the Level 2 memory sizes (section 9): 16 KB CPU RAM and 16 KB
+tensor RAM, each built from 2 KB macros, with a reduced firmware.
 v0.8 (2026-11-13). Records three decisions made during SoC
 integration (M4) and approved by Quân: behaviour of unmapped addresses, the
 exact PicoRV32 configuration, and synchronous RAM timing (all in section 4).
@@ -410,7 +412,13 @@ Lint and the Verilator system tests also run in GitHub Actions.
   Measured at M4 (v0.8): the demo firmware is 17 to 20 KB depending on the
   compiler, of which 5,384 bytes are weights, so it does not fit 8 KB.
   Level 2 would need a 32 KB CPU RAM, or a firmware without the self-tests
-  and the C baseline. Level 2 was not attempted.
+  and the C baseline. Level 2 was not attempted before 2026-11-14.
+  Decided on 2026-11-14 (plan B in `openlane/LEVEL2-PLAN.md`): the pinned
+  PDK has only 1 KB and 2 KB macros, with TT timing only, so Level 2 uses
+  16 KB CPU RAM and 16 KB tensor RAM, each as eight 2 KB macros, and a
+  reduced firmware that runs the MNIST demo on the NNA without the
+  self-tests and the C baseline. The RTL default (32 KB and 64 KB, RAMs
+  from flip-flops) is unchanged.
 - Timing is signed off at 50 MHz across the standard OpenLane corners; the
   typical corner is `tt_025C_1v80`. Power is estimated from the switching
   activity of one MNIST inference.

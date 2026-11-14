@@ -183,8 +183,21 @@ số thật thay cho ước lượng; thử Level 2 với CPU RAM 32 KB; đo b�
 Kế hoạch và số đo ở `openlane/LEVEL2-PLAN.md`. Phát hiện đầu tiên: bản PDK
 đang khóa chỉ có macro SRAM 1 KB và 2 KB (SPEC mục 9 giả định có cả 4 KB và
 8 KB), và thư viện timing của macro chỉ có góc TT. Firmware hiện tại
-17.032 byte, không vừa 16 KB. Chờ Quân chọn: RAM CPU 32 KB (24 macro) hay
-16 KB với firmware rút gọn (16 macro). Chưa viết RTL nào cho Level 2.
+17.032 byte, không vừa 16 KB. Quân chọn phương án B: RAM CPU 16 KB và RAM
+tensor 16 KB, mỗi RAM 8 macro 2 KB, firmware rút gọn (SPEC v0.9 mục 9).
+
+Bước 1a xong: `rtl/soc/soc_sram_bank.sv` ghép 8 macro thành một RAM cùng
+cổng với `soc_ram`. Điểm cần hiểu: macro đọc ở cạnh xuống và không giữ dữ
+liệu ra sau cạnh lên kế tiếp, còn `soc_ram` giữ tới lần truy cập sau, nên
+khối ghép thêm một thanh ghi giữ. Không có mô hình chạy được trong
+Verilator (mô hình của PDK dùng trễ `#`), nên viết mô hình chu kỳ
+`sim/sram/sky130_sram_2kbyte_1rw1r_32x512_8.sv`: ngoài chu kỳ ngay sau
+lần đọc, nó cố ý xuất giá trị rác `BAD0BAD0` để lộ mọi chỗ dùng sai.
+`make sram-test` (đã vào CI): 1.000.000 chu kỳ ngẫu nhiên, 0 sai lệch với
+`soc_ram`. Cài 3 lỗi: bắt 2; lỗi thứ 3 nằm trong vùng hợp đồng cho phép
+khác (dữ liệu ra sau một lần ghi), nên không bắt là đúng: một bộ test
+chỉ mạnh trong phạm vi hợp đồng nó kiểm, và phải nói rõ hợp đồng đó.
+Còn lại: ghép vào `soc_top`, firmware rút gọn, rồi OpenLane.
 
 ### Thử lấy lại setup, chạy lại formal và 1.000 ảnh (2026-11-14, Claude cloud, Quân yêu cầu "giải quyết" các việc còn tồn)
 

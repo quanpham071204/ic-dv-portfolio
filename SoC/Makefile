@@ -27,7 +27,7 @@ RISCV_PREFIX ?= riscv64-unknown-elf-
 FW_CFLAGS := -O2 -march=rv32im -mabi=ilp32 -ffreestanding -nostdlib -std=c99 -Wall -Wextra -Werror -Imodel -Ifw -I$(MNIST_DATA)
 FW_OBJS := $(FW_BUILD_DIR)/start.o $(FW_BUILD_DIR)/main.o $(FW_BUILD_DIR)/nna_ref.o $(FW_BUILD_DIR)/mnist_fast.o
 
-.PHONY: all check model-test model-diff model-rv32 spec-check train mnist-check hello lint clean rtl-test rtl-mnist fw soc-build soc-test soc-mnist soc-synth
+.PHONY: all check model-test model-diff model-rv32 spec-check train mnist-check hello lint clean rtl-test rtl-mnist sram-test fw soc-build soc-test soc-mnist soc-synth
 
 all: check
 
@@ -91,6 +91,19 @@ rtl-test: $(NNA_BUILD_DIR)/Vnna
 
 rtl-mnist: $(NNA_BUILD_DIR)/Vnna
 	./$(NNA_BUILD_DIR)/Vnna --seed $(NNA_SEED) --random 0 --mnist model/out --images $(NNA_IMAGES)
+
+# ---- M6 Level 2: RAM built from sky130 SRAM macros against soc_ram ----
+SRAM_BUILD_DIR := $(BUILD_DIR)/sram
+SRAM_SEED ?= 1
+SRAM_CYCLES ?= 200000
+
+$(SRAM_BUILD_DIR)/Vsram_bank_equiv: rtl/soc/soc_ram.sv rtl/soc/soc_sram_bank.sv sim/sram/sky130_sram_2kbyte_1rw1r_32x512_8.sv sim/sram/sram_bank_equiv.sv sim/sram/tb_sram_bank.cpp | $(BUILD_DIR)
+	$(VERILATOR) -Wall --cc --exe --build -O2 --top-module sram_bank_equiv --Mdir $(SRAM_BUILD_DIR) \
+		rtl/soc/soc_ram.sv rtl/soc/soc_sram_bank.sv sim/sram/sky130_sram_2kbyte_1rw1r_32x512_8.sv \
+		sim/sram/sram_bank_equiv.sv $(CURDIR)/sim/sram/tb_sram_bank.cpp
+
+sram-test: $(SRAM_BUILD_DIR)/Vsram_bank_equiv
+	./$(SRAM_BUILD_DIR)/Vsram_bank_equiv --seed $(SRAM_SEED) --cycles $(SRAM_CYCLES)
 
 # ---- firmware (RV32IM, no C library) ----
 $(FW_BUILD_DIR):

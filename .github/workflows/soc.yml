@@ -33,6 +33,8 @@ jobs:
         run: make check lint
       - name: Accelerator RTL against the C model
         run: make rtl-test
+      - name: SRAM-macro RAM against soc_ram (M6 Level 2)
+        run: make sram-test
       - name: Whole SoC, firmware self-tests, 2 images, filters
         run: make soc-test
       - name: Whole SoC, 100 images through the NNA, 2 also in plain C

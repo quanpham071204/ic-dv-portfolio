@@ -38,7 +38,7 @@ từ flip-flop. Level 1 (chỉ NNA) giữ nguyên, không bị thay.
 | Tổng macro | 24, khoảng 6,8 mm² | 16, khoảng 4,6 mm² |
 | Rủi ro | khuôn lớn, đi dây lâu, đĩa và thời gian chạy | thêm việc firmware và kiểm lại firmware |
 
-Đề xuất của Claude: **B**, vì khuôn nhỏ hơn một phần ba, lượt chạy nhanh
+**Quân chọn B (2026-11-14).** Đề xuất của Claude lúc đó cũng là **B**, vì khuôn nhỏ hơn một phần ba, lượt chạy nhanh
 hơn, và bản firmware rút gọn vẫn chứng minh được tiêu chí chính (ảnh MNIST
 khớp từng bit qua NNA). Bản firmware đầy đủ vẫn chạy được trên RTL gốc.
 
@@ -48,6 +48,14 @@ khớp từng bit qua NNA). Bản firmware đầy đủ vẫn chạy được tr
    cổng với `soc_ram`. Chọn RAM tổng hợp hay macro bằng tham số, để RTL gốc
    và CI không đổi. Kiểm: Verilator với mô hình hành vi của macro, chạy
    `soc-test` và 100 ảnh.
+   **1a xong (2026-11-14):** `rtl/soc/soc_sram_bank.sv`, mô hình chu kỳ
+   của macro `sim/sram/sky130_sram_2kbyte_1rw1r_32x512_8.sv`, và
+   `make sram-test` (thêm vào CI) so khối ghép 8 macro với `soc_ram` từng
+   chu kỳ: 200.000 chu kỳ seed 1 và 1.000.000 chu kỳ seed 7, 0 sai lệch.
+   Cài 3 lỗi vào khối ghép: bắt 2 (bỏ thanh ghi giữ, chọn bank chưa
+   chốt); lỗi thứ 3 (coi lần ghi như lần đọc) chỉ đổi `rdata` sau một lần
+   ghi, đúng vùng hợp đồng cho phép khác, nên test không bắt là đúng.
+   **1b còn lại:** ghép vào `soc_top` bằng tham số và chạy cả SoC.
 2. (Phương án B) firmware rút gọn và đo kích thước; kiểm 1.000 ảnh.
 3. Tổng hợp cả SoC với macro là hộp đen; đếm cell, xem đường dài nhất.
 4. OpenLane cho cả SoC: đặt macro bằng tay (file vị trí), PDN cho macro,
