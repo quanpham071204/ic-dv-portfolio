@@ -13,7 +13,7 @@
 module soc_top #(
     parameter int unsigned CPU_RAM_WORD_BITS /* verilator public */ = 13, // 32 KB
     parameter int unsigned TENSOR_RAM_WORD_BITS /* verilator public */ = 14, // 64 KB
-    parameter bit USE_SRAM_MACROS /* verilator public */ = 0
+    parameter int unsigned USE_SRAM_MACROS /* verilator public */ = 0
 ) (
     input  logic clk,
     input  logic resetn,
@@ -115,7 +115,7 @@ module soc_top #(
         else         ram_ready <= ram_en;
     end
 
-    if (USE_SRAM_MACROS) begin : g_cpu_sram
+    if (USE_SRAM_MACROS != 0) begin : g_cpu_sram
         soc_sram_bank #(
             .WORD_ADDR_BITS (CPU_RAM_WORD_BITS)
         ) u_cpu_ram (
@@ -171,7 +171,7 @@ module soc_top #(
         .ram_wdata (tram_wdata)
     );
 
-    if (USE_SRAM_MACROS) begin : g_tensor_sram
+    if (USE_SRAM_MACROS != 0) begin : g_tensor_sram
         soc_sram_bank #(
             .WORD_ADDR_BITS (TENSOR_RAM_WORD_BITS)
         ) u_tensor_ram (

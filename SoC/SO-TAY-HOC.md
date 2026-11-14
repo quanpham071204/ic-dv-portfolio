@@ -218,6 +218,18 @@ Chưa kiểm: CI dùng Verilator 5.020; lớp `RamAccess` dùng
 `Verilated::scopeFind`, sẽ biết có chạy trên 5.020 không khi CI chạy
 commit này. `soc-test-sram` chưa đưa vào CI.
 
+Kết quả CI (Claude cloud kiểm, cùng ngày): CI của `fcc4a1e` **hỏng ở
+`make lint`**, không phải ở `RamAccess`. Verilator 5.020 báo `WIDTHTRUNC`:
+`-GUSE_SRAM_MACROS=1` truyền số 32 bit vào tham số kiểu `bit` (1 bit), và
+`-Wall` biến cảnh báo thành lỗi; Verilator 5.053 trên máy Quân không báo
+nên lượt duyệt trên máy không thấy. Sửa: tham số đổi sang `int unsigned`,
+hai điều kiện `generate` viết `USE_SRAM_MACROS != 0`. Kiểm lại trên cloud
+bằng Verilator 5.020: `make lint` sạch, `sram-test` PASS, `soc-test` và
+`soc-test-sram` PASS, 100 ảnh ở cả hai kiểu RAM ra cùng 112.453.847 chu kỳ,
+100/100 khớp, 99 nhãn đúng; `scopeFind` chạy được trên 5.020. Bài học:
+máy duyệt và CI dùng hai bản công cụ khác nhau thì "đạt trên máy" chưa
+phải "đạt trên CI"; kiểm cả trên bản cũ nhất mà dự án hỗ trợ.
+
 ### Chạy lại Vivado và UVM trên máy Quân (2026-11-14, T035: Codex làm, Claude duyệt)
 
 Phiên Claude chuyển từ cloud xuống laptop (`claude --teleport`) để chạy được
