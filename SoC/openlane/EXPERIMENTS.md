@@ -298,3 +298,36 @@ instead of about 112, so the level-3 buffers drive about 9 each; some may
 still exceed 10 because the split is not even. Longer leaf nets may cost
 clock slew and add antenna diodes.
 Commands: NNA_PDK_ROOT=/home/user/m6-pdk bash openlane/run_variant.sh 17 openlane/nna/variant-17.json (18 likewise).
+
+17 and 18: the first attempt of both was killed at detailed routing when the
+cloud worker restarted (Docker stopped with it); the partial directories are
+kept locally as runs/killed-m6-50mhz-17 and -18. Both re-run unchanged.
+
+17 finished: container exit 2, no final/. Max cap 2 nets, both level-3 clock
+nets (clknet_3_5__leaf_clk 0.224 pF, clknet_3_6__leaf_clk 0.207 pF, limit
+0.2); setup +0.4027 ns, hold +0.0631 ns, slew 0, antenna 0, area 92123.4 um2,
+fanout 348. Prediction wrong in its main point: the CTS log shows 108 leaf
+buffers against 105 in run 15. The clusters were already limited by the
+50 um diameter, not by the size 25, so lowering the size changed little.
+Rejected.
+
+18 finished: container exit 0, final/ present, analyzer CLEAN. Setup +0.4705
+ns (run 14: +0.3638), hold +0.0482 ns (+0.0455), slew/cap/antenna/DRC/LVS 0,
+cell area 90525.6 um2 (91874.4), 16033 instances (16178). CTS: 73 leaf
+buffers, 3 levels (predicted about 71). Fanout count 358 (361), but counted
+by real loads only: 15 nets over 10 (run 15: 23), all clock, largest 12
+(run 15: 17): 3 level-3 buffers with 12 leaves each, 12 leaf buffers with 10
+flip-flops plus one more load. Better than run 14 on every signoff number.
+
+Why diodes inflate the count (sky130_fd_sc_hd tt liberty): DIODE pin of
+diode_2 0.000878 pF, against 0.001678 (dfxtp_1/D), 0.001462 (and2_1/A),
+0.003917 (clkbuf_8/A). A diode loads a net about half as much as the
+smallest gate input, but the fanout check counts it as a full load. Slew and
+cap, which the fanout limit exists to protect, are measured directly and are
+0 at all nine corners.
+
+19 and 20 (Claude), relative to 18, ONE change each, run in parallel:
+19: CTS_SINK_CLUSTERING_SIZE 10 -> 9. 20: 10 -> 8.
+Target: the 12 leaf buffers with 11 loads (10 flops + one). Prediction:
+leaves stop exceeding 10; the number of leaves rises (about 81 and 92), so the
+level-3 buffers may exceed 10 more often unless CTS adds a level. Watch hold.
