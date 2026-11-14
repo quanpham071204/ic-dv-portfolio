@@ -47,7 +47,17 @@ không tự có GDS, phải chạy lại flow. `resolved.json` giữ cấu hình
 `input-config.json` (nếu có) giữ cấu hình đầu vào ngắn. Nhật ký thử:
 [EXPERIMENTS.md](EXPERIMENTS.md); bảng số liệu: [comparison.md](../reports/m6/comparison.md).
 
-## Kết quả mới nhất — lượt 14
+## Kết quả mới nhất — lượt 19 (mặc định từ 2026-11-14)
+
+Lượt 19 chỉ khác lượt 14 ở cách gom cụm cây clock (`CTS_SINK_CLUSTERING_SIZE`
+9, `CTS_SINK_CLUSTERING_MAX_DIAMETER` 100). Sạch: setup +0.4594 ns, hold
++0.0618 ns, slew/cap/antenna/DRC/LVS 0, cell 90813.3 µm². Fanout tính theo
+tải thật (không đếm diode): 4 driver vượt 10, đều là bộ đệm clock tầng 3.
+Các lượt 15–20 chạy trên máy cloud, cùng image và cùng bản PDK; lượt 15 lặp
+lại lượt 14 và ra đúng mọi số kiểm cuối. Chi tiết: `EXPERIMENTS.md`.
+Chạy từ `SoC/`: `bash openlane/run_variant.sh TAG` (mặc định đọc `nna/config.json`).
+
+### Lịch sử: lượt 11a–14
 
 | Lượt | Setup ns | Hold ns | Slew/cap | Antenna dây/chân | Cell µm² | Flow exit |
 |---|---:|---:|---:|---:|---:|---:|
@@ -57,7 +67,7 @@ không tự có GDS, phải chạy lại flow. `resolved.json` giữ cấu hình
 | 13 | +0.5667 | +0.0464 | 0/0 | 2/2 | 87517.7 | không biết |
 | 14 | +0.3638 | +0.0455 | 0/0 | 0/0 | 91874.4 | 0 |
 
-Bộ kiểm vật lý 14: **PASS**; M6 chưa đóng. Chọn cấu hình 14 làm mặc định sau khi flow và analyzer cùng qua.
+Bộ kiểm vật lý 14: **PASS**. Cấu hình 14 là mặc định đến 2026-11-14, sau đó được lượt 19 thay.
 Chi tiết: `../../AI/T031-M6-KETQUA.md`.
 
 ## Chạy một biến thể và kiểm kết quả

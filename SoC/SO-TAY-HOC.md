@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-13, Claude (cloud) rà lại sổ để AI giảng bài (Codex) bắt kịp: mục 2.0 "Tình trạng hiện tại", mục 7.20b (thiết kế vật lý từ con số không) và 7.24–7.27 (M6), Q12–Q14, nhóm bài 9.14, thuật ngữ và danh sách kiểm cho M6; viết lại L44–L46 theo khuôn đầy đủ. Dự án: M0–M7 đã đóng, đặc tả v0.8, đã gộp vào `main`.
+Cập nhật lần cuối: 2026-11-14, Claude (cloud) chạy lại OpenLane trên máy thứ hai và sửa fanout (lượt 15–20): lượt 15 tái lập đúng lượt 14; lượt 19 thành mặc định mới, sạch và tốt hơn lượt 14 ở mọi số kiểm cuối. Thêm L47, L48, mục 7.24b, viết lại 7.25, cập nhật mục 2.0, Q12, Q13, bài 14.6. Dự án: M0–M7 đã đóng, đặc tả v0.8.
 
 ## 0. Sổ này dùng thế nào
 
@@ -67,8 +67,9 @@ Quân không theo sát, và Quân yêu cầu giảng lại từ đầu, càng ch
 tốt. Giảng chậm và theo thứ tự: mục 7.20b (thiết kế vật lý từ con số không,
 có một đường setup và một đường hold tính bằng số thật), 7.21 (luồng từ RTL
 đến GDS, góc PVT), 7.22 (setup, hold, slack), 7.23 (slew, cap, antenna, DRC,
-LVS), 7.24 (mười bốn lượt chạy, đọc như một chuỗi thí nghiệm), 7.25 (fanout
-và diode), 7.26 (công suất), 7.27 (FPGA). Sau đó mới đọc các lỗi L32–L46,
+LVS), 7.24 (mười bốn lượt chạy, đọc như một chuỗi thí nghiệm), 7.24b (sáu
+lượt sửa fanout trên máy thứ hai), 7.25 (fanout: đếm cái gì, cái gì vượt
+thật), 7.26 (công suất), 7.27 (FPGA). Sau đó mới đọc các lỗi L32–L48,
 làm nhóm bài 9.14 và tập Q12–Q14. Hai lỗi nên kể lại bằng lời mình trước
 tiên: L38 (ba giả thuyết, một sai) và L40 (mã thoát 0 chưa phải là đạt).
 
@@ -112,7 +113,7 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 
 ### 2.0 Tình trạng hiện tại (đọc mục này trước)
 
-Viết ngày 2026-11-13 tại commit `903ad49`. Mọi con số dưới đây đều có ở
+Viết ngày 2026-11-13 tại commit `903ad49`; cập nhật 2026-11-14 sau các lượt 15–20. Mọi con số dưới đây đều có ở
 bảng kết quả hoặc file report được dẫn; mục này chỉ gom lại.
 
 **Mốc.** Cả tám mốc của đặc tả đã đóng. Đặc tả ở bản v0.8. Nhánh làm việc
@@ -126,7 +127,7 @@ bảng kết quả hoặc file report được dẫn; mục này chỉ gom lại
 | M3 | Kiểm chứng NNA | UVM 9 test, functional coverage 100%; code coverage engine 99,34% dòng / 98,41% nhánh; formal an toàn không giới hạn chu kỳ; 33/33 lỗi tiêm có phản ví dụ | Mục 7.10–7.12; L18–L24 |
 | M4 | Ghép SoC | 1.000/1.000 ảnh khớp từng bit qua firmware thật; 47 lỗi tiêm: 39 bắt, 2 tương đương, 6 lỗi build | Mục 7.13–7.19; L25–L27, L29, L30 |
 | M5 | Đo tăng tốc | 33,59 lần so với mô hình chuẩn; 12,17 lần so với C tối ưu tay; Sobel 45,7 và blur 43,9 lần | Mục 7.20; L28 |
-| M6 | Thiết kế vật lý, Level 1 | NNA ra GDS trên sky130, 50 MHz, sạch ở lượt 14; công suất và FPGA đã đo; ba giới hạn bên dưới | Mục 7.21–7.27; L31–L46 |
+| M6 | Thiết kế vật lý, Level 1 | NNA ra GDS trên sky130, 50 MHz; sạch ở lượt 14, tái lập ở lượt 15, bản mặc định hiện tại là lượt 19; công suất và FPGA đã đo; ba giới hạn bên dưới | Mục 7.20b–7.27; L31–L48 |
 | M7 | README | Có hình kiến trúc, bảng kết quả, bước tái hiện | `README.md` |
 
 **Số của M6 (chỉ riêng khối NNA, không gồm CPU và RAM).**
@@ -134,35 +135,72 @@ bảng kết quả hoặc file report được dẫn; mục này chỉ gom lại
 | Chỉ số | Giá trị | Nguồn |
 |---|---|---|
 | Công nghệ, clock | sky130A, thư viện `sky130_fd_sc_hd`, chu kỳ 20 ns (50 MHz), 9 góc | `openlane/nna/config.json` |
-| Setup / hold xấu nhất | +0,3638 ns / +0,0455 ns | `reports/m6/run-14/timing-summary.rpt` |
-| Slew, cap, antenna, DRC, LVS | 0 vi phạm | `reports/m6/run-14/metrics.json` |
-| Diện tích cell / lõi / die | 91.874,4 / 208.940 / 224.595 µm² | `reports/m6/run-14/summary.json` |
-| Số instance theo metric của flow | 16.178 | cùng file |
-| Tần số ước lượng từ slack | 50,93 MHz (không phải quét tần số) | cùng file; mục 7.22 |
-| Công suất, một ảnh MNIST | 4,091753 mW ở tt/25°C/1,8 V; 30,7340 µJ mỗi ảnh | `reports/m6/power/summary.json`; mục 7.26 |
+| Lượt mặc định | Lượt 19 (từ 2026-11-14); lượt 14 là bản sạch trước đó | `openlane/nna/config.json`; mục 7.24b |
+| Setup / hold xấu nhất | +0,4594 ns / +0,0618 ns (lượt 14: +0,3638 / +0,0455) | `reports/m6/run-19/timing-summary.rpt` |
+| Slew, cap, antenna, DRC, LVS | 0 vi phạm | `reports/m6/run-19/metrics.json` |
+| Diện tích cell / lõi / die | 90.813,3 / 208.940 / 224.595 µm² (lượt 14: cell 91.874,4) | `reports/m6/run-19/summary.json` |
+| Số instance theo metric của flow | 16.070 (lượt 14: 16.178) | cùng file |
+| Tần số ước lượng từ slack | 51,18 MHz (không phải quét tần số) | cùng file; mục 7.22 |
+| Fanout | Metric đếm 345 driver vượt 10; tính riêng tải thật (không đếm diode) chỉ 4, đều là bộ đệm clock tầng 3, lớn nhất 15 tải (lượt 14: 23, lớn nhất 17) | `reports/m6/run-19/analysis.txt`; mục 7.25 |
+| Công suất, một ảnh MNIST | 3,650224 mW ở tt/25°C/1,8 V; 27,4176 µJ mỗi ảnh (lượt 14: 4,091753 mW, 30,7340 µJ) | `reports/m6/power-19/summary.json`; mục 7.26 |
 | FPGA Artix-7, cả SoC | 2.701 LUT, 1.603 FF, 24 BRAM36 tương đương, 5 DSP | `reports/m6/fpga-soc-v2/`; mục 7.27 |
 | FPGA, timing nội bộ | Đạt 50 MHz; ước lượng 72,47 MHz | cùng thư mục |
 
-**Ba giới hạn nêu công khai, không sửa.** (1) 361 driver vượt giới hạn
-fanout 10, lớn nhất 35 (mục 7.25). (2) Trên FPGA, hold âm ở biên khối khi
+**Ba giới hạn nêu công khai.** (1) Fanout: sau khi sửa, còn 4 bộ đệm clock
+tầng 3 kéo 11 đến 15 bộ đệm lá; metric của flow vẫn ghi 345 vì đếm cả diode
+antenna (mục 7.25, L47). (2) Trên FPGA, hold âm ở biên khối khi
 chạy out-of-context: NNA −1,528 ns, SoC −1,249 ns (mục 7.27). (3) Level 2,
 tức làm layout cả SoC với SRAM macro, chưa thử; đặc tả v0.8 coi là tùy chọn.
 
-**Điều chưa được kiểm lại bởi bên thứ hai.** OpenLane, Vivado và mô phỏng
-công suất chỉ chạy trên máy Quân, do Codex và phiên Claude trên máy thực
-hiện. Bên duyệt (Claude trên cloud) đối chiếu report đã commit với con số
-báo cáo và chạy lại năm lệnh nền, nhưng không tái lập được ba công cụ đó.
-Khi giảng, nói đúng mức này: "đã chạy, có report; bên duyệt đối chiếu
-report, không chạy lại".
+**Mức kiểm chứng.** OpenLane lượt 01–14, Vivado và lần đo công suất đầu
+chạy trên máy Quân. Ngày 2026-11-14, Claude chạy OpenLane trên một máy thứ
+hai (cloud), cùng image đã khóa digest và cùng bản PDK: lượt 15 lặp lại
+nguyên cấu hình lượt 14 và ra đúng mọi số kiểm cuối; đo công suất trên
+netlist lượt 15 ra đúng 4,091753 mW. Netlist và SDC của hai lượt trùng từng
+byte; file SPEF khác nhau nhưng không làm đổi con số nào. Vivado chưa được
+chạy lại trên máy thứ hai. Khi giảng: "OpenLane và công suất đã được tái
+lập trên máy thứ hai; FPGA chỉ có report từ máy Quân".
 
 **Ai làm gì trong M6.** Lượt 01–03 và 12–14, đo công suất, FPGA: Codex
-(GPT). Lượt 04–11: phiên Claude trên máy Quân. Gemini được giao tiếp quản
+(GPT). Lượt 04–11: phiên Claude trên máy Quân. Lượt 15–20 và đo công suất
+trên lượt 15, 19: Claude trên cloud, theo yêu cầu "sửa fanout" của Quân. Gemini được giao tiếp quản
 một lần nhưng không để lại thay đổi nào trên đĩa (L37). Quân quyết định
 cho chạy lượt 14 và quyết định đóng M6 ở Level 1.
 
-**Việc còn có thể làm, không bắt buộc.** Sửa fanout rồi chạy lại; quét tần
+**Việc còn có thể làm, không bắt buộc.** Sửa 4 bộ đệm clock tầng 3 (cần
+đổi cấu trúc cây clock, không phải một tham số cỡ); chạy lại Vivado trên
+máy thứ hai; quét tần
 số thật thay cho ước lượng; thử Level 2 với CPU RAM 32 KB; đo bản C với
 `-O3`; đặt tên repo (câu hỏi để ngỏ số 1 của đặc tả).
+
+### Sửa fanout và tái lập M6 trên máy thứ hai (2026-11-14, Claude cloud, Quân yêu cầu)
+
+Quân yêu cầu sửa fanout và chạy lại trên cloud trong lúc tắt máy. Môi
+trường: image OpenLane 2.3.10 cùng digest, PDK sky130 cùng bản `0fe599b`
+như lượt 01–14; Quân duyệt một môi trường cloud mới cho phép tải image.
+Cloud có sẵn Docker nhưng daemon chưa bật; ở phiên trước Claude đã nói nhầm
+là cloud không có Docker.
+
+| Lượt | Thay đổi so với mốc | Kết quả | Quyết định |
+|---|---|---|---|
+| 15 | Không đổi gì (lặp lượt 14) | Mọi số kiểm cuối trùng lượt 14 | Xác nhận máy cloud tái lập được |
+| 16 | Chạy thêm bước sửa thiết kế sau khi chèn diode | Fanout 361 → 53, nhưng setup −4,12 ns, slew 3.457 chân | Loại (L48) |
+| 17 | Cỡ cụm clock 25 → 10 | Gần như không đổi cây clock; 2 vi phạm cap | Loại, dự đoán sai |
+| 18 | Cỡ cụm 10, đường kính cụm 50 → 100 µm | Sạch; tải thật vượt 10: 23 → 15 | Tốt, chưa phải tốt nhất |
+| 19 | Cỡ cụm 9, đường kính 100 µm | Sạch; tải thật vượt 10: 4; setup +0,4594, hold +0,0618 | **Chọn làm mặc định** |
+| 20 | Cỡ cụm 8, đường kính 100 µm | Sạch; tải thật vượt 10: 6; setup +0,2894 | Loại |
+
+Phát hiện chính (L47): trong 361 vi phạm fanout của lượt 14, 338 dây chỉ
+vượt giới hạn vì diode antenna được đếm là tải; chỉ 23 dây vượt thật, đều ở
+cây clock. Đo công suất bằng Verilator 5.054 (cài từ conda-forge vì bản
+5.020 trên cloud không ghi được SAIF): netlist lượt 15 ra đúng 4,091753 mW;
+netlist lượt 19 ra 3,650224 mW, 27,4176 µJ mỗi ảnh. Lượt 17 và 18 bị dừng
+một lần giữa chừng do phiên cloud khởi động lại; đã chạy lại nguyên cấu
+hình, mã thoát lấy bằng `docker wait` (cùng bài học L42).
+
+Đã kiểm: mọi con số trên đọc từ `reports/m6/run-15` đến `run-20`,
+`power-15`, `power-19` và netlist cuối của từng lượt. Chưa kiểm: Vivado
+không chạy lại; UVM, formal, 1.000 ảnh không chạy lại vì RTL không đổi.
 
 ### Dọn ghi chú bàn giao cũ (2026-11-13, Quân yêu cầu)
 
@@ -2069,6 +2107,74 @@ Administrator.
 **Bài học.** Không nói "đã sửa" khi mới tạo bản sao lưu. Không nhầm "phần
 mềm có tên trong registry" với "đường dẫn đã kiểm là chạy được".
 
+### L47 — Đếm vi phạm mà không hỏi phép kiểm đếm cái gì
+
+- **Phát hiện bởi:** Claude (cloud) khi bắt đầu sửa fanout, 2026-11-14.
+  **Loại:** đọc sai bản chất một con số trong report.
+
+**Hiện tượng.** Report lượt 14 ghi 361 driver vượt giới hạn fanout 10. Sổ,
+README và câu phỏng vấn mẫu đều nêu "361 vi phạm fanout" như một con số về
+thiết kế.
+
+**Vì sao.** Phép kiểm fanout của OpenSTA đếm mọi chân nối vào một dây, kể
+cả chân của diode antenna. Bước chèn diode chạy sau bước sửa fanout, nên
+nó đẩy hàng trăm dây đang có 10 tải lên 11 đến 21 "tải".
+
+**Xung đột.** Muốn sửa 361 vi phạm thì phải biết vi phạm là gì. Nếu coi cả
+361 là thật, cách sửa tự nhiên là sửa thêm sau khi chèn diode, và cách đó
+làm hỏng slew và timing (L48).
+
+**Lý thuyết.** Một con số trong report là kết quả của một quy tắc đếm cụ
+thể. Trước khi sửa, đọc ngược về dữ liệu gốc: ở đây là netlist cuối, đếm
+theo loại cell của từng tải. Giới hạn fanout là quy tắc gần đúng để bảo vệ
+slew và điện dung; diode có điện dung chỉ bằng 0,5 đến 0,6 một chân cổng
+thường.
+
+**Ví dụ bằng số.** Lượt 15 (trùng lượt 14): 361 dây có hơn 10 chân; 338
+dây có tối đa 10 tải thật; 127 dây có đúng 10 tải thật và 11 diode. Chỉ 23
+dây có hơn 10 tải thật, đều ở cây clock, lớn nhất 17.
+
+**Cách xử lý.** Viết đoạn đếm tải theo loại cell trên netlist cuối, dùng
+cho mọi lượt từ 15 đến 20. Nhắm sửa vào 23 dây clock bằng tham số của CTS.
+Báo cả hai con số: metric của flow (345 ở lượt 19) và số tải thật (4).
+
+**Bài học.** Trước khi sửa một vi phạm, hỏi phép kiểm đếm cái gì và mở dữ
+liệu gốc xem từng trường hợp. Một con số đúng theo quy tắc đếm vẫn có thể
+nói sai về thiết kế.
+
+### L48 — Sửa cho con số đẹp mà làm hỏng thứ con số đó bảo vệ
+
+- **Phát hiện bởi:** lượt 16 (Claude, cloud), 2026-11-14. **Loại:** tối ưu
+  sai mục tiêu.
+
+**Hiện tượng.** Chạy thêm một bước sửa thiết kế sau khi chèn diode. Metric
+fanout giảm từ 361 xuống 53, đúng như dự đoán. Nhưng slew vi phạm 3.457
+chân trên 337 dây, cap 18, antenna 3 dây, setup −4,1222 ns với 226 điểm
+cuối vi phạm.
+
+**Vì sao.** Bước sửa thêm chèn 793 bộ đệm cỡ yếu nhất (`buf_1`) để chia
+dây; mỗi bộ đệm mới kéo khoảng 10 tải, một nửa là diode. Các bước sau nó
+(sửa antenna, tối ưu timing) không tăng cỡ những bộ đệm này. Ngay trước khi
+đi dây, ước lượng slew đã là 0,92 ns so với mục tiêu 0,50 ns.
+
+**Xung đột.** Giới hạn fanout tồn tại để giữ slew và điện dung. Ép metric
+fanout xuống bằng bộ đệm yếu làm chính slew và điện dung hỏng, và mỗi bộ
+đệm thêm vào đường dữ liệu còn tốn thời gian.
+
+**Lý thuyết.** Một metric là đại diện cho một mục tiêu. Khi tối ưu thẳng
+vào metric, có thể đạt metric mà mất mục tiêu. Ở đây mục tiêu (slew, cap)
+đo được trực tiếp, nên phải xem nó chứ không chỉ xem đại diện.
+
+**Ví dụ bằng số.** Dây `net3259`: bộ đệm `buf_1` kéo 10 tải gồm 5 diode;
+slew 1,779 ns ở góc max_ss, giới hạn 0,75 ns, vượt 137%.
+
+**Cách xử lý.** Loại lượt 16, không đổi `config.json`. Dự đoán viết trước
+có nêu rủi ro setup nhưng đánh giá quá nhẹ; ghi lại trong
+`openlane/EXPERIMENTS.md`. Chuyển sang sửa đúng 23 dây vượt thật (L47).
+
+**Bài học.** Sau mỗi thay đổi, xem cả những chỉ số mà thay đổi đó không
+nhắm tới. Khi metric và mục tiêu tách rời nhau, đo mục tiêu.
+
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
 - [ ] Tài nguyên dùng chung: đã liệt kê mọi bên dùng, kể cả stack? (L01)
@@ -2122,6 +2228,9 @@ mềm có tên trong registry" với "đường dẫn đã kiểm là chạy đ�
 - [ ] Con số công suất: hoạt động lấy từ đâu, mặc định hay mô phỏng workload thật? (L44)
 - [ ] Công cụ báo thành công: mọi cổng vào ra đã có ràng buộc thời gian chưa? (L45)
 - [ ] Tần số báo cáo: là quét thật hay suy từ slack, và cho đường nội bộ hay cả biên? (mục 7.22, 7.27)
+- [ ] Một số đếm vi phạm: phép kiểm đếm những gì, đã mở dữ liệu gốc xem từng trường hợp chưa? (L47)
+- [ ] Sửa để giảm một metric: thứ mà metric đó bảo vệ có được đo lại không? (L48)
+- [ ] Đổi máy chạy: đã lặp lại một lượt cũ không đổi gì để so trước chưa? (mục 7.24b)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
 
@@ -2843,7 +2952,7 @@ testbench để hai bên không lệch nhau.
 
 ### 7.20b Thiết kế vật lý từ con số không (đọc trước 7.21)
 
-Mục này dành cho người chưa từng làm layout. Mọi con số lấy từ lượt 14.
+Mục này dành cho người chưa từng làm layout. Mọi con số lấy từ lượt 14; lượt 19 (mặc định hiện tại) có số khác chút ít, xem mục 2.0.
 
 **1. RTL chưa phải là mạch.** RTL nói "mỗi cạnh clock, thanh ghi này nhận
 tổng của hai thanh ghi kia". Nhà máy thì cần hình vẽ: mỗi lớp kim loại,
@@ -3057,31 +3166,89 @@ Bốn điều rút ra từ bảng, đều kiểm được bằng số trong bả
    giảm, kết quả tăng từ 21 lên 30; tham số được hoàn lại và giả thuyết bị
    loại (L38).
 
-### 7.25 Fanout, và vì sao diode làm con số này tăng (M6)
+### 7.24b Sáu lượt sửa fanout trên máy thứ hai (M6, 2026-11-14)
 
-Fanout của một đầu ra là số chân nó phải kéo. Giới hạn đang đặt là 10.
-Nhiều tải hơn nghĩa là điện dung lớn hơn, cạnh chậm hơn; giới hạn fanout
-là một cách chặn sớm chuyện đó trước khi có dây thật.
+Các lượt 15–20 chạy trên cloud, cùng image và cùng bản PDK với lượt 01–14.
+Nguồn: `reports/m6/run-15` đến `run-20`, `openlane/EXPERIMENTS.md`. Cột
+"Tải thật > 10" đếm trong netlist cuối các dây có hơn 10 tải không phải
+diode.
 
-Nhìn cột Fanout ở bảng 7.24: các lượt không chèn diode sớm có 27 đến 48
-vi phạm; ba lượt chèn diode sớm có 186, 204, 361; lượt 11b với ngưỡng
-thấp nhất có 739. Mỗi diode gắn vào một dây được đếm là thêm một tải của
-driver kéo dây đó. Hạ ngưỡng từ 200 xuống 150 µm ở lượt 14 chèn diode vào
-nhiều dây hơn, antenna về 0, và số driver vượt giới hạn fanout tăng từ 204
-lên 361.
+| Lượt | Thay đổi | Setup / hold ns | Slew / cap / antenna | Cell µm² | Metric fanout | Tải thật > 10 | Lớn nhất |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 15 | Không đổi (lặp lượt 14) | +0,3638 / +0,0455 | 0 / 0 / 0 | 91.874,4 | 361 | 23 | 17 |
+| 16 | Sửa thiết kế thêm sau khi chèn diode | −4,1222 / +0,0467 | 3.457 / 18 / 3 | 95.115 | 53 | — | — |
+| 17 | Cỡ cụm clock 25 → 10 | +0,4027 / +0,0631 | 0 / 2 / 0 | 92.123,4 | 348 | — | — |
+| 18 | Cỡ cụm 10, đường kính 100 µm | +0,4705 / +0,0482 | 0 / 0 / 0 | 90.525,6 | 358 | 15 | 12 |
+| 19 | Cỡ cụm 9, đường kính 100 µm | +0,4594 / +0,0618 | 0 / 0 / 0 | 90.813,3 | 345 | 4 | 15 |
+| 20 | Cỡ cụm 8, đường kính 100 µm | +0,2894 / +0,0591 | 0 / 0 / 0 | 90.973,5 | 344 | 6 | 16 |
 
-Trong 361 driver đó có 23 thuộc cây clock và 338 thuộc dữ liệu và điều
-khiển; lớn nhất là 35 tải. Một ví dụ ghi trong `../AI/T033-M6-REPORT.md`:
-một driver clock kéo 17 bộ đệm clock và 18 diode. Con số 361 nằm ở dòng
-`MAX FANOUT` của `reports/m6/run-14/analysis.txt` và ở `metrics.json`.
+Lượt 16 và 17 không đi tới thư mục `final/`, nên không có netlist cuối để
+đếm tải thật. Ba điều rút ra:
 
-Vì sao vẫn đóng M6: flow của OpenLane trong cấu hình này không coi fanout
-là lỗi chặn, và thứ mà giới hạn fanout muốn bảo vệ (slew và cap) được đo
-trực tiếp sau khi trích dây thật và đều bằng 0 ở chín góc. Vì sao vẫn phải
-nêu ra: 361 là con số có trong report, người đọc sẽ hỏi. Câu trả lời đúng
-là "có vi phạm fanout, đo trực tiếp thì slew và cap sạch, tôi chưa sửa",
-không phải "không có vi phạm". Hướng sửa chưa thử: chạy sửa fanout sau khi
-chèn diode và trước detailed routing, xử lý riêng cây clock.
+1. **Lặp lại trước khi so sánh.** Lượt 15 không đổi gì, chỉ để biết máy mới
+   có ra cùng kết quả không. Nếu không có lượt này, mọi khác biệt ở lượt
+   16–20 có thể là do máy chứ không do tham số.
+2. **Sửa đúng con số có thể làm hỏng mục đích của nó** (L48). Lượt 16 hạ
+   metric fanout từ 361 xuống 53 nhưng slew và setup hỏng nặng.
+3. **Tham số chỉ có tác dụng khi nó là giới hạn đang chặn.** Lượt 17 hạ cỡ
+   cụm từ 25 xuống 10 mà cây clock gần như không đổi (108 bộ đệm lá so với
+   105), vì cụm vốn đã bị chặn bởi đường kính 50 µm. Nới đường kính ở lượt
+   18 thì cỡ cụm mới có tác dụng: 73 bộ đệm lá.
+
+### 7.25 Fanout: đếm cái gì, và cái gì thật sự vượt (M6)
+
+**Fanout là gì.** Fanout của một đầu ra là số chân nó phải kéo. Giới hạn
+đang đặt là 10. Nhiều tải hơn thì điện dung lớn hơn và cạnh chậm hơn; giới
+hạn fanout là một cách chặn sớm chuyện đó trước khi có dây thật. Nó là một
+quy tắc gần đúng: thứ thật sự cần giữ là slew và điện dung, và hai thứ này
+được đo trực tiếp sau khi trích dây.
+
+**Con số 361 của lượt 14 gồm những gì.** Phép kiểm fanout đếm mọi chân nối
+vào dây, kể cả chân của diode antenna. Đếm lại trong netlist cuối của lượt
+15 (trùng từng byte với lượt 14):
+
+| Nhóm | Số dây | Ví dụ |
+|---|---:|---|
+| Tối đa 10 tải thật, vượt chỉ vì diode | 338 | 127 dây có đúng 10 tải thật và 11 diode |
+| Bộ đệm clock tầng 3 kéo hơn 10 bộ đệm lá | 8 | `clkbuf_3_5__f_clk`: 17 bộ đệm lá và 18 diode |
+| Bộ đệm lá kéo hơn 10 flip-flop | 15 | `clkbuf_leaf_34_clk`: 14 flip-flop |
+
+Vì sao diode bị đếm mà không đáng lo bằng một tải thường: theo thư viện
+sky130 ở góc điển hình, chân diode có điện dung 0,000878 pF, so với
+0,001462 pF của chân vào `and2_1` và 0,001678 pF của chân D flip-flop
+`dfxtp_1`. Một diode chỉ bằng 0,5 đến 0,6 một tải thường, và slew, cap của
+mọi dây có diode đều đã được đo trực tiếp và đạt.
+
+**Vì sao các diode xuất hiện sau bước sửa fanout.** Thứ tự các bước của
+flow (đọc trong `openlane/EXPERIMENTS.md`): sửa thiết kế sau global routing
+→ chèn diode sớm (heuristic) → sửa antenna → tối ưu timing → đi dây chi
+tiết. Bước sửa đã chia mỗi dây xuống tối đa 10 tải; bước chèn diode chạy
+sau nó và gắn thêm diode cạnh các tải ở xa. Hạ ngưỡng chèn diode từ 200
+xuống 150 µm ở lượt 14 làm diode gắn vào nhiều dây hơn, nên metric tăng từ
+204 lên 361 trong khi tải thật không đổi.
+
+**Thử cách sửa thẳng con số (lượt 16) và vì sao bị loại.** Chạy bước sửa
+thiết kế thêm một lần sau khi chèn diode. Bước đó chèn 793 bộ đệm cỡ yếu
+nhất (`buf_1`), mỗi cái kéo khoảng 10 tải trong đó một nửa là diode, và
+không bước nào sau đó tăng cỡ chúng. Metric fanout xuống 53, nhưng slew
+vi phạm trên 337 dây (tệ nhất 1,78 ns so với giới hạn 0,75) và setup âm
+4,12 ns. Bài học ở L48.
+
+**Sửa phần vượt thật (lượt 18–20).** 23 dây vượt thật đều ở cây clock, nên
+sửa ở bước dựng cây clock (CTS). CTS gom các flip-flop gần nhau thành cụm,
+mỗi cụm có một bộ đệm lá; các bộ đệm lá lại được gom lên tầng trên. Hai
+tham số: cỡ cụm tối đa (số flip-flop) và đường kính cụm tối đa. Lượt 19
+(cỡ 9, đường kính 100 µm) cho kết quả tốt nhất: không bộ đệm lá nào vượt
+10, chỉ còn 4 bộ đệm tầng 3 kéo 11, 12, 14 và 15 bộ đệm lá. Cụm nhỏ hơn
+nữa (lượt 20, cỡ 8) làm nhiều lá hơn, dồn phần vượt lên tầng 3 và mất 0,17
+ns setup.
+
+**Câu trả lời đúng khi bị hỏi.** "Metric fanout của flow vẫn ghi 345, vì nó
+đếm cả diode antenna. Đếm tải thật thì còn 4 bộ đệm clock tầng 3 vượt
+giới hạn, lớn nhất 15 tải. Slew và cap đo trực tiếp đều sạch ở chín góc.
+Sửa nốt 4 bộ đệm đó cần đổi cấu trúc cây clock, tôi chưa làm." Không nói
+"không có vi phạm fanout", và cũng không nói "có 345 vi phạm" mà không giải
+thích.
 
 ### 7.26 Công suất: vì sao phải mô phỏng một ảnh thật (M6)
 
@@ -3110,6 +3277,14 @@ Kết quả, lấy từ `reports/m6/power/summary.json`, góc tt/25°C/1,8 V, 50
 | Switching | 1,548090 mW | 0,898433 mW |
 | Leakage | 52,98 nW | 53,66 nW |
 | Tổng | 4,091753 mW | 3,137402 mW |
+
+Bảng trên là của netlist lượt 14. Trên netlist lượt 19 (mặc định hiện tại),
+cùng cách đo: internal 2,246771 mW, switching 1,403400 mW, tổng 3,650224 mW,
+27,4176 µJ mỗi ảnh; theo hoạt động mặc định 2,692646 mW. Thấp hơn lượt 14
+10,8%, phần lớn nhờ cây clock nhỏ hơn: số chân clock trong bảng độ phủ giảm
+từ 1.286 xuống 1.061. Đo lại trên netlist lượt 15 (trùng từng byte với lượt
+14) ra đúng 4,091753 mW, nên cách đo tái lập được trên máy thứ hai. Nguồn:
+`reports/m6/power-15/`, `reports/m6/power-19/`.
 
 Cửa sổ đo dài 375.560 chu kỳ, tức 7,5112 ms ở 50 MHz. Năng lượng cho một
 ảnh là công suất nhân thời gian: 4,091753 mW × 7,5112 ms = 30,734 µJ.
@@ -3302,28 +3477,38 @@ Phần này viết song ngữ: tiếng Việt để hiểu, tiếng Anh để t�
   more mutants were rejected by lint at build time; I report those
   separately, not as test detections.
 
-**Q12 — câu trả lời mẫu** (nhãn: *đã chạy, có report; bên duyệt đối chiếu report, không chạy lại công cụ*)
+**Q12 — câu trả lời mẫu** (nhãn: *đã chạy, có report; lượt mốc đã được tái lập trên máy thứ hai*)
 
 - *Việt:* Tôi đưa riêng bộ tăng tốc xuống layout bằng OpenLane trên sky130,
-  mục tiêu 50 MHz. Mất mười bốn lượt. Lượt đầu trượt setup; các lượt sau
-  đạt timing nhưng còn vi phạm slew, điện dung và antenna. Tôi đổi mỗi lượt
+  mục tiêu 50 MHz. Mười bốn lượt đầu để đạt sạch: lượt đầu trượt setup, các
+  lượt sau đạt timing nhưng còn slew, điện dung và antenna. Tôi đổi mỗi lượt
   một nhóm tham số và ghi dự đoán trước; có lượt dự đoán sai và tôi hoàn
   lại. Slew và antenna kéo ngược nhau vì diode chữa antenna lại thêm tải.
-  Lượt 14 sạch ở chín góc: setup dư 0,36 ns, hold dư 0,05 ns, slew, cap,
-  antenna, DRC, LVS đều 0, diện tích cell khoảng 0,092 mm². Giới hạn tôi
-  nêu thẳng: còn 361 vi phạm fanout chưa sửa, biên setup mỏng, tần số 50,9
-  MHz là suy từ slack chứ chưa quét, và tôi chưa làm layout cả SoC.
+  Sau đó tôi chạy lại lượt sạch trên một máy khác và ra đúng mọi con số, rồi
+  xử lý fanout. Lúc đầu report ghi 361 vi phạm fanout, nhưng khi đếm tải thật
+  trong netlist thì 338 dây chỉ vượt vì diode bị đếm là tải; chỉ 23 dây vượt
+  thật, đều ở cây clock. Chỉnh cách gom cụm cây clock còn 4 dây, và bản cuối
+  tốt hơn ở mọi số: setup dư 0,46 ns, hold dư 0,06 ns, slew, cap, antenna,
+  DRC, LVS đều 0, diện tích cell khoảng 0,091 mm². Giới hạn tôi nêu thẳng:
+  4 bộ đệm clock vẫn kéo 11 đến 15 tải, biên setup mỏng, tần số 51,2 MHz là
+  suy từ slack chứ chưa quét, và tôi chưa làm layout cả SoC.
 - *English:* I took the accelerator alone through OpenLane on sky130 at a
-  50 MHz target. It took fourteen runs. The first missed setup; later runs
-  met timing but still had slew, capacitance and antenna violations. I
-  changed one group of parameters per run and wrote the prediction first;
-  one prediction was wrong and I reverted it. Slew and antenna pull against
-  each other, because the diodes that fix antenna add load. Run 14 is clean
-  across nine corners: 0.36 ns of setup slack, 0.05 ns of hold slack, zero
-  slew, capacitance, antenna, DRC and LVS violations, about 0.092 mm² of
-  cell area. The limits I state openly: 361 fanout violations are not
-  fixed, the setup margin is thin, the 50.9 MHz figure is derived from
-  slack rather than swept, and the full SoC was not laid out.
+  50 MHz target. The first fourteen runs got it clean: the first missed
+  setup, later ones met timing but still had slew, capacitance and antenna
+  violations. I changed one group of parameters per run and wrote the
+  prediction first; one prediction was wrong and I reverted it. Slew and
+  antenna pull against each other, because the diodes that fix antenna add
+  load. I then re-ran the clean run on a second machine and got identical
+  numbers, and worked on fanout. The report said 361 fanout violations, but
+  counting real loads in the netlist showed that 338 nets exceeded the limit
+  only because antenna diodes are counted as loads; just 23 really did, all
+  in the clock tree. Changing the clock-tree clustering brought that to 4,
+  and the final run is better on every number: 0.46 ns of setup slack,
+  0.06 ns of hold slack, zero slew, capacitance, antenna, DRC and LVS
+  violations, about 0.091 mm² of cell area. The limits I state openly: four
+  clock buffers still drive 11 to 15 loads, the setup margin is thin, the
+  51.2 MHz figure is derived from slack rather than swept, and the full SoC
+  was not laid out.
 
 **Q13 — câu trả lời mẫu** (nhãn: *đã chạy, có report*)
 
@@ -3331,16 +3516,20 @@ Phần này viết song ngữ: tiếng Việt để hiểu, tiếng Anh để t�
   định tỉ lệ đổi mức chung chứ không phải của bài toán. Tôi mô phỏng
   netlist sau đặt dây chạy một ảnh MNIST, kiểm kết quả khớp mô hình C, ghi
   hoạt động từng tín hiệu ra file SAIF, rồi cho OpenSTA tính với điện dung
-  dây thật. Kết quả 4,09 mW ở góc điển hình, 50 MHz, tức khoảng 30,7 µJ mỗi
-  ảnh; con số mặc định là 3,14 mW, thấp hơn 23%. Đây là ước lượng: mô phỏng
+  dây thật. Trên bản layout cuối (lượt 19), kết quả 3,65 mW ở góc điển hình,
+  50 MHz, tức khoảng 27,4 µJ mỗi ảnh; con số mặc định là 2,69 mW, thấp hơn
+  26%. Trên bản layout trước (lượt 14) cùng cách đo cho 4,09 mW; phần lớn
+  chênh lệch đến từ cây clock nhỏ hơn. Đây là ước lượng: mô phỏng
   không trễ nên bỏ glitch, chỉ một ảnh, chỉ riêng bộ tăng tốc.
 - *English:* I did not use the tool's default power figure, because it
   assumes a generic toggle rate rather than my workload. I simulated the
   post-route netlist on one MNIST image, checked the outputs against the C
   model, dumped per-signal activity to a SAIF file, and had OpenSTA compute
-  power with the extracted wire capacitance. The result is 4.09 mW at the
-  typical corner and 50 MHz, about 30.7 µJ per image; the default figure
-  was 3.14 mW, 23% lower. It is an estimate: zero-delay simulation ignores
+  power with the extracted wire capacitance. On the final layout (run 19)
+  the result is 3.65 mW at the typical corner and 50 MHz, about 27.4 µJ per
+  image; the default figure was 2.69 mW, 26% lower. The earlier layout (run
+  14) gave 4.09 mW with the same method; most of the difference is the
+  smaller clock tree. It is an estimate: zero-delay simulation ignores
   glitches, it covers one image, and only the accelerator.
 
 **Q14 — câu trả lời mẫu** (nhãn: *đã chạy, có report*)
@@ -3537,6 +3726,7 @@ D. It was measured on one image only, so it may change by a factor of two on the
 **Bài 14.3 (Trung bình - mục 7.26):** Công suất theo ảnh thật `4,091753` mW, theo hoạt động mặc định `3,137402` mW; cửa sổ đo `375.560` chu kỳ ở 50 MHz; phần switching `1,548090` mW. (a) Cửa sổ dài bao nhiêu ms? (b) Năng lượng một ảnh bao nhiêu µJ (2 chữ số)? (c) Con số mặc định thấp hơn con số thật bao nhiêu phần trăm (1 chữ số)? (d) Switching chiếm bao nhiêu phần trăm tổng (1 chữ số)?
 **Bài 14.4 (Trung bình - mục 7.27):** Trên FPGA, slack setup nội bộ của NNA là `+6,173` ns, của SoC là `+6,201` ns, chu kỳ 20 ns. (a) Tính hai tần số ước lượng (2 chữ số). (b) Hold ở biên của NNA là `−1,528` ns với trễ vào tối thiểu `0` ns. Nếu chỉ đổi trễ vào tối thiểu, cần ít nhất bao nhiêu ns để slack đó bằng 0? Vì sao dự án không làm vậy?
 **Bài 14.5 (Khó - mục 7.25):** Số driver vi phạm fanout: lượt 11a `39`, lượt 12 `186`, lượt 13 `204`, lượt 14 `361`, trong đó `23` thuộc cây clock. (a) Lượt 14 có bao nhiêu driver dữ liệu và điều khiển vi phạm? (b) Từ lượt 11a đến lượt 14 con số tăng bao nhiêu lần (1 chữ số)? (c) Ba lượt 12, 13, 14 khác 11a ở tham số nào, và vì sao tham số đó làm fanout tăng?
+**Bài 14.6 (Trung bình - mục 7.25, L47):** Chân diode `0,000878` pF, chân vào `and2_1` `0,001462` pF, chân D của `dfxtp_1` `0,001678` pF. (a) Một diode bằng bao nhiêu phần một tải `and2_1` và một tải `dfxtp_1` (2 chữ số)? (b) Một dây có 10 tải `and2_1` và 11 diode: tổng điện dung chân bằng bao nhiêu tải `and2_1` (1 chữ số)? (c) Trong 361 dây vượt của lượt 14, 338 dây có tối đa 10 tải thật. Bao nhiêu phần trăm số vi phạm là do đếm diode (1 chữ số)?
 **Multiple-Choice Question 14 (L40, mục 7.25):**
 Run 14 exits with code 0 and reports zero slew, capacitance, antenna, DRC and LVS violations, but 361 fanout violations. Which statement is accurate?
 A. The run is clean in every respect, because the flow would have stopped on any real violation.
@@ -3728,3 +3918,6 @@ D. The run cannot be judged, because fanout is only meaningful before detailed r
 
 **Multiple-Choice Question 14:** Đáp án: B.
 * *Giải:* A sai vì flow không coi fanout là lỗi chặn (L40). C sai vì slew được đo trực tiếp sau khi trích dây và bằng 0. D sai vì fanout vẫn có nghĩa; nó chỉ không nằm trong bộ kiểm chấp nhận của dự án.
+
+**Bài 14.6 (mục 7.25, L47):** Đáp án: (a) `0,60` và `0,52`; (b) `16,6`; (c) `93,6%`.
+* *Giải:* `0,000878 / 0,001462` và `0,000878 / 0,001678`; `(10 × 0,001462 + 11 × 0,000878) / 0,001462`; `338 / 361`. Dây đó bị đếm là 21 tải nhưng điện dung chân chỉ bằng khoảng 16,6 tải thường.
