@@ -34,7 +34,11 @@
 
 /* Test-bench control block in the tensor RAM (simulation facility, SPEC
  * section 4: the test bench may load the tensor RAM directly). */
-#define TBC_BASE    (TENSOR_BASE + 0xFF00u)
+#ifndef TENSOR_RAM_WORD_BITS
+#define TENSOR_RAM_WORD_BITS 14u
+#endif
+#define TENSOR_RAM_BYTES (1u << (TENSOR_RAM_WORD_BITS + 2u))
+#define TBC_BASE    (TENSOR_BASE + TENSOR_RAM_BYTES - 0x100u)
 #define TBC_MAGIC   REG32(TBC_BASE + 0x0u)   /* 0x4E4E4131 when a bench is present */
 #define TBC_IMAGES  REG32(TBC_BASE + 0x4u)   /* images to run through the NNA */
 #define TBC_CIMAGES REG32(TBC_BASE + 0x8u)   /* first images also run in plain C */

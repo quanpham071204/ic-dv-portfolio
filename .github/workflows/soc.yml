@@ -39,5 +39,7 @@ jobs:
         run: make soc-test
       - name: Whole SoC, 100 images through the NNA, 2 also in plain C
         run: make soc-mnist SOC_IMAGES=100 SOC_CIMAGES=2
+      - name: Level 2, 16 KB CPU and tensor SRAMs, NNA-only firmware
+        run: make soc-test-l2
       - name: Synthesis smoke test
         run: make soc-synth

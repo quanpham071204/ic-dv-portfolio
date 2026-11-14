@@ -40,7 +40,6 @@ namespace {
 const uint32_t OFF_C_FM1 = 0x3000, OFF_C_FM2 = 0x3800, OFF_C_OUT = 0x3A00;
 const uint32_t OFF_F_FM1 = 0x6000, OFF_F_FM2 = 0x6800, OFF_F_OUT = 0x6A00;
 const uint32_t OFF_SCRATCH = 0x8000;
-const uint32_t OFF_TBC = 0xFF00;
 const uint32_t TBC_MAGIC_VALUE = 0x4E4E4131;
 
 struct Options {
@@ -51,6 +50,7 @@ struct Options {
     uint32_t first = 0;
     uint64_t max_cycles = 0;   // 0 = derived from the image counts
     bool quiet = false;
+    bool l2 = false;
 };
 
 std::vector<uint8_t> read_file(const std::string &path)
@@ -82,8 +82,16 @@ public:
                      r->CPU_RAM_WORD_BITS, macros);
         tensor_ram.bind(root + (macros ? "g_tensor_sram" : "g_tensor_ram") + ".u_tensor_ram",
                         r->TENSOR_RAM_WORD_BITS, macros);
-        // The current full firmware places its control block at 0xFF00.
-        if (OFF_TBC + 16u > tensor_ram.bytes()) die("tensor RAM too small for the firmware control block");
+        if (opt.l2 && (r->CPU_RAM_WORD_BITS != 12 || r->TENSOR_RAM_WORD_BITS != 12 || !macros))
+            die("--l2 requires 16 KB CPU RAM and 16 KB tensor RAM, both using SRAM macros");
+        if (opt.l2 && opt.cimages != 0) die("--l2 requires --cimages 0");
+        off_tbc = tensor_ram.bytes() - 0x100u;
+        check_tensor_range(off_tbc, 16u);
+        check_tensor_range(0, MNIST_PARAMS_BYTES);
+        check_tensor_range(MNIST_OFF_IMG, MNIST_IMG_BYTES);
+        check_tensor_range(MNIST_OFF_FM1, MNIST_FM1_BYTES);
+        check_tensor_range(MNIST_OFF_FM2, MNIST_FM2_BYTES);
+        check_tensor_range(MNIST_OFF_OUT, MNIST_OUT_BYTES);
         params = read_file(opt.data + "/mnist_params.bin");
         images = read_file(opt.data + "/test_images_1000.bin");
         labels = read_file(opt.data + "/test_labels_1000.bin");
@@ -109,10 +117,10 @@ public:
         for (size_t i = 0; i < fw.size(); ++i) {
             cpu_ram.write(i >> 2, cpu_ram.read(i >> 2) | ((uint32_t)fw[i] << (8 * (i & 3))));
         }
-        tram_w32(OFF_TBC + 0x0, TBC_MAGIC_VALUE);
-        tram_w32(OFF_TBC + 0x4, opt.images);
-        tram_w32(OFF_TBC + 0x8, opt.cimages);
-        tram_w32(OFF_TBC + 0xC, 0);
+        tram_w32(off_tbc + 0x0, TBC_MAGIC_VALUE);
+        tram_w32(off_tbc + 0x4, opt.images);
+        tram_w32(off_tbc + 0x8, opt.cimages);
+        tram_w32(off_tbc + 0xC, 0);
 
         uint64_t limit = opt.max_cycles;
         if (limit == 0) {
@@ -147,6 +155,7 @@ private:
     RamAccess cpu_ram, tensor_ram;
     std::vector<uint8_t> params, images, labels, logits;
     uint32_t dataset = 0;
+    uint32_t off_tbc = 0;
     uint8_t ref[NNA_TENSOR_BYTES];
     uint64_t cycle = 0;
     int errors = 0;
@@ -206,20 +215,40 @@ private:
         ++cycle;
     }
 
-    uint8_t tram_r8(uint32_t off) const
+    void check_tensor_range(uint32_t off, uint32_t bytes) const
     {
-        return (uint8_t)(tensor_ram.read((off & (tensor_ram.bytes() - 1u)) >> 2) >> (8 * (off & 3)));
+        if (off >= tensor_ram.bytes() || bytes > tensor_ram.bytes() - off) {
+            std::fprintf(stderr, "ERROR: tensor RAM range offset=0x%08x bytes=%u outside %u bytes\n",
+                         off, bytes, tensor_ram.bytes());
+            std::exit(2);
+        }
     }
 
-    uint32_t tram_r32(uint32_t off) const { return tensor_ram.read((off & (tensor_ram.bytes() - 1u)) >> 2); }
+    uint8_t tram_r8(uint32_t off) const
+    {
+        check_tensor_range(off, 1);
+        return (uint8_t)(tensor_ram.read(off >> 2) >> (8 * (off & 3)));
+    }
 
-    void tram_w32(uint32_t off, uint32_t v) { tensor_ram.write((off & (tensor_ram.bytes() - 1u)) >> 2, v); }
+    uint32_t tram_r32(uint32_t off) const
+    {
+        check_tensor_range(off, 4);
+        return tensor_ram.read(off >> 2);
+    }
+
+    void tram_w32(uint32_t off, uint32_t v)
+    {
+        check_tensor_range(off, 4);
+        tensor_ram.write(off >> 2, v);
+    }
 
     void tram_w8(uint32_t off, uint8_t v)
     {
-        uint32_t w = tram_r32(off);
+        check_tensor_range(off, 1);
+        const uint32_t word_off = off & ~3u;
+        uint32_t w = tram_r32(word_off);
         const int sh = 8 * (off & 3);
-        tram_w32(off, (w & ~(0xffu << sh)) | ((uint32_t)v << sh));
+        tram_w32(word_off, (w & ~(0xffu << sh)) | ((uint32_t)v << sh));
     }
 
     // ---------------------------------------------------------- bus rules
@@ -259,7 +288,8 @@ private:
         apb_addr = r->paddr;
         apb_write = r->pwrite;
         apb_wdata = r->pwdata;
-        const bool tensor = (r->cpu_addr >> 16) == 0x1000u;
+        const bool tensor = r->cpu_addr >= NNA_TENSOR_BASE &&
+                            r->cpu_addr - NNA_TENSOR_BASE < tensor_ram.bytes();
         if (r->nna_busy && r->cpu_valid && tensor) {
             ++stalled_cycles;
             if (r->cpu_ready) {
@@ -368,14 +398,17 @@ private:
         for (uint32_t i = 0; i < MNIST_IMG_BYTES; ++i) tram_w8(MNIST_OFF_IMG + i, img[i]);
         std::memcpy(ref + MNIST_OFF_IMG, img, MNIST_IMG_BYTES);
         ref_run(MNIST_OFF_FM1, MNIST_OFF_FM2, MNIST_OFF_OUT);
-        ref_run(OFF_C_FM1, OFF_C_FM2, OFF_C_OUT);
-        ref_run(OFF_F_FM1, OFF_F_FM2, OFF_F_OUT);
+        if (!opt.l2) {
+            ref_run(OFF_C_FM1, OFF_C_FM2, OFF_C_OUT);
+            ref_run(OFF_F_FM1, OFF_F_FM2, OFF_F_OUT);
+        }
         loaded = (int)idx;
-        tram_w32(OFF_TBC + 0xC, idx + 1);
+        tram_w32(off_tbc + 0xC, idx + 1);
     }
 
     uint32_t compare_region(const char *name, uint32_t off, uint32_t bytes)
     {
+        check_tensor_range(off, bytes);
         uint32_t bad = 0;
         for (uint32_t i = 0; i < bytes; ++i) {
             if (tram_r8(off + i) != ref[off + i]) {
@@ -548,6 +581,15 @@ private:
     void final_checks()
     {
         expect_exact("BOOT pico-nn-soc");
+        if (opt.l2) {
+            expect_exact("W copied bytes=5384");
+            if (!misses.empty()) fail("Level 2: %zu unexpected unmapped accesses, first 0x%08x",
+                                      misses.size(), misses[0]);
+            if (selftest_lines.size() != 2) fail("Level 2: expected only boot and weight-copy lines");
+            if (profiles != 0 || filters != 0) fail("Level 2: unexpected profile or filter output");
+            check_completion();
+            return;
+        }
         expect_exact("T uart clkdiv=00000004 busy=00000000");
         expect_exact("T txbusy A busy=00000001");
         expect_exact("T div7 ok");
@@ -617,6 +659,11 @@ private:
         if (opt.images != 0 && (profiles != 1 || filters != 2)) {
             fail("%u profile lines and %u filter lines, expected 1 and 2", profiles, filters);
         }
+        check_completion();
+    }
+
+    void check_completion()
+    {
         if (results != opt.images) fail("%u result lines, expected %u", results, opt.images);
         if (c_results != opt.cimages) fail("%u plain-C results, expected %u", c_results, opt.cimages);
         if (!line.empty()) fail("unterminated UART output '%s'", line.c_str());
@@ -670,6 +717,7 @@ int main(int argc, char **argv)
         else if (a == "--first") opt.first = (uint32_t)std::strtoul(next("--first"), nullptr, 10);
         else if (a == "--max-cycles") opt.max_cycles = std::strtoull(next("--max-cycles"), nullptr, 10);
         else if (a == "--quiet") opt.quiet = true;
+        else if (a == "--l2") opt.l2 = true;
         else {
             std::fprintf(stderr, "ERROR: unknown option %s\n", a.c_str());
             return 2;

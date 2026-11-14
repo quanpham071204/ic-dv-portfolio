@@ -99,7 +99,7 @@ module soc_top #(
     logic sel_none;
 
     assign sel_ram    = (cpu_addr[31:CPU_RAM_WORD_BITS+2] == '0);
-    assign sel_tensor = (cpu_addr[31:16] == TENSOR_BASE[31:16]);
+    assign sel_tensor = (cpu_addr[31:TENSOR_RAM_WORD_BITS+2] == TENSOR_BASE[31:TENSOR_RAM_WORD_BITS+2]);
     assign sel_apb    = (cpu_addr[31:16] == 16'h4000);
     assign sel_none   = !(sel_ram || sel_tensor || sel_apb);
 

@@ -20,8 +20,10 @@
 #include "nna_ref.h"
 #include "mnist_layout.h"
 #include "mnist_cfg.h"
+#ifndef FW_L2
 #include "filters.h"
 #include "mnist_fast.h"
+#endif
 
 volatile uint32_t irq_count;
 volatile uint32_t irq_pending;
@@ -66,6 +68,7 @@ static void put_str(const char *s)
     }
 }
 
+#ifndef FW_L2
 static void put_hex(uint32_t v)
 {
     int i;
@@ -73,6 +76,8 @@ static void put_hex(uint32_t v)
         put_char("0123456789abcdef"[(v >> i) & 15u]);
     }
 }
+
+#endif
 
 static void put_dec(uint32_t v)
 {
@@ -87,6 +92,7 @@ static void put_dec(uint32_t v)
     }
 }
 
+#ifndef FW_L2
 static void put_kv(const char *key, uint32_t v)
 {
     put_str(key);
@@ -101,6 +107,8 @@ static void set_clkdiv(uint32_t div)
     uart_wait_idle();
     UART_CLKDIV = div;
 }
+
+#endif
 
 /* ------------------------------------------------------------------- NNA */
 static void nna_program(const nna_cfg_t *c)
@@ -136,6 +144,7 @@ static const nna_cfg_t layer_nna[3] = {
       1u, 1u, 400u, 10u, NNA_KERNEL_1X1, MNIST_SHIFT3, 0u, 0u }
 };
 
+#ifndef FW_L2
 /* Same network, outputs in separate regions so both results stay visible. */
 static const nna_cfg_t layer_c[3] = {
     { MNIST_ADDR_IMG, MNIST_ADDR_W1, MNIST_ADDR_B1, TENSOR_BASE + OFF_C_FM1,
@@ -145,6 +154,8 @@ static const nna_cfg_t layer_c[3] = {
     { TENSOR_BASE + OFF_C_FM2, MNIST_ADDR_W3, MNIST_ADDR_B3, TENSOR_BASE + OFF_C_OUT,
       1u, 1u, 400u, 10u, NNA_KERNEL_1X1, MNIST_SHIFT3, 0u, 0u }
 };
+
+#endif
 
 static uint32_t argmax10(uint32_t addr)
 {
@@ -162,6 +173,7 @@ static uint32_t argmax10(uint32_t addr)
     return best;
 }
 
+#ifndef FW_L2
 /* ------------------------------------------------------------ self-tests */
 static void test_uart(void)
 {
@@ -450,19 +462,25 @@ static void filter_demo(void)
     run_filter("blur", &blur_nna, &blur_c, FILT_BLUR_BYTES);
 }
 
+#endif
+
 /* ------------------------------------------------------------------ main */
 int main(void)
 {
     uint32_t images = 0u;
+#ifndef FW_L2
     uint32_t cimages = 0u;
+#endif
     uint32_t i;
 
     put_str("BOOT pico-nn-soc\n");
+#ifndef FW_L2
     test_uart();
     test_cpu_ram();
     test_unmapped();
     test_tensor_ram();
     test_apb();
+#endif
 
     /* Weights and biases: firmware image -> tensor RAM, once (SPEC 4). */
     {
@@ -479,9 +497,12 @@ int main(void)
 
     if (TBC_MAGIC == TBC_MAGIC_VALUE) {
         images = TBC_IMAGES;
+#ifndef FW_L2
         cimages = TBC_CIMAGES;
+#endif
     }
 
+#ifndef FW_L2
     if (images != 0u) {
         put_str("@IMG 0\n");
         while (TBC_SEQ != 1u) {
@@ -489,6 +510,8 @@ int main(void)
         test_stall();
         test_irq();
     }
+
+#endif
 
     for (i = 0u; i < images; ++i) {
         uint32_t t0, t1, st, digit;
@@ -519,6 +542,7 @@ int main(void)
             put_str(" ERROR");
         }
 
+#ifndef FW_L2
         if (i < cimages) {
             uint8_t *ram = (uint8_t *)TENSOR_BASE;
             uint32_t eq = 1u;
@@ -564,12 +588,15 @@ int main(void)
             put_str(" feq=");
             put_dec(eq);
         }
+#endif
         put_char('\n');
 
+#ifndef FW_L2
         if (i == 0u) {
             profile_layers(cimages);
             filter_demo();
         }
+#endif
     }
 
     put_str("@END\n");
