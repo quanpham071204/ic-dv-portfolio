@@ -162,7 +162,8 @@ chạy lại trên máy thứ hai. Cũng trên máy cloud, cùng ngày, năm bà
 và bài 1.000 ảnh (`make soc-mnist`) được chạy lại và ra đúng như cũ;
 riêng `nna_run.sby` lần đầu chạy xong và đạt (xem nhật ký bên dưới). Khi
 giảng: "OpenLane, công suất, formal và 1.000 ảnh đã được tái lập trên máy
-thứ hai; FPGA và UVM chỉ có report từ máy Quân".
+thứ hai; FPGA và UVM chạy lại trên máy Quân ở mã mới nhất ngày 2026-11-14
+và trùng từng số, nhưng chưa có máy thứ hai".
 
 **Ai làm gì trong M6.** Lượt 01–03 và 12–14, đo công suất, FPGA: Codex
 (GPT). Lượt 04–11: phiên Claude trên máy Quân. Lượt 15–20 và đo công suất
@@ -177,6 +178,45 @@ không được (L50), đòn bẩy còn lại là sửa RTL đường địa ch�
 chạy lại Vivado và UVM trên máy có Vivado; quét tần
 số thật thay cho ước lượng; thử Level 2 với CPU RAM 32 KB; đo bản C với
 `-O3`; đặt tên repo (đã xong: `ic-dv-portfolio`, 2026-11-14).
+
+### Chạy lại Vivado và UVM trên máy Quân (2026-11-14, T035: Codex làm, Claude duyệt)
+
+Phiên Claude chuyển từ cloud xuống laptop (`claude --teleport`) để chạy được
+Vivado. Codex (`gpt-6.1-sol`, mức high, tài khoản ChatGPT) chạy lại trên mã
+hiện tại (commit `d616997`, RTL không đổi so với lần đo cũ).
+
+| Việc | Kết quả mới | So với cũ |
+|---|---|---|
+| Vivado OOC `soc_top` | 2.701 LUT, 1.603 FF, 24 BRAM36, 5 DSP; WNS/WHS toàn bộ +6,201/−1,249 ns; nội bộ +6,201/+0,051 ns | Trùng từng số với `fpga-soc-v2` |
+| Vivado OOC `nna` | 965 LUT, 699 FF, 0 BRAM, 1 DSP; toàn bộ +5,395/−1,528 ns; nội bộ +6,173/+0,061 ns | Trùng từng số với `fpga-nna-v2` |
+| UVM seed 1 | 9/9 test, 278 lớp, 0 sai lệch, 0 lỗi UVM; functional 100%; thanh ghi 100%/100%, engine 99,3421%/98,4127% | Trùng mục 7.11 |
+
+Claude kiểm lại: `summary.tsv`, `internal-summary.tsv`,
+`primitive-counts.tsv`, `input.xdc` của bản mới và bản v2 trùng từng byte
+(bỏ ký tự xuống dòng Windows); `fpga/check_reports.py` trả 1 cho cả hai
+khối vì hold âm ở biên, đúng như cũ (mục 7.27); summary UVM và coverage
+từng module đọc trực tiếp từ report. RTL và script trong bản chép chạy
+Vivado trùng repo. Report ở `reports/m6/fpga-soc-rerun`, `fpga-nna-rerun`,
+`uvm-rerun`.
+
+Lỗi gặp và cách xử lý (đáng nhớ khi điều khiển công cụ Windows từ WSL):
+1. Codex 0.168 bỏ cờ `--full-auto`; dùng `--approve-for-me` (sandbox ghi
+   được thư mục làm việc, yêu cầu vượt quyền được duyệt tự động).
+2. Sandbox của Codex chặn vsock mà WSL cần để chạy chương trình Windows:
+   `cmd.exe` báo `UtilBindVsockAnyPort ... socket failed`. Lệnh gọi Windows
+   phải xin chạy ngoài sandbox.
+3. `cmd.exe` không nhận thư mục hiện tại kiểu `\\wsl.localhost\...` ("UNC
+   paths are not supported"), nên Vivado và xsim chạy trên bản chép ở ổ D,
+   Codex kiểm SHA-256 của 1.538 file trước và sau để chắc bản chép giống
+   repo.
+4. `xcrg` không xuất code coverage dạng text; Codex chuyển HTML sang text
+   bằng Python và lưu hash hai phía.
+5. Vivado thoát mã 1 ở cả hai khối: đó là kiểm hold ở biên khối thất bại
+   thật (L45), không phải công cụ hỏng; route xong, DRC 0.
+
+Ý nghĩa: đây là chạy lại trên cùng máy với lần đo cũ, ở mã mới nhất; nó
+cho thấy kết quả FPGA và UVM tất định và không bị ảnh hưởng bởi các sửa đổi
+sau M6. Chưa có máy thứ hai nào chạy Vivado.
 
 ### Mở M6 Level 2 (2026-11-14, Quân đồng ý; Claude cloud)
 

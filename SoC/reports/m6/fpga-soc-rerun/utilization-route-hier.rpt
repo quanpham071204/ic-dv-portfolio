@@ -1,0 +1,38 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.1 (win64) Build 6140274 Thu May 22 00:12:29 MDT 2025
+| Date         : Sat Nov 14 17:50:32 2026
+| Host         : MSI running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -file D:/Hoc/261/soc-rerun-T035/SoC/reports/m6/fpga-soc-rerun/utilization-route-hier.rpt
+| Design       : soc_top
+| Device       : xc7a100tcsg324-1
+| Speed File   : -1
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++--------------+------------------------+------------+------------+---------+------+------+--------+--------+------------+
+|   Instance   |         Module         | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++--------------+------------------------+------------+------------+---------+------+------+--------+--------+------------+
+| soc_top      |                  (top) |       2701 |       2613 |      88 |    0 | 1603 |     24 |      0 |          5 |
+|   (soc_top)  |                  (top) |          0 |          0 |       0 |    0 |    2 |      0 |      0 |          0 |
+|   u_cpu      |               picorv32 |       1791 |       1703 |      88 |    0 |  875 |      0 |      0 |          4 |
+|     (u_cpu)  |               picorv32 |       1197 |       1109 |      88 |    0 |  638 |      0 |      0 |          0 |
+|     pcpi_div |      picorv32_pcpi_div |        344 |        344 |       0 |    0 |  200 |      0 |      0 |          0 |
+|     pcpi_mul | picorv32_pcpi_fast_mul |        256 |        256 |       0 |    0 |   37 |      0 |      0 |          4 |
+|   u_nna      |                    nna |        840 |        840 |       0 |    0 |  676 |      0 |      0 |          1 |
+|     u_engine |             nna_engine |        659 |        659 |       0 |    0 |  444 |      0 |      0 |          1 |
+|     u_regs   |               nna_regs |        186 |        186 |       0 |    0 |  232 |      0 |      0 |          0 |
+|   u_uart     |            soc_uart_tx |         64 |         64 |       0 |    0 |   45 |      0 |      0 |          0 |
++--------------+------------------------+------------+------------+---------+------+------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

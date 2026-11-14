@@ -1,0 +1,1827 @@
+Nguồn: /mnt/d/Hoc/261/soc-rerun-T035/SoC/build-xsim-T035/cov_code/codeCoverageReport/mod3.html
+Chuyển HTML sang text bằng html.parser; giữ thứ tự, ô bảng và nhãn màu code của xcrg.
+
+Xcrg Code Coverage Report - Module
+Dashboard Files Modules
+Module Summary of nna_engine
+Instance count |   Statement Score |   Branch Score |   Condition Score |   Toggle Score |   Module definition in File ID |   Show Coverage  |
+1 |  99.3421 |  98.4127 |  100 |  50.64 |  3 |        Statement
+Branch
+Condition
+Toggle
+|
+Summary of Instance[s] of module - nna_engine
+Instance Name |   Statement Score |   Branch Score |   Condition Score |   Toggle Score |   Instance declaration in File ID |   Show Coverage  |
+tb_top.dut.u_engine  |  99.3421 |  98.4127 |  100 |  63.6 |  1 |        Statement
+Branch
+Condition
+Toggle
+|
+☰  Statement Coverage of Module : nna_engine
+Statement Coverage Summary for Module : nna_engine
+Total Lines  |   Total Statements  |   Covered Statements  |   Uncovered Statements  |   Statement Coverage Score  |
+151 |  152 |  151 |  1 |  99.3421 |
+Module Name : nna_engine
+Module definition in File : 3 D:/Hoc/261/soc-rerun-T035/SoC/rtl/nna_engine.sv
+LineNumber  |   LineContent  |   Execution Count  |   Num Of Statements  |
+1 |   [codegrey] module nna_engine (  |    |    |
+2 |   [codegrey]  input logic clk,  |    |    |
+3 |   [codegrey]  input logic resetn,  |    |    |
+4 |   [codegrey]  input logic start,  |    |    |
+5 |   [codegrey]  input logic soft_reset,  |    |    |
+6 |   [codegrey]  input logic [31:0] src_addr,  |    |    |
+7 |   [codegrey]  input logic [31:0] wgt_addr,  |    |    |
+8 |   [codegrey]  input logic [31:0] bias_addr,  |    |    |
+9 |   [codegrey]  input logic [31:0] dst_addr,  |    |    |
+10 |   [codegrey]  input logic [5:0] width,  |    |    |
+11 |   [codegrey]  input logic [5:0] height,  |    |    |
+12 |   [codegrey]  input logic [9:0] cin,  |    |    |
+13 |   [codegrey]  input logic [5:0] cout,  |    |    |
+14 |   [codegrey]  input logic [1:0] kernel,  |    |    |
+15 |   [codegrey]  input logic [4:0] shift,  |    |    |
+16 |   [codegrey]  input logic relu,  |    |    |
+17 |   [codegrey]  input logic pool,  |    |    |
+18 |   [codegrey]  output logic mem_valid,  |    |    |
+19 |   [codegrey]  input logic mem_ready,  |    |    |
+20 |   [codegrey]  output logic [31:0] mem_addr,  |    |    |
+21 |   [codegrey]  output logic [31:0] mem_wdata,  |    |    |
+22 |   [codegrey]  output logic [3:0] mem_wstrb,  |    |    |
+23 |   [codegrey]  input logic [31:0] mem_rdata,  |    |    |
+24 |   [codegrey]  output logic busy,  |    |    |
+25 |   [codegrey]  output logic finish  |    |    |
+26 |   [codegrey] );  |    |    |
+27 |   [codegrey]    |    |    |
+28 |   [codegrey]  typedef enum logic [2:0] {  |    |    |
+29 |   [codegrey]  S_IDLE = 3'd0,  |    |    |
+30 |   [codegrey]  S_BIAS = 3'd1,  |    |    |
+31 |   [codegrey]  S_MAC = 3'd2,  |    |    |
+32 |   [codegrey]  S_RD_SRC = 3'd3,  |    |    |
+33 |   [codegrey]  S_RD_WGT = 3'd4,  |    |    |
+34 |   [codegrey]  S_POST = 3'd5,  |    |    |
+35 |   [codegrey]  S_WRITE = 3'd6  |    |    |
+36 |   [codegrey]  } state_t;  |    |    |
+37 |   [codegrey]    |    |    |
+38 |   [codegrey]  state_t state;  |    |    |
+39 |   [codegrey]  logic [5:0] ph;  |    |    |
+40 |   [codegrey]  logic [5:0] pw;  |    |    |
+41 |   [codegrey]  logic [5:0] co;  |    |    |
+42 |   [codegrey]  logic [1:0] sub;  |    |    |
+43 |   [codegrey]  logic [1:0] kh;  |    |    |
+44 |   [codegrey]  logic [1:0] kw;  |    |    |
+45 |   [codegrey]  logic [9:0] ci;  |    |    |
+46 |   [codegrey]  logic [14:0] row_stride;  |    |    |
+47 |   [codegrey]  logic [31:0] row_ptr;  |    |    |
+48 |   [codegrey]  logic [31:0] col_ptr;  |    |    |
+49 |   [codegrey]  logic [31:0] krow_ptr;  |    |    |
+50 |   [codegrey]  logic [31:0] in_ptr;  |    |    |
+51 |   [codegrey]  logic [31:0] w_co_base;  |    |    |
+52 |   [codegrey]  logic [31:0] w_ptr;  |    |    |
+53 |   [codegrey]  logic [31:0] out_ptr;  |    |    |
+54 |   [codegrey]  logic [31:0] bias_reg;  |    |    |
+55 |   [codegrey]  logic signed [32:0] acc;  |    |    |
+56 |   [codegrey]  logic signed [7:0] pmax;  |    |    |
+57 |   [codegrey]  logic src_valid;  |    |    |
+58 |   [codegrey]  logic [29:0] src_tag;  |    |    |
+59 |   [codegrey]  logic [31:0] src_word;  |    |    |
+60 |   [codegrey]  logic wgt_valid;  |    |    |
+61 |   [codegrey]  logic [29:0] wgt_tag;  |    |    |
+62 |   [codegrey]  logic [31:0] wgt_word;  |    |    |
+63 |   [codegrey]    |    |    |
+64 |   [codegrey]  logic [1:0] kh_dim;  |    |    |
+65 |   [codegrey]  logic [1:0] kw_dim;  |    |    |
+66 |   [codegrey]  logic [5:0] hc;  |    |    |
+67 |   [codegrey]  logic [5:0] wc;  |    |    |
+68 |   [codegrey]  logic [5:0] hout;  |    |    |
+69 |   [codegrey]  logic [5:0] wout;  |    |    |
+70 |   [codegrey]  logic [31:0] row_stride_ext;  |    |    |
+71 |   [codegrey]  logic [31:0] col_step;  |    |    |
+72 |   [codegrey]  logic [31:0] row_step;  |    |    |
+73 |   [codegrey]  logic [1:0] next_sub;  |    |    |
+74 |   [codegrey]  logic [31:0] sub_ptr;  |    |    |
+75 |   [codegrey]  logic src_hit;  |    |    |
+76 |   [codegrey]  logic wgt_hit;  |    |    |
+77 |   [codegrey]  logic last_output;  |    |    |
+78 |   [codegrey]  logic signed [7:0] src_byte;  |    |    |
+79 |   [codegrey]  logic signed [7:0] wgt_byte;  |    |    |
+80 |   [codegrey]  logic signed [15:0] mac_product;  |    |    |
+81 |   [codegrey]  logic signed [32:0] round_term;  |    |    |
+82 |   [codegrey]  logic signed [32:0] rounded;  |    |    |
+83 |   [codegrey]  logic signed [32:0] shifted;  |    |    |
+84 |   [codegrey]  logic signed [7:0] v8;  |    |    |
+85 |   [codegrey]    |    |    |
+86 |   [codegrey]  assign kh_dim = (kernel == 2'd1) ? 2'd3 : 2'd1;  |    |    |
+87 |   [codegrey]  assign kw_dim = (kernel == 2'd0) ? 2'd1 : 2'd3;  |    |    |
+88 |   [codegrey]  assign hc = height - {4'd0, kh_dim} + 6'd1;  |    |    |
+89 |   [codegrey]  assign wc = width - {4'd0, kw_dim} + 6'd1;  |    |    |
+90 |   [codegrey]  assign hout = pool ? (hc >> 1'b1) : hc;  |    |    |
+91 |   [codegrey]  assign wout = pool ? (wc >> 1'b1) : wc;  |    |    |
+92 |   [codegrey]    |    |    |
+93 |   [codegrey]  assign row_stride_ext = {17'd0, row_stride};  |    |    |
+94 |   [codegrey]  assign col_step = pool ? {21'd0, cin, 1'b0} : {22'd0, cin};  |    |    |
+95 |   [codegrey]  assign row_step = pool ? {16'd0, row_stride, 1'b0} : row_stride_ext;  |    |    |
+96 |   [codegrey]  assign next_sub = sub + 2'd1;  |    |    |
+97 |   [codegrey]  assign sub_ptr = col_ptr +  |    |    |
+98 |   [codegrey]  (next_sub[1] ? row_stride_ext : 32'd0) +  |    |    |
+99 |   [codegrey]  (next_sub[0] ? {22'd0, cin} : 32'd0);  |    |    |
+100 |   [codegrey]    |    |    |
+101 |   [codegrey]  assign src_hit = src_valid && (src_tag == in_ptr[31:2]);  |    |    |
+102 |   [codegrey]  assign wgt_hit = wgt_valid && (wgt_tag == w_ptr[31:2]);  |    |    |
+103 |   [codegrey]  assign last_output = (co == (cout - 6'd1)) &&  |    |    |
+104 |   [codegrey]  (pw == (wout - 6'd1)) &&  |    |    |
+105 |   [codegrey]  (ph == (hout - 6'd1));  |    |    |
+106 |   [codegrey]    |    |    |
+107 |   [codegrey]  assign busy = (state != S_IDLE);  |    |    |
+108 |   [codegrey]  assign finish = (state == S_WRITE) && mem_valid && mem_ready &&  |    |    |
+109 |   [codegrey]  last_output && !soft_reset;  |    |    |
+110 |   [codegrey]    |    |    |
+111 |   [codegrey]  always_comb begin  |    |    |
+112 |   [codegreen]  mem_valid = 1'b0;  |  2217777 |  1 |
+113 |   [codegreen]  mem_addr = 32'd0;  |  2217777 |  1 |
+114 |   [codegreen]  mem_wdata = 32'd0;  |  2217777 |  1 |
+115 |   [codegreen]  mem_wstrb = 4'b0000;  |  2217777 |  1 |
+116 |   [codegrey]    |    |    |
+117 |   [codegreen]  case (state)  |  2217777 |  1 |
+118 |   [codegrey]  S_BIAS: begin  |    |    |
+119 |   [codegreen]  mem_valid = 1'b1;  |  26772 |  1 |
+120 |   [codegreen]  mem_addr = bias_addr + {24'd0, co, 2'b00};  |  26772 |  1 |
+121 |   [codegrey]  end  |    |    |
+122 |   [codegrey]  S_RD_SRC: begin  |    |    |
+123 |   [codegreen]  mem_valid = 1'b1;  |  394077 |  1 |
+124 |   [codegreen]  mem_addr = {in_ptr[31:2], 2'b00};  |  394077 |  1 |
+125 |   [codegrey]  end  |    |    |
+126 |   [codegrey]  S_RD_WGT: begin  |    |    |
+127 |   [codegreen]  mem_valid = 1'b1;  |  379982 |  1 |
+128 |   [codegreen]  mem_addr = {w_ptr[31:2], 2'b00};  |  379982 |  1 |
+129 |   [codegrey]  end  |    |    |
+130 |   [codegrey]  S_WRITE: begin  |    |    |
+131 |   [codegreen]  mem_valid = 1'b1;  |  26760 |  1 |
+132 |   [codegreen]  mem_addr = {out_ptr[31:2], 2'b00};  |  26760 |  1 |
+133 |   [codegreen]  mem_wdata = {4{pmax}};  |  26760 |  1 |
+134 |   [codegreen]  mem_wstrb = 4'b0001 << out_ptr[1:0];  |  26760 |  1 |
+135 |   [codegrey]  end  |    |    |
+136 |   [codegrey]  default: begin  |    |    |
+137 |   [codegrey]  end  |    |    |
+138 |   [codegrey]  endcase  |    |    |
+139 |   [codegrey]  end  |    |    |
+140 |   [codegrey]    |    |    |
+141 |   [codegrey]  always_comb begin  |    |    |
+142 |   [codegreen]  src_byte = 8'sd0;  |  2306982 |  1 |
+143 |   [codegreen]  wgt_byte = 8'sd0;  |  2306982 |  1 |
+144 |   [codegrey]    |    |    |
+145 |   [codegreen]  case (in_ptr[1:0])  |  2306982 |  1 |
+146 |   [codegreen]  2'd0: src_byte = $signed(src_word[7:0]);  |  945815 |  1 |
+147 |   [codegreen]  2'd1: src_byte = $signed(src_word[15:8]);  |  431949 |  1 |
+148 |   [codegreen]  2'd2: src_byte = $signed(src_word[23:16]);  |  489528 |  1 |
+149 |   [codegreen]  default: src_byte = $signed(src_word[31:24]);  |  439690 |  1 |
+150 |   [codegrey]  endcase  |    |    |
+151 |   [codegrey]    |    |    |
+152 |   [codegreen]  case (w_ptr[1:0])  |  2306982 |  1 |
+153 |   [codegreen]  2'd0: wgt_byte = $signed(wgt_word[7:0]);  |  967608 |  1 |
+154 |   [codegreen]  2'd1: wgt_byte = $signed(wgt_word[15:8]);  |  427591 |  1 |
+155 |   [codegreen]  2'd2: wgt_byte = $signed(wgt_word[23:16]);  |  487839 |  1 |
+156 |   [codegreen]  default: wgt_byte = $signed(wgt_word[31:24]);  |  423944 |  1 |
+157 |   [codegrey]  endcase  |    |    |
+158 |   [codegrey]  end  |    |    |
+159 |   [codegrey]    |    |    |
+160 |   [codegrey]  assign mac_product = 16'($signed(src_byte) * $signed(wgt_byte));  |    |    |
+161 |   [codegrey]    |    |    |
+162 |   [codegrey]  // Keep the rounding addition wide before arithmetic shifting.  |    |    |
+163 |   [codegrey]  assign round_term = (shift == 5'd0) ? 33'sd0 :  |    |    |
+164 |   [codegrey]  ($signed(33'sd1) << (shift - 5'd1));  |    |    |
+165 |   [codegrey]  assign rounded = $signed(acc) + $signed(round_term);  |    |    |
+166 |   [codegrey]  assign shifted = $signed(rounded) >>> shift;  |    |    |
+167 |   [codegrey]    |    |    |
+168 |   [codegrey]  always_comb begin  |    |    |
+169 |   [codegreen]  v8 = 8'sd0;  |  1178182 |  1 |
+170 |   [codegrey]    |    |    |
+171 |   [codegreen]  if ($signed(shifted) > $signed(33'sd127)) begin  |  1178182 |  1 |
+172 |   [codegreen]  v8 = 8'sd127;  |  205068 |  1 |
+173 |   [codegreen]  end else if ($signed(shifted) < $signed(-33'sd128)) begin  |  973114 |  1 |
+174 |   [codegreen]  v8 = 8'sh80;  |  115910 |  1 |
+175 |   [codegrey]  end else begin  |    |    |
+176 |   [codegreen]  v8 = $signed(shifted[7:0]);  |  857204 |  1 |
+177 |   [codegrey]  end  |    |    |
+178 |   [codegrey]    |    |    |
+179 |   [codegreen]  if (relu && v8[7]) begin  |  1178182 |  1 |
+180 |   [codegreen]  v8 = 8'sd0;  |  206996 |  1 |
+181 |   [codegrey]  end  |    |    |
+182 |   [codegrey]  end  |    |    |
+183 |   [codegrey]    |    |    |
+184 |   [codegrey]  always_ff @(posedge clk) begin  |    |    |
+185 |   [codegreen]  if (!resetn) begin  |  3797629 |  1 |
+186 |   [codegreen]  state <= S_IDLE;  |  45 |  1 |
+187 |   [codegreen]  ph <= 6'd0;  |  45 |  1 |
+188 |   [codegreen]  pw <= 6'd0;  |  45 |  1 |
+189 |   [codegreen]  co <= 6'd0;  |  45 |  1 |
+190 |   [codegreen]  sub <= 2'd0;  |  45 |  1 |
+191 |   [codegreen]  kh <= 2'd0;  |  45 |  1 |
+192 |   [codegreen]  kw <= 2'd0;  |  45 |  1 |
+193 |   [codegreen]  ci <= 10'd0;  |  45 |  1 |
+194 |   [codegreen]  row_stride <= 15'd0;  |  45 |  1 |
+195 |   [codegreen]  row_ptr <= 32'd0;  |  45 |  1 |
+196 |   [codegreen]  col_ptr <= 32'd0;  |  45 |  1 |
+197 |   [codegreen]  krow_ptr <= 32'd0;  |  45 |  1 |
+198 |   [codegreen]  in_ptr <= 32'd0;  |  45 |  1 |
+199 |   [codegreen]  w_co_base <= 32'd0;  |  45 |  1 |
+200 |   [codegreen]  w_ptr <= 32'd0;  |  45 |  1 |
+201 |   [codegreen]  out_ptr <= 32'd0;  |  45 |  1 |
+202 |   [codegreen]  bias_reg <= 32'd0;  |  45 |  1 |
+203 |   [codegreen]  acc <= 33'sd0;  |  45 |  1 |
+204 |   [codegreen]  pmax <= 8'sd0;  |  45 |  1 |
+205 |   [codegreen]  src_valid <= 1'b0;  |  45 |  1 |
+206 |   [codegreen]  src_tag <= 30'd0;  |  45 |  1 |
+207 |   [codegreen]  src_word <= 32'd0;  |  45 |  1 |
+208 |   [codegreen]  wgt_valid <= 1'b0;  |  45 |  1 |
+209 |   [codegreen]  wgt_tag <= 30'd0;  |  45 |  1 |
+210 |   [codegreen]  wgt_word <= 32'd0;  |  45 |  1 |
+211 |   [codegreen]  end else if (soft_reset) begin  |  3797584 |  1 |
+212 |   [codegreen]  state <= S_IDLE;  |  16 |  1 |
+213 |   [codegrey]  end else begin  |    |    |
+214 |   [codegreen]  case (state)  |  3797568 |  1 |
+215 |   [codegrey]  S_IDLE: begin  |    |    |
+216 |   [codegreen]  if (start) begin  |  9743 |  1 |
+217 |   [codegreen]  ph <= 6'd0;  |  247 |  1 |
+218 |   [codegreen]  pw <= 6'd0;  |  247 |  1 |
+219 |   [codegreen]  co <= 6'd0;  |  247 |  1 |
+220 |   [codegreen]  row_ptr <= src_addr;  |  247 |  1 |
+221 |   [codegreen]  col_ptr <= src_addr;  |  247 |  1 |
+222 |   [codegreen]  w_co_base <= wgt_addr;  |  247 |  1 |
+223 |   [codegreen]  out_ptr <= dst_addr;  |  247 |  1 |
+224 |   [codegreen]  row_stride <= 15'(width * cin);  |  494 |  2 |
+225 |   [codegreen]  src_valid <= 1'b0;  |  247 |  1 |
+226 |   [codegreen]  wgt_valid <= 1'b0;  |  247 |  1 |
+227 |   [codegreen]  state <= S_BIAS;  |  247 |  1 |
+228 |   [codegrey]  end  |    |    |
+229 |   [codegrey]  end  |    |    |
+230 |   [codegrey]    |    |    |
+231 |   [codegrey]  S_BIAS: begin  |    |    |
+232 |   [codegreen]  if (mem_ready) begin  |  46964 |  1 |
+233 |   [codegreen]  bias_reg <= mem_rdata;  |  26772 |  1 |
+234 |   [codegreen]  acc <= $signed({mem_rdata[31], mem_rdata});  |  26772 |  1 |
+235 |   [codegreen]  sub <= 2'd0;  |  26772 |  1 |
+236 |   [codegreen]  kh <= 2'd0;  |  26772 |  1 |
+237 |   [codegreen]  kw <= 2'd0;  |  26772 |  1 |
+238 |   [codegreen]  ci <= 10'd0;  |  26772 |  1 |
+239 |   [codegreen]  w_ptr <= w_co_base;  |  26772 |  1 |
+240 |   [codegreen]  krow_ptr <= col_ptr;  |  26772 |  1 |
+241 |   [codegreen]  in_ptr <= col_ptr;  |  26772 |  1 |
+242 |   [codegreen]  state <= S_MAC;  |  26772 |  1 |
+243 |   [codegrey]  end  |    |    |
+244 |   [codegrey]  end  |    |    |
+245 |   [codegrey]    |    |    |
+246 |   [codegrey]  S_MAC: begin  |    |    |
+247 |   [codegreen]  if (!src_hit) begin  |  2276010 |  1 |
+248 |   [codegreen]  state <= S_RD_SRC;  |  394077 |  1 |
+249 |   [codegreen]  end else if (!wgt_hit) begin  |  1881933 |  1 |
+250 |   [codegreen]  state <= S_RD_WGT;  |  379982 |  1 |
+251 |   [codegrey]  end else begin  |    |    |
+252 |   [codegreen]  acc <= $signed(acc) +  |  1501951 |  1 |
+253 |   [codegrey]  $signed({{17{mac_product[15]}}, mac_product});  |    |    |
+254 |   [codegreen]  w_ptr <= w_ptr + 32'd1;  |  1501951 |  1 |
+255 |   [codegrey]    |    |    |
+256 |   [codegreen]  if (ci != (cin - 10'd1)) begin  |  1501951 |  1 |
+257 |   [codegreen]  ci <= ci + 10'd1;  |  1368484 |  1 |
+258 |   [codegreen]  in_ptr <= in_ptr + 32'd1;  |  1368484 |  1 |
+259 |   [codegrey]  end else begin  |    |    |
+260 |   [codegreen]  ci <= 10'd0;  |  133467 |  1 |
+261 |   [codegreen]  if (kw != (kw_dim - 2'd1)) begin  |  133467 |  1 |
+262 |   [codegreen]  kw <= kw + 2'd1;  |  77363 |  1 |
+263 |   [codegreen]  in_ptr <= in_ptr + 32'd1;  |  77363 |  1 |
+264 |   [codegrey]  end else begin  |    |    |
+265 |   [codegreen]  kw <= 2'd0;  |  56104 |  1 |
+266 |   [codegreen]  if (kh != (kh_dim - 2'd1)) begin  |  56104 |  1 |
+267 |   [codegreen]  kh <= kh + 2'd1;  |  18688 |  1 |
+268 |   [codegreen]  krow_ptr <= krow_ptr + row_stride_ext;  |  18688 |  1 |
+269 |   [codegreen]  in_ptr <= krow_ptr + row_stride_ext;  |  18688 |  1 |
+270 |   [codegrey]  end else begin  |    |    |
+271 |   [codegreen]  state <= S_POST;  |  37416 |  1 |
+272 |   [codegrey]  end  |    |    |
+273 |   [codegrey]  end  |    |    |
+274 |   [codegrey]  end  |    |    |
+275 |   [codegrey]  end  |    |    |
+276 |   [codegrey]  end  |    |    |
+277 |   [codegrey]    |    |    |
+278 |   [codegrey]  S_RD_SRC: begin  |    |    |
+279 |   [codegreen]  if (mem_ready) begin  |  711189 |  1 |
+280 |   [codegreen]  src_word <= mem_rdata;  |  394076 |  1 |
+281 |   [codegreen]  src_tag <= in_ptr[31:2];  |  394076 |  1 |
+282 |   [codegreen]  src_valid <= 1'b1;  |  394076 |  1 |
+283 |   [codegreen]  state <= S_MAC;  |  394076 |  1 |
+284 |   [codegrey]  end  |    |    |
+285 |   [codegrey]  end  |    |    |
+286 |   [codegrey]    |    |    |
+287 |   [codegrey]  S_RD_WGT: begin  |    |    |
+288 |   [codegreen]  if (mem_ready) begin  |  670718 |  1 |
+289 |   [codegreen]  wgt_word <= mem_rdata;  |  379977 |  1 |
+290 |   [codegreen]  wgt_tag <= w_ptr[31:2];  |  379977 |  1 |
+291 |   [codegreen]  wgt_valid <= 1'b1;  |  379977 |  1 |
+292 |   [codegreen]  state <= S_MAC;  |  379977 |  1 |
+293 |   [codegrey]  end  |    |    |
+294 |   [codegrey]  end  |    |    |
+295 |   [codegrey]    |    |    |
+296 |   [codegrey]  S_POST: begin  |    |    |
+297 |   [codegreen]  if (!pool || (sub == 2'd0)) begin  |  37416 |  1 |
+298 |   [codegreen]  pmax <= v8;  |  26760 |  1 |
+299 |   [codegreen]  end else if ($signed(v8) > $signed(pmax)) begin  |  10656 |  1 |
+300 |   [codegreen]  pmax <= v8;  |  2769 |  1 |
+301 |   [codegrey]  end  |    |    |
+302 |   [codegrey]    |    |    |
+303 |   [codegreen]  if (pool && (sub != 2'd3)) begin  |  37416 |  1 |
+304 |   [codegreen]  sub <= next_sub;  |  10656 |  1 |
+305 |   [codegreen]  acc <= $signed({bias_reg[31], bias_reg});  |  10656 |  1 |
+306 |   [codegreen]  kh <= 2'd0;  |  10656 |  1 |
+307 |   [codegreen]  kw <= 2'd0;  |  10656 |  1 |
+308 |   [codegreen]  ci <= 10'd0;  |  10656 |  1 |
+309 |   [codegreen]  w_ptr <= w_co_base;  |  10656 |  1 |
+310 |   [codegreen]  krow_ptr <= sub_ptr;  |  10656 |  1 |
+311 |   [codegreen]  in_ptr <= sub_ptr;  |  10656 |  1 |
+312 |   [codegreen]  state <= S_MAC;  |  10656 |  1 |
+313 |   [codegrey]  end else begin  |    |    |
+314 |   [codegreen]  state <= S_WRITE;  |  26760 |  1 |
+315 |   [codegrey]  end  |    |    |
+316 |   [codegrey]  end  |    |    |
+317 |   [codegrey]    |    |    |
+318 |   [codegrey]  S_WRITE: begin  |    |    |
+319 |   [codegreen]  if (mem_ready) begin  |  45528 |  1 |
+320 |   [codegreen]  out_ptr <= out_ptr + 32'd1;  |  26760 |  1 |
+321 |   [codegrey]    |    |    |
+322 |   [codegreen]  if (co != (cout - 6'd1)) begin  |  26760 |  1 |
+323 |   [codegreen]  co <= co + 6'd1;  |  20002 |  1 |
+324 |   [codegreen]  w_co_base <= w_ptr;  |  20002 |  1 |
+325 |   [codegreen]  state <= S_BIAS;  |  20002 |  1 |
+326 |   [codegrey]  end else begin  |    |    |
+327 |   [codegreen]  co <= 6'd0;  |  6758 |  1 |
+328 |   [codegreen]  w_co_base <= wgt_addr;  |  6758 |  1 |
+329 |   [codegrey]    |    |    |
+330 |   [codegreen]  if (pw != (wout - 6'd1)) begin  |  6758 |  1 |
+331 |   [codegreen]  pw <= pw + 6'd1;  |  5673 |  1 |
+332 |   [codegreen]  col_ptr <= col_ptr + col_step;  |  5673 |  1 |
+333 |   [codegreen]  state <= S_BIAS;  |  5673 |  1 |
+334 |   [codegrey]  end else begin  |    |    |
+335 |   [codegreen]  pw <= 6'd0;  |  1085 |  1 |
+336 |   [codegreen]  if (ph != (hout - 6'd1)) begin  |  1085 |  1 |
+337 |   [codegreen]  ph <= ph + 6'd1;  |  850 |  1 |
+338 |   [codegreen]  row_ptr <= row_ptr + row_step;  |  850 |  1 |
+339 |   [codegreen]  col_ptr <= row_ptr + row_step;  |  850 |  1 |
+340 |   [codegreen]  state <= S_BIAS;  |  850 |  1 |
+341 |   [codegrey]  end else begin  |    |    |
+342 |   [codegreen]  state <= S_IDLE;  |  235 |  1 |
+343 |   [codegrey]  end  |    |    |
+344 |   [codegrey]  end  |    |    |
+345 |   [codegrey]  end  |    |    |
+346 |   [codegrey]  end  |    |    |
+347 |   [codegrey]  end  |    |    |
+348 |   [codegrey]    |    |    |
+349 |   [codegrey]  default: begin  |    |    |
+350 |   [codered]  state <= S_IDLE;  |   0  |  1  |
+351 |   [codegrey]  end  |    |    |
+352 |   [codegrey]  endcase  |    |    |
+353 |   [codegrey]  end  |    |    |
+354 |   [codegrey]  end  |    |    |
+355 |   [codegrey]    |    |    |
+356 |   [codegrey] `ifdef FORMAL  |    |    |
+357 |   [codegrey]  // Formal properties live in formal/; they see this module's signals.  |    |    |
+358 |   [codegrey] `ifndef NNA_RUN_ONLY  |    |    |
+359 |   [codegrey] `include "nna_engine_props.svh"  |    |    |
+360 |   [codegrey] `endif  |    |    |
+361 |   [codegrey] `endif  |    |    |
+362 |   [codegrey]    |    |    |
+363 |   [codegrey] endmodule  |    |    |
+₼  Branch Coverage of Module : nna_engine
+Branch Coverage Summary for Module : nna_engine
+Total Branches  |   Covered Branches  |   Uncovered Branches  |   Branch Coverage Score  |
+63 |  62 |  1 |  98.4127 |
+LineNumber  |   Branch  |   Desicion Evaluated  |   TRUE/FALSE Branch Execution Count[s]  |
+1 |   [codegrey] module nna_engine (  |    |    |
+2 |   [codegrey]  input logic clk,  |    |    |
+3 |   [codegrey]  input logic resetn,  |    |    |
+4 |   [codegrey]  input logic start,  |    |    |
+5 |   [codegrey]  input logic soft_reset,  |    |    |
+6 |   [codegrey]  input logic [31:0] src_addr,  |    |    |
+7 |   [codegrey]  input logic [31:0] wgt_addr,  |    |    |
+8 |   [codegrey]  input logic [31:0] bias_addr,  |    |    |
+9 |   [codegrey]  input logic [31:0] dst_addr,  |    |    |
+10 |   [codegrey]  input logic [5:0] width,  |    |    |
+11 |   [codegrey]  input logic [5:0] height,  |    |    |
+12 |   [codegrey]  input logic [9:0] cin,  |    |    |
+13 |   [codegrey]  input logic [5:0] cout,  |    |    |
+14 |   [codegrey]  input logic [1:0] kernel,  |    |    |
+15 |   [codegrey]  input logic [4:0] shift,  |    |    |
+16 |   [codegrey]  input logic relu,  |    |    |
+17 |   [codegrey]  input logic pool,  |    |    |
+18 |   [codegrey]  output logic mem_valid,  |    |    |
+19 |   [codegrey]  input logic mem_ready,  |    |    |
+20 |   [codegrey]  output logic [31:0] mem_addr,  |    |    |
+21 |   [codegrey]  output logic [31:0] mem_wdata,  |    |    |
+22 |   [codegrey]  output logic [3:0] mem_wstrb,  |    |    |
+23 |   [codegrey]  input logic [31:0] mem_rdata,  |    |    |
+24 |   [codegrey]  output logic busy,  |    |    |
+25 |   [codegrey]  output logic finish  |    |    |
+26 |   [codegrey] );  |    |    |
+27 |   [codegrey]    |    |    |
+28 |   [codegrey]  typedef enum logic [2:0] {  |    |    |
+29 |   [codegrey]  S_IDLE = 3'd0,  |    |    |
+30 |   [codegrey]  S_BIAS = 3'd1,  |    |    |
+31 |   [codegrey]  S_MAC = 3'd2,  |    |    |
+32 |   [codegrey]  S_RD_SRC = 3'd3,  |    |    |
+33 |   [codegrey]  S_RD_WGT = 3'd4,  |    |    |
+34 |   [codegrey]  S_POST = 3'd5,  |    |    |
+35 |   [codegrey]  S_WRITE = 3'd6  |    |    |
+36 |   [codegrey]  } state_t;  |    |    |
+37 |   [codegrey]    |    |    |
+38 |   [codegrey]  state_t state;  |    |    |
+39 |   [codegrey]  logic [5:0] ph;  |    |    |
+40 |   [codegrey]  logic [5:0] pw;  |    |    |
+41 |   [codegrey]  logic [5:0] co;  |    |    |
+42 |   [codegrey]  logic [1:0] sub;  |    |    |
+43 |   [codegrey]  logic [1:0] kh;  |    |    |
+44 |   [codegrey]  logic [1:0] kw;  |    |    |
+45 |   [codegrey]  logic [9:0] ci;  |    |    |
+46 |   [codegrey]  logic [14:0] row_stride;  |    |    |
+47 |   [codegrey]  logic [31:0] row_ptr;  |    |    |
+48 |   [codegrey]  logic [31:0] col_ptr;  |    |    |
+49 |   [codegrey]  logic [31:0] krow_ptr;  |    |    |
+50 |   [codegrey]  logic [31:0] in_ptr;  |    |    |
+51 |   [codegrey]  logic [31:0] w_co_base;  |    |    |
+52 |   [codegrey]  logic [31:0] w_ptr;  |    |    |
+53 |   [codegrey]  logic [31:0] out_ptr;  |    |    |
+54 |   [codegrey]  logic [31:0] bias_reg;  |    |    |
+55 |   [codegrey]  logic signed [32:0] acc;  |    |    |
+56 |   [codegrey]  logic signed [7:0] pmax;  |    |    |
+57 |   [codegrey]  logic src_valid;  |    |    |
+58 |   [codegrey]  logic [29:0] src_tag;  |    |    |
+59 |   [codegrey]  logic [31:0] src_word;  |    |    |
+60 |   [codegrey]  logic wgt_valid;  |    |    |
+61 |   [codegrey]  logic [29:0] wgt_tag;  |    |    |
+62 |   [codegrey]  logic [31:0] wgt_word;  |    |    |
+63 |   [codegrey]    |    |    |
+64 |   [codegrey]  logic [1:0] kh_dim;  |    |    |
+65 |   [codegrey]  logic [1:0] kw_dim;  |    |    |
+66 |   [codegrey]  logic [5:0] hc;  |    |    |
+67 |   [codegrey]  logic [5:0] wc;  |    |    |
+68 |   [codegrey]  logic [5:0] hout;  |    |    |
+69 |   [codegrey]  logic [5:0] wout;  |    |    |
+70 |   [codegrey]  logic [31:0] row_stride_ext;  |    |    |
+71 |   [codegrey]  logic [31:0] col_step;  |    |    |
+72 |   [codegrey]  logic [31:0] row_step;  |    |    |
+73 |   [codegrey]  logic [1:0] next_sub;  |    |    |
+74 |   [codegrey]  logic [31:0] sub_ptr;  |    |    |
+75 |   [codegrey]  logic src_hit;  |    |    |
+76 |   [codegrey]  logic wgt_hit;  |    |    |
+77 |   [codegrey]  logic last_output;  |    |    |
+78 |   [codegrey]  logic signed [7:0] src_byte;  |    |    |
+79 |   [codegrey]  logic signed [7:0] wgt_byte;  |    |    |
+80 |   [codegrey]  logic signed [15:0] mac_product;  |    |    |
+81 |   [codegrey]  logic signed [32:0] round_term;  |    |    |
+82 |   [codegrey]  logic signed [32:0] rounded;  |    |    |
+83 |   [codegrey]  logic signed [32:0] shifted;  |    |    |
+84 |   [codegrey]  logic signed [7:0] v8;  |    |    |
+85 |   [codegrey]    |    |    |
+86 |   [codegreen]  assign kh_dim = (kernel == 2'd1) ? 2'd3 : 2'd1;  Branch 1 |  159 |  53T  |
+|   [codered]    Branch 2 |    |  106F  |
+87 |   [codegreen]  assign kw_dim = (kernel == 2'd0) ? 2'd1 : 2'd3;  Branch 3 |  159 |  59T  |
+|   [codered]    Branch 4 |    |  100F  |
+88 |   [codegrey]  assign hc = height - {4'd0, kh_dim} + 6'd1;  |    |    |
+89 |   [codegrey]  assign wc = width - {4'd0, kw_dim} + 6'd1;  |    |    |
+90 |   [codegreen]  assign hout = pool ? (hc >> 1'b1) : hc;  Branch 5 |  455 |  194T  |
+|   [codered]    Branch 6 |    |  261F  |
+91 |   [codegreen]  assign wout = pool ? (wc >> 1'b1) : wc;  Branch 7 |  447 |  194T  |
+|   [codered]    Branch 8 |    |  253F  |
+92 |   [codegrey]    |    |    |
+93 |   [codegrey]  assign row_stride_ext = {17'd0, row_stride};  |    |    |
+94 |   [codegreen]  assign col_step = pool ? {21'd0, cin, 1'b0} : {22'd0, cin};  Branch 9 |  342 |  149T  |
+|   [codered]    Branch 10 |    |  193F  |
+95 |   [codegreen]  assign row_step = pool ? {16'd0, row_stride, 1'b0} : row_stride_ext;  Branch 11 |  330 |  153T  |
+|   [codered]    Branch 12 |    |  177F  |
+96 |   [codegrey]  assign next_sub = sub + 2'd1;  |    |    |
+97 |   [codegrey]  assign sub_ptr = col_ptr +  |    |    |
+98 |   [codegreen]  (next_sub[1] ? row_stride_ext : 32'd0) +  Branch 13 |  21394 |  7104T  |
+|   [codered]    Branch 14 |    |  14290F  |
+99 |   [codegreen]  (next_sub[0] ? {22'd0, cin} : 32'd0);  Branch 15 |  21394 |  13323T  |
+|   [codered]    Branch 16 |    |  8071F  |
+100 |   [codegrey]    |    |    |
+101 |   [codegrey]  assign src_hit = src_valid && (src_tag == in_ptr[31:2]);  |    |    |
+102 |   [codegrey]  assign wgt_hit = wgt_valid && (wgt_tag == w_ptr[31:2]);  |    |    |
+103 |   [codegrey]  assign last_output = (co == (cout - 6'd1)) &&  |    |    |
+104 |   [codegrey]  (pw == (wout - 6'd1)) &&  |    |    |
+105 |   [codegrey]  (ph == (hout - 6'd1));  |    |    |
+106 |   [codegrey]    |    |    |
+107 |   [codegrey]  assign busy = (state != S_IDLE);  |    |    |
+108 |   [codegrey]  assign finish = (state == S_WRITE) && mem_valid && mem_ready &&  |    |    |
+109 |   [codegrey]  last_output && !soft_reset;  |    |    |
+110 |   [codegrey]    |    |    |
+111 |   [codegrey]  always_comb begin  |    |    |
+112 |   [codegrey]  mem_valid = 1'b0;  |    |    |
+113 |   [codegrey]  mem_addr = 32'd0;  |    |    |
+114 |   [codegrey]  mem_wdata = 32'd0;  |    |    |
+115 |   [codegrey]  mem_wstrb = 4'b0000;  |    |    |
+116 |   [codegrey]    |    |    |
+117 |   [codegrey]  case (state)  |    |    |
+118 |   [codegreen]  S_BIAS: begin  Branch 17 |    |  26772T  |
+119 |   [codegrey]  mem_valid = 1'b1;  |    |    |
+120 |   [codegrey]  mem_addr = bias_addr + {24'd0, co, 2'b00};  |    |    |
+121 |   [codegrey]  end  |    |    |
+122 |   [codegreen]  S_RD_SRC: begin  Branch 18 |    |  394077T  |
+123 |   [codegrey]  mem_valid = 1'b1;  |    |    |
+124 |   [codegrey]  mem_addr = {in_ptr[31:2], 2'b00};  |    |    |
+125 |   [codegrey]  end  |    |    |
+126 |   [codegreen]  S_RD_WGT: begin  Branch 19 |    |  379982T  |
+127 |   [codegrey]  mem_valid = 1'b1;  |    |    |
+128 |   [codegrey]  mem_addr = {w_ptr[31:2], 2'b00};  |    |    |
+129 |   [codegrey]  end  |    |    |
+130 |   [codegreen]  S_WRITE: begin  Branch 20 |    |  26760T  |
+131 |   [codegrey]  mem_valid = 1'b1;  |    |    |
+132 |   [codegrey]  mem_addr = {out_ptr[31:2], 2'b00};  |    |    |
+133 |   [codegrey]  mem_wdata = {4{pmax}};  |    |    |
+134 |   [codegrey]  mem_wstrb = 4'b0001 << out_ptr[1:0];  |    |    |
+135 |   [codegrey]  end  |    |    |
+136 |   [codegreen]  default: begin  Branch 21 |    |  1390186T  |
+137 |   [codegrey]  end  |    |    |
+138 |   [codegrey]  endcase  |    |    |
+139 |   [codegrey]  end  |    |    |
+140 |   [codegrey]    |    |    |
+141 |   [codegrey]  always_comb begin  |    |    |
+142 |   [codegrey]  src_byte = 8'sd0;  |    |    |
+143 |   [codegrey]  wgt_byte = 8'sd0;  |    |    |
+144 |   [codegrey]    |    |    |
+145 |   [codegrey]  case (in_ptr[1:0])  |    |    |
+146 |   [codegreen]  2'd0: src_byte = $signed(src_word[7:0]);  Branch 22 |    |  945815T  |
+147 |   [codegreen]  2'd1: src_byte = $signed(src_word[15:8]);  Branch 23 |    |  431949T  |
+148 |   [codegreen]  2'd2: src_byte = $signed(src_word[23:16]);  Branch 24 |    |  489528T  |
+149 |   [codegreen]  default: src_byte = $signed(src_word[31:24]);  Branch 25 |    |  439690T  |
+150 |   [codegrey]  endcase  |    |    |
+151 |   [codegrey]    |    |    |
+152 |   [codegrey]  case (w_ptr[1:0])  |    |    |
+153 |   [codegreen]  2'd0: wgt_byte = $signed(wgt_word[7:0]);  Branch 26 |    |  967608T  |
+154 |   [codegreen]  2'd1: wgt_byte = $signed(wgt_word[15:8]);  Branch 27 |    |  427591T  |
+155 |   [codegreen]  2'd2: wgt_byte = $signed(wgt_word[23:16]);  Branch 28 |    |  487839T  |
+156 |   [codegreen]  default: wgt_byte = $signed(wgt_word[31:24]);  Branch 29 |    |  423944T  |
+157 |   [codegrey]  endcase  |    |    |
+158 |   [codegrey]  end  |    |    |
+159 |   [codegrey]    |    |    |
+160 |   [codegrey]  assign mac_product = 16'($signed(src_byte) * $signed(wgt_byte));  |    |    |
+161 |   [codegrey]    |    |    |
+162 |   [codegrey]  // Keep the rounding addition wide before arithmetic shifting.  |    |    |
+163 |   [codegreen]  assign round_term = (shift == 5'd0) ? 33'sd0 :  Branch 30 |  202 |  30T  |
+|   [codered]    Branch 31 |    |  172F  |
+164 |   [codegrey]  ($signed(33'sd1) << (shift - 5'd1));  |    |    |
+165 |   [codegrey]  assign rounded = $signed(acc) + $signed(round_term);  |    |    |
+166 |   [codegrey]  assign shifted = $signed(rounded) >>> shift;  |    |    |
+167 |   [codegrey]    |    |    |
+168 |   [codegrey]  always_comb begin  |    |    |
+169 |   [codegrey]  v8 = 8'sd0;  |    |    |
+170 |   [codegrey]    |    |    |
+171 |   [codegreen]  if ($signed(shifted) > $signed(33'sd127)) begin  Branch 32 |  1178182 |  205068T 973114F  |
+172 |   [codegrey]  v8 = 8'sd127;  |    |    |
+173 |   [codegreen]  end else if ($signed(shifted) < $signed(-33'sd128)) begin  Branch 33 |  973114 |  115910T 857204F  |
+174 |   [codegrey]  v8 = 8'sh80;  |    |    |
+175 |   [codegreen]  end else begin  Branch 34 |  857204 |  857204T  |
+176 |   [codegrey]  v8 = $signed(shifted[7:0]);  |    |    |
+177 |   [codegrey]  end  |    |    |
+178 |   [codegrey]    |    |    |
+179 |   [codegreen]  if (relu && v8[7]) begin  Branch 35 |  1178182 |  206996T 971186F  |
+|   [codered]  MISSING ELSE   Branch 36 |    |   971186 |
+180 |   [codegrey]  v8 = 8'sd0;  |    |    |
+181 |   [codegrey]  end  |    |    |
+182 |   [codegrey]  end  |    |    |
+183 |   [codegrey]    |    |    |
+184 |   [codegrey]  always_ff @(posedge clk) begin  |    |    |
+185 |   [codegreen]  if (!resetn) begin  Branch 37 |  3797629 |  45T 3797584F  |
+186 |   [codegrey]  state <= S_IDLE;  |    |    |
+187 |   [codegrey]  ph <= 6'd0;  |    |    |
+188 |   [codegrey]  pw <= 6'd0;  |    |    |
+189 |   [codegrey]  co <= 6'd0;  |    |    |
+190 |   [codegrey]  sub <= 2'd0;  |    |    |
+191 |   [codegrey]  kh <= 2'd0;  |    |    |
+192 |   [codegrey]  kw <= 2'd0;  |    |    |
+193 |   [codegrey]  ci <= 10'd0;  |    |    |
+194 |   [codegrey]  row_stride <= 15'd0;  |    |    |
+195 |   [codegrey]  row_ptr <= 32'd0;  |    |    |
+196 |   [codegrey]  col_ptr <= 32'd0;  |    |    |
+197 |   [codegrey]  krow_ptr <= 32'd0;  |    |    |
+198 |   [codegrey]  in_ptr <= 32'd0;  |    |    |
+199 |   [codegrey]  w_co_base <= 32'd0;  |    |    |
+200 |   [codegrey]  w_ptr <= 32'd0;  |    |    |
+201 |   [codegrey]  out_ptr <= 32'd0;  |    |    |
+202 |   [codegrey]  bias_reg <= 32'd0;  |    |    |
+203 |   [codegrey]  acc <= 33'sd0;  |    |    |
+204 |   [codegrey]  pmax <= 8'sd0;  |    |    |
+205 |   [codegrey]  src_valid <= 1'b0;  |    |    |
+206 |   [codegrey]  src_tag <= 30'd0;  |    |    |
+207 |   [codegrey]  src_word <= 32'd0;  |    |    |
+208 |   [codegrey]  wgt_valid <= 1'b0;  |    |    |
+209 |   [codegrey]  wgt_tag <= 30'd0;  |    |    |
+210 |   [codegrey]  wgt_word <= 32'd0;  |    |    |
+211 |   [codegreen]  end else if (soft_reset) begin  Branch 38 |  3797584 |  16T 3797568F  |
+212 |   [codegrey]  state <= S_IDLE;  |    |    |
+213 |   [codegrey]  end else begin  |    |    |
+214 |   [codegrey]  case (state)  |    |    |
+215 |   [codegrey]  S_IDLE: begin  |    |    |
+216 |   [codegreen]  if (start) begin  Branch 39 |  9743 |  247T 9496F  |
+|   [codered]  MISSING ELSE   Branch 40 |    |   9496 |
+217 |   [codegrey]  ph <= 6'd0;  |    |    |
+218 |   [codegrey]  pw <= 6'd0;  |    |    |
+219 |   [codegrey]  co <= 6'd0;  |    |    |
+220 |   [codegrey]  row_ptr <= src_addr;  |    |    |
+221 |   [codegrey]  col_ptr <= src_addr;  |    |    |
+222 |   [codegrey]  w_co_base <= wgt_addr;  |    |    |
+223 |   [codegrey]  out_ptr <= dst_addr;  |    |    |
+224 |   [codegrey]  row_stride <= 15'(width * cin);  |    |    |
+225 |   [codegrey]  src_valid <= 1'b0;  |    |    |
+226 |   [codegrey]  wgt_valid <= 1'b0;  |    |    |
+227 |   [codegrey]  state <= S_BIAS;  |    |    |
+228 |   [codegrey]  end  |    |    |
+229 |   [codegrey]  end  |    |    |
+230 |   [codegrey]    |    |    |
+231 |   [codegrey]  S_BIAS: begin  |    |    |
+232 |   [codegreen]  if (mem_ready) begin  Branch 41 |  46964 |  26772T 20192F  |
+|   [codered]  MISSING ELSE   Branch 42 |    |   20192 |
+233 |   [codegrey]  bias_reg <= mem_rdata;  |    |    |
+234 |   [codegrey]  acc <= $signed({mem_rdata[31], mem_rdata});  |    |    |
+235 |   [codegrey]  sub <= 2'd0;  |    |    |
+236 |   [codegrey]  kh <= 2'd0;  |    |    |
+237 |   [codegrey]  kw <= 2'd0;  |    |    |
+238 |   [codegrey]  ci <= 10'd0;  |    |    |
+239 |   [codegrey]  w_ptr <= w_co_base;  |    |    |
+240 |   [codegrey]  krow_ptr <= col_ptr;  |    |    |
+241 |   [codegrey]  in_ptr <= col_ptr;  |    |    |
+242 |   [codegrey]  state <= S_MAC;  |    |    |
+243 |   [codegrey]  end  |    |    |
+244 |   [codegrey]  end  |    |    |
+245 |   [codegrey]    |    |    |
+246 |   [codegrey]  S_MAC: begin  |    |    |
+247 |   [codegreen]  if (!src_hit) begin  Branch 43 |  2276010 |  394077T 1881933F  |
+248 |   [codegrey]  state <= S_RD_SRC;  |    |    |
+249 |   [codegreen]  end else if (!wgt_hit) begin  Branch 44 |  1881933 |  379982T 1501951F  |
+250 |   [codegrey]  state <= S_RD_WGT;  |    |    |
+251 |   [codegrey]  end else begin  |    |    |
+252 |   [codegrey]  acc <= $signed(acc) +  |    |    |
+253 |   [codegrey]  $signed({{17{mac_product[15]}}, mac_product});  |    |    |
+254 |   [codegrey]  w_ptr <= w_ptr + 32'd1;  |    |    |
+255 |   [codegrey]    |    |    |
+256 |   [codegreen]  if (ci != (cin - 10'd1)) begin  Branch 45 |  1501951 |  1368484T 133467F  |
+257 |   [codegrey]  ci <= ci + 10'd1;  |    |    |
+258 |   [codegrey]  in_ptr <= in_ptr + 32'd1;  |    |    |
+259 |   [codegrey]  end else begin  |    |    |
+260 |   [codegrey]  ci <= 10'd0;  |    |    |
+261 |   [codegreen]  if (kw != (kw_dim - 2'd1)) begin  Branch 46 |  133467 |  77363T 56104F  |
+262 |   [codegrey]  kw <= kw + 2'd1;  |    |    |
+263 |   [codegrey]  in_ptr <= in_ptr + 32'd1;  |    |    |
+264 |   [codegrey]  end else begin  |    |    |
+265 |   [codegrey]  kw <= 2'd0;  |    |    |
+266 |   [codegreen]  if (kh != (kh_dim - 2'd1)) begin  Branch 47 |  56104 |  18688T 37416F  |
+267 |   [codegrey]  kh <= kh + 2'd1;  |    |    |
+268 |   [codegrey]  krow_ptr <= krow_ptr + row_stride_ext;  |    |    |
+269 |   [codegrey]  in_ptr <= krow_ptr + row_stride_ext;  |    |    |
+270 |   [codegreen]  end else begin  Branch 48 |  37416 |  37416T  |
+271 |   [codegrey]  state <= S_POST;  |    |    |
+272 |   [codegrey]  end  |    |    |
+273 |   [codegrey]  end  |    |    |
+274 |   [codegrey]  end  |    |    |
+275 |   [codegrey]  end  |    |    |
+276 |   [codegrey]  end  |    |    |
+277 |   [codegrey]    |    |    |
+278 |   [codegrey]  S_RD_SRC: begin  |    |    |
+279 |   [codegreen]  if (mem_ready) begin  Branch 49 |  711189 |  394076T 317113F  |
+|   [codered]  MISSING ELSE   Branch 50 |    |   317113 |
+280 |   [codegrey]  src_word <= mem_rdata;  |    |    |
+281 |   [codegrey]  src_tag <= in_ptr[31:2];  |    |    |
+282 |   [codegrey]  src_valid <= 1'b1;  |    |    |
+283 |   [codegrey]  state <= S_MAC;  |    |    |
+284 |   [codegrey]  end  |    |    |
+285 |   [codegrey]  end  |    |    |
+286 |   [codegrey]    |    |    |
+287 |   [codegrey]  S_RD_WGT: begin  |    |    |
+288 |   [codegreen]  if (mem_ready) begin  Branch 51 |  670718 |  379977T 290741F  |
+|   [codered]  MISSING ELSE   Branch 52 |    |   290741 |
+289 |   [codegrey]  wgt_word <= mem_rdata;  |    |    |
+290 |   [codegrey]  wgt_tag <= w_ptr[31:2];  |    |    |
+291 |   [codegrey]  wgt_valid <= 1'b1;  |    |    |
+292 |   [codegrey]  state <= S_MAC;  |    |    |
+293 |   [codegrey]  end  |    |    |
+294 |   [codegrey]  end  |    |    |
+295 |   [codegrey]    |    |    |
+296 |   [codegrey]  S_POST: begin  |    |    |
+297 |   [codegreen]  if (!pool || (sub == 2'd0)) begin  Branch 53 |  37416 |  26760T 10656F  |
+298 |   [codegrey]  pmax <= v8;  |    |    |
+299 |   [codegreen]  end else if ($signed(v8) > $signed(pmax)) begin  Branch 54 |  10656 |  2769T 7887F  |
+|   [codered]  MISSING ELSE   Branch 55 |    |   7887 |
+300 |   [codegrey]  pmax <= v8;  |    |    |
+301 |   [codegrey]  end  |    |    |
+302 |   [codegrey]    |    |    |
+303 |   [codegreen]  if (pool && (sub != 2'd3)) begin  Branch 56 |  37416 |  10656T 26760F  |
+304 |   [codegrey]  sub <= next_sub;  |    |    |
+305 |   [codegrey]  acc <= $signed({bias_reg[31], bias_reg});  |    |    |
+306 |   [codegrey]  kh <= 2'd0;  |    |    |
+307 |   [codegrey]  kw <= 2'd0;  |    |    |
+308 |   [codegrey]  ci <= 10'd0;  |    |    |
+309 |   [codegrey]  w_ptr <= w_co_base;  |    |    |
+310 |   [codegrey]  krow_ptr <= sub_ptr;  |    |    |
+311 |   [codegrey]  in_ptr <= sub_ptr;  |    |    |
+312 |   [codegrey]  state <= S_MAC;  |    |    |
+313 |   [codegreen]  end else begin  Branch 57 |  26760 |  26760T  |
+314 |   [codegrey]  state <= S_WRITE;  |    |    |
+315 |   [codegrey]  end  |    |    |
+316 |   [codegrey]  end  |    |    |
+317 |   [codegrey]    |    |    |
+318 |   [codegrey]  S_WRITE: begin  |    |    |
+319 |   [codegrey]  if (mem_ready) begin  |    |    |
+|   [codered]  MISSING ELSE   Branch 58 |    |   18768 |
+320 |   [codegrey]  out_ptr <= out_ptr + 32'd1;  |    |    |
+321 |   [codegrey]    |    |    |
+322 |   [codegreen]  if (co != (cout - 6'd1)) begin  Branch 59 |  26760 |  20002T 6758F  |
+323 |   [codegrey]  co <= co + 6'd1;  |    |    |
+324 |   [codegrey]  w_co_base <= w_ptr;  |    |    |
+325 |   [codegrey]  state <= S_BIAS;  |    |    |
+326 |   [codegrey]  end else begin  |    |    |
+327 |   [codegrey]  co <= 6'd0;  |    |    |
+328 |   [codegrey]  w_co_base <= wgt_addr;  |    |    |
+329 |   [codegrey]    |    |    |
+330 |   [codegreen]  if (pw != (wout - 6'd1)) begin  Branch 60 |  6758 |  5673T 1085F  |
+331 |   [codegrey]  pw <= pw + 6'd1;  |    |    |
+332 |   [codegrey]  col_ptr <= col_ptr + col_step;  |    |    |
+333 |   [codegrey]  state <= S_BIAS;  |    |    |
+334 |   [codegrey]  end else begin  |    |    |
+335 |   [codegrey]  pw <= 6'd0;  |    |    |
+336 |   [codegreen]  if (ph != (hout - 6'd1)) begin  Branch 61 |  1085 |  850T 235F  |
+337 |   [codegrey]  ph <= ph + 6'd1;  |    |    |
+338 |   [codegrey]  row_ptr <= row_ptr + row_step;  |    |    |
+339 |   [codegrey]  col_ptr <= row_ptr + row_step;  |    |    |
+340 |   [codegrey]  state <= S_BIAS;  |    |    |
+341 |   [codegreen]  end else begin  Branch 62 |  235 |  235T  |
+342 |   [codegrey]  state <= S_IDLE;  |    |    |
+343 |   [codegrey]  end  |    |    |
+344 |   [codegrey]  end  |    |    |
+345 |   [codegrey]  end  |    |    |
+346 |   [codegrey]  end  |    |    |
+347 |   [codegrey]  end  |    |    |
+348 |   [codegrey]    |    |    |
+349 |   [codered]  default: begin  Branch 63 |    |  0T  |
+350 |   [codegrey]  state <= S_IDLE;  |    |    |
+351 |   [codegrey]  end  |    |    |
+352 |   [codegrey]  endcase  |    |    |
+353 |   [codegrey]  end  |    |    |
+354 |   [codegrey]  end  |    |    |
+355 |   [codegrey]    |    |    |
+356 |   [codegrey] `ifdef FORMAL  |    |    |
+357 |   [codegrey]  // Formal properties live in formal/; they see this module's signals.  |    |    |
+358 |   [codegrey] `ifndef NNA_RUN_ONLY  |    |    |
+359 |   [codegrey] `include "nna_engine_props.svh"  |    |    |
+360 |   [codegrey] `endif  |    |    |
+361 |   [codegrey] `endif  |    |    |
+362 |   [codegrey]    |    |    |
+363 |   [codegrey] endmodule  |    |    |
+©  Condition Coverage of Module 1 : nna_engine
+Condition Coverage Summary for Module : nna_engine
+Total Conditions  |   Covered Conditions  |   Uncovered Conditions  |   Condition Coverage Score  |
+58 |  58 |  0 |  100 |
+LineNumber  |   Condition Result  |   Evaluation Count  |
+86 |   [codegreen] (kernel == 2'b01)__TRUE  |  115  |
+|   [codegreen] (kernel == 2'b01)__FALSE  |  221  |
+87 |   [codegreen] (kernel == 2'b0)__TRUE  |  127  |
+|   [codegreen] (kernel == 2'b0)__FALSE  |  209  |
+90 |   [codegreen] pool__TRUE  |  203  |
+|   [codegreen] pool__FALSE  |  261  |
+91 |   [codegreen] pool__TRUE  |  203  |
+|   [codegreen] pool__FALSE  |  253  |
+94 |   [codegreen] pool__TRUE  |  158  |
+|   [codegreen] pool__FALSE  |  193  |
+95 |   [codegreen] pool__TRUE  |  162  |
+|   [codegreen] pool__FALSE  |  177  |
+98 |   [codegreen] next_sub[1]__TRUE  |  7113  |
+|   [codegreen] next_sub[1]__FALSE  |  14290  |
+99 |   [codegreen] next_sub[0]__TRUE  |  13332  |
+|   [codegreen] next_sub[0]__FALSE  |  8071  |
+101 |   [codegreen] (src_tag == in_ptr[31:2])__TRUE  |  394076  |
+|   [codegreen] (src_tag == in_ptr[31:2])__FALSE  |  393840  |
+102 |   [codegreen] (wgt_tag == w_ptr[31:2])__TRUE  |  380502  |
+|   [codegreen] (wgt_tag == w_ptr[31:2])__FALSE  |  387181  |
+103 |   [codegreen] (co == (cout - 6'b01))__TRUE  |  6849  |
+|   [codegreen] (co == (cout - 6'b01))__FALSE  |  20797  |
+104 |   [codegreen] (pw == (wout - 6'b01))__TRUE  |  1095  |
+|   [codegreen] (pw == (wout - 6'b01))__FALSE  |  5763  |
+105 |   [codegreen] (ph == (hout - 6'b01))__TRUE  |  236  |
+|   [codegreen] (ph == (hout - 6'b01))__FALSE  |  868  |
+107 |   [codegreen] (state != 3'b0)__TRUE  |  1676488  |
+|   [codegreen] (state != 3'b0)__FALSE  |  265  |
+108 |   [codegreen] (state == 3'b110)__TRUE  |  80280  |
+|   [codegreen] (state == 3'b110)__FALSE  |  4855855  |
+163 |   [codegreen] (shift == 5'b0)__TRUE  |  702062  |
+|   [codegreen] (shift == 5'b0)__FALSE  |  971530  |
+185 |   [codegreen] (!resetn)__TRUE  |  45  |
+|   [codegreen] (!resetn)__FALSE  |  3797584  |
+247 |   [codegreen] (!src_hit)__TRUE  |  394077  |
+|   [codegreen] (!src_hit)__FALSE  |  1881933  |
+249 |   [codegreen] (!wgt_hit)__TRUE  |  379982  |
+|   [codegreen] (!wgt_hit)__FALSE  |  1501951  |
+256 |   [codegreen] (ci != (cin - 10'b01))__TRUE  |  1368484  |
+|   [codegreen] (ci != (cin - 10'b01))__FALSE  |  133467  |
+261 |   [codegreen] (kw != (kw_dim - 2'b01))__TRUE  |  77363  |
+|   [codegreen] (kw != (kw_dim - 2'b01))__FALSE  |  56104  |
+266 |   [codegreen] (kh != (kh_dim - 2'b01))__TRUE  |  18688  |
+|   [codegreen] (kh != (kh_dim - 2'b01))__FALSE  |  37416  |
+297 |   [codegreen] (!pool)__TRUE  |  23208  |
+|   [codegreen] (!pool)__FALSE  |  14208  |
+297 |   [codegreen] (sub == 2'b0)__TRUE  |  3552  |
+|   [codegreen] (sub == 2'b0)__FALSE  |  10656  |
+299 |   [codegreen] ($signed(v8) > $signed(pmax))__TRUE  |  16977  |
+|   [codegreen] ($signed(v8) > $signed(pmax))__FALSE  |  31095  |
+303 |   [codegreen] (sub != 2'b11)__TRUE  |  10656  |
+|   [codegreen] (sub != 2'b11)__FALSE  |  3552  |
+322 |   [codegreen] (co != (cout - 6'b01))__TRUE  |  20002  |
+|   [codegreen] (co != (cout - 6'b01))__FALSE  |  6758  |
+330 |   [codegreen] (pw != (wout - 6'b01))__TRUE  |  5673  |
+|   [codegreen] (pw != (wout - 6'b01))__FALSE  |  1085  |
+336 |   [codegreen] (ph != (hout - 6'b01))__TRUE  |  850  |
+|   [codegreen] (ph != (hout - 6'b01))__FALSE  |  235  |
+₸  Toggle Coverage of Module 1 : nna_engine
+Toggle Coverage Summary for Module : nna_engine
+Total Toggles Variables  |   Covered Variables  |   Uncovered Variables  |   Score  |
+45 |  24 |  21 |  53.33 |
+|   Total  |   Covered  |   Toggle Coverage Score  |
+Total Bits   |   1544  |   782  |   50.64 |
+Bits 0->1   |   772  |   396   |   51.29  |
+Bits 1->0   |   772  |   386  |   50  |
+LineNumber  ⇅  |   Variable Type  ⇅  |   Variable  ⇅  |   Toggle 0->1  |   Toggle 1->0  |
+39 |  logic |   [codegreen] ph [0:4]  |   [codegreen]  1   |   [codegreen]  1   |
+39 |  logic |   [codered]  All Other bits of ph  |   [codered]  0   |   [codered]  0   |
+40 |  logic |   [codegreen] pw [0:4]  |   [codegreen]  1   |   [codegreen]  1   |
+40 |  logic |   [codered]  All Other bits of pw  |   [codered]  0   |   [codered]  0   |
+41 |  logic |   [codered]  All bits of co  |   [codered]  0   |   [codered]  0   |
+42 |  logic |   [codegreen]  All bits of sub  |   [codegreen]  1   |   [codegreen]  1   |
+43 |  logic |   [codegreen]  All bits of kh  |   [codegreen]  1   |   [codegreen]  1   |
+44 |  logic |   [codegreen]  All bits of kw  |   [codegreen]  1   |   [codegreen]  1   |
+45 |  logic |   [codegreen] ci [0:8]  |   [codegreen]  1   |   [codegreen]  1   |
+45 |  logic |   [codered]  All Other bits of ci  |   [codered]  0   |   [codered]  0   |
+46 |  logic |   [codered]  All bits of row_stride  |   [codered]  0   |   [codered]  0   |
+47 |  logic |   [codegreen] row_ptr [0:15]  |   [codegreen]  1   |   [codegreen]  1   |
+47 |  logic |   [codered] row_ptr [28]  |   [codegreen]  1   |   [codered]  0   |
+47 |  logic |   [codered]  All Other bits of row_ptr  |   [codered]  0   |   [codered]  0   |
+48 |  logic |   [codegreen] col_ptr [0:15]  |   [codegreen]  1   |   [codegreen]  1   |
+48 |  logic |   [codered] col_ptr [28]  |   [codegreen]  1   |   [codered]  0   |
+48 |  logic |   [codered]  All Other bits of col_ptr  |   [codered]  0   |   [codered]  0   |
+49 |  logic |   [codegreen] krow_ptr [0:15]  |   [codegreen]  1   |   [codegreen]  1   |
+49 |  logic |   [codered] krow_ptr [28]  |   [codegreen]  1   |   [codered]  0   |
+49 |  logic |   [codered]  All Other bits of krow_ptr  |   [codered]  0   |   [codered]  0   |
+50 |  logic |   [codegreen] in_ptr [0:15]  |   [codegreen]  1   |   [codegreen]  1   |
+50 |  logic |   [codered] in_ptr [28]  |   [codegreen]  1   |   [codered]  0   |
+50 |  logic |   [codered]  All Other bits of in_ptr  |   [codered]  0   |   [codered]  0   |
+51 |  logic |   [codegreen] w_co_base [0:15]  |   [codegreen]  1   |   [codegreen]  1   |
+51 |  logic |   [codered] w_co_base [28]  |   [codegreen]  1   |   [codered]  0   |
+51 |  logic |   [codered]  All Other bits of w_co_base  |   [codered]  0   |   [codered]  0   |
+52 |  logic |   [codegreen] w_ptr [0:15]  |   [codegreen]  1   |   [codegreen]  1   |
+52 |  logic |   [codered] w_ptr [28]  |   [codegreen]  1   |   [codered]  0   |
+52 |  logic |   [codered]  All Other bits of w_ptr  |   [codered]  0   |   [codered]  0   |
+53 |  logic |   [codegreen] out_ptr [0:15]  |   [codegreen]  1   |   [codegreen]  1   |
+53 |  logic |   [codered] out_ptr [28]  |   [codegreen]  1   |   [codered]  0   |
+53 |  logic |   [codered]  All Other bits of out_ptr  |   [codered]  0   |   [codered]  0   |
+54 |  logic |   [codegreen]  All bits of bias_reg  |   [codegreen]  1   |   [codegreen]  1   |
+55 |  logic |   [codegreen] acc [0]  |   [codegreen]  1   |   [codegreen]  1   |
+55 |  logic |   [codegreen] acc [32]  |   [codegreen]  1   |   [codegreen]  1   |
+55 |  logic |   [codered]  All Other bits of acc  |   [codered]  0   |   [codered]  0   |
+56 |  logic |   [codegreen]  All bits of pmax  |   [codegreen]  1   |   [codegreen]  1   |
+57 |  logic |   [codegreen]  All bits of src_valid  |   [codegreen]  1   |   [codegreen]  1   |
+58 |  logic |   [codegreen] src_tag [0:13]  |   [codegreen]  1   |   [codegreen]  1   |
+58 |  logic |   [codered] src_tag [26]  |   [codegreen]  1   |   [codered]  0   |
+58 |  logic |   [codered]  All Other bits of src_tag  |   [codered]  0   |   [codered]  0   |
+59 |  logic |   [codegreen]  All bits of src_word  |   [codegreen]  1   |   [codegreen]  1   |
+60 |  logic |   [codegreen]  All bits of wgt_valid  |   [codegreen]  1   |   [codegreen]  1   |
+61 |  logic |   [codegreen] wgt_tag [0:13]  |   [codegreen]  1   |   [codegreen]  1   |
+61 |  logic |   [codered] wgt_tag [26]  |   [codegreen]  1   |   [codered]  0   |
+61 |  logic |   [codered]  All Other bits of wgt_tag  |   [codered]  0   |   [codered]  0   |
+62 |  logic |   [codegreen]  All bits of wgt_word  |   [codegreen]  1   |   [codegreen]  1   |
+64 |  logic |   [codegreen] kh_dim [1]  |   [codegreen]  1   |   [codegreen]  1   |
+64 |  logic |   [codered]  All Other bits of kh_dim  |   [codered]  0   |   [codered]  0   |
+65 |  logic |   [codegreen] kw_dim [1]  |   [codegreen]  1   |   [codegreen]  1   |
+65 |  logic |   [codered]  All Other bits of kw_dim  |   [codered]  0   |   [codered]  0   |
+66 |  logic |   [codegreen]  All bits of hc  |   [codegreen]  1   |   [codegreen]  1   |
+67 |  logic |   [codegreen]  All bits of wc  |   [codegreen]  1   |   [codegreen]  1   |
+68 |  logic |   [codegreen]  All bits of hout  |   [codegreen]  1   |   [codegreen]  1   |
+69 |  logic |   [codegreen]  All bits of wout  |   [codegreen]  1   |   [codegreen]  1   |
+70 |  logic |   [codered]  All bits of row_stride_ext  |   [codered]  0   |   [codered]  0   |
+71 |  logic |   [codegreen] col_step [0:9]  |   [codegreen]  1   |   [codegreen]  1   |
+71 |  logic |   [codered]  All Other bits of col_step  |   [codered]  0   |   [codered]  0   |
+72 |  logic |   [codegreen] row_step [0:9]  |   [codegreen]  1   |   [codegreen]  1   |
+72 |  logic |   [codered]  All Other bits of row_step  |   [codered]  0   |   [codered]  0   |
+73 |  logic |   [codegreen]  All bits of next_sub  |   [codegreen]  1   |   [codegreen]  1   |
+74 |  logic |   [codegreen] sub_ptr [0:16]  |   [codegreen]  1   |   [codegreen]  1   |
+74 |  logic |   [codered] sub_ptr [28]  |   [codegreen]  1   |   [codered]  0   |
+74 |  logic |   [codered]  All Other bits of sub_ptr  |   [codered]  0   |   [codered]  0   |
+75 |  logic |   [codegreen]  All bits of src_hit  |   [codegreen]  1   |   [codegreen]  1   |
+76 |  logic |   [codegreen]  All bits of wgt_hit  |   [codegreen]  1   |   [codegreen]  1   |
+77 |  logic |   [codegreen]  All bits of last_output  |   [codegreen]  1   |   [codegreen]  1   |
+78 |  logic |   [codegreen]  All bits of src_byte  |   [codegreen]  1   |   [codegreen]  1   |
+79 |  logic |   [codegreen]  All bits of wgt_byte  |   [codegreen]  1   |   [codegreen]  1   |
+80 |  logic |   [codegreen]  All bits of mac_product  |   [codegreen]  1   |   [codegreen]  1   |
+81 |  logic |   [codegreen] round_term [0]  |   [codegreen]  1   |   [codegreen]  1   |
+81 |  logic |   [codered]  All Other bits of round_term  |   [codered]  0   |   [codered]  0   |
+82 |  logic |   [codegreen] rounded [0]  |   [codegreen]  1   |   [codegreen]  1   |
+82 |  logic |   [codegreen] rounded [32]  |   [codegreen]  1   |   [codegreen]  1   |
+82 |  logic |   [codered]  All Other bits of rounded  |   [codered]  0   |   [codered]  0   |
+83 |  logic |   [codegreen] shifted [0]  |   [codegreen]  1   |   [codegreen]  1   |
+83 |  logic |   [codegreen] shifted [32]  |   [codegreen]  1   |   [codegreen]  1   |
+83 |  logic |   [codered]  All Other bits of shifted  |   [codered]  0   |   [codered]  0   |
+84 |  logic |   [codegreen]  All bits of v8  |   [codegreen]  1   |   [codegreen]  1   |
+☰  Statement Coverage of Instance 1 : tb_top.dut.u_engine
+Statement Coverage Summary for Instance : tb_top.dut.u_engine
+Total Lines  |   Total Statements  |   Covered Statements |   Uncovered Statements |   Statement Coverage Score  |
+151 |  152 |  151 |  1 |  99.3421 |
+Instance Name : tb_top.dut.u_engine
+Instance declaration in File : 1 D:/Hoc/261/soc-rerun-T035/SoC/rtl/nna.sv at Line Number 78
+LineNumber  |   LineContent  |   Execution Count  |   Num Of Statements  |
+1 |   [codegrey] module nna_engine (  |    |    |
+2 |   [codegrey]  input logic clk,  |    |    |
+3 |   [codegrey]  input logic resetn,  |    |    |
+4 |   [codegrey]  input logic start,  |    |    |
+5 |   [codegrey]  input logic soft_reset,  |    |    |
+6 |   [codegrey]  input logic [31:0] src_addr,  |    |    |
+7 |   [codegrey]  input logic [31:0] wgt_addr,  |    |    |
+8 |   [codegrey]  input logic [31:0] bias_addr,  |    |    |
+9 |   [codegrey]  input logic [31:0] dst_addr,  |    |    |
+10 |   [codegrey]  input logic [5:0] width,  |    |    |
+11 |   [codegrey]  input logic [5:0] height,  |    |    |
+12 |   [codegrey]  input logic [9:0] cin,  |    |    |
+13 |   [codegrey]  input logic [5:0] cout,  |    |    |
+14 |   [codegrey]  input logic [1:0] kernel,  |    |    |
+15 |   [codegrey]  input logic [4:0] shift,  |    |    |
+16 |   [codegrey]  input logic relu,  |    |    |
+17 |   [codegrey]  input logic pool,  |    |    |
+18 |   [codegrey]  output logic mem_valid,  |    |    |
+19 |   [codegrey]  input logic mem_ready,  |    |    |
+20 |   [codegrey]  output logic [31:0] mem_addr,  |    |    |
+21 |   [codegrey]  output logic [31:0] mem_wdata,  |    |    |
+22 |   [codegrey]  output logic [3:0] mem_wstrb,  |    |    |
+23 |   [codegrey]  input logic [31:0] mem_rdata,  |    |    |
+24 |   [codegrey]  output logic busy,  |    |    |
+25 |   [codegrey]  output logic finish  |    |    |
+26 |   [codegrey] );  |    |    |
+27 |   [codegrey]    |    |    |
+28 |   [codegrey]  typedef enum logic [2:0] {  |    |    |
+29 |   [codegrey]  S_IDLE = 3'd0,  |    |    |
+30 |   [codegrey]  S_BIAS = 3'd1,  |    |    |
+31 |   [codegrey]  S_MAC = 3'd2,  |    |    |
+32 |   [codegrey]  S_RD_SRC = 3'd3,  |    |    |
+33 |   [codegrey]  S_RD_WGT = 3'd4,  |    |    |
+34 |   [codegrey]  S_POST = 3'd5,  |    |    |
+35 |   [codegrey]  S_WRITE = 3'd6  |    |    |
+36 |   [codegrey]  } state_t;  |    |    |
+37 |   [codegrey]    |    |    |
+38 |   [codegrey]  state_t state;  |    |    |
+39 |   [codegrey]  logic [5:0] ph;  |    |    |
+40 |   [codegrey]  logic [5:0] pw;  |    |    |
+41 |   [codegrey]  logic [5:0] co;  |    |    |
+42 |   [codegrey]  logic [1:0] sub;  |    |    |
+43 |   [codegrey]  logic [1:0] kh;  |    |    |
+44 |   [codegrey]  logic [1:0] kw;  |    |    |
+45 |   [codegrey]  logic [9:0] ci;  |    |    |
+46 |   [codegrey]  logic [14:0] row_stride;  |    |    |
+47 |   [codegrey]  logic [31:0] row_ptr;  |    |    |
+48 |   [codegrey]  logic [31:0] col_ptr;  |    |    |
+49 |   [codegrey]  logic [31:0] krow_ptr;  |    |    |
+50 |   [codegrey]  logic [31:0] in_ptr;  |    |    |
+51 |   [codegrey]  logic [31:0] w_co_base;  |    |    |
+52 |   [codegrey]  logic [31:0] w_ptr;  |    |    |
+53 |   [codegrey]  logic [31:0] out_ptr;  |    |    |
+54 |   [codegrey]  logic [31:0] bias_reg;  |    |    |
+55 |   [codegrey]  logic signed [32:0] acc;  |    |    |
+56 |   [codegrey]  logic signed [7:0] pmax;  |    |    |
+57 |   [codegrey]  logic src_valid;  |    |    |
+58 |   [codegrey]  logic [29:0] src_tag;  |    |    |
+59 |   [codegrey]  logic [31:0] src_word;  |    |    |
+60 |   [codegrey]  logic wgt_valid;  |    |    |
+61 |   [codegrey]  logic [29:0] wgt_tag;  |    |    |
+62 |   [codegrey]  logic [31:0] wgt_word;  |    |    |
+63 |   [codegrey]    |    |    |
+64 |   [codegrey]  logic [1:0] kh_dim;  |    |    |
+65 |   [codegrey]  logic [1:0] kw_dim;  |    |    |
+66 |   [codegrey]  logic [5:0] hc;  |    |    |
+67 |   [codegrey]  logic [5:0] wc;  |    |    |
+68 |   [codegrey]  logic [5:0] hout;  |    |    |
+69 |   [codegrey]  logic [5:0] wout;  |    |    |
+70 |   [codegrey]  logic [31:0] row_stride_ext;  |    |    |
+71 |   [codegrey]  logic [31:0] col_step;  |    |    |
+72 |   [codegrey]  logic [31:0] row_step;  |    |    |
+73 |   [codegrey]  logic [1:0] next_sub;  |    |    |
+74 |   [codegrey]  logic [31:0] sub_ptr;  |    |    |
+75 |   [codegrey]  logic src_hit;  |    |    |
+76 |   [codegrey]  logic wgt_hit;  |    |    |
+77 |   [codegrey]  logic last_output;  |    |    |
+78 |   [codegrey]  logic signed [7:0] src_byte;  |    |    |
+79 |   [codegrey]  logic signed [7:0] wgt_byte;  |    |    |
+80 |   [codegrey]  logic signed [15:0] mac_product;  |    |    |
+81 |   [codegrey]  logic signed [32:0] round_term;  |    |    |
+82 |   [codegrey]  logic signed [32:0] rounded;  |    |    |
+83 |   [codegrey]  logic signed [32:0] shifted;  |    |    |
+84 |   [codegrey]  logic signed [7:0] v8;  |    |    |
+85 |   [codegrey]    |    |    |
+86 |   [codegrey]  assign kh_dim = (kernel == 2'd1) ? 2'd3 : 2'd1;  |    |    |
+87 |   [codegrey]  assign kw_dim = (kernel == 2'd0) ? 2'd1 : 2'd3;  |    |    |
+88 |   [codegrey]  assign hc = height - {4'd0, kh_dim} + 6'd1;  |    |    |
+89 |   [codegrey]  assign wc = width - {4'd0, kw_dim} + 6'd1;  |    |    |
+90 |   [codegrey]  assign hout = pool ? (hc >> 1'b1) : hc;  |    |    |
+91 |   [codegrey]  assign wout = pool ? (wc >> 1'b1) : wc;  |    |    |
+92 |   [codegrey]    |    |    |
+93 |   [codegrey]  assign row_stride_ext = {17'd0, row_stride};  |    |    |
+94 |   [codegrey]  assign col_step = pool ? {21'd0, cin, 1'b0} : {22'd0, cin};  |    |    |
+95 |   [codegrey]  assign row_step = pool ? {16'd0, row_stride, 1'b0} : row_stride_ext;  |    |    |
+96 |   [codegrey]  assign next_sub = sub + 2'd1;  |    |    |
+97 |   [codegrey]  assign sub_ptr = col_ptr +  |    |    |
+98 |   [codegrey]  (next_sub[1] ? row_stride_ext : 32'd0) +  |    |    |
+99 |   [codegrey]  (next_sub[0] ? {22'd0, cin} : 32'd0);  |    |    |
+100 |   [codegrey]    |    |    |
+101 |   [codegrey]  assign src_hit = src_valid && (src_tag == in_ptr[31:2]);  |    |    |
+102 |   [codegrey]  assign wgt_hit = wgt_valid && (wgt_tag == w_ptr[31:2]);  |    |    |
+103 |   [codegrey]  assign last_output = (co == (cout - 6'd1)) &&  |    |    |
+104 |   [codegrey]  (pw == (wout - 6'd1)) &&  |    |    |
+105 |   [codegrey]  (ph == (hout - 6'd1));  |    |    |
+106 |   [codegrey]    |    |    |
+107 |   [codegrey]  assign busy = (state != S_IDLE);  |    |    |
+108 |   [codegrey]  assign finish = (state == S_WRITE) && mem_valid && mem_ready &&  |    |    |
+109 |   [codegrey]  last_output && !soft_reset;  |    |    |
+110 |   [codegrey]    |    |    |
+111 |   [codegrey]  always_comb begin  |    |    |
+112 |   [codegreen]  mem_valid = 1'b0;  |  2217777 |  1 |
+113 |   [codegreen]  mem_addr = 32'd0;  |  2217777 |  1 |
+114 |   [codegreen]  mem_wdata = 32'd0;  |  2217777 |  1 |
+115 |   [codegreen]  mem_wstrb = 4'b0000;  |  2217777 |  1 |
+116 |   [codegrey]    |    |    |
+117 |   [codegreen]  case (state)  |  2217777 |  1 |
+118 |   [codegrey]  S_BIAS: begin  |    |    |
+119 |   [codegreen]  mem_valid = 1'b1;  |  26772 |  1 |
+120 |   [codegreen]  mem_addr = bias_addr + {24'd0, co, 2'b00};  |  26772 |  1 |
+121 |   [codegrey]  end  |    |    |
+122 |   [codegrey]  S_RD_SRC: begin  |    |    |
+123 |   [codegreen]  mem_valid = 1'b1;  |  394077 |  1 |
+124 |   [codegreen]  mem_addr = {in_ptr[31:2], 2'b00};  |  394077 |  1 |
+125 |   [codegrey]  end  |    |    |
+126 |   [codegrey]  S_RD_WGT: begin  |    |    |
+127 |   [codegreen]  mem_valid = 1'b1;  |  379982 |  1 |
+128 |   [codegreen]  mem_addr = {w_ptr[31:2], 2'b00};  |  379982 |  1 |
+129 |   [codegrey]  end  |    |    |
+130 |   [codegrey]  S_WRITE: begin  |    |    |
+131 |   [codegreen]  mem_valid = 1'b1;  |  26760 |  1 |
+132 |   [codegreen]  mem_addr = {out_ptr[31:2], 2'b00};  |  26760 |  1 |
+133 |   [codegreen]  mem_wdata = {4{pmax}};  |  26760 |  1 |
+134 |   [codegreen]  mem_wstrb = 4'b0001 << out_ptr[1:0];  |  26760 |  1 |
+135 |   [codegrey]  end  |    |    |
+136 |   [codegrey]  default: begin  |    |    |
+137 |   [codegrey]  end  |    |    |
+138 |   [codegrey]  endcase  |    |    |
+139 |   [codegrey]  end  |    |    |
+140 |   [codegrey]    |    |    |
+141 |   [codegrey]  always_comb begin  |    |    |
+142 |   [codegreen]  src_byte = 8'sd0;  |  2306982 |  1 |
+143 |   [codegreen]  wgt_byte = 8'sd0;  |  2306982 |  1 |
+144 |   [codegrey]    |    |    |
+145 |   [codegreen]  case (in_ptr[1:0])  |  2306982 |  1 |
+146 |   [codegreen]  2'd0: src_byte = $signed(src_word[7:0]);  |  945815 |  1 |
+147 |   [codegreen]  2'd1: src_byte = $signed(src_word[15:8]);  |  431949 |  1 |
+148 |   [codegreen]  2'd2: src_byte = $signed(src_word[23:16]);  |  489528 |  1 |
+149 |   [codegreen]  default: src_byte = $signed(src_word[31:24]);  |  439690 |  1 |
+150 |   [codegrey]  endcase  |    |    |
+151 |   [codegrey]    |    |    |
+152 |   [codegreen]  case (w_ptr[1:0])  |  2306982 |  1 |
+153 |   [codegreen]  2'd0: wgt_byte = $signed(wgt_word[7:0]);  |  967608 |  1 |
+154 |   [codegreen]  2'd1: wgt_byte = $signed(wgt_word[15:8]);  |  427591 |  1 |
+155 |   [codegreen]  2'd2: wgt_byte = $signed(wgt_word[23:16]);  |  487839 |  1 |
+156 |   [codegreen]  default: wgt_byte = $signed(wgt_word[31:24]);  |  423944 |  1 |
+157 |   [codegrey]  endcase  |    |    |
+158 |   [codegrey]  end  |    |    |
+159 |   [codegrey]    |    |    |
+160 |   [codegrey]  assign mac_product = 16'($signed(src_byte) * $signed(wgt_byte));  |    |    |
+161 |   [codegrey]    |    |    |
+162 |   [codegrey]  // Keep the rounding addition wide before arithmetic shifting.  |    |    |
+163 |   [codegrey]  assign round_term = (shift == 5'd0) ? 33'sd0 :  |    |    |
+164 |   [codegrey]  ($signed(33'sd1) << (shift - 5'd1));  |    |    |
+165 |   [codegrey]  assign rounded = $signed(acc) + $signed(round_term);  |    |    |
+166 |   [codegrey]  assign shifted = $signed(rounded) >>> shift;  |    |    |
+167 |   [codegrey]    |    |    |
+168 |   [codegrey]  always_comb begin  |    |    |
+169 |   [codegreen]  v8 = 8'sd0;  |  1178182 |  1 |
+170 |   [codegrey]    |    |    |
+171 |   [codegreen]  if ($signed(shifted) > $signed(33'sd127)) begin  |  1178182 |  1 |
+172 |   [codegreen]  v8 = 8'sd127;  |  205068 |  1 |
+173 |   [codegreen]  end else if ($signed(shifted) < $signed(-33'sd128)) begin  |  973114 |  1 |
+174 |   [codegreen]  v8 = 8'sh80;  |  115910 |  1 |
+175 |   [codegrey]  end else begin  |    |    |
+176 |   [codegreen]  v8 = $signed(shifted[7:0]);  |  857204 |  1 |
+177 |   [codegrey]  end  |    |    |
+178 |   [codegrey]    |    |    |
+179 |   [codegreen]  if (relu && v8[7]) begin  |  1178182 |  1 |
+180 |   [codegreen]  v8 = 8'sd0;  |  206996 |  1 |
+181 |   [codegrey]  end  |    |    |
+182 |   [codegrey]  end  |    |    |
+183 |   [codegrey]    |    |    |
+184 |   [codegrey]  always_ff @(posedge clk) begin  |    |    |
+185 |   [codegreen]  if (!resetn) begin  |  3797629 |  1 |
+186 |   [codegreen]  state <= S_IDLE;  |  45 |  1 |
+187 |   [codegreen]  ph <= 6'd0;  |  45 |  1 |
+188 |   [codegreen]  pw <= 6'd0;  |  45 |  1 |
+189 |   [codegreen]  co <= 6'd0;  |  45 |  1 |
+190 |   [codegreen]  sub <= 2'd0;  |  45 |  1 |
+191 |   [codegreen]  kh <= 2'd0;  |  45 |  1 |
+192 |   [codegreen]  kw <= 2'd0;  |  45 |  1 |
+193 |   [codegreen]  ci <= 10'd0;  |  45 |  1 |
+194 |   [codegreen]  row_stride <= 15'd0;  |  45 |  1 |
+195 |   [codegreen]  row_ptr <= 32'd0;  |  45 |  1 |
+196 |   [codegreen]  col_ptr <= 32'd0;  |  45 |  1 |
+197 |   [codegreen]  krow_ptr <= 32'd0;  |  45 |  1 |
+198 |   [codegreen]  in_ptr <= 32'd0;  |  45 |  1 |
+199 |   [codegreen]  w_co_base <= 32'd0;  |  45 |  1 |
+200 |   [codegreen]  w_ptr <= 32'd0;  |  45 |  1 |
+201 |   [codegreen]  out_ptr <= 32'd0;  |  45 |  1 |
+202 |   [codegreen]  bias_reg <= 32'd0;  |  45 |  1 |
+203 |   [codegreen]  acc <= 33'sd0;  |  45 |  1 |
+204 |   [codegreen]  pmax <= 8'sd0;  |  45 |  1 |
+205 |   [codegreen]  src_valid <= 1'b0;  |  45 |  1 |
+206 |   [codegreen]  src_tag <= 30'd0;  |  45 |  1 |
+207 |   [codegreen]  src_word <= 32'd0;  |  45 |  1 |
+208 |   [codegreen]  wgt_valid <= 1'b0;  |  45 |  1 |
+209 |   [codegreen]  wgt_tag <= 30'd0;  |  45 |  1 |
+210 |   [codegreen]  wgt_word <= 32'd0;  |  45 |  1 |
+211 |   [codegreen]  end else if (soft_reset) begin  |  3797584 |  1 |
+212 |   [codegreen]  state <= S_IDLE;  |  16 |  1 |
+213 |   [codegrey]  end else begin  |    |    |
+214 |   [codegreen]  case (state)  |  3797568 |  1 |
+215 |   [codegrey]  S_IDLE: begin  |    |    |
+216 |   [codegreen]  if (start) begin  |  9743 |  1 |
+217 |   [codegreen]  ph <= 6'd0;  |  247 |  1 |
+218 |   [codegreen]  pw <= 6'd0;  |  247 |  1 |
+219 |   [codegreen]  co <= 6'd0;  |  247 |  1 |
+220 |   [codegreen]  row_ptr <= src_addr;  |  247 |  1 |
+221 |   [codegreen]  col_ptr <= src_addr;  |  247 |  1 |
+222 |   [codegreen]  w_co_base <= wgt_addr;  |  247 |  1 |
+223 |   [codegreen]  out_ptr <= dst_addr;  |  247 |  1 |
+224 |   [codegreen]  row_stride <= 15'(width * cin);  |  494 |  2 |
+225 |   [codegreen]  src_valid <= 1'b0;  |  247 |  1 |
+226 |   [codegreen]  wgt_valid <= 1'b0;  |  247 |  1 |
+227 |   [codegreen]  state <= S_BIAS;  |  247 |  1 |
+228 |   [codegrey]  end  |    |    |
+229 |   [codegrey]  end  |    |    |
+230 |   [codegrey]    |    |    |
+231 |   [codegrey]  S_BIAS: begin  |    |    |
+232 |   [codegreen]  if (mem_ready) begin  |  46964 |  1 |
+233 |   [codegreen]  bias_reg <= mem_rdata;  |  26772 |  1 |
+234 |   [codegreen]  acc <= $signed({mem_rdata[31], mem_rdata});  |  26772 |  1 |
+235 |   [codegreen]  sub <= 2'd0;  |  26772 |  1 |
+236 |   [codegreen]  kh <= 2'd0;  |  26772 |  1 |
+237 |   [codegreen]  kw <= 2'd0;  |  26772 |  1 |
+238 |   [codegreen]  ci <= 10'd0;  |  26772 |  1 |
+239 |   [codegreen]  w_ptr <= w_co_base;  |  26772 |  1 |
+240 |   [codegreen]  krow_ptr <= col_ptr;  |  26772 |  1 |
+241 |   [codegreen]  in_ptr <= col_ptr;  |  26772 |  1 |
+242 |   [codegreen]  state <= S_MAC;  |  26772 |  1 |
+243 |   [codegrey]  end  |    |    |
+244 |   [codegrey]  end  |    |    |
+245 |   [codegrey]    |    |    |
+246 |   [codegrey]  S_MAC: begin  |    |    |
+247 |   [codegreen]  if (!src_hit) begin  |  2276010 |  1 |
+248 |   [codegreen]  state <= S_RD_SRC;  |  394077 |  1 |
+249 |   [codegreen]  end else if (!wgt_hit) begin  |  1881933 |  1 |
+250 |   [codegreen]  state <= S_RD_WGT;  |  379982 |  1 |
+251 |   [codegrey]  end else begin  |    |    |
+252 |   [codegreen]  acc <= $signed(acc) +  |  1501951 |  1 |
+253 |   [codegrey]  $signed({{17{mac_product[15]}}, mac_product});  |    |    |
+254 |   [codegreen]  w_ptr <= w_ptr + 32'd1;  |  1501951 |  1 |
+255 |   [codegrey]    |    |    |
+256 |   [codegreen]  if (ci != (cin - 10'd1)) begin  |  1501951 |  1 |
+257 |   [codegreen]  ci <= ci + 10'd1;  |  1368484 |  1 |
+258 |   [codegreen]  in_ptr <= in_ptr + 32'd1;  |  1368484 |  1 |
+259 |   [codegrey]  end else begin  |    |    |
+260 |   [codegreen]  ci <= 10'd0;  |  133467 |  1 |
+261 |   [codegreen]  if (kw != (kw_dim - 2'd1)) begin  |  133467 |  1 |
+262 |   [codegreen]  kw <= kw + 2'd1;  |  77363 |  1 |
+263 |   [codegreen]  in_ptr <= in_ptr + 32'd1;  |  77363 |  1 |
+264 |   [codegrey]  end else begin  |    |    |
+265 |   [codegreen]  kw <= 2'd0;  |  56104 |  1 |
+266 |   [codegreen]  if (kh != (kh_dim - 2'd1)) begin  |  56104 |  1 |
+267 |   [codegreen]  kh <= kh + 2'd1;  |  18688 |  1 |
+268 |   [codegreen]  krow_ptr <= krow_ptr + row_stride_ext;  |  18688 |  1 |
+269 |   [codegreen]  in_ptr <= krow_ptr + row_stride_ext;  |  18688 |  1 |
+270 |   [codegrey]  end else begin  |    |    |
+271 |   [codegreen]  state <= S_POST;  |  37416 |  1 |
+272 |   [codegrey]  end  |    |    |
+273 |   [codegrey]  end  |    |    |
+274 |   [codegrey]  end  |    |    |
+275 |   [codegrey]  end  |    |    |
+276 |   [codegrey]  end  |    |    |
+277 |   [codegrey]    |    |    |
+278 |   [codegrey]  S_RD_SRC: begin  |    |    |
+279 |   [codegreen]  if (mem_ready) begin  |  711189 |  1 |
+280 |   [codegreen]  src_word <= mem_rdata;  |  394076 |  1 |
+281 |   [codegreen]  src_tag <= in_ptr[31:2];  |  394076 |  1 |
+282 |   [codegreen]  src_valid <= 1'b1;  |  394076 |  1 |
+283 |   [codegreen]  state <= S_MAC;  |  394076 |  1 |
+284 |   [codegrey]  end  |    |    |
+285 |   [codegrey]  end  |    |    |
+286 |   [codegrey]    |    |    |
+287 |   [codegrey]  S_RD_WGT: begin  |    |    |
+288 |   [codegreen]  if (mem_ready) begin  |  670718 |  1 |
+289 |   [codegreen]  wgt_word <= mem_rdata;  |  379977 |  1 |
+290 |   [codegreen]  wgt_tag <= w_ptr[31:2];  |  379977 |  1 |
+291 |   [codegreen]  wgt_valid <= 1'b1;  |  379977 |  1 |
+292 |   [codegreen]  state <= S_MAC;  |  379977 |  1 |
+293 |   [codegrey]  end  |    |    |
+294 |   [codegrey]  end  |    |    |
+295 |   [codegrey]    |    |    |
+296 |   [codegrey]  S_POST: begin  |    |    |
+297 |   [codegreen]  if (!pool || (sub == 2'd0)) begin  |  37416 |  1 |
+298 |   [codegreen]  pmax <= v8;  |  26760 |  1 |
+299 |   [codegreen]  end else if ($signed(v8) > $signed(pmax)) begin  |  10656 |  1 |
+300 |   [codegreen]  pmax <= v8;  |  2769 |  1 |
+301 |   [codegrey]  end  |    |    |
+302 |   [codegrey]    |    |    |
+303 |   [codegreen]  if (pool && (sub != 2'd3)) begin  |  37416 |  1 |
+304 |   [codegreen]  sub <= next_sub;  |  10656 |  1 |
+305 |   [codegreen]  acc <= $signed({bias_reg[31], bias_reg});  |  10656 |  1 |
+306 |   [codegreen]  kh <= 2'd0;  |  10656 |  1 |
+307 |   [codegreen]  kw <= 2'd0;  |  10656 |  1 |
+308 |   [codegreen]  ci <= 10'd0;  |  10656 |  1 |
+309 |   [codegreen]  w_ptr <= w_co_base;  |  10656 |  1 |
+310 |   [codegreen]  krow_ptr <= sub_ptr;  |  10656 |  1 |
+311 |   [codegreen]  in_ptr <= sub_ptr;  |  10656 |  1 |
+312 |   [codegreen]  state <= S_MAC;  |  10656 |  1 |
+313 |   [codegrey]  end else begin  |    |    |
+314 |   [codegreen]  state <= S_WRITE;  |  26760 |  1 |
+315 |   [codegrey]  end  |    |    |
+316 |   [codegrey]  end  |    |    |
+317 |   [codegrey]    |    |    |
+318 |   [codegrey]  S_WRITE: begin  |    |    |
+319 |   [codegreen]  if (mem_ready) begin  |  45528 |  1 |
+320 |   [codegreen]  out_ptr <= out_ptr + 32'd1;  |  26760 |  1 |
+321 |   [codegrey]    |    |    |
+322 |   [codegreen]  if (co != (cout - 6'd1)) begin  |  26760 |  1 |
+323 |   [codegreen]  co <= co + 6'd1;  |  20002 |  1 |
+324 |   [codegreen]  w_co_base <= w_ptr;  |  20002 |  1 |
+325 |   [codegreen]  state <= S_BIAS;  |  20002 |  1 |
+326 |   [codegrey]  end else begin  |    |    |
+327 |   [codegreen]  co <= 6'd0;  |  6758 |  1 |
+328 |   [codegreen]  w_co_base <= wgt_addr;  |  6758 |  1 |
+329 |   [codegrey]    |    |    |
+330 |   [codegreen]  if (pw != (wout - 6'd1)) begin  |  6758 |  1 |
+331 |   [codegreen]  pw <= pw + 6'd1;  |  5673 |  1 |
+332 |   [codegreen]  col_ptr <= col_ptr + col_step;  |  5673 |  1 |
+333 |   [codegreen]  state <= S_BIAS;  |  5673 |  1 |
+334 |   [codegrey]  end else begin  |    |    |
+335 |   [codegreen]  pw <= 6'd0;  |  1085 |  1 |
+336 |   [codegreen]  if (ph != (hout - 6'd1)) begin  |  1085 |  1 |
+337 |   [codegreen]  ph <= ph + 6'd1;  |  850 |  1 |
+338 |   [codegreen]  row_ptr <= row_ptr + row_step;  |  850 |  1 |
+339 |   [codegreen]  col_ptr <= row_ptr + row_step;  |  850 |  1 |
+340 |   [codegreen]  state <= S_BIAS;  |  850 |  1 |
+341 |   [codegrey]  end else begin  |    |    |
+342 |   [codegreen]  state <= S_IDLE;  |  235 |  1 |
+343 |   [codegrey]  end  |    |    |
+344 |   [codegrey]  end  |    |    |
+345 |   [codegrey]  end  |    |    |
+346 |   [codegrey]  end  |    |    |
+347 |   [codegrey]  end  |    |    |
+348 |   [codegrey]    |    |    |
+349 |   [codegrey]  default: begin  |    |    |
+350 |   [codered]  state <= S_IDLE;  |   0  |  1 |
+351 |   [codegrey]  end  |    |    |
+352 |   [codegrey]  endcase  |    |    |
+353 |   [codegrey]  end  |    |    |
+354 |   [codegrey]  end  |    |    |
+355 |   [codegrey]    |    |    |
+356 |   [codegrey] `ifdef FORMAL  |    |    |
+357 |   [codegrey]  // Formal properties live in formal/; they see this module's signals.  |    |    |
+358 |   [codegrey] `ifndef NNA_RUN_ONLY  |    |    |
+359 |   [codegrey] `include "nna_engine_props.svh"  |    |    |
+360 |   [codegrey] `endif  |    |    |
+361 |   [codegrey] `endif  |    |    |
+362 |   [codegrey]    |    |    |
+363 |   [codegrey] endmodule  |    |    |
+₼  Branch Coverage of Instance 1 : tb_top.dut.u_engine
+Branch Coverage Summary for Instance : tb_top.dut.u_engine
+Total Branches  |   Covered Branches  |   Uncovered Branches  |   Branch Coverage Score  |
+63 |  62 |  1 |  98.4127 |
+Instance Name : tb_top.dut.u_engine
+Instance declaration in File : 1 D:/Hoc/261/soc-rerun-T035/SoC/rtl/nna.sv at Line Number 78
+LineNumber  |   Branch  |   Desicion Evaluated  |   TRUE/FALSE Branch Execution Count[s]  |
+1 |   [codegrey] module nna_engine (  |    |    |
+2 |   [codegrey]  input logic clk,  |    |    |
+3 |   [codegrey]  input logic resetn,  |    |    |
+4 |   [codegrey]  input logic start,  |    |    |
+5 |   [codegrey]  input logic soft_reset,  |    |    |
+6 |   [codegrey]  input logic [31:0] src_addr,  |    |    |
+7 |   [codegrey]  input logic [31:0] wgt_addr,  |    |    |
+8 |   [codegrey]  input logic [31:0] bias_addr,  |    |    |
+9 |   [codegrey]  input logic [31:0] dst_addr,  |    |    |
+10 |   [codegrey]  input logic [5:0] width,  |    |    |
+11 |   [codegrey]  input logic [5:0] height,  |    |    |
+12 |   [codegrey]  input logic [9:0] cin,  |    |    |
+13 |   [codegrey]  input logic [5:0] cout,  |    |    |
+14 |   [codegrey]  input logic [1:0] kernel,  |    |    |
+15 |   [codegrey]  input logic [4:0] shift,  |    |    |
+16 |   [codegrey]  input logic relu,  |    |    |
+17 |   [codegrey]  input logic pool,  |    |    |
+18 |   [codegrey]  output logic mem_valid,  |    |    |
+19 |   [codegrey]  input logic mem_ready,  |    |    |
+20 |   [codegrey]  output logic [31:0] mem_addr,  |    |    |
+21 |   [codegrey]  output logic [31:0] mem_wdata,  |    |    |
+22 |   [codegrey]  output logic [3:0] mem_wstrb,  |    |    |
+23 |   [codegrey]  input logic [31:0] mem_rdata,  |    |    |
+24 |   [codegrey]  output logic busy,  |    |    |
+25 |   [codegrey]  output logic finish  |    |    |
+26 |   [codegrey] );  |    |    |
+27 |   [codegrey]    |    |    |
+28 |   [codegrey]  typedef enum logic [2:0] {  |    |    |
+29 |   [codegrey]  S_IDLE = 3'd0,  |    |    |
+30 |   [codegrey]  S_BIAS = 3'd1,  |    |    |
+31 |   [codegrey]  S_MAC = 3'd2,  |    |    |
+32 |   [codegrey]  S_RD_SRC = 3'd3,  |    |    |
+33 |   [codegrey]  S_RD_WGT = 3'd4,  |    |    |
+34 |   [codegrey]  S_POST = 3'd5,  |    |    |
+35 |   [codegrey]  S_WRITE = 3'd6  |    |    |
+36 |   [codegrey]  } state_t;  |    |    |
+37 |   [codegrey]    |    |    |
+38 |   [codegrey]  state_t state;  |    |    |
+39 |   [codegrey]  logic [5:0] ph;  |    |    |
+40 |   [codegrey]  logic [5:0] pw;  |    |    |
+41 |   [codegrey]  logic [5:0] co;  |    |    |
+42 |   [codegrey]  logic [1:0] sub;  |    |    |
+43 |   [codegrey]  logic [1:0] kh;  |    |    |
+44 |   [codegrey]  logic [1:0] kw;  |    |    |
+45 |   [codegrey]  logic [9:0] ci;  |    |    |
+46 |   [codegrey]  logic [14:0] row_stride;  |    |    |
+47 |   [codegrey]  logic [31:0] row_ptr;  |    |    |
+48 |   [codegrey]  logic [31:0] col_ptr;  |    |    |
+49 |   [codegrey]  logic [31:0] krow_ptr;  |    |    |
+50 |   [codegrey]  logic [31:0] in_ptr;  |    |    |
+51 |   [codegrey]  logic [31:0] w_co_base;  |    |    |
+52 |   [codegrey]  logic [31:0] w_ptr;  |    |    |
+53 |   [codegrey]  logic [31:0] out_ptr;  |    |    |
+54 |   [codegrey]  logic [31:0] bias_reg;  |    |    |
+55 |   [codegrey]  logic signed [32:0] acc;  |    |    |
+56 |   [codegrey]  logic signed [7:0] pmax;  |    |    |
+57 |   [codegrey]  logic src_valid;  |    |    |
+58 |   [codegrey]  logic [29:0] src_tag;  |    |    |
+59 |   [codegrey]  logic [31:0] src_word;  |    |    |
+60 |   [codegrey]  logic wgt_valid;  |    |    |
+61 |   [codegrey]  logic [29:0] wgt_tag;  |    |    |
+62 |   [codegrey]  logic [31:0] wgt_word;  |    |    |
+63 |   [codegrey]    |    |    |
+64 |   [codegrey]  logic [1:0] kh_dim;  |    |    |
+65 |   [codegrey]  logic [1:0] kw_dim;  |    |    |
+66 |   [codegrey]  logic [5:0] hc;  |    |    |
+67 |   [codegrey]  logic [5:0] wc;  |    |    |
+68 |   [codegrey]  logic [5:0] hout;  |    |    |
+69 |   [codegrey]  logic [5:0] wout;  |    |    |
+70 |   [codegrey]  logic [31:0] row_stride_ext;  |    |    |
+71 |   [codegrey]  logic [31:0] col_step;  |    |    |
+72 |   [codegrey]  logic [31:0] row_step;  |    |    |
+73 |   [codegrey]  logic [1:0] next_sub;  |    |    |
+74 |   [codegrey]  logic [31:0] sub_ptr;  |    |    |
+75 |   [codegrey]  logic src_hit;  |    |    |
+76 |   [codegrey]  logic wgt_hit;  |    |    |
+77 |   [codegrey]  logic last_output;  |    |    |
+78 |   [codegrey]  logic signed [7:0] src_byte;  |    |    |
+79 |   [codegrey]  logic signed [7:0] wgt_byte;  |    |    |
+80 |   [codegrey]  logic signed [15:0] mac_product;  |    |    |
+81 |   [codegrey]  logic signed [32:0] round_term;  |    |    |
+82 |   [codegrey]  logic signed [32:0] rounded;  |    |    |
+83 |   [codegrey]  logic signed [32:0] shifted;  |    |    |
+84 |   [codegrey]  logic signed [7:0] v8;  |    |    |
+85 |   [codegrey]    |    |    |
+86 |   [codegreen]  assign kh_dim = (kernel == 2'd1) ? 2'd3 : 2'd1;  Branch 1 |  159 |  53T  |
+|   [codered]    Branch 2 |    |  106F  |
+87 |   [codegreen]  assign kw_dim = (kernel == 2'd0) ? 2'd1 : 2'd3;  Branch 3 |  159 |  59T  |
+|   [codered]    Branch 4 |    |  100F  |
+88 |   [codegrey]  assign hc = height - {4'd0, kh_dim} + 6'd1;  |    |    |
+89 |   [codegrey]  assign wc = width - {4'd0, kw_dim} + 6'd1;  |    |    |
+90 |   [codegreen]  assign hout = pool ? (hc >> 1'b1) : hc;  Branch 5 |  455 |  194T  |
+|   [codered]    Branch 6 |    |  261F  |
+91 |   [codegreen]  assign wout = pool ? (wc >> 1'b1) : wc;  Branch 7 |  447 |  194T  |
+|   [codered]    Branch 8 |    |  253F  |
+92 |   [codegrey]    |    |    |
+93 |   [codegrey]  assign row_stride_ext = {17'd0, row_stride};  |    |    |
+94 |   [codegreen]  assign col_step = pool ? {21'd0, cin, 1'b0} : {22'd0, cin};  Branch 9 |  342 |  149T  |
+|   [codered]    Branch 10 |    |  193F  |
+95 |   [codegreen]  assign row_step = pool ? {16'd0, row_stride, 1'b0} : row_stride_ext;  Branch 11 |  330 |  153T  |
+|   [codered]    Branch 12 |    |  177F  |
+96 |   [codegrey]  assign next_sub = sub + 2'd1;  |    |    |
+97 |   [codegrey]  assign sub_ptr = col_ptr +  |    |    |
+98 |   [codegreen]  (next_sub[1] ? row_stride_ext : 32'd0) +  Branch 13 |  21394 |  7104T  |
+|   [codered]    Branch 14 |    |  14290F  |
+99 |   [codegreen]  (next_sub[0] ? {22'd0, cin} : 32'd0);  Branch 15 |  21394 |  13323T  |
+|   [codered]    Branch 16 |    |  8071F  |
+100 |   [codegrey]    |    |    |
+101 |   [codegrey]  assign src_hit = src_valid && (src_tag == in_ptr[31:2]);  |    |    |
+102 |   [codegrey]  assign wgt_hit = wgt_valid && (wgt_tag == w_ptr[31:2]);  |    |    |
+103 |   [codegrey]  assign last_output = (co == (cout - 6'd1)) &&  |    |    |
+104 |   [codegrey]  (pw == (wout - 6'd1)) &&  |    |    |
+105 |   [codegrey]  (ph == (hout - 6'd1));  |    |    |
+106 |   [codegrey]    |    |    |
+107 |   [codegrey]  assign busy = (state != S_IDLE);  |    |    |
+108 |   [codegrey]  assign finish = (state == S_WRITE) && mem_valid && mem_ready &&  |    |    |
+109 |   [codegrey]  last_output && !soft_reset;  |    |    |
+110 |   [codegrey]    |    |    |
+111 |   [codegrey]  always_comb begin  |    |    |
+112 |   [codegrey]  mem_valid = 1'b0;  |    |    |
+113 |   [codegrey]  mem_addr = 32'd0;  |    |    |
+114 |   [codegrey]  mem_wdata = 32'd0;  |    |    |
+115 |   [codegrey]  mem_wstrb = 4'b0000;  |    |    |
+116 |   [codegrey]    |    |    |
+117 |   [codegrey]  case (state)  |    |    |
+118 |   [codegreen]  S_BIAS: begin  Branch 17 |    |  26772T  |
+119 |   [codegrey]  mem_valid = 1'b1;  |    |    |
+120 |   [codegrey]  mem_addr = bias_addr + {24'd0, co, 2'b00};  |    |    |
+121 |   [codegrey]  end  |    |    |
+122 |   [codegreen]  S_RD_SRC: begin  Branch 18 |    |  394077T  |
+123 |   [codegrey]  mem_valid = 1'b1;  |    |    |
+124 |   [codegrey]  mem_addr = {in_ptr[31:2], 2'b00};  |    |    |
+125 |   [codegrey]  end  |    |    |
+126 |   [codegreen]  S_RD_WGT: begin  Branch 19 |    |  379982T  |
+127 |   [codegrey]  mem_valid = 1'b1;  |    |    |
+128 |   [codegrey]  mem_addr = {w_ptr[31:2], 2'b00};  |    |    |
+129 |   [codegrey]  end  |    |    |
+130 |   [codegreen]  S_WRITE: begin  Branch 20 |    |  26760T  |
+131 |   [codegrey]  mem_valid = 1'b1;  |    |    |
+132 |   [codegrey]  mem_addr = {out_ptr[31:2], 2'b00};  |    |    |
+133 |   [codegrey]  mem_wdata = {4{pmax}};  |    |    |
+134 |   [codegrey]  mem_wstrb = 4'b0001 << out_ptr[1:0];  |    |    |
+135 |   [codegrey]  end  |    |    |
+136 |   [codegreen]  default: begin  Branch 21 |    |  1390186T  |
+137 |   [codegrey]  end  |    |    |
+138 |   [codegrey]  endcase  |    |    |
+139 |   [codegrey]  end  |    |    |
+140 |   [codegrey]    |    |    |
+141 |   [codegrey]  always_comb begin  |    |    |
+142 |   [codegrey]  src_byte = 8'sd0;  |    |    |
+143 |   [codegrey]  wgt_byte = 8'sd0;  |    |    |
+144 |   [codegrey]    |    |    |
+145 |   [codegrey]  case (in_ptr[1:0])  |    |    |
+146 |   [codegreen]  2'd0: src_byte = $signed(src_word[7:0]);  Branch 22 |    |  945815T  |
+147 |   [codegreen]  2'd1: src_byte = $signed(src_word[15:8]);  Branch 23 |    |  431949T  |
+148 |   [codegreen]  2'd2: src_byte = $signed(src_word[23:16]);  Branch 24 |    |  489528T  |
+149 |   [codegreen]  default: src_byte = $signed(src_word[31:24]);  Branch 25 |    |  439690T  |
+150 |   [codegrey]  endcase  |    |    |
+151 |   [codegrey]    |    |    |
+152 |   [codegrey]  case (w_ptr[1:0])  |    |    |
+153 |   [codegreen]  2'd0: wgt_byte = $signed(wgt_word[7:0]);  Branch 26 |    |  967608T  |
+154 |   [codegreen]  2'd1: wgt_byte = $signed(wgt_word[15:8]);  Branch 27 |    |  427591T  |
+155 |   [codegreen]  2'd2: wgt_byte = $signed(wgt_word[23:16]);  Branch 28 |    |  487839T  |
+156 |   [codegreen]  default: wgt_byte = $signed(wgt_word[31:24]);  Branch 29 |    |  423944T  |
+157 |   [codegrey]  endcase  |    |    |
+158 |   [codegrey]  end  |    |    |
+159 |   [codegrey]    |    |    |
+160 |   [codegrey]  assign mac_product = 16'($signed(src_byte) * $signed(wgt_byte));  |    |    |
+161 |   [codegrey]    |    |    |
+162 |   [codegrey]  // Keep the rounding addition wide before arithmetic shifting.  |    |    |
+163 |   [codegreen]  assign round_term = (shift == 5'd0) ? 33'sd0 :  Branch 30 |  202 |  30T  |
+|   [codered]    Branch 31 |    |  172F  |
+164 |   [codegrey]  ($signed(33'sd1) << (shift - 5'd1));  |    |    |
+165 |   [codegrey]  assign rounded = $signed(acc) + $signed(round_term);  |    |    |
+166 |   [codegrey]  assign shifted = $signed(rounded) >>> shift;  |    |    |
+167 |   [codegrey]    |    |    |
+168 |   [codegrey]  always_comb begin  |    |    |
+169 |   [codegrey]  v8 = 8'sd0;  |    |    |
+170 |   [codegrey]    |    |    |
+171 |   [codegreen]  if ($signed(shifted) > $signed(33'sd127)) begin  Branch 32 |  1178182 |  205068T 973114F  |
+172 |   [codegrey]  v8 = 8'sd127;  |    |    |
+173 |   [codegreen]  end else if ($signed(shifted) < $signed(-33'sd128)) begin  Branch 33 |  973114 |  115910T 857204F  |
+174 |   [codegrey]  v8 = 8'sh80;  |    |    |
+175 |   [codegreen]  end else begin  Branch 34 |  857204 |  857204T  |
+176 |   [codegrey]  v8 = $signed(shifted[7:0]);  |    |    |
+177 |   [codegrey]  end  |    |    |
+178 |   [codegrey]    |    |    |
+179 |   [codegreen]  if (relu && v8[7]) begin  Branch 35 |  1178182 |  206996T 971186F  |
+|   [codered]  MISSING ELSE   Branch 36 |    |   971186 |
+180 |   [codegrey]  v8 = 8'sd0;  |    |    |
+181 |   [codegrey]  end  |    |    |
+182 |   [codegrey]  end  |    |    |
+183 |   [codegrey]    |    |    |
+184 |   [codegrey]  always_ff @(posedge clk) begin  |    |    |
+185 |   [codegreen]  if (!resetn) begin  Branch 37 |  3797629 |  45T 3797584F  |
+186 |   [codegrey]  state <= S_IDLE;  |    |    |
+187 |   [codegrey]  ph <= 6'd0;  |    |    |
+188 |   [codegrey]  pw <= 6'd0;  |    |    |
+189 |   [codegrey]  co <= 6'd0;  |    |    |
+190 |   [codegrey]  sub <= 2'd0;  |    |    |
+191 |   [codegrey]  kh <= 2'd0;  |    |    |
+192 |   [codegrey]  kw <= 2'd0;  |    |    |
+193 |   [codegrey]  ci <= 10'd0;  |    |    |
+194 |   [codegrey]  row_stride <= 15'd0;  |    |    |
+195 |   [codegrey]  row_ptr <= 32'd0;  |    |    |
+196 |   [codegrey]  col_ptr <= 32'd0;  |    |    |
+197 |   [codegrey]  krow_ptr <= 32'd0;  |    |    |
+198 |   [codegrey]  in_ptr <= 32'd0;  |    |    |
+199 |   [codegrey]  w_co_base <= 32'd0;  |    |    |
+200 |   [codegrey]  w_ptr <= 32'd0;  |    |    |
+201 |   [codegrey]  out_ptr <= 32'd0;  |    |    |
+202 |   [codegrey]  bias_reg <= 32'd0;  |    |    |
+203 |   [codegrey]  acc <= 33'sd0;  |    |    |
+204 |   [codegrey]  pmax <= 8'sd0;  |    |    |
+205 |   [codegrey]  src_valid <= 1'b0;  |    |    |
+206 |   [codegrey]  src_tag <= 30'd0;  |    |    |
+207 |   [codegrey]  src_word <= 32'd0;  |    |    |
+208 |   [codegrey]  wgt_valid <= 1'b0;  |    |    |
+209 |   [codegrey]  wgt_tag <= 30'd0;  |    |    |
+210 |   [codegrey]  wgt_word <= 32'd0;  |    |    |
+211 |   [codegreen]  end else if (soft_reset) begin  Branch 38 |  3797584 |  16T 3797568F  |
+212 |   [codegrey]  state <= S_IDLE;  |    |    |
+213 |   [codegrey]  end else begin  |    |    |
+214 |   [codegrey]  case (state)  |    |    |
+215 |   [codegrey]  S_IDLE: begin  |    |    |
+216 |   [codegreen]  if (start) begin  Branch 39 |  9743 |  247T 9496F  |
+|   [codered]  MISSING ELSE   Branch 40 |    |   9496 |
+217 |   [codegrey]  ph <= 6'd0;  |    |    |
+218 |   [codegrey]  pw <= 6'd0;  |    |    |
+219 |   [codegrey]  co <= 6'd0;  |    |    |
+220 |   [codegrey]  row_ptr <= src_addr;  |    |    |
+221 |   [codegrey]  col_ptr <= src_addr;  |    |    |
+222 |   [codegrey]  w_co_base <= wgt_addr;  |    |    |
+223 |   [codegrey]  out_ptr <= dst_addr;  |    |    |
+224 |   [codegrey]  row_stride <= 15'(width * cin);  |    |    |
+225 |   [codegrey]  src_valid <= 1'b0;  |    |    |
+226 |   [codegrey]  wgt_valid <= 1'b0;  |    |    |
+227 |   [codegrey]  state <= S_BIAS;  |    |    |
+228 |   [codegrey]  end  |    |    |
+229 |   [codegrey]  end  |    |    |
+230 |   [codegrey]    |    |    |
+231 |   [codegrey]  S_BIAS: begin  |    |    |
+232 |   [codegreen]  if (mem_ready) begin  Branch 41 |  46964 |  26772T 20192F  |
+|   [codered]  MISSING ELSE   Branch 42 |    |   20192 |
+233 |   [codegrey]  bias_reg <= mem_rdata;  |    |    |
+234 |   [codegrey]  acc <= $signed({mem_rdata[31], mem_rdata});  |    |    |
+235 |   [codegrey]  sub <= 2'd0;  |    |    |
+236 |   [codegrey]  kh <= 2'd0;  |    |    |
+237 |   [codegrey]  kw <= 2'd0;  |    |    |
+238 |   [codegrey]  ci <= 10'd0;  |    |    |
+239 |   [codegrey]  w_ptr <= w_co_base;  |    |    |
+240 |   [codegrey]  krow_ptr <= col_ptr;  |    |    |
+241 |   [codegrey]  in_ptr <= col_ptr;  |    |    |
+242 |   [codegrey]  state <= S_MAC;  |    |    |
+243 |   [codegrey]  end  |    |    |
+244 |   [codegrey]  end  |    |    |
+245 |   [codegrey]    |    |    |
+246 |   [codegrey]  S_MAC: begin  |    |    |
+247 |   [codegreen]  if (!src_hit) begin  Branch 43 |  2276010 |  394077T 1881933F  |
+248 |   [codegrey]  state <= S_RD_SRC;  |    |    |
+249 |   [codegreen]  end else if (!wgt_hit) begin  Branch 44 |  1881933 |  379982T 1501951F  |
+250 |   [codegrey]  state <= S_RD_WGT;  |    |    |
+251 |   [codegrey]  end else begin  |    |    |
+252 |   [codegrey]  acc <= $signed(acc) +  |    |    |
+253 |   [codegrey]  $signed({{17{mac_product[15]}}, mac_product});  |    |    |
+254 |   [codegrey]  w_ptr <= w_ptr + 32'd1;  |    |    |
+255 |   [codegrey]    |    |    |
+256 |   [codegreen]  if (ci != (cin - 10'd1)) begin  Branch 45 |  1501951 |  1368484T 133467F  |
+257 |   [codegrey]  ci <= ci + 10'd1;  |    |    |
+258 |   [codegrey]  in_ptr <= in_ptr + 32'd1;  |    |    |
+259 |   [codegrey]  end else begin  |    |    |
+260 |   [codegrey]  ci <= 10'd0;  |    |    |
+261 |   [codegreen]  if (kw != (kw_dim - 2'd1)) begin  Branch 46 |  133467 |  77363T 56104F  |
+262 |   [codegrey]  kw <= kw + 2'd1;  |    |    |
+263 |   [codegrey]  in_ptr <= in_ptr + 32'd1;  |    |    |
+264 |   [codegrey]  end else begin  |    |    |
+265 |   [codegrey]  kw <= 2'd0;  |    |    |
+266 |   [codegreen]  if (kh != (kh_dim - 2'd1)) begin  Branch 47 |  56104 |  18688T 37416F  |
+267 |   [codegrey]  kh <= kh + 2'd1;  |    |    |
+268 |   [codegrey]  krow_ptr <= krow_ptr + row_stride_ext;  |    |    |
+269 |   [codegrey]  in_ptr <= krow_ptr + row_stride_ext;  |    |    |
+270 |   [codegreen]  end else begin  Branch 48 |  37416 |  37416T  |
+271 |   [codegrey]  state <= S_POST;  |    |    |
+272 |   [codegrey]  end  |    |    |
+273 |   [codegrey]  end  |    |    |
+274 |   [codegrey]  end  |    |    |
+275 |   [codegrey]  end  |    |    |
+276 |   [codegrey]  end  |    |    |
+277 |   [codegrey]    |    |    |
+278 |   [codegrey]  S_RD_SRC: begin  |    |    |
+279 |   [codegreen]  if (mem_ready) begin  Branch 49 |  711189 |  394076T 317113F  |
+|   [codered]  MISSING ELSE   Branch 50 |    |   317113 |
+280 |   [codegrey]  src_word <= mem_rdata;  |    |    |
+281 |   [codegrey]  src_tag <= in_ptr[31:2];  |    |    |
+282 |   [codegrey]  src_valid <= 1'b1;  |    |    |
+283 |   [codegrey]  state <= S_MAC;  |    |    |
+284 |   [codegrey]  end  |    |    |
+285 |   [codegrey]  end  |    |    |
+286 |   [codegrey]    |    |    |
+287 |   [codegrey]  S_RD_WGT: begin  |    |    |
+288 |   [codegreen]  if (mem_ready) begin  Branch 51 |  670718 |  379977T 290741F  |
+|   [codered]  MISSING ELSE   Branch 52 |    |   290741 |
+289 |   [codegrey]  wgt_word <= mem_rdata;  |    |    |
+290 |   [codegrey]  wgt_tag <= w_ptr[31:2];  |    |    |
+291 |   [codegrey]  wgt_valid <= 1'b1;  |    |    |
+292 |   [codegrey]  state <= S_MAC;  |    |    |
+293 |   [codegrey]  end  |    |    |
+294 |   [codegrey]  end  |    |    |
+295 |   [codegrey]    |    |    |
+296 |   [codegrey]  S_POST: begin  |    |    |
+297 |   [codegreen]  if (!pool || (sub == 2'd0)) begin  Branch 53 |  37416 |  26760T 10656F  |
+298 |   [codegrey]  pmax <= v8;  |    |    |
+299 |   [codegreen]  end else if ($signed(v8) > $signed(pmax)) begin  Branch 54 |  10656 |  2769T 7887F  |
+|   [codered]  MISSING ELSE   Branch 55 |    |   7887 |
+300 |   [codegrey]  pmax <= v8;  |    |    |
+301 |   [codegrey]  end  |    |    |
+302 |   [codegrey]    |    |    |
+303 |   [codegreen]  if (pool && (sub != 2'd3)) begin  Branch 56 |  37416 |  10656T 26760F  |
+304 |   [codegrey]  sub <= next_sub;  |    |    |
+305 |   [codegrey]  acc <= $signed({bias_reg[31], bias_reg});  |    |    |
+306 |   [codegrey]  kh <= 2'd0;  |    |    |
+307 |   [codegrey]  kw <= 2'd0;  |    |    |
+308 |   [codegrey]  ci <= 10'd0;  |    |    |
+309 |   [codegrey]  w_ptr <= w_co_base;  |    |    |
+310 |   [codegrey]  krow_ptr <= sub_ptr;  |    |    |
+311 |   [codegrey]  in_ptr <= sub_ptr;  |    |    |
+312 |   [codegrey]  state <= S_MAC;  |    |    |
+313 |   [codegreen]  end else begin  Branch 57 |  26760 |  26760T  |
+314 |   [codegrey]  state <= S_WRITE;  |    |    |
+315 |   [codegrey]  end  |    |    |
+316 |   [codegrey]  end  |    |    |
+317 |   [codegrey]    |    |    |
+318 |   [codegrey]  S_WRITE: begin  |    |    |
+319 |   [codegrey]  if (mem_ready) begin  |    |    |
+|   [codered]  MISSING ELSE   Branch 58 |    |   18768 |
+320 |   [codegrey]  out_ptr <= out_ptr + 32'd1;  |    |    |
+321 |   [codegrey]    |    |    |
+322 |   [codegreen]  if (co != (cout - 6'd1)) begin  Branch 59 |  26760 |  20002T 6758F  |
+323 |   [codegrey]  co <= co + 6'd1;  |    |    |
+324 |   [codegrey]  w_co_base <= w_ptr;  |    |    |
+325 |   [codegrey]  state <= S_BIAS;  |    |    |
+326 |   [codegrey]  end else begin  |    |    |
+327 |   [codegrey]  co <= 6'd0;  |    |    |
+328 |   [codegrey]  w_co_base <= wgt_addr;  |    |    |
+329 |   [codegrey]    |    |    |
+330 |   [codegreen]  if (pw != (wout - 6'd1)) begin  Branch 60 |  6758 |  5673T 1085F  |
+331 |   [codegrey]  pw <= pw + 6'd1;  |    |    |
+332 |   [codegrey]  col_ptr <= col_ptr + col_step;  |    |    |
+333 |   [codegrey]  state <= S_BIAS;  |    |    |
+334 |   [codegrey]  end else begin  |    |    |
+335 |   [codegrey]  pw <= 6'd0;  |    |    |
+336 |   [codegreen]  if (ph != (hout - 6'd1)) begin  Branch 61 |  1085 |  850T 235F  |
+337 |   [codegrey]  ph <= ph + 6'd1;  |    |    |
+338 |   [codegrey]  row_ptr <= row_ptr + row_step;  |    |    |
+339 |   [codegrey]  col_ptr <= row_ptr + row_step;  |    |    |
+340 |   [codegrey]  state <= S_BIAS;  |    |    |
+341 |   [codegreen]  end else begin  Branch 62 |  235 |  235T  |
+342 |   [codegrey]  state <= S_IDLE;  |    |    |
+343 |   [codegrey]  end  |    |    |
+344 |   [codegrey]  end  |    |    |
+345 |   [codegrey]  end  |    |    |
+346 |   [codegrey]  end  |    |    |
+347 |   [codegrey]  end  |    |    |
+348 |   [codegrey]    |    |    |
+349 |   [codered]  default: begin  Branch 63 |    |  0T  |
+350 |   [codegrey]  state <= S_IDLE;  |    |    |
+351 |   [codegrey]  end  |    |    |
+352 |   [codegrey]  endcase  |    |    |
+353 |   [codegrey]  end  |    |    |
+354 |   [codegrey]  end  |    |    |
+355 |   [codegrey]    |    |    |
+356 |   [codegrey] `ifdef FORMAL  |    |    |
+357 |   [codegrey]  // Formal properties live in formal/; they see this module's signals.  |    |    |
+358 |   [codegrey] `ifndef NNA_RUN_ONLY  |    |    |
+359 |   [codegrey] `include "nna_engine_props.svh"  |    |    |
+360 |   [codegrey] `endif  |    |    |
+361 |   [codegrey] `endif  |    |    |
+362 |   [codegrey]    |    |    |
+363 |   [codegrey] endmodule  |    |    |
+©  Condition Coverage of Instance 1 : tb_top.dut.u_engine
+Condition Coverage Summary for Instance : tb_top.dut.u_engine
+Total Conditions  |   Covered Conditions  |   Uncovered Conditions  |   Condition Coverage Score  |
+58 |  58 |  0 |  100 |
+LineNumber  |   Condition Result  |   Evaluation Count  |
+86 |   [codegreen] (kernel == 2'b01)__TRUE  |  115  |
+|   [codegreen] (kernel == 2'b01)__FALSE  |  221  |
+87 |   [codegreen] (kernel == 2'b0)__TRUE  |  127  |
+|   [codegreen] (kernel == 2'b0)__FALSE  |  209  |
+90 |   [codegreen] pool__TRUE  |  203  |
+|   [codegreen] pool__FALSE  |  261  |
+91 |   [codegreen] pool__TRUE  |  203  |
+|   [codegreen] pool__FALSE  |  253  |
+94 |   [codegreen] pool__TRUE  |  158  |
+|   [codegreen] pool__FALSE  |  193  |
+95 |   [codegreen] pool__TRUE  |  162  |
+|   [codegreen] pool__FALSE  |  177  |
+98 |   [codegreen] next_sub[1]__TRUE  |  7113  |
+|   [codegreen] next_sub[1]__FALSE  |  14290  |
+99 |   [codegreen] next_sub[0]__TRUE  |  13332  |
+|   [codegreen] next_sub[0]__FALSE  |  8071  |
+101 |   [codegreen] (src_tag == in_ptr[31:2])__TRUE  |  394076  |
+|   [codegreen] (src_tag == in_ptr[31:2])__FALSE  |  393840  |
+102 |   [codegreen] (wgt_tag == w_ptr[31:2])__TRUE  |  380502  |
+|   [codegreen] (wgt_tag == w_ptr[31:2])__FALSE  |  387181  |
+103 |   [codegreen] (co == (cout - 6'b01))__TRUE  |  6849  |
+|   [codegreen] (co == (cout - 6'b01))__FALSE  |  20797  |
+104 |   [codegreen] (pw == (wout - 6'b01))__TRUE  |  1095  |
+|   [codegreen] (pw == (wout - 6'b01))__FALSE  |  5763  |
+105 |   [codegreen] (ph == (hout - 6'b01))__TRUE  |  236  |
+|   [codegreen] (ph == (hout - 6'b01))__FALSE  |  868  |
+107 |   [codegreen] (state != 3'b0)__TRUE  |  1676488  |
+|   [codegreen] (state != 3'b0)__FALSE  |  265  |
+108 |   [codegreen] (state == 3'b110)__TRUE  |  80280  |
+|   [codegreen] (state == 3'b110)__FALSE  |  4855855  |
+163 |   [codegreen] (shift == 5'b0)__TRUE  |  702062  |
+|   [codegreen] (shift == 5'b0)__FALSE  |  971530  |
+185 |   [codegreen] (!resetn)__TRUE  |  45  |
+|   [codegreen] (!resetn)__FALSE  |  3797584  |
+247 |   [codegreen] (!src_hit)__TRUE  |  394077  |
+|   [codegreen] (!src_hit)__FALSE  |  1881933  |
+249 |   [codegreen] (!wgt_hit)__TRUE  |  379982  |
+|   [codegreen] (!wgt_hit)__FALSE  |  1501951  |
+256 |   [codegreen] (ci != (cin - 10'b01))__TRUE  |  1368484  |
+|   [codegreen] (ci != (cin - 10'b01))__FALSE  |  133467  |
+261 |   [codegreen] (kw != (kw_dim - 2'b01))__TRUE  |  77363  |
+|   [codegreen] (kw != (kw_dim - 2'b01))__FALSE  |  56104  |
+266 |   [codegreen] (kh != (kh_dim - 2'b01))__TRUE  |  18688  |
+|   [codegreen] (kh != (kh_dim - 2'b01))__FALSE  |  37416  |
+297 |   [codegreen] (!pool)__TRUE  |  23208  |
+|   [codegreen] (!pool)__FALSE  |  14208  |
+297 |   [codegreen] (sub == 2'b0)__TRUE  |  3552  |
+|   [codegreen] (sub == 2'b0)__FALSE  |  10656  |
+299 |   [codegreen] ($signed(v8) > $signed(pmax))__TRUE  |  16977  |
+|   [codegreen] ($signed(v8) > $signed(pmax))__FALSE  |  31095  |
+303 |   [codegreen] (sub != 2'b11)__TRUE  |  10656  |
+|   [codegreen] (sub != 2'b11)__FALSE  |  3552  |
+322 |   [codegreen] (co != (cout - 6'b01))__TRUE  |  20002  |
+|   [codegreen] (co != (cout - 6'b01))__FALSE  |  6758  |
+330 |   [codegreen] (pw != (wout - 6'b01))__TRUE  |  5673  |
+|   [codegreen] (pw != (wout - 6'b01))__FALSE  |  1085  |
+336 |   [codegreen] (ph != (hout - 6'b01))__TRUE  |  850  |
+|   [codegreen] (ph != (hout - 6'b01))__FALSE  |  235  |
+₸  Toggle Coverage of Instance 1 : tb_top.dut.u_engine
+Toggle Coverage Summary for Instance : tb_top.dut.u_engine
+Total Toggles Variables  |   Covered Variables  |   Uncovered Variables  |   Score  |
+45 |  24 |  21 |  53.33 |
+|   Total  |   Covered  |   Toggle Coverage Score  |
+Total Bits   |   1544  |   982  |   63.6 |
+Bits 0->1   |   772  |   496   |   64.24  |
+Bits 1->0   |   772  |   486  |   62.95  |
+LineNumber  ⇅  |   Variable Type  ⇅  |   Variable  ⇅  |   Toggle 0->1  |   Toggle 1->0  |
+39 |  logic |   [codegreen] ph [0:4]  |   [codegreen]  1   |   [codegreen]  1   |
+39 |  logic |   [codered]  All Other bits of ph  |   [codered]  0   |   [codered]  0   |
+40 |  logic |   [codegreen] pw [0:4]  |   [codegreen]  1   |   [codegreen]  1   |
+40 |  logic |   [codered]  All Other bits of pw  |   [codered]  0   |   [codered]  0   |
+41 |  logic |   [codered]  All bits of co  |   [codered]  0   |   [codered]  0   |
+42 |  logic |   [codegreen]  All bits of sub  |   [codegreen]  1   |   [codegreen]  1   |
+43 |  logic |   [codegreen]  All bits of kh  |   [codegreen]  1   |   [codegreen]  1   |
+44 |  logic |   [codegreen]  All bits of kw  |   [codegreen]  1   |   [codegreen]  1   |
+45 |  logic |   [codegreen] ci [0:8]  |   [codegreen]  1   |   [codegreen]  1   |
+45 |  logic |   [codered]  All Other bits of ci  |   [codered]  0   |   [codered]  0   |
+46 |  logic |   [codered]  All bits of row_stride  |   [codered]  0   |   [codered]  0   |
+47 |  logic |   [codegreen] row_ptr [0:15]  |   [codegreen]  1   |   [codegreen]  1   |
+47 |  logic |   [codered] row_ptr [28]  |   [codegreen]  1   |   [codered]  0   |
+47 |  logic |   [codered]  All Other bits of row_ptr  |   [codered]  0   |   [codered]  0   |
+48 |  logic |   [codegreen] col_ptr [0:15]  |   [codegreen]  1   |   [codegreen]  1   |
+48 |  logic |   [codered] col_ptr [28]  |   [codegreen]  1   |   [codered]  0   |
+48 |  logic |   [codered]  All Other bits of col_ptr  |   [codered]  0   |   [codered]  0   |
+49 |  logic |   [codegreen] krow_ptr [0:15]  |   [codegreen]  1   |   [codegreen]  1   |
+49 |  logic |   [codered] krow_ptr [28]  |   [codegreen]  1   |   [codered]  0   |
+49 |  logic |   [codered]  All Other bits of krow_ptr  |   [codered]  0   |   [codered]  0   |
+50 |  logic |   [codegreen] in_ptr [0:15]  |   [codegreen]  1   |   [codegreen]  1   |
+50 |  logic |   [codered] in_ptr [28]  |   [codegreen]  1   |   [codered]  0   |
+50 |  logic |   [codered]  All Other bits of in_ptr  |   [codered]  0   |   [codered]  0   |
+51 |  logic |   [codegreen] w_co_base [0:15]  |   [codegreen]  1   |   [codegreen]  1   |
+51 |  logic |   [codered] w_co_base [28]  |   [codegreen]  1   |   [codered]  0   |
+51 |  logic |   [codered]  All Other bits of w_co_base  |   [codered]  0   |   [codered]  0   |
+52 |  logic |   [codegreen] w_ptr [0:15]  |   [codegreen]  1   |   [codegreen]  1   |
+52 |  logic |   [codered] w_ptr [28]  |   [codegreen]  1   |   [codered]  0   |
+52 |  logic |   [codered]  All Other bits of w_ptr  |   [codered]  0   |   [codered]  0   |
+53 |  logic |   [codegreen] out_ptr [0:15]  |   [codegreen]  1   |   [codegreen]  1   |
+53 |  logic |   [codered] out_ptr [28]  |   [codegreen]  1   |   [codered]  0   |
+53 |  logic |   [codered]  All Other bits of out_ptr  |   [codered]  0   |   [codered]  0   |
+54 |  logic |   [codegreen]  All bits of bias_reg  |   [codegreen]  1   |   [codegreen]  1   |
+55 |  logic |   [codegreen]  All bits of acc  |   [codegreen]  1   |   [codegreen]  1   |
+56 |  logic |   [codegreen]  All bits of pmax  |   [codegreen]  1   |   [codegreen]  1   |
+57 |  logic |   [codegreen]  All bits of src_valid  |   [codegreen]  1   |   [codegreen]  1   |
+58 |  logic |   [codegreen] src_tag [0:13]  |   [codegreen]  1   |   [codegreen]  1   |
+58 |  logic |   [codered] src_tag [26]  |   [codegreen]  1   |   [codered]  0   |
+58 |  logic |   [codered]  All Other bits of src_tag  |   [codered]  0   |   [codered]  0   |
+59 |  logic |   [codegreen]  All bits of src_word  |   [codegreen]  1   |   [codegreen]  1   |
+60 |  logic |   [codegreen]  All bits of wgt_valid  |   [codegreen]  1   |   [codegreen]  1   |
+61 |  logic |   [codegreen] wgt_tag [0:13]  |   [codegreen]  1   |   [codegreen]  1   |
+61 |  logic |   [codered] wgt_tag [26]  |   [codegreen]  1   |   [codered]  0   |
+61 |  logic |   [codered]  All Other bits of wgt_tag  |   [codered]  0   |   [codered]  0   |
+62 |  logic |   [codegreen]  All bits of wgt_word  |   [codegreen]  1   |   [codegreen]  1   |
+64 |  logic |   [codegreen] kh_dim [1]  |   [codegreen]  1   |   [codegreen]  1   |
+64 |  logic |   [codered]  All Other bits of kh_dim  |   [codered]  0   |   [codered]  0   |
+65 |  logic |   [codegreen] kw_dim [1]  |   [codegreen]  1   |   [codegreen]  1   |
+65 |  logic |   [codered]  All Other bits of kw_dim  |   [codered]  0   |   [codered]  0   |
+66 |  logic |   [codegreen]  All bits of hc  |   [codegreen]  1   |   [codegreen]  1   |
+67 |  logic |   [codegreen]  All bits of wc  |   [codegreen]  1   |   [codegreen]  1   |
+68 |  logic |   [codegreen]  All bits of hout  |   [codegreen]  1   |   [codegreen]  1   |
+69 |  logic |   [codegreen]  All bits of wout  |   [codegreen]  1   |   [codegreen]  1   |
+70 |  logic |   [codered]  All bits of row_stride_ext  |   [codered]  0   |   [codered]  0   |
+71 |  logic |   [codegreen] col_step [0:9]  |   [codegreen]  1   |   [codegreen]  1   |
+71 |  logic |   [codered]  All Other bits of col_step  |   [codered]  0   |   [codered]  0   |
+72 |  logic |   [codegreen] row_step [0:9]  |   [codegreen]  1   |   [codegreen]  1   |
+72 |  logic |   [codered]  All Other bits of row_step  |   [codered]  0   |   [codered]  0   |
+73 |  logic |   [codegreen]  All bits of next_sub  |   [codegreen]  1   |   [codegreen]  1   |
+74 |  logic |   [codegreen] sub_ptr [0:16]  |   [codegreen]  1   |   [codegreen]  1   |
+74 |  logic |   [codered] sub_ptr [28]  |   [codegreen]  1   |   [codered]  0   |
+74 |  logic |   [codered]  All Other bits of sub_ptr  |   [codered]  0   |   [codered]  0   |
+75 |  logic |   [codegreen]  All bits of src_hit  |   [codegreen]  1   |   [codegreen]  1   |
+76 |  logic |   [codegreen]  All bits of wgt_hit  |   [codegreen]  1   |   [codegreen]  1   |
+77 |  logic |   [codegreen]  All bits of last_output  |   [codegreen]  1   |   [codegreen]  1   |
+78 |  logic |   [codegreen]  All bits of src_byte  |   [codegreen]  1   |   [codegreen]  1   |
+79 |  logic |   [codegreen]  All bits of wgt_byte  |   [codegreen]  1   |   [codegreen]  1   |
+80 |  logic |   [codegreen]  All bits of mac_product  |   [codegreen]  1   |   [codegreen]  1   |
+81 |  logic |   [codegreen] round_term [0:5]  |   [codegreen]  1   |   [codegreen]  1   |
+81 |  logic |   [codegreen] round_term [15]  |   [codegreen]  1   |   [codegreen]  1   |
+81 |  logic |   [codegreen] round_term [30]  |   [codegreen]  1   |   [codegreen]  1   |
+81 |  logic |   [codered]  All Other bits of round_term  |   [codered]  0   |   [codered]  0   |
+82 |  logic |   [codegreen]  All bits of rounded  |   [codegreen]  1   |   [codegreen]  1   |
+83 |  logic |   [codegreen]  All bits of shifted  |   [codegreen]  1   |   [codegreen]  1   |
+84 |  logic |   [codegreen]  All bits of v8  |   [codegreen]  1   |   [codegreen]  1   |

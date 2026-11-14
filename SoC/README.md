@@ -233,7 +233,9 @@ are zero. [FPGA reproduction](fpga/README.md), [full report](../AI/T033-M6-REPOR
   been performed. OpenLane runs 01-14 and Vivado ran on the author's
   machine; OpenLane runs 15-26 and the power runs on runs 15, 19 and 22 ran on a
   second (cloud) machine with the same pinned image and PDK version. Vivado
-  and the UVM run (Vivado xsim) have not been re-run on a second machine.
+  and the UVM run (Vivado xsim) have not been re-run on a second machine; on 2026-11-14 both were re-run
+  on the author's machine at the latest commit and matched every number
+  ([reports/m6/fpga-soc-rerun](reports/m6/fpga-soc-rerun), `fpga-nna-rerun`, `uvm-rerun`).
   The five formal tasks and the 1,000-image `make soc-mnist` were re-run
   there on 2026-11-14 with the same results
   ([reports/rerun-2026-11-14/](reports/rerun-2026-11-14/)).
