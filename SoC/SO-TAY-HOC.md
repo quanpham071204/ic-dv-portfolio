@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
+Cập nhật lần cuối: 2026-11-15, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
 
 ## 0. Sổ này dùng thế nào
 
@@ -278,6 +278,64 @@ Magic bị giết khớp `magic-drc-oom.txt`. Bản trước của đoạn này 
 `hold-worst-max_ss.rpt` (đường hold xấu nhất, ví dụ ở L52 lấy từ đây) và
 `magic-drc-head.rpt`. Chưa kiểm: không chạy lại OpenLane trên laptop; lượt 06
 chưa có kết quả; Magic DRC trên GDS cuối chưa từng chạy xong.
+
+### Level 2 bước 4, lượt 06, 07 và 06L (2026-11-14/15; 06, 07 do Claude cloud chạy, 06L do Claude laptop chạy)
+
+Nguồn số: `openlane/soc/EXPERIMENTS.md`, `reports/m6-l2/soc-06`, `soc-07`,
+`soc-06L`.
+
+**Lượt 06 và 07: biên antenna ở GRT là một sự đánh đổi, và đánh đổi kém.**
+
+| Hạng mục | 06 (biên 10%) | 07 (biên 40%) | 04 (biên 80%) |
+|---|---:|---:|---:|
+| Diode antenna | 2.819 | 5.125 | 25.240 |
+| Antenna còn lại sau định tuyến chi tiết (dây) | 178 | 149 | 62 |
+| Vi phạm slew (max_ss) | 1.860 | 2.473 | 7.966 |
+| Hold xấu nhất (ns) | +0,069 | +0,086 | +0,072 |
+| KLayout DRC / LVS | 0 / đạt | 0 / đạt | 0 / đạt |
+
+Bước sửa antenna ở GRT dựa trên độ dài dây ước lượng; dây thật sau định
+tuyến chi tiết dài hơn, nên biên nhỏ để sót antenna, biên lớn thì chèn diode
+tràn lan (diode là tải, nên slew tăng theo, L53). Không biên nào trong khoảng
+này cho 0 antenna với số diode hợp lý. Hướng tiếp (chưa làm): sửa antenna
+sau định tuyến chi tiết, hoặc đưa dây dài lên kim loại cao.
+
+**Lượt 06L: Magic DRC trên GDS cuối, lần đầu chạy xong.** Laptop đã nâng
+WSL lên 25 GiB RAM + 16 GiB swap. Cấu hình là của lượt 06, chỉ bật
+`RUN_MAGIC_DRC`. Kết quả:
+
+- Tới bước 57, mọi số trùng lượt 06 tới từng chữ số (hold +0,0688 ns,
+  1.860 slew, 2.819 diode, 178 dây antenna, log GRT trùng từng dòng): máy
+  cloud và laptop, cùng image Docker, cho cùng kết quả.
+- Magic chạy 1 giờ 46 phút, giữ tới 24,5 GB trong RAM và máy phải dùng tới
+  8,4 GB swap. Máy 16 GB của lượt 04 không thể chứa nổi.
+- Kiểm theo L54 trước khi đọc số: log có "DRC Checking DONE", báo cáo ghi
+  lúc 04:08:43 (sau khi bước bắt đầu 1 giờ 46 phút), Magic tự thoát, `dmesg`
+  không có OOM.
+- **83.620.768 ô lỗi trên 29 luật, tất cả nằm trong 16 macro SRAM, 0 ô ngoài
+  macro** (xét theo tâm ô). Tên nhiều luật nói thẳng về lõi SRAM ("SRAM core
+  transistor", "SRAM gate"). Ô nhớ OpenRAM dùng luật riêng của xưởng; bộ
+  luật KLayout có sẵn danh sách loại trừ cho cell `sram` (nwell.6, nsd.1,
+  nsd.2, psd.1, psd.2), còn bộ luật đầy đủ của Magic thì không. Chưa đối
+  chiếu với tài liệu OpenRAM.
+- **Không có ô nwell.4 nào.** 4.363 lỗi nwell.4 của lượt 03 (Magic đọc
+  DEF/LEF) không xuất hiện khi đọc GDS: cách hiểu "lỗi giả do chế độ
+  DEF/LEF" giờ có bằng chứng.
+- Sau Magic, OpenLane đổi 83,6 triệu ô sang XML (15 GB khi dừng), tiến trình
+  của OpenLane giữ 24,8 GB, swap 96–99%. Quân đồng ý dừng lúc 04:52 (mã
+  137); các bước sau 58 không chạy, KLayout DRC và LVS lấy từ lượt 06.
+
+**Dự đoán ghi trước của lượt 06L** (`reports/m6-l2/soc-06L/predictions-before-run.txt`):
+"Magic chạy xong" đúng; "đỉnh 18–24 GB, không cần swap" sai; "Magic DRC 0
+lỗi" sai nếu tính cả chip, đúng nếu chỉ tính phần ngoài macro; "nwell.4
+biến mất" đúng. Cái sai về bộ nhớ đến từ việc ngoại suy từ một điểm (lượt 04
+chết ở 15,9 GB khi đang nạp) mà không biết nạp xong cần bao nhiêu.
+
+**Bài học riêng của lượt 06L.** Một con số DRC khổng lồ chưa nói gì nếu
+chưa biết nó nằm ở đâu: tách theo vùng (trong/ngoài macro) và theo loại luật
+biến 83 triệu thành "0 ở phần mình thiết kế". Và công cụ có thể sống qua
+bước khó nhất rồi chết ở bước phụ: ở đây chính bước ghi báo cáo XML của
+OpenLane tốn RAM hơn cả Magic.
 
 ### Level 2 bước 3: tổng hợp Yosys cấu hình Level 2 (2026-11-14, T038: Gemini 4 Argon qua 9router làm)
 
@@ -2930,6 +2988,13 @@ xem công cụ đã chạy hết chưa, rồi mới đọc kết quả.
 khi tin một con số kiểm, đọc log để biết công cụ đã chạy xong: có dòng kết
 thúc, file báo cáo ghi sau khi kiểm xong, mã thoát bằng 0. Hai bản tóm tắt
 khớp nhau không phải là kiểm, nếu chúng cùng đọc một nguồn.
+
+**Bổ sung 2026-11-15 (lượt 06L, laptop 25 GiB RAM + 16 GiB swap).** Magic
+DRC trên GDS cuối chạy xong: 1 giờ 46 phút, tới 24,5 GB RAM cộng swap. Lần
+này đủ cả dấu hiệu hoàn tất (dòng "DRC Checking DONE", báo cáo ghi sau khi
+kiểm, tiến trình tự thoát, không có OOM), nên mới đọc số: 83.620.768 ô, đều
+nằm trong macro SRAM, không có nwell.4 (mục nhật ký "Level 2 bước 4, lượt
+06, 07 và 06L").
 
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 

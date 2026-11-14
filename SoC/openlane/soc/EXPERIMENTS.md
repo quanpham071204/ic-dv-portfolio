@@ -300,3 +300,52 @@ stays at the run 07 settings. Proposals for the next step, not run:
 3. Report the remaining limits as they are: the 208 addr0/wmask0 macro
    pins (40 ps limit of a TT-only library), Magic DRC not run on the full
    GDS on a 16 GB machine (the laptop run 06L with 25 GB tests it).
+
+## Run 06L: run 06 with Magic DRC on the final GDS (2026-11-15, Claude, laptop)
+
+Laptop WSL with 25 GiB RAM and 16 GiB swap. `config-06L.json` is run 06's
+`config.json` with `RUN_MAGIC_DRC` true and nothing else changed (checked
+by `diff` against `../../reports/m6-l2/soc-06/input-config.json`). Tag
+`soc-25mhz-06L`, PDK at `~/m6-pdk`. Predictions written before the run
+(01:54:01) are in `../../reports/m6-l2/soc-06L/predictions-before-run.txt`;
+selected reports in the same folder.
+
+Same results as run 06 up to step 57: hold +0.0688 ns, setup +6.953 ns,
+slew 1,860, cap 668, 2,819 diodes, 178 antenna nets, and the GRT repair
+log line for line. The cloud machine and the laptop give the same numbers.
+
+Magic DRC (step 58) ran to the end. Checked as L54 asks: the log ends with
+"DRC Checking DONE" and "COUNT: 83620768"; `drc_violations.magic.rpt`
+(3.7 GB) was written at 04:08:43, 1 h 46 min after the step began (02:22);
+the Magic process exited by itself; dmesg shows no out-of-memory kill.
+Memory: Magic held up to 24.5 GB resident and the machine used up to
+8.4 GB of swap while it ran (`memory.log`). Run 04's 16 GB machine could
+not have held it.
+
+| Item | Result | Prediction |
+|---|---|---|
+| Magic finishes | yes | yes: right |
+| Peak memory | 24.5 GB resident plus swap | 18 to 24 GB, no swap: wrong |
+| Magic DRC count (boxes) | 83,620,768 over 29 rules | 0: wrong for the chip |
+| Boxes outside the 16 SRAM macros | 0 | - |
+| nwell.4 boxes | 0 | 0: right |
+
+Reading:
+1. Every box has its centre inside one of the 16 SRAM macro outlines
+   (`magic-drc-in-out-macro.txt`; a box straddling a macro edge would be
+   counted inside, so "0 outside" is by centre). Several rule names refer to
+   the SRAM core ("poly overhang of SRAM core transistor", "Diffusion
+   contact to SRAM gate", "Core local interconnect spacing"). Magic's full
+   deck checks the OpenRAM bit cells against the logic rules; KLayout's deck
+   excludes nwell.6, nsd.1, nsd.2, psd.1 and psd.2 for `sram` cells ("Cell
+   exclusion list" in `../soc-06/klayout-drc.log`). Not yet checked against
+   OpenRAM or OpenLane documentation.
+2. No nwell.4 box on the GDS. The 4,363 nwell.4 errors of run 03, read from
+   DEF/LEF over every row of the die, do not appear when the same design
+   is read from GDS. This supports the reading that they came from the
+   DEF/LEF mode.
+3. After Magic, OpenLane converted the 83.6 million boxes into
+   `drc_violations.magic.xml` (15 GB when stopped); the wrapper process
+   held 24.8 GB and swap stayed at 96 to 99%. The run was stopped with
+   `docker stop` at 04:52 (exit 137, Quân approved), with steps after 58
+   not run; KLayout DRC and LVS for this configuration are run 06's.
