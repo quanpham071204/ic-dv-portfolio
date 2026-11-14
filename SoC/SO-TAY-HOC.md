@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-14, Claude (laptop): Level 2 bước 4, thêm lượt 04 (hold +0,072 ns, LVS đạt, Magic và KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
+Cập nhật lần cuối: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
 
 ## 0. Sổ này dùng thế nào
 
@@ -69,7 +69,7 @@ có một đường setup và một đường hold tính bằng số thật), 7.
 đến GDS, góc PVT), 7.22 (setup, hold, slack), 7.23 (slew, cap, antenna, DRC,
 LVS), 7.24 (mười bốn lượt chạy, đọc như một chuỗi thí nghiệm), 7.24b (các
 lượt 15–26 trên máy thứ hai: sửa fanout, rồi thử lấy lại setup), 7.25 (fanout: đếm cái gì, cái gì vượt
-thật), 7.26 (công suất), 7.27 (FPGA). Sau đó mới đọc các lỗi L32–L50 (rồi mục nhật ký "Level 2 bước 4" với L52, L53 cho layout cả SoC),
+thật), 7.26 (công suất), 7.27 (FPGA). Sau đó mới đọc các lỗi L32–L50 (rồi mục nhật ký "Level 2 bước 4" với L52–L54 cho layout cả SoC),
 làm nhóm bài 9.14 và tập Q12–Q14. Hai lỗi nên kể lại bằng lời mình trước
 tiên: L38 (ba giả thuyết, một sai) và L40 (mã thoát 0 chưa phải là đạt).
 
@@ -179,7 +179,7 @@ chạy lại Vivado và UVM trên máy có Vivado; quét tần
 số thật thay cho ước lượng; thử Level 2 với CPU RAM 32 KB; đo bản C với
 `-O3`; đặt tên repo (đã xong: `ic-dv-portfolio`, 2026-11-14).
 
-### Level 2 bước 4, lượt 01–04: OpenLane cả SoC (2026-11-14, Claude cloud chạy; Claude laptop ghi sổ)
+### Level 2 bước 4, lượt 01–05: OpenLane cả SoC (2026-11-14, Claude cloud chạy; Claude laptop ghi sổ)
 
 **Làm gì.** Đưa cả SoC (PicoRV32, NNA, 16 macro SRAM 2 KB) qua OpenLane, cùng
 image và PDK như các lượt NNA (OpenLane 2.3.10, sky130A `0fe599b`), clock
@@ -201,7 +201,7 @@ mẫu `g_.*u_macro`.
 | Hạng mục | Lượt 01 | Lượt 02 | Lượt 03 | Lượt 04 |
 |---|---:|---:|---:|---:|
 | Thay đổi chính | mặc định, chỉ đặt floorplan | sửa sau GRT, margin slew/cap 40%, sửa antenna GRT 8 vòng/80%, diode heuristic 150 µm; GDS cuối từ KLayout | lượt 02 + `CTS_CLK_MAX_WIRE_LENGTH` 200 µm; tắt KLayout XOR; Magic DRC đọc DEF/LEF | lượt 03, bỏ `CTS_CLK_MAX_WIRE_LENGTH`, tắt diode heuristic, Magic DRC đọc GDS cuối |
-| Dừng ở đâu | bước 52, Magic streamout (lớp lạ trong GDS macro) | bước 59, KLayout XOR (GDS của Magic hỏng) | chạy hết 71 bước, thoát với "deferred errors" | chạy hết, "deferred errors" chỉ cho slew và cap |
+| Dừng ở đâu | bước 52, Magic streamout (lớp lạ trong GDS macro) | bước 59, KLayout XOR (GDS của Magic hỏng) | chạy hết 71 bước, thoát với "deferred errors" | chạy hết, "deferred errors" chỉ cho slew và cap; Magic DRC bị kernel giết giữa chừng |
 | Setup xấu nhất (ns) | +8,30 | +6,61 | +3,39 | +6,58 |
 | Hold xấu nhất (ns) | +0,0475 | +0,029 | **−2,446** (1.558 đường) | +0,072, 0 vi phạm |
 | Vi phạm slew (chân, góc max_ss) | 2.718 | 5.288 | 5.219 | 7.966 |
@@ -209,7 +209,7 @@ mẫu `g_.*u_macro`.
 | Diode antenna | | | 10.462 | 25.240 |
 | Antenna (dây) | 180 | 13 | 15 | 62 |
 | LVS | chưa tới | chưa tới | đạt, 0 khác biệt | đạt |
-| DRC | chưa tới | chưa tới | KLayout 0; Magic 4.363 | KLayout 0; Magic 0 |
+| DRC | chưa tới | chưa tới | KLayout 0; Magic 4.363 | KLayout 0; Magic không chạy xong (hết RAM, bị đọc thành 0; L54) |
 
 Các lỗi đáng học, mỗi lỗi có mục riêng ở mục 4:
 
@@ -225,6 +225,9 @@ Các lỗi đáng học, mỗi lỗi có mục riêng ở mục 4:
 3. **"Deferred error": flow chạy tới cuối nhưng vẫn thất bại** (bổ sung
    vào L40). Phải đọc báo cáo, không nhìn flow dừng ở bước nào.
 4. **Dự đoán ghi trước của Claude sai ở cả ba lượt 02, 03, 04** (bên dưới).
+5. **Magic DRC "0 lỗi" ở lượt 04 là Magic chết giữa chừng** (L54). Kernel
+   giết Magic vì hết RAM, báo cáo rỗng bị đọc thành 0. Đây là lỗi kiểm của
+   Claude: cả hai phiên Claude tin con số mà không đọc log.
 
 **Dự đoán ghi trước sai ở đâu.** Cả ba dự đoán được ghi vào
 `EXPERIMENTS.md` trước khi chạy (cách làm từ L50), nên đối chiếu được:
@@ -239,31 +242,42 @@ Các lỗi đáng học, mỗi lỗi có mục riêng ở mục 4:
 
 Đúng ở đâu: lượt 02, antenna giảm mạnh và setup vẫn dương; lượt 03, flow tới
 được LVS và DRC; lượt 04, clock lá ở max_ss về khoảng 6,6 ns (đoán 6,5), hold
-dương lại, và lỗi nwell.4 của Magic biến mất. Dự đoán "208 chân `addr0`/`wmask0`/`addr1` của macro vẫn vi
+dương lại. Dự đoán "lỗi nwell.4 của Magic biến mất" chưa được kiểm, vì Magic
+DRC của lượt 04 không chạy xong (L54). Dự đoán "208 chân `addr0`/`wmask0`/`addr1` của macro vẫn vi
 phạm" cũng đúng: thư viện macro cho các chân này `max_transition` 40 ps, cả
 góc nhanh nhất cũng không đạt (tốt nhất 43,9 ps ở max_ff). Đây là tính chất
 của thư viện macro (chỉ có một thư viện TT), sẽ nêu công khai như một giới
 hạn, không giấu.
 
-**Lỗi Magic DRC 4.363 có lẽ là giả.** Cả 4.363 lỗi đều là nwell.4 ("nwell
+**Lỗi Magic DRC 4.363 có lẽ là giả, nhưng chưa chứng minh.** Cả 4.363 lỗi đều là nwell.4 ("nwell
 phải có tap N+ nối kim loại"), mỗi lỗi là một dải cao 2,83 µm dọc một hàng
 cell, trên 575 hàng: mọi dải nwell của khuôn, không phải một lỗi cục bộ
 (`reports/m6-l2/soc-03/magic-drc-head.rpt`). Khi Magic đọc DEF/LEF, nó chỉ
 thấy cell dưới dạng khung LEF, không thấy tap bên trong; KLayout đọc GDS
 thật và thấy 0 lỗi. Lỗi phủ đều khắp khuôn là dấu hiệu của cách đọc, không
 phải của thiết kế. Nhưng đây mới là cách hiểu, chưa phải bằng chứng; lượt 04
-cho Magic đọc GDS cuối để kiểm. **Lượt 04 xác nhận:** đọc GDS, Magic
-thấy 0 lỗi. Nhưng Magic vẫn bỏ các lớp lạ của macro SRAM (18 cảnh báo), nên
-"sạch" bên trong macro chỉ dựa vào lần kiểm GDS đầy đủ của KLayout.
+cho Magic đọc GDS cuối để kiểm. **Lượt 04 không kiểm được:** Magic bị
+kernel giết vì hết RAM trước khi kiểm, báo cáo rỗng bị đọc thành 0 lỗi. Bản
+trước của mục này ghi "lượt 04 xác nhận: Magic thấy 0 lỗi"; đó là lỗi kiểm
+của Claude (L54). Lượt 06 tắt Magic DRC vì DRC cả chip bằng Magic không vừa
+16 GB RAM, nên DRC ký duyệt là của KLayout; cách hiểu về nwell.4 vẫn để ngỏ.
+
+**Lượt 05 mất vì ổ đĩa đầy.** Lượt 05 (`GRT_ANTENNA_MARGIN` về mặc định 10)
+chết ở bước 39, không có dòng thoát; ổ đĩa của phiên cloud còn 2,4 MB. Trước
+khi chết, bước sửa antenna ở GRT đã chạy vòng đầu: 985 vi phạm (lượt 04:
+4.114), chèn 2.347 diode (lượt 04: 20.870), khớp phần đầu của dự đoán. Lượt
+06 chạy lại cấu hình đó, thêm `RUN_MAGIC_DRC` false.
 
 **Đã kiểm và chưa kiểm.** Đã kiểm (Claude laptop, khi viết mục này): mọi số
-trong mục khớp `EXPERIMENTS.md`; số của lượt 04 khớp
-`reports/m6-l2/soc-04/sta-summary.rpt`, `manufacturability.rpt` và
-`grt-antenna-repair.log`; các số của lượt 03 khớp
+trong mục khớp `EXPERIMENTS.md`; số timing và antenna của lượt 04 khớp
+`reports/m6-l2/soc-04/sta-summary.rpt` và `grt-antenna-repair.log`; chuyện
+Magic bị giết khớp `magic-drc-oom.txt`. Bản trước của đoạn này ghi số lượt 04
+"khớp `manufacturability.rpt`", kể cả DRC; đó chỉ là so hai bản tóm tắt cùng
+đọc một báo cáo rỗng (L54). các số của lượt 03 khớp
 `reports/m6-l2/soc-03/sta-summary.rpt`, `manufacturability.rpt`,
 `hold-worst-max_ss.rpt` (đường hold xấu nhất, ví dụ ở L52 lấy từ đây) và
-`magic-drc-head.rpt`. Chưa kiểm: không chạy lại OpenLane trên laptop; lượt 05
-và các dự đoán của nó chưa có kết quả.
+`magic-drc-head.rpt`. Chưa kiểm: không chạy lại OpenLane trên laptop; lượt 06
+chưa có kết quả; Magic DRC trên GDS cuối chưa từng chạy xong.
 
 ### Level 2 bước 3: tổng hợp Yosys cấu hình Level 2 (2026-11-14, T038: Gemini 4 Argon qua 9router làm)
 
@@ -2838,7 +2852,10 @@ netlist có 25.240, chênh 212 chưa rõ đến từ bước nào.
 **Cách sửa.** Lượt 05 đưa `GRT_ANTENNA_MARGIN` về mặc định của OpenLane
 (10), giữ heuristic tắt. Dự đoán ghi trước: vòng đầu GRT tìm dưới 1.500 vi
 phạm, tổng diode dưới 8.000, slew dưới 5.000 ở max_ss, antenna dưới 100 dây,
-hold vẫn dương, LVS và hai DRC vẫn sạch. Chưa có kết quả.
+hold vẫn dương, LVS và hai DRC vẫn sạch. Lượt 05 chết ở bước 39 vì ổ đĩa
+đầy, nhưng vòng đầu GRT đã kịp chạy: 985 vi phạm và 2.347 diode (lượt 04:
+4.114 và 20.870), đúng hướng của cách đọc mới. Lượt 06 chạy lại cấu hình
+này, tắt Magic DRC (L54); chưa có kết quả.
 
 **Bài học.** Trước khi đổ cho một bước, đếm xem mỗi bước thêm bao nhiêu:
 log của từng bước thường ghi sẵn số đó. Đổi hai thứ cùng tác động trong một
@@ -2847,6 +2864,72 @@ lượt thì phải coi nguyên nhân là chưa biết. Một tham số chép t�
 đổi, đo lại nó trước tiên. Và một cách sửa có tác dụng phụ trên chính thứ
 khác mà nó chạm vào: trước khi bật, hỏi nó thêm gì vào mạch và thêm bao
 nhiêu.
+
+### L54 — Công cụ chết giữa chừng hiện ra như "0 lỗi": Magic DRC của lượt 04
+
+- **Phát hiện bởi:** Claude cloud, khi rà lại lượt 04 của OpenLane cả SoC
+  (commit `3770ffe`), 2026-11-14. **Loại:** lỗi kiểm của Claude.
+
+**Hiện tượng.** Ở lượt 04, `reports/m6-l2/soc-04/manufacturability.rpt` ghi
+"DRC Passed", và báo cáo đầu tiên của lượt này ghi Magic DRC 0. Sổ này chép
+lại thành "Magic và KLayout DRC 0" và "lượt 04 xác nhận lỗi nwell.4 của lượt
+03 là giả". Thật ra Magic chưa kiểm xong.
+
+**Vì sao sinh ra.** Kernel Linux của máy cloud giết Magic vì hết RAM
+(`reports/m6-l2/soc-04/magic-drc-oom.txt`, trích `dmesg`: "Out of memory:
+Killed process 8896 (magicdnull)"). Log của Magic dừng ở "Loading DRC CIF
+style.", tức trước khi kiểm. File `drc_violations.magic.rpt` dài 0 byte, tạo
+lúc 15:45 khi bước bắt đầu. OpenLane đọc file rỗng thành 0 lỗi, và bản tổng
+kết in "DRC Passed".
+
+**Lỗi kiểm của Claude.** Claude cloud báo "Magic DRC 0" chỉ theo con số,
+không mở log của bước. Claude laptop ghi vào mục bước 4 rằng số của lượt 04
+"đã kiểm, khớp `manufacturability.rpt`". Nhưng đó chỉ là so hai bản tóm tắt
+lấy từ cùng một file rỗng, nên chúng khớp nhau mà vẫn sai. Không bên nào hỏi
+Magic đã chạy xong chưa.
+
+**Xung đột.** Khi chỉ đọc con số, "kiểm xong, không có lỗi" và "chưa kiểm"
+trông giống hệt nhau: cả hai đều ra file báo cáo không có dòng lỗi nào. Bước
+gom kết quả đếm dòng lỗi, không biết công cụ đã chết.
+
+**Lý thuyết.** Một báo cáo rỗng có hai nghĩa, và con số không phân biệt
+được. Phân biệt bằng dấu hiệu hoàn tất: log có dòng kết thúc của công cụ,
+file báo cáo được ghi sau khi công cụ kiểm xong (xem thời điểm ghi), mã
+thoát của tiến trình. Khi Linux hết RAM, bộ OOM killer của kernel giết tiến
+trình chiếm nhiều bộ nhớ nhất; tiến trình đó không kịp ghi gì thêm, nên chỉ
+log của kernel (`dmesg`) còn ghi lại. Cùng họ với L40 (mã thoát 0 chưa phải
+là đạt) và L42 (flow xong nhưng mất mã thoát).
+
+**Ví dụ bằng số** (cùng file `magic-drc-oom.txt`):
+
+```
+15:45  bước Magic DRC bắt đầu, tạo drc_violations.magic.rpt (0 byte)
+...    log in "Loading soc_top", "Loading DRC CIF style." rồi dừng
+16:16  kernel giết tiến trình 8896 (magicdnull), anon-rss 15.865.064 kB
+       (khoảng 15,9 GB, trên máy 16 GB)
+16:16  drc_violations.magic.xml được ghi (123 byte)
+       -> OpenLane đếm 0 lỗi -> "DRC Passed"
+```
+
+File báo cáo được tạo lúc bước bắt đầu và không được ghi thêm đến khi tiến
+trình bị giết: đây là dấu hiệu dễ thấy nhất.
+
+**Cách sửa.** Sửa sổ: lượt 04 không có kết quả Magic DRC. Điều lượt 04 chứng
+minh được: KLayout DRC trên GDS cuối 0 lỗi; LVS khớp ("Circuits match
+uniquely", bước trích netlist của Magic ở bước 62 chạy xong). Lượt 06 đặt
+`RUN_MAGIC_DRC` false vì DRC cả chip bằng Magic không vừa 16 GB RAM; DRC ký
+duyệt là của KLayout và sẽ được ghi rõ như vậy. Cách hiểu "nwell.4 ở lượt 03
+là lỗi giả do Magic đọc DEF/LEF" vẫn chưa được chứng minh.
+
+Lượt 05 cũng chết giữa chừng, ở bước 39, không có dòng thoát: ổ đĩa của
+phiên cloud đầy (còn 2,4 MB). Log dừng giữa dòng nên nguyên nhân là cách
+hiểu, chưa trích được lỗi. Hai lượt liền nhau cho thấy cùng một điều: phải
+xem công cụ đã chạy hết chưa, rồi mới đọc kết quả.
+
+**Bài học.** Một công cụ chết giữa chừng có thể hiện ra như "0 lỗi". Trước
+khi tin một con số kiểm, đọc log để biết công cụ đã chạy xong: có dòng kết
+thúc, file báo cáo ghi sau khi kiểm xong, mã thoát bằng 0. Hai bản tóm tắt
+khớp nhau không phải là kiểm, nếu chúng cùng đọc một nguồn.
 
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
@@ -2909,6 +2992,7 @@ nhiêu.
 - [ ] Mang một tùy chọn OpenLane sang khối khác cỡ: đã đo lại latency clock và hold từ cổng vào chưa? (L52)
 - [ ] Đổ một hiện tượng cho một bước của flow: đã đếm từ log mỗi bước thêm bao nhiêu (diode, bộ đệm), và lượt nào tách được bước đó? (L53)
 - [ ] Flow chạy tới cuối: đã đọc `manufacturability.rpt` và bảng timing, không chỉ xem bước dừng? (L40)
+- [ ] Một số kiểm bằng 0: log có cho thấy công cụ đã chạy xong (dòng kết thúc, báo cáo ghi sau khi kiểm, mã thoát)? (L54)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
 
