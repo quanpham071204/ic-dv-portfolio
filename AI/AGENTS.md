@@ -5,10 +5,38 @@ Quy tắc làm việc chung nằm riêng theo từng công cụ: `~/.claude/CLAU
 Thông tin chung về người dùng (ngành học, mục tiêu, cách làm việc) nằm trong `D:\Hoc\261\AI\MEMORY-CHUNG.md`; đọc file đó khi cần.
 Làm việc nhóm với trợ lý AI khác: đọc `D:\Hoc\261\AI\_nhom\README.md`, `TASKS.md` và `LOCK.md` trong thư mục đó trước khi sửa file.
 
-- Mục đích: 
-- Lệnh chạy:
-- Lệnh test:
-- File quan trọng: 
+- Mục đích: hồ sơ thạc sĩ IC Design/DV của Quân. Repo có ba phần:
+  `SoC/` (dự án chính hiện nay: SoC PicoRV32 + bộ tăng tốc CNN, chạy MNIST,
+  đã qua OpenLane sky130 ở M6), `Riscv/` (dự án DV ban đầu về test
+  dấu phẩy động cho ACT4, tiến độ ở `Riscv/TIEN_DO.md`), `CVA6/` (các
+  nghiên cứu và báo cáo PR trên lõi CVA6). Tên repo đặt theo phần `Riscv/`.
+- Lệnh chạy (từ `SoC/`, cần Verilator 5, `riscv64-unknown-elf-gcc`, GCC, make,
+  Python 3):
+  - `make soc-test`: cả SoC, khởi động, tự kiểm, 2 ảnh (khoảng 10 s).
+  - `make soc-mnist`: 1000 ảnh qua NNA, 20 ảnh chạy cả bằng C (khoảng 3 phút).
+  - `bash openlane/run_nna.sh --run-tag TAG`: OpenLane cho NNA (cần Docker và
+    PDK; xem `SoC/openlane/README.md`). Mỗi tag dùng một lần.
+- Lệnh test (từ `SoC/`): `make check lint`, `make rtl-test`, `make soc-test`,
+  `make soc-mnist SOC_IMAGES=100 SOC_CIMAGES=2`, `make soc-synth`. CI
+  (`.github/workflows/soc.yml`) chạy đúng các lệnh này mỗi lần push chạm
+  `SoC/`. Nặng hơn, không có trong CI: `python3 tools/soc_mutations.py --jobs 3`
+  (47 lỗi cài sẵn), formal bằng SymbiYosys (`SoC/formal/README.md`), UVM bằng
+  Vivado xsim (`SoC/sim/uvm/`), báo cáo Artix-7 (`SoC/fpga/README.md`).
+- File quan trọng:
+  - `SoC/SPEC.md` (đặc tả, nguồn của mọi con số; `make spec-check` đối chiếu),
+    `SoC/SO-TAY-HOC.md` (sổ tay học, tiếng Việt), `SoC/README.md` (kết quả và
+    cách tái lập, tiếng Anh).
+  - `SoC/rtl/nna*.sv` (bộ tăng tốc), `SoC/rtl/soc/` (khối SoC),
+    `SoC/rtl/third_party/picorv32.v` (không sửa), `SoC/fw/` (firmware),
+    `SoC/model/` (mô hình C chuẩn và huấn luyện MNIST).
+  - `SoC/openlane/` (cấu hình M6, `EXPERIMENTS.md` ghi mọi lượt chạy),
+    `SoC/reports/m6/` (báo cáo đã chọn lọc của từng lượt).
+  - `AI/NOTES.md` (nhật ký), `AI/T031-M6-KETQUA.md`, `AI/T033-M6-REPORT.md`
+    (báo cáo M6 của AI làm việc).
+- Quy ước: code và chú thích trong code bằng tiếng Anh; giao tiếp và ghi sổ
+  bằng tiếng Việt. Không ghi khóa API, token, mật khẩu vào file; không thêm dòng
+  ghi công AI vào commit. Không báo "đạt" khi chưa chạy lệnh thật; nêu riêng
+  điều đã kiểm và chưa kiểm.
 
 ## Dự án SoC (thư mục `SoC/`)
 
