@@ -1,0 +1,26 @@
+RUN m6-50mhz-26
+  metrics from : openlane/nna/runs/m6-50mhz-26/77-misc-reportmanufacturability/state_out.json
+  final/ dir   : NO   exit code: 2
+  deferred errors in console log: Setup violations found in the following | corners: | * max_ss_100C_1v60 | Max Slew violations found in the following | corners: | * max_ss_100C_1v60 | * nom_ss_100C_1v60
+  worst setup slack -0.1396 ns, worst hold slack +0.0828 ns
+  area 91381.4 um2, 15895 instances
+  signoff metrics: setup_vio=1, hold_vio=0, max_slew_violation=15, max_cap_violation=0, antenna__violating__nets=1, antenna__violating__pins=1, magic__drc_error=0, klayout__drc_error=0, route__drc_errors=0, lvs_error=0
+
+MAX SLEW: 2 net(s) over the limit
+  net _01749_  worst 0.7977 ns (limit 0.75, +6.4%), 2 violating pin(s)
+      driver _07232_ (a211oi_1), 1 load(s): o21ai_2
+      corners: max_ss_100C_1v60 0.7977, nom_ss_100C_1v60 0.7569
+      before routing (45-openroad-stamidpnr-3): 0.5534 ns against limit 0.5
+  net net44  worst 0.7655 ns (limit 0.75, +2.1%), 13 violating pin(s)
+      driver input44 (buf_1), 12 load(s): diode_2 x10, or3_1, or4_1
+      corners: max_ss_100C_1v60 0.7655
+      before routing (45-openroad-stamidpnr-3): 0.5424 ns against limit 0.5
+
+MAX CAPACITANCE: 0 net(s) over the limit
+
+MAX FANOUT: 424 pin(s) over the limit (informational: the flow has no fanout checker)
+
+ANTENNA: 1 net(s) with violations after detailed routing
+  net net109  ratio 1.48 (partial 592.65 / required 400.00), layer met3, pin(s): output109/A
+
+VERDICT: NOT CLEAN: timing__setup_vio__count = 1; design__max_slew_violation__count = 15; antenna__violating__nets = 1; antenna__violating__pins = 1; max slew violations in report: nom_ss_100C_1v60; design__max_slew_violation__count violates: nom_ss_100C_1v60; max slew violations in report: max_ss_100C_1v60; timing__setup__ws violates: max_ss_100C_1v60; timing__setup_vio__count violates: max_ss_100C_1v60; design__max_slew_violation__count violates: max_ss_100C_1v60; max slew: 2 net(s); antenna: 1 net(s); flow produced no final/ directory; flow exit code 2

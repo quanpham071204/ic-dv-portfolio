@@ -1,0 +1,42 @@
+SBY  9:57:15 [nna_safety_regs] Removing directory '/home/user/riscv-act4-fp-verification/SoC/formal/nna_safety_regs'.
+SBY  9:57:15 [nna_safety_regs] Copy '/home/user/riscv-act4-fp-verification/SoC/formal/../rtl/nna_regs.sv' to '/home/user/riscv-act4-fp-verification/SoC/formal/nna_safety_regs/src/nna_regs.sv'.
+SBY  9:57:15 [nna_safety_regs] Copy '/home/user/riscv-act4-fp-verification/SoC/formal/../rtl/nna_engine.sv' to '/home/user/riscv-act4-fp-verification/SoC/formal/nna_safety_regs/src/nna_engine.sv'.
+SBY  9:57:15 [nna_safety_regs] Copy '/home/user/riscv-act4-fp-verification/SoC/formal/../rtl/nna.sv' to '/home/user/riscv-act4-fp-verification/SoC/formal/nna_safety_regs/src/nna.sv'.
+SBY  9:57:15 [nna_safety_regs] Copy '/home/user/riscv-act4-fp-verification/SoC/formal/nna_formal.sv' to '/home/user/riscv-act4-fp-verification/SoC/formal/nna_safety_regs/src/nna_formal.sv'.
+SBY  9:57:15 [nna_safety_regs] Copy '/home/user/riscv-act4-fp-verification/SoC/formal/nna_regs_props.svh' to '/home/user/riscv-act4-fp-verification/SoC/formal/nna_safety_regs/src/nna_regs_props.svh'.
+SBY  9:57:15 [nna_safety_regs] Copy '/home/user/riscv-act4-fp-verification/SoC/formal/nna_engine_props.svh' to '/home/user/riscv-act4-fp-verification/SoC/formal/nna_safety_regs/src/nna_engine_props.svh'.
+SBY  9:57:15 [nna_safety_regs] engine_0: smtbmc boolector
+SBY  9:57:15 [nna_safety_regs] base: starting process "cd nna_safety_regs/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY  9:57:15 [nna_safety_regs] base: finished (returncode=0)
+SBY  9:57:15 [nna_safety_regs] prep: starting process "cd nna_safety_regs/model; yosys -ql design_prep.log design_prep.ys"
+SBY  9:57:15 [nna_safety_regs] prep: finished (returncode=0)
+SBY  9:57:15 [nna_safety_regs] smt2: starting process "cd nna_safety_regs/model; yosys -ql design_smt2.log design_smt2.ys"
+SBY  9:57:15 [nna_safety_regs] smt2: finished (returncode=0)
+SBY  9:57:15 [nna_safety_regs] engine_0.basecase: starting process "cd nna_safety_regs; yosys-smtbmc -s boolector --presat --unroll --noprogress -t 3  --append 0 --dump-vcd engine_0/trace.vcd --dump-yw engine_0/trace.yw --dump-vlogtb engine_0/trace_tb.v --dump-smtc engine_0/trace.smtc model/design_smt2.smt2"
+SBY  9:57:15 [nna_safety_regs] engine_0.induction: starting process "cd nna_safety_regs; yosys-smtbmc -s boolector --presat --unroll -i --noprogress -t 3  --append 0 --dump-vcd engine_0/trace_induct.vcd --dump-yw engine_0/trace_induct.yw --dump-vlogtb engine_0/trace_induct_tb.v --dump-smtc engine_0/trace_induct.smtc model/design_smt2.smt2"
+SBY  9:57:15 [nna_safety_regs] engine_0.basecase: ##   0:00:00  Solver: boolector
+SBY  9:57:15 [nna_safety_regs] engine_0.induction: ##   0:00:00  Solver: boolector
+SBY  9:57:15 [nna_safety_regs] engine_0.basecase: ##   0:00:00  Checking assumptions in step 0..
+SBY  9:57:15 [nna_safety_regs] engine_0.basecase: ##   0:00:00  Checking assertions in step 0..
+SBY  9:57:15 [nna_safety_regs] engine_0.induction: ##   0:00:00  Trying induction in step 3..
+SBY  9:57:15 [nna_safety_regs] engine_0.basecase: ##   0:00:00  Checking assumptions in step 1..
+SBY  9:57:15 [nna_safety_regs] engine_0.basecase: ##   0:00:00  Checking assertions in step 1..
+SBY  9:57:15 [nna_safety_regs] engine_0.induction: ##   0:00:00  Trying induction in step 2..
+SBY  9:57:15 [nna_safety_regs] engine_0.basecase: ##   0:00:00  Checking assumptions in step 2..
+SBY  9:57:15 [nna_safety_regs] engine_0.induction: ##   0:00:00  Trying induction in step 1..
+SBY  9:57:15 [nna_safety_regs] engine_0.basecase: ##   0:00:00  Checking assertions in step 2..
+SBY  9:57:15 [nna_safety_regs] engine_0.basecase: ##   0:00:00  Status: passed
+SBY  9:57:15 [nna_safety_regs] engine_0.basecase: finished (returncode=0)
+SBY  9:57:15 [nna_safety_regs] engine_0.basecase: Status returned by engine for basecase: pass
+SBY  9:57:15 [nna_safety_regs] engine_0.induction: ##   0:00:00  Trying induction in step 0..
+SBY  9:57:16 [nna_safety_regs] engine_0.induction: ##   0:00:00  Temporal induction successful.
+SBY  9:57:16 [nna_safety_regs] engine_0.induction: ##   0:00:00  Status: passed
+SBY  9:57:16 [nna_safety_regs] engine_0.induction: finished (returncode=0)
+SBY  9:57:16 [nna_safety_regs] engine_0.induction: Status returned by engine for induction: pass
+SBY  9:57:16 [nna_safety_regs] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:01 (1)
+SBY  9:57:16 [nna_safety_regs] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:01 (1)
+SBY  9:57:16 [nna_safety_regs] summary: engine_0 (smtbmc boolector) returned pass for basecase
+SBY  9:57:16 [nna_safety_regs] summary: engine_0 (smtbmc boolector) returned pass for induction
+SBY  9:57:16 [nna_safety_regs] summary: engine_0 did not produce any traces
+SBY  9:57:16 [nna_safety_regs] summary: successful proof by k-induction.
+SBY  9:57:16 [nna_safety_regs] DONE (PASS, rc=0)

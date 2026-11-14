@@ -79,7 +79,7 @@ fixed (notebook entries L29 and L30).
 | int8 MNIST accuracy, 10,000 test images | `make train` | 98.49 % (target 97 %) |
 | NNA RTL against the C model | `make rtl-test` | 8 test groups, 322 layers, byte-exact |
 | NNA in UVM (xsim) | `sim/uvm/run_uvm.sh 1` | 9 tests, 278 layers, 0 mismatches; functional coverage 100 %; line / branch 99.34 % / 98.41 % on the engine |
-| NNA formal (SymbiYosys) | `cd formal && sby -f nna_safety.sby` | 3 unbounded safety tasks pass; whole-run termination is a written argument, the whole-run check times out (see `formal/README.md`) |
+| NNA formal (SymbiYosys) | `cd formal && sby -f nna_safety.sby` | 3 unbounded safety tasks pass; whole-run termination is a written argument. The bounded whole-run check (`sby -f nna_run.sby`: dimensions at most 2, depth 80) timed out in earlier runs and passed in 5 minutes on 2026-11-14 with oss-cad-suite 2026-11-14 (why it now finishes is not established); it is a bounded check, not a proof (see `formal/README.md`) |
 | Whole SoC: boot, UART, 16 bus self-test lines | `make soc-test` | PASS |
 | Whole SoC against the C model (criterion 6) | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20` | 1,000 of 1,000 images bit-exact through the NNA (five tensor RAM regions and the printed digit per image); 981 labels correct; plain C on the CPU checked on 20 of those images |
 | Speed-up, NNA against plain C on the same CPU (criterion 7, target 10x) | same command | **33.59x** against the reference C (16,070,463 cycles, mean of 20 images) and **12.17x** against hand-optimised C (5,825,509 cycles); the NNA takes 478,347 cycles |
@@ -231,9 +231,17 @@ are zero. [FPGA reproduction](fpga/README.md), [full report](../AI/T033-M6-REPOR
   listed in the M6 section; details in [openlane/README.md](openlane/README.md).
   Full-SoC ASIC physical design (Level 2) and silicon measurements have not
   been performed. OpenLane runs 01-14 and Vivado ran on the author's
-  machine; OpenLane runs 15-23 and the power runs on runs 15, 19 and 22 ran on a
+  machine; OpenLane runs 15-26 and the power runs on runs 15, 19 and 22 ran on a
   second (cloud) machine with the same pinned image and PDK version. Vivado
-  has not been re-run on a second machine.
+  and the UVM run (Vivado xsim) have not been re-run on a second machine.
+  The five formal tasks and the 1,000-image `make soc-mnist` were re-run
+  there on 2026-11-14 with the same results
+  ([reports/rerun-2026-11-14/](reports/rerun-2026-11-14/)).
+- Setup slack is +0.28 ns at the slow corner. Runs 24-26 tried three flow
+  changes to recover it (antenna repair margin, core utilization, repair
+  slew/cap margins); none did ([EXPERIMENTS.md](openlane/EXPERIMENTS.md)).
+  The worst path runs from the engine's input pointer through the address
+  logic; shortening it needs an RTL change, which was not made.
 - The whole SoC synthesises with Yosys to generic gates (`make soc-synth`:
   22,751 cells, 1,741 of them flip-flops, RAMs kept as memories). That is a
   smoke test only: no timing, no area against a real cell library.

@@ -445,3 +445,34 @@ Prediction: fewer repair buffers, setup up; risk: slew violations return
 (the margins were raised 20 -> 40 to remove them).
 Accept a run only if the analyzer says CLEAN and no net has more than 10
 non-diode loads; otherwise run 22 stays the default.
+
+Results (container exit and analyzer verdict from run_variant.sh; real-load
+count from the final netlist, non-diode input pins per net):
+24 finished: exit 0, final/, analyzer CLEAN. Setup +0.2802 ns, hold +0.0627
+ns, slew/cap/antenna/DRC/LVS 0, cell area 91216.2 um2, 16175 instances; no
+net above 10 non-diode loads (largest 10); fanout metric 367.
+25 finished: flow exit 2, no final/. Setup -0.2441 ns (2 endpoints), 3 slew
+violations, area 89484.6 um2. Denser placement made the critical path
+worse, not better.
+26 finished: flow exit 2, no final/. Setup -0.1396 ns, 15 slew violations,
+1 antenna net (net109, met3, ratio 1.48), area 91381.4 um2. Fewer repair
+buffers left slow transitions that cost more than the buffers saved.
+
+| Run | Change from 22 | Setup ns | Hold ns | Cell um2 | Clean | Real > 10 |
+|---|---|---:|---:|---:|---|---:|
+| 22 | - | +0.2807 | +0.0613 | 92327.3 | yes | 0 |
+| 24 | antenna margin 80 -> 70 | +0.2802 | +0.0627 | 91216.2 | yes | 0 |
+| 25 | core utilization 35 -> 45 | -0.2441 | +0.0609 | 89484.6 | no | - |
+| 26 | repair margins 40 -> 30 | -0.1396 | +0.0828 | 91381.4 | no | - |
+
+Prediction check: 24 was predicted between +0.28 and +0.38 and came out at
++0.2802, the bottom of that range: the 0.10 ns drop from 21 to 22 was not
+caused by the antenna margin alone. 25 and 26 were predicted to gain setup
+and both lost it.
+
+Decision (Claude, 2026-11-14): run 22 stays the default. Run 24 is as good
+on timing and 1.2% smaller, but the difference is the size of run-to-run
+variation, and switching would invalidate the run-22 power figure, which
+needs Verilator >= 5.0xx with SAIF to re-measure. None of the three flow
+changes recovers setup; the remaining lever is the RTL path from
+u_engine.in_ptr through the address logic, which M6 Level 1 does not touch.

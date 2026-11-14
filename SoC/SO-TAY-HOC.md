@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-14, Claude (cloud) sửa fanout trên máy thứ hai (lượt 15–23): lượt 15 tái lập đúng lượt 14; lượt 22 là mặc định mới, sạch, không dây nào có hơn 10 tải thật. Thêm L47–L49, mục 7.24b, viết lại 7.25, cập nhật mục 2.0, Q12, Q13, bài 14.6. Dự án: M0–M7 đã đóng, đặc tả v0.8.
+Cập nhật lần cuối: 2026-11-14, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.8.
 
 ## 0. Sổ này dùng thế nào
 
@@ -67,9 +67,9 @@ Quân không theo sát, và Quân yêu cầu giảng lại từ đầu, càng ch
 tốt. Giảng chậm và theo thứ tự: mục 7.20b (thiết kế vật lý từ con số không,
 có một đường setup và một đường hold tính bằng số thật), 7.21 (luồng từ RTL
 đến GDS, góc PVT), 7.22 (setup, hold, slack), 7.23 (slew, cap, antenna, DRC,
-LVS), 7.24 (mười bốn lượt chạy, đọc như một chuỗi thí nghiệm), 7.24b (sáu
-lượt sửa fanout trên máy thứ hai), 7.25 (fanout: đếm cái gì, cái gì vượt
-thật), 7.26 (công suất), 7.27 (FPGA). Sau đó mới đọc các lỗi L32–L48,
+LVS), 7.24 (mười bốn lượt chạy, đọc như một chuỗi thí nghiệm), 7.24b (các
+lượt 15–26 trên máy thứ hai: sửa fanout, rồi thử lấy lại setup), 7.25 (fanout: đếm cái gì, cái gì vượt
+thật), 7.26 (công suất), 7.27 (FPGA). Sau đó mới đọc các lỗi L32–L50,
 làm nhóm bài 9.14 và tập Q12–Q14. Hai lỗi nên kể lại bằng lời mình trước
 tiên: L38 (ba giả thuyết, một sai) và L40 (mã thoát 0 chưa phải là đạt).
 
@@ -158,8 +158,11 @@ hai (cloud), cùng image đã khóa digest và cùng bản PDK: lượt 15 lặp
 nguyên cấu hình lượt 14 và ra đúng mọi số kiểm cuối; đo công suất trên
 netlist lượt 15 ra đúng 4,091753 mW. Netlist và SDC của hai lượt trùng từng
 byte; file SPEF khác nhau nhưng không làm đổi con số nào. Vivado chưa được
-chạy lại trên máy thứ hai. Khi giảng: "OpenLane và công suất đã được tái
-lập trên máy thứ hai; FPGA chỉ có report từ máy Quân".
+chạy lại trên máy thứ hai. Cũng trên máy cloud, cùng ngày, năm bài formal
+và bài 1.000 ảnh (`make soc-mnist`) được chạy lại và ra đúng như cũ;
+riêng `nna_run.sby` lần đầu chạy xong và đạt (xem nhật ký bên dưới). Khi
+giảng: "OpenLane, công suất, formal và 1.000 ảnh đã được tái lập trên máy
+thứ hai; FPGA và UVM chỉ có report từ máy Quân".
 
 **Ai làm gì trong M6.** Lượt 01–03 và 12–14, đo công suất, FPGA: Codex
 (GPT). Lượt 04–11: phiên Claude trên máy Quân. Lượt 15–20 và đo công suất
@@ -168,11 +171,38 @@ trên lượt 15, 19, 22: Claude trên cloud, theo yêu cầu "sửa fanout" r�
 một lần nhưng không để lại thay đổi nào trên đĩa (L37). Quân quyết định
 cho chạy lượt 14 và quyết định đóng M6 ở Level 1.
 
-**Việc còn có thể làm, không bắt buộc.** Lấy lại biên setup đã mất khi
-nhân bản bộ đệm clock (lượt 19 có +0,46 ns, lượt 22 còn +0,28 ns); chạy lại
-Vivado trên máy thứ hai; quét tần
+**Việc còn có thể làm, không bắt buộc.** Lấy lại biên setup (lượt 19 có
++0,46 ns, lượt 22 còn +0,28 ns): ba núm của flow đã thử ở lượt 24–26 đều
+không được (L50), đòn bẩy còn lại là sửa RTL đường địa chỉ của engine;
+chạy lại Vivado và UVM trên máy có Vivado; quét tần
 số thật thay cho ước lượng; thử Level 2 với CPU RAM 32 KB; đo bản C với
 `-O3`; đặt tên repo (câu hỏi để ngỏ số 1 của đặc tả).
+
+### Thử lấy lại setup, chạy lại formal và 1.000 ảnh (2026-11-14, Claude cloud, Quân yêu cầu "giải quyết" các việc còn tồn)
+
+| Việc | Lệnh / thay đổi | Kết quả | Quyết định |
+|---|---|---|---|
+| Lượt 24 | Lượt 22, biên sửa antenna 80 → 70% | Sạch; setup +0,2802, hold +0,0627; 91.216,2 µm²; không dây nào quá 10 tải thật | Không đổi mặc định (L50) |
+| Lượt 25 | Lượt 22, mật độ cell 35 → 45% | Setup −0,2441, 3 vi phạm slew, flow exit 2 | Loại |
+| Lượt 26 | Lượt 22, biên sửa slew/cap 40 → 30% | Setup −0,1396, 15 vi phạm slew, 1 dây antenna, flow exit 2 | Loại |
+| 1.000 ảnh | `make soc-mnist` (Verilator 5.020, GCC RISC-V 13.2) | 1.000/1.000 khớp từng bit, 981 nhãn đúng, 478.347 chu kỳ mỗi ảnh, 33,59x và 12,17x: trùng số cũ | Tái lập |
+| Formal | 5 bài trong `formal/README.md`, oss-cad-suite 2026-11-14 | `regs`, `system`, `progress` PASS bằng quy nạp; `cover` chạm cả hai điểm (bước 3, 23); `nna_run` PASS, 80 bước, 296 s | Tái lập; `nna_run` lần đầu có kết luận |
+
+Lỗi gặp và cách xử lý: Boolector bản apt của Ubuntu (1.5.118, rất cũ) làm
+cả 5 bài báo ERROR sau 0–2 giây, log ghi `BrokenPipeError`: bộ giải chết
+giữa chừng, không phải thiết kế sai. Một ERROR như vậy là chưa kết luận,
+giống hết giờ (L19, L21). Tải bộ oss-cad-suite bản 2026-11-14 (Yosys
+0,71+34, Boolector 3.2.4) thì cả 5 bài chạy được. Vì sao `nna_run` lần này
+xong trong 5 phút mà trước đây hết giờ thì chưa rõ: phiên bản công cụ và
+giới hạn thời gian của các lần trước không được ghi lại. Kết quả PASS này
+chỉ nói: trong 80 chu kỳ đầu, với chiều và số kênh tối đa 2 và RAM không
+chờ, không lượt chạy nào bận quá 46 chu kỳ. Chứng minh kết thúc cho mọi cấu
+hình vẫn là lập luận viết tay ở `formal/README.md`.
+
+Đã kiểm: số liệu đọc từ `reports/m6/run-24` đến `run-26`,
+`reports/rerun-2026-11-14/` và netlist cuối của lượt 24. Chưa kiểm: Vivado
+và UVM (cần Vivado, chỉ có trên máy Quân); SPEC mục 8 vẫn ghi `nna_run.sby`
+"hiện hết giờ", chờ Quân duyệt sửa.
 
 ### Sửa fanout và tái lập M6 trên máy thứ hai (2026-11-14, Claude cloud, Quân yêu cầu; lượt 21–23 theo yêu cầu "sửa nốt 4 bộ đệm clock tầng 3")
 
@@ -502,7 +532,7 @@ Kết quả đo được đến nay (lệnh chạy trong thư mục `SoC`, trên
 | Formal an toàn, không giới hạn số chu kỳ (tiêu chí 4) | `cd formal && sby -f nna_safety.sby` | 3 nhiệm vụ `regs`, `system`, `progress`: bước cơ sở và quy nạp đều PASS |
 | Giả định formal không rỗng | `sby -f nna_cover.sby` | Chạm được: start sai ở bước 3, một lượt chạy hợp lệ tới `done` ở bước 23 |
 | Formal có bắt được lỗi không | `python3 tools/formal_mutations.py` rồi `tools/formal_mutation_bmc.py` | 33/33 lỗi tiêm có phản ví dụ thật (14 ở khối thanh ghi, 19 ở engine) |
-| Chạy trọn một lượt bằng formal (kiểm phụ) | `sby -f nna_run.sby` | **Hết giờ, chưa kết luận** (L19) |
+| Chạy trọn một lượt bằng formal (kiểm phụ) | `sby -f nna_run.sby` | Trước 2026-11-14: **hết giờ, chưa kết luận** (L19). Ngày 2026-11-14 trên cloud với oss-cad-suite 2026-11-14: **PASS** sau 296 s, dò đủ 80 bước; vẫn chỉ là kiểm có giới hạn (chiều ≤ 2, không chờ RAM), không phải chứng minh |
 | UVM: mọi test khớp mô hình C (tiêu chí 1) | `sim/uvm/run_uvm.sh 1` (Git Bash) | 9 test, 278 lớp, 0 sai lệch, 0 lỗi UVM |
 | Functional coverage (tiêu chí 2) | cùng lệnh | 100% (3 covergroup, gộp 9 test) |
 | Code coverage của RTL (tiêu chí 3: dòng 95%, nhánh 90%) | cùng lệnh | Thanh ghi 100% / 100%; engine 99,34% / 98,41%; lỗ hổng duy nhất là nhánh `default` không thể chạy tới |
@@ -1022,6 +1052,9 @@ bị hỏi phỏng vấn. Lỗi tìm ra từ đặc tả thì ghi mục liên qu
 - **Điều phải nói thật:** bước ghép cuối là lập luận toán viết tay trong
   `formal/README.md`, không phải kết quả của bộ giải. Bài dò trọn một lượt
   (`nna_run.sby`) vẫn hết giờ; hết giờ nghĩa là chưa kết luận, không phải đạt.
+  Cập nhật 2026-11-14: chạy lại trên cloud với oss-cad-suite 2026-11-14,
+  `nna_run.sby` PASS sau 296 s (80 bước, chiều ≤ 2). Đây vẫn là kiểm có giới
+  hạn; lập luận kết thúc cho mọi cấu hình không đổi.
 - **Bài học:** tính chất "cuối cùng sẽ xong" thường chứng minh bằng cách tìm
   một đại lượng tăng dần có chặn trên, không phải bằng cách mô phỏng hết.
 - **Nếu bị hỏi:** whole-run BMC did not scale, so I split termination into
@@ -2221,6 +2254,56 @@ vì lý do gì. Thử thay đổi trên riêng bước liên quan trước khi t
 cả flow. Thay đổi ngoài cấu hình chuẩn phải được ghi lại để người khác
 chạy lại ra đúng như vậy.
 
+### L50 — Một cặp lượt chưa đủ để gán nguyên nhân; bộ đệm sửa lỗi có lý do để ở đó
+
+- **Phát hiện bởi:** lượt 24–26 (Claude, cloud), 2026-11-14, khi Quân yêu
+  cầu lấy lại biên setup. **Loại:** suy luận sai từ dữ liệu ít.
+
+**Hiện tượng.** Từ lượt 21 sang 22 chỉ đổi biên sửa antenna 60 → 80%, và
+setup giảm từ +0,38 xuống +0,28 ns. Sổ ghi rằng tham số antenna gây ra
+0,1 ns đó. Lượt 24 đặt biên về 70%, dự đoán setup nằm giữa +0,28 và +0,38.
+Kết quả +0,2802 ns, gần như bằng lượt 22. Hai lượt khác nhắm thẳng vào các
+bộ đệm trên đường tệ nhất đều hỏng: lượt 25 đặt cell dày hơn (35 → 45%),
+setup −0,24 ns và 3 vi phạm slew; lượt 26 bớt biên sửa slew/cap (40 → 30%),
+setup −0,14 ns, 15 vi phạm slew, 1 dây antenna.
+
+**Vì sao.** Mỗi thay đổi dù nhỏ đều làm bước đặt cell và đi dây ra kết quả
+khác, nên mọi đường timing đều xê dịch. Chênh lệch 0,1 ns giữa hai lượt có
+thể là do tham số, cũng có thể chỉ là dao động đó; một cặp lượt không tách
+được hai khả năng. Còn đường tệ nhất của lượt 22 đi qua khoảng 20 bộ đệm
+(`max_cap…`, `wire…`, `fanout…`), mỗi cái 0,2–0,3 ns. Chúng do bước sửa
+thiết kế chèn vào để giữ slew dưới 0,50 ns ở góc chậm. Bớt chúng thì cạnh
+tín hiệu chậm hơn, cổng phía sau trễ hơn, và tổng trễ tăng chứ không giảm.
+
+**Xung đột.** Muốn biết chắc tham số nào gây ra bao nhiêu thì phải chạy
+nhiều lượt cho mỗi giá trị, mỗi lượt khoảng 20 phút. Muốn tiết kiệm thì
+gán nguyên nhân theo cặp lượt gần nhất, và có thể sai.
+
+**Lý thuyết.** Flow này tất định: lượt 15 lặp nguyên cấu hình lượt 14 và
+ra đúng từng con số. Nhưng nó nhạy: các bước tối ưu dựa trên heuristic nối
+tiếp nhau, nên một thay đổi nhỏ ở đầu vào có thể làm kết quả cuối lệch một
+khoảng không nhỏ, kể cả ở những đường không liên quan đến thay đổi đó.
+Muốn so hai cấu hình thì cần biết khoảng lệch này, ví dụ chạy mỗi cấu hình
+với vài giá trị của một tham số vô hại (như seed của bước đặt cell). Một
+chênh lệch nhỏ hơn khoảng lệch đó không chứng minh được gì.
+
+**Ví dụ bằng số.** Setup theo biên antenna: 60% → +0,3811 (lượt 21, còn 1
+dây antenna), 70% → +0,2802 (lượt 24), 80% → +0,2807 (lượt 22). Nếu biên
+antenna là nguyên nhân thì 70% phải nằm giữa; thực tế nó bằng 80%.
+
+**Cách xử lý.** Giữ lượt 22 làm mặc định. Lượt 24 tốt ngang về timing và
+nhỏ hơn 1,2% diện tích, nhưng chênh lệch nằm trong khoảng dao động, và đổi
+mặc định thì phải đo lại công suất. Sửa lại câu "trả giá bằng setup" ở mục
+7.24b. Kết luận cho việc lấy lại setup: ba núm của flow đã thử đều không
+được; đòn bẩy còn lại là RTL, cắt đường từ `u_engine.in_ptr` qua logic tính
+địa chỉ (thêm một tầng thanh ghi), và việc đó nằm ngoài M6 Level 1.
+
+**Bài học.** Trước khi viết "A gây ra B" từ hai lượt chạy, hỏi: nếu chạy
+lại đúng cấu hình cũ thì con số dao động bao nhiêu? Ghi dự đoán trước khi
+chạy để biết mình sai ở đâu. Một bộ đệm trông thừa trên đường tệ nhất
+thường đang giữ một ràng buộc khác (slew, cap); bỏ nó đi phải kiểm lại
+chính ràng buộc đó.
+
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
 - [ ] Tài nguyên dùng chung: đã liệt kê mọi bên dùng, kể cả stack? (L01)
@@ -2277,6 +2360,7 @@ chạy lại ra đúng như vậy.
 - [ ] Một số đếm vi phạm: phép kiểm đếm những gì, đã mở dữ liệu gốc xem từng trường hợp chưa? (L47)
 - [ ] Sửa để giảm một metric: thứ mà metric đó bảo vệ có được đo lại không? (L48)
 - [ ] Đổi máy chạy: đã lặp lại một lượt cũ không đổi gì để so trước chưa? (mục 7.24b)
+- [ ] Gán nguyên nhân cho một chênh lệch giữa hai lượt: chênh lệch đó có lớn hơn khoảng dao động khi đổi một tham số vô hại không? (L50)
 - [ ] Công cụ "không sửa được": log nói nó dừng vì đâu, và đã thử riêng bước đó chưa? (L49)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
@@ -3213,7 +3297,7 @@ Bốn điều rút ra từ bảng, đều kiểm được bằng số trong bả
    giảm, kết quả tăng từ 21 lên 30; tham số được hoàn lại và giả thuyết bị
    loại (L38).
 
-### 7.24b Chín lượt sửa fanout trên máy thứ hai (M6, 2026-11-14)
+### 7.24b Các lượt 15–26 trên máy thứ hai: sửa fanout và thử lấy lại setup (M6, 2026-11-14)
 
 Các lượt 15–23 chạy trên cloud, cùng image và cùng bản PDK với lượt 01–14.
 Nguồn: `reports/m6/run-15` đến `run-20`, `openlane/EXPERIMENTS.md`. Cột
@@ -3231,9 +3315,13 @@ diode.
 | 21 | Lượt 19 + nhân bản bộ đệm clock | +0,3811 / +0,0608 | 0 / 0 / 1 | 90.936 | 347 | 0 | 10 |
 | 22 | Lượt 21 + biên sửa antenna 80% | +0,2807 / +0,0613 | 0 / 0 / 0 | 92.327,3 | 417 | 0 | 10 |
 | 23 | Lượt 21 + ngưỡng diode 130 µm | +0,1982 / +0,0622 | 0 / 0 / 0 | 93.623,5 | 443 | 0 | 10 |
+| 24 | Lượt 22, biên sửa antenna 80 → 70% | +0,2802 / +0,0627 | 0 / 0 / 0 | 91.216,2 | 367 | 0 | 10 |
+| 25 | Lượt 22, mật độ cell 35 → 45% | −0,2441 / +0,0609 | 3 / 0 / 0 | 89.484,6 | 334 | — | — |
+| 26 | Lượt 22, biên sửa slew/cap 40 → 30% | −0,1396 / +0,0828 | 15 / 0 / 1 | 91.381,4 | 424 | — | — |
 
-Lượt 16 và 17 không đi tới thư mục `final/`, nên không có netlist cuối để
-đếm tải thật. Ba điều rút ra:
+Lượt 16, 17, 25 và 26 không đi tới thư mục `final/`, nên không có netlist
+cuối để đếm tải thật. Lượt 24–26 là ba lần thử lấy lại biên setup sau lượt
+22 (L50). Năm điều rút ra:
 
 1. **Lặp lại trước khi so sánh.** Lượt 15 không đổi gì, chỉ để biết máy mới
    có ra cùng kết quả không. Nếu không có lượt này, mọi khác biệt ở lượt
@@ -3246,8 +3334,16 @@ Lượt 16 và 17 không đi tới thư mục `final/`, nên không có netlist 
    18 thì cỡ cụm mới có tác dụng: 73 bộ đệm lá.
 4. **Sửa một chỗ có thể sinh lỗi ở chỗ khác.** Lượt 21 hết vi phạm fanout
    thật nhưng bốn bộ đệm mới làm đi dây thay đổi, và một dây dữ liệu mất
-   bảo vệ antenna. Lượt 22 sửa dây đó bằng một tham số antenna, trả giá
-   bằng setup (+0,38 → +0,28 ns) và diện tích (+1,5%).
+   bảo vệ antenna. Lượt 22 sửa dây đó bằng một tham số antenna; setup
+   giảm từ +0,38 xuống +0,28 ns và diện tích tăng 1,5%. Lúc đó sổ ghi rằng
+   tham số antenna gây ra phần setup mất này. Lượt 24 cho thấy kết luận đó
+   chưa có căn cứ (điểm 5).
+5. **Một cặp lượt chưa đủ để gán nguyên nhân** (L50). Lượt 24 nới biên
+   antenna về 70% mà setup vẫn +0,2802 ns, gần như bằng lượt 22. Mỗi thay
+   đổi nhỏ làm placement và đi dây khác đi, nên chênh lệch 0,1 ns giữa hai
+   lượt có thể chỉ là dao động của flow. Lượt 25 (đặt cell dày hơn) và 26
+   (bớt biên sửa slew) đều làm setup âm và sinh vi phạm slew: các bộ đệm
+   sửa lỗi trên đường tệ nhất có lý do để ở đó.
 
 ### 7.25 Fanout: đếm cái gì, và cái gì thật sự vượt (M6)
 

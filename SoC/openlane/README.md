@@ -58,7 +58,9 @@ Sạch: setup +0.2807 ns, hold +0.0613 ns, slew/cap/antenna/DRC/LVS 0, cell
 `run_nna.sh` gắn `nna/cts.tcl` đè lên script CTS của image theo mặc định;
 `NNA_CTS_OVERLAY=0` để chạy lại các lượt 01–20 đúng như cũ. Các lượt 15–23
 chạy trên máy cloud, cùng image và cùng bản PDK; lượt 15 lặp lại lượt 14 và
-ra đúng mọi số kiểm cuối. Chi tiết: `EXPERIMENTS.md`.
+ra đúng mọi số kiểm cuối. Lượt 24–26 thử lấy lại biên setup bằng ba tham
+số của flow; lượt 24 sạch nhưng setup bằng lượt 22, hai lượt kia hỏng slew
+và setup, nên lượt 22 vẫn là mặc định. Chi tiết: `EXPERIMENTS.md`.
 Chạy từ `SoC/`: `bash openlane/run_variant.sh TAG` (mặc định đọc `nna/config.json`).
 
 ### Lịch sử: lượt 11a–14
