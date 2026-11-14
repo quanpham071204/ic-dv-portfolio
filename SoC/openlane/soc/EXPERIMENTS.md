@@ -216,3 +216,49 @@ in 16 GB. Sign-off DRC is KLayout's, stated as such. The run 05
 prediction carries over: total diodes below 8,000, max slew violations at
 max_ss below 5,000, antenna nets below 100, hold positive, KLayout DRC 0,
 LVS clean; the 208 addr0/wmask0 macro pins remain.
+
+Run 06 result: flow ran to the end (19:30) and quit with deferred errors for
+max slew and max cap. Reports: `../../reports/m6-l2/soc-06/`. Checked as
+L54 asks: the KLayout DRC log ends normally and its report was written at
+19:23, 20 minutes after the step began (248 rule categories, 0 items);
+the LVS report ends "Final result: Circuits match uniquely."; dmesg shows
+no out-of-memory kill after the one of run 04.
+
+| Item | Run 04 | Run 06 | Prediction for 05/06 |
+|---|---:|---:|---|
+| GRT repair, first iteration | 4,114 found, 20,870 diodes | 985 found, 2,347 diodes | below 1,500 found: right |
+| Antenna diodes | 25,240 | 2,819 | below 8,000: right |
+| Max slew violations (max_ss) | 7,966 | 1,860 | below 5,000: right |
+| Max cap violations | 800 | 668 | - |
+| Antenna nets (after detailed routing) | 62 | 178 | below 100: wrong |
+| Hold worst slack ns | +0.072 | +0.069, 0 violations | positive: right |
+| Setup worst slack ns | +6.58 | +6.95 | - |
+| KLayout DRC | 0 | 0 | 0: right |
+| LVS | pass | pass | pass: right |
+| Magic DRC | killed | off | - |
+
+Reading:
+1. The margin trades diodes against antenna. At the default 10% the GRT
+   repair converges on its own estimate (985, 164, 49, 28, 23, 11, 8, 7
+   violations over eight iterations), but after detailed routing 178 nets
+   still violate: the real routes are longer than the global-route
+   estimate, and a 10% margin does not cover the difference. At 80% the
+   repair covered it better (62 nets) but at 9 times the diodes.
+2. Slew is now spread out: of 2,115 violating pin entries at max_ss, 624
+   are DIODE pins, 698 are other cell pins, and 432 are macro pins (din0
+   224, addr0 144, wmask0 64). The 208 addr0/wmask0 pins are the macro's
+   40 ps limit, unchanged in every run.
+3. KLayout's sky130 deck leaves four rules out inside the SRAM cells
+   (nwell.6, nsd.1, psd.1, psd.2: "Cell exclusion list" in the log). This
+   is part of the PDK deck, because OpenRAM bit cells follow their own
+   foundry rules; "KLayout DRC 0" includes that exclusion.
+
+Run 07 (prediction, written before the run): run 06 with
+GRT_ANTENNA_MARGIN 40, halfway between the two measured points.
+Prediction: diodes between 5,000 and 12,000; antenna nets after detailed
+routing between 62 and 178, most likely below 120; max slew violations at
+max_ss between 1,860 and 5,000; hold positive, KLayout DRC 0, LVS pass.
+If this holds, the margin is a smooth trade-off and no single value gives
+both few diodes and 0 antenna nets; the next step would then be a
+different repair (for example rerouting long nets on higher metal) rather
+than another margin.
