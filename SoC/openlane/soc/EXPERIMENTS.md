@@ -76,9 +76,11 @@ so one slow net with many diodes counts many times):
    SoC configuration did not.
 2. 529 pins are on the macros: din0 247, addr0 144, wmask0 64, clk0/clk1 20,
    csb0 7, DIODE 47. The macro library gives addr0, wmask0 and addr1 a
-   max_transition of 0.04 ns (40 ps). No sky130_fd_sc_hd driver reaches
-   that, so those 208 pins cannot be fixed by the flow; it is a limit of
-   the macro's characterisation (TT corner only) and has to be reported as
+   max_transition of 0.04 ns (40 ps). All 208 of these pins violate at
+   every corner, even the fast one (best 43.9 ps at max_ff, 54.4 ps at
+   nom_tt). Meeting 40 ps would need a strong driver right next to each
+   pin; the flow's repair does not get there. It is a property of the
+   macro's characterisation (one TT library) and has to be reported as
    such, not hidden. The macro outputs also have max_capacitance 0.0276 pF.
 
 Run 03 (prediction, written before the run): run 02 plus
