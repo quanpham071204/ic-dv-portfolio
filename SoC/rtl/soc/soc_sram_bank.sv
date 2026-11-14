@@ -49,11 +49,9 @@ module soc_sram_bank #(
         logic [31:0] dout1_unused;
         assign csb = !(en && (bank == BANK_BITS'(i)));
 
+        // Power pins (vccd1/vssd1) are left out: in the layout flow they are
+        // connected to the power grid by PDN_MACRO_CONNECTIONS.
         sky130_sram_2kbyte_1rw1r_32x512_8 u_macro (
-`ifdef USE_POWER_PINS
-            .vccd1  (1'b1),
-            .vssd1  (1'b0),
-`endif
             .clk0   (clk),
             .csb0   (csb),
             .web0   (!is_write),
