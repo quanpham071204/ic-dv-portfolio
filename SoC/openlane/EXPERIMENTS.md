@@ -359,3 +359,33 @@ Not fixed, and stated as such: 4 level-3 clock buffers drive 11-15 leaf
 buffers; the fanout metric still counts about 340 nets whose excess is only
 antenna diodes. Stopped here: the next step would change the clock-tree
 topology itself, not a sizing knob.
+
+## The four level-3 clock buffers (2026-11-14, Claude, cloud)
+
+Why no CTS setting fixes them: the run-19 CTS log prints "Stop criterion
+found. Max number of sinks is 15" for every run (15, 18, 19, 20): TritonCTS
+stops splitting the H-tree once a region holds at most 15 clusters, and this
+OpenROAD build (edf00dff) has no option for that number. Probes that re-ran
+only the CTS step of run 19 (python3 -m openlane.steps run, outputs in the
+ignored runs/probe-cts) with -num_static_layers 3/4/5, a smaller
+-wire_unit, -sink_clustering_levels 2 and -balance_levels all still built 3
+levels with level-3 fanout up to 15-16.
+
+Fix: clone the buffer. openlane/nna/cts_split.tcl, called right after
+clock_tree_synthesis from openlane/nna/cts.tcl (OpenLane's own cts.tcl plus
+that one call, mounted over the original by run_nna.sh when
+NNA_CTS_OVERLAY=1). For every clock buffer whose output drives more than 10
+inputs it creates a second buffer of the same cell on the same input net and
+moves the half of the loads on one side (split along the wider axis) to it.
+Every leaf keeps the same number of buffers on its clock path, so the tree
+stays balanced in depth; the level-2 buffers drive 3 instead of 2. The probe
+on run 19's CTS input: 4 buffers cloned (11 -> 5+6, 12 -> 6+6, 15 -> 7+8,
+14 -> 7+7), no net above 10 loads after CTS, clones powered (VPWR/VGND
+present in the powered netlist).
+
+21 (Claude): run-19 configuration + NNA_CTS_OVERLAY=1. Prediction: real-load
+fanout violations 4 -> 0. Clock skew changes because the clones sit at the
+centre of their loads, so hold (+0.0618) and setup (+0.4594) will move;
+heuristic diodes still attach to the clone nets, so the fanout metric that
+counts diodes stays in the hundreds.
+Command: NNA_CTS_OVERLAY=1 NNA_PDK_ROOT=/home/user/m6-pdk bash openlane/run_variant.sh 21 openlane/nna/variant-21.json

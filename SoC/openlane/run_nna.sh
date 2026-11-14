@@ -9,7 +9,14 @@ mkdir -p "$pdk_root"
 # config.json because OpenLane resolves "dir::" paths and the runs/ directory
 # from the configuration file's directory.
 config=${NNA_CONFIG:-openlane/nna/config.json}
+# NNA_CTS_OVERLAY=1 mounts openlane/nna/cts.tcl over the image's CTS script.
+# It is OpenLane's own cts.tcl plus one call that clones clock buffers with
+# more than 10 loads (openlane/nna/cts_split.tcl); used from run 21 onwards.
+overlay=()
+if [ "${NNA_CTS_OVERLAY:-0}" = 1 ]; then
+    overlay=(-v "$soc_dir/openlane/nna/cts.tcl:/nix/store/ss2cw3sxbrwwx9jl0rrppbw4kgcmgi2n-python3-3.11.9-env/lib/python3.11/site-packages/openlane/scripts/openroad/cts.tcl:ro")
+fi
 exec docker run --rm --user "$(id -u):$(id -g)" \
-    -v "$soc_dir:/work" -v "$pdk_root:/pdk" -w /work \
+    -v "$soc_dir:/work" -v "$pdk_root:/pdk" "${overlay[@]}" -w /work \
     "$image" openlane --pdk-root /pdk --pdk sky130A \
     --scl sky130_fd_sc_hd --jobs 4 "$@" "/work/$config"
