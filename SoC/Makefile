@@ -33,7 +33,7 @@ FW_CFLAGS := -O2 -march=rv32im -mabi=ilp32 -ffreestanding -nostdlib -std=c99 -Wa
 FW_L2_OBJS := $(FW_L2_BUILD_DIR)/start.o $(FW_L2_BUILD_DIR)/main.o
 FW_OBJS := $(FW_BUILD_DIR)/start.o $(FW_BUILD_DIR)/main.o $(FW_BUILD_DIR)/nna_ref.o $(FW_BUILD_DIR)/mnist_fast.o
 
-.PHONY: fw-l2 soc-build-l2 soc-test-l2 soc-mnist-l2
+.PHONY: fw-l2 soc-build-l2 soc-test-l2 soc-mnist-l2 soc-synth-l2
 
 .PHONY: all check model-test model-diff model-rv32 spec-check train mnist-check hello lint clean rtl-test rtl-mnist sram-test fw soc-build soc-test soc-mnist soc-build-sram soc-test-sram soc-mnist-sram soc-synth
 
@@ -208,6 +208,12 @@ soc-synth: | $(BUILD_DIR)
 	yosys -q -l $(BUILD_DIR)/soc_synth.log tools/soc_synth.ys
 	@sed -n '/=== soc_top ===/,/End of script/p' $(BUILD_DIR)/soc_synth.log
 	@echo "PASS  soc-synth: check -assert passed, log in $(BUILD_DIR)/soc_synth.log"
+
+# Synthesis smoke test of the whole SoC in Level 2 configuration (16 KB + 16 KB SRAM macros as blackboxes).
+soc-synth-l2: | $(BUILD_DIR)
+	yosys -q -l $(BUILD_DIR)/soc_synth_l2.log tools/soc_synth_l2.ys
+	@sed -n '/=== soc_top ===/,/End of script/p' $(BUILD_DIR)/soc_synth_l2.log
+	@echo "PASS  soc-synth-l2: check -assert passed, log in $(BUILD_DIR)/soc_synth_l2.log"
 
 check: model-test model-diff model-rv32 spec-check
 

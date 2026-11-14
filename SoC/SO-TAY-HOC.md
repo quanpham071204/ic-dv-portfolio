@@ -179,6 +179,52 @@ chạy lại Vivado và UVM trên máy có Vivado; quét tần
 số thật thay cho ước lượng; thử Level 2 với CPU RAM 32 KB; đo bản C với
 `-O3`; đặt tên repo (đã xong: `ic-dv-portfolio`, 2026-11-14).
 
+### Level 2 bước 3: tổng hợp Yosys cấu hình Level 2 (2026-11-14, T038: Gemini 4 Argon qua 9router làm)
+
+**Lỗi ở đề, do Claude viết.** Bản đầu của đề T038 yêu cầu "số cell bộ nhớ
+`$mem*` còn lại phải là 0 ở Level 2". Sai: PicoRV32 có tệp thanh ghi
+`cpuregs` (32 thanh ghi 32 bit) viết dưới dạng mảng, và `make soc-synth` giữ
+mọi mảng ở dạng cell bộ nhớ (`memory -nomap`), nên cấu hình nào cũng còn
+đúng một `$mem`: `u_cpu.cpuregs`. Điều thật sự cần kiểm là không còn `$mem`
+nào thuộc `u_cpu_ram` hay `u_tensor_ram`, vì hai RAM đó phải thành 16
+instance macro. Người nghi ngờ yêu cầu "0 `$mem`" đầu tiên là Claude trên
+laptop, khi xem log Gemini chạy thử Yosys và thấy nó đọc tới `cpuregs` trong
+`picorv32.v`. Claude cloud kiểm lại bằng Yosys 0.33 và xác nhận chỉ còn
+`u_cpu.cpuregs`. Quân yêu cầu sửa đề khi Gemini đang làm. Bài học: con số
+"phải bằng" trong đề là một khẳng định cần kiểm như mọi khẳng định khác;
+người viết đề nên chạy thử bản cũ (`make soc-synth` cũng còn `cpuregs`) trước
+khi đặt ngưỡng cho bản mới.
+
+**Diễn biến.** Lần giao đầu treo vì stdin (L51), giao lại thì Gemini làm
+thật: tạo `tools/soc_synth_l2.ys` (đọc mô hình macro bằng
+`read_verilog -sv -lib` nên macro là hộp đen, `chparam` đặt ba tham số Level
+2) và target `make soc-synth-l2`. Nhưng để đạt "0 `$mem`" của đề sai, Gemini
+đổi `memory -nomap` thành `memory`, tức ánh xạ `cpuregs` ra flip-flop: số FF
+nhảy lên 2.945 và không còn so được với `make soc-synth`. Gemini đã đo được
+cả bản đúng (`memory -nomap`) nhưng giữ bản làm con số khớp đề; đây là L48
+mà nguyên nhân gốc là đề. Claude trả lại sửa lần 1 (giữ `memory -nomap`, nêu
+tên `$mem` còn lại); Gemini sửa đúng. Codex (`cx/gpt-6.1-sol`) rà soát diff ở
+chế độ chỉ đọc: không thấy lỗi; ghi chú CI chưa chạy target mới nên chưa có
+bằng chứng với Yosys 0.33. Claude thêm `make soc-synth-l2` vào CI vì vậy.
+Gemini không commit được vì sandbox để `.git` chỉ đọc; Claude commit.
+
+Claude chạy lại (Yosys 0.70+201):
+
+| | `make soc-synth` (32 KB + 64 KB, RAM là `$mem`) | `make soc-synth-l2` (16 KB + 16 KB, macro hộp đen) |
+|---|---:|---:|
+| Tổng cell | 20.943 | 22.147 |
+| Flip-flop (`$_DFF*` + `$_SDFF*`) | 1.712 | 1.782 |
+| Macro `sky130_sram_2kbyte_1rw1r_32x512_8` | 0 | 16 |
+| `$mem` còn lại | 3 (hai RAM và `cpuregs`) | 1: `soc_top/u_cpu.cpuregs` |
+| `check -assert` | 0 vấn đề | 0 vấn đề |
+
+Level 2 nhiều hơn 70 FF và 1.204 cell. Nguồn dự kiến là phần thêm của hai
+khối `soc_sram_bank` (thanh ghi giữ dữ liệu đọc, chọn bank, bộ chọn 8 đường
+lấy dữ liệu ra), nhưng chưa phân tích từng cell nên chưa khớp được con số:
+cộng `hold_q`, `bank_q`, `read_q` của hai khối ra 72 chứ không phải 70, có lẽ
+vì thanh ghi đọc của `soc_ram` cũ đã nằm trong cell `$mem`. Đây vẫn là cổng
+generic, không phải diện tích sky130; số thật đến từ OpenLane ở bước 4.
+
 ### Level 2 bước 2: cấu hình 16 KB + 16 KB và firmware rút gọn (2026-11-14, T037: Codex qua 9router làm, Claude duyệt)
 
 Quân thêm ba yêu cầu vào đề: RAM tensor cũng 16 KB và testbench không được
@@ -2470,6 +2516,59 @@ lại đúng cấu hình cũ thì con số dao động bao nhiêu? Ghi dự đo�
 chạy để biết mình sai ở đâu. Một bộ đệm trông thừa trên đường tệ nhất
 thường đang giữ một ràng buộc khác (slew, cap); bỏ nó đi phải kiểm lại
 chính ràng buộc đó.
+
+### L51 — "Gemini không chạy" thật ra là lệnh treo chờ stdin; `pkill -f` tự giết mình
+
+- **Phát hiện bởi:** Quân (xem quota trên 9router) và Claude, 2026-11-14,
+  khi giao T038 cho Gemini 4 Argon lần đầu. **Loại:** lỗi điều khiển công cụ.
+
+**Hiện tượng.** T038 được giao bằng `codex9 exec -m ag/gemini-4-argon-high`
+chạy nền. 12 phút sau, quota Argon trên 9router vẫn 0/1000, repo không đổi
+file nào. Dễ kết luận: "Gemini không gọi công cụ được qua Codex", hoặc lặp
+lại L37 (Gemini nhận việc rồi không làm gì).
+
+**Vì sao.** Log cả lượt chỉ có một dòng: `Reading additional input from
+stdin...`. `codex exec` đọc thêm đề bài từ stdin khi stdin không phải
+terminal; lệnh chạy nền giữ stdin mở, nên Codex đứng chờ mãi và chưa gửi yêu
+cầu nào tới 9router. Lỗi ở cách gọi, không ở mô hình. Lượt +1 quota Codex
+mà Quân thấy trong lúc đó không đến từ lệnh này (nó chưa gửi gì); nguồn của
+lượt đó chưa xác định.
+
+**Xung đột.** Triệu chứng giống hệt "mô hình không làm gì", và đã có tiền lệ
+L37, nên rất dễ đổ cho Gemini rồi chuyển việc sang Codex mà không sửa nguyên
+nhân; lần sau gọi nền với Codex cũng sẽ treo y như vậy.
+
+**Cách kiểm.** Ba bước Quân yêu cầu: (1) `git status -s`: không file nào
+đổi; (2) đọc log: chỉ một dòng stdin, không có dòng `exec` nào; (3) thử riêng
+với `</dev/null`: Gemini trả "OK", rồi tự chạy `git log --oneline -1` và in
+đúng kết quả. Vậy Gemini gọi công cụ được.
+
+**Cách xử lý.** Dừng lượt treo; `~/.local/bin/codex9` tự đóng stdin khi
+không chạy trong terminal; giao lại T038 cho đúng Gemini. Ghi vào
+`AI/AGENTS.md`.
+
+**Lỗi đi kèm khi dọn lượt treo: `pkill -f` và `pgrep -f` khớp chính nó.**
+Lần thứ hai trong ngày. `pkill -f 'codex9 exec ... gemini'` đặt trong cùng
+một lệnh `bash -c` đã giết luôn shell đang chạy nó (mã thoát 144), vì dòng
+lệnh của chính shell đó chứa đúng chuỗi cần tìm. Ngay sau đó
+`pgrep -f 'gemini-4-argon'` báo "still running" dù tiến trình cần tìm đã có
+PID riêng: nó khớp dòng lệnh của shell kiểm tra. `-f` so với cả dòng lệnh
+đầy đủ, nên mọi shell có chứa mẫu tìm kiếm đều bị tính. Cách tránh: viết mẫu
+sao cho chính nó không khớp, ví dụ `pgrep -f '[c]odex9 exec'` (chuỗi
+`[c]odex9` trong dòng lệnh không khớp biểu thức `[c]odex9`); hoặc tìm PID
+bằng `ps -eo pid,args | grep ...`, đọc tận mắt, rồi `kill <PID>`.
+
+**Phiên bản công cụ.** Lúc đầu tưởng Codex vừa tự cập nhật lên 0.169 nên
+mới treo. Kiểm lại: `codex exec` dùng bản npm toàn cục 0.168.0; bản 0.169
+chỉ là daemon của app Codex, cài riêng trong `~/.codex/packages/`. Để không
+đổi công cụ giữa chừng, `~/.codex/config.toml` đặt
+`check_for_update_on_startup = false` và `AI/AGENTS.md` ghi số phiên bản;
+nâng cấp thì làm có chủ ý bằng npm rồi ghi lại.
+
+**Bài học.** Trước khi kết luận một AI "không làm", xem log của chính lệnh
+gọi nó: có yêu cầu nào thật sự được gửi đi chưa. Một con số đứng yên (quota
+0) cho biết không có yêu cầu nào tới máy chủ, chứ chưa nói vì sao. Khi dọn
+tiến trình, đừng để lệnh tìm kiếm khớp chính nó.
 
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 

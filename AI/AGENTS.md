@@ -62,3 +62,21 @@ SoC PicoRV32 + bộ tăng tốc CNN cho hồ sơ thạc sĩ. Đặc tả: `SoC/S
   thường) là dự phòng. Từ WSL, 9router ở IP của Windows cổng 20128, không
   phải `localhost`. Codex chạy công cụ Windows (Vivado, xsim) phải xin chạy
   ngoài sandbox và chạy trên một bản chép ở ổ D (xem SO-TAY-HOC, T035).
+  Gemini qua `codex9` gọi được công cụ (đã thử 2026-11-14: tự chạy lệnh shell
+  và in đúng kết quả); cảnh báo "Model metadata ... not found" của mô hình
+  `ag/*` là bình thường. Chạy `codex exec` nền hoặc từ script thì stdin phải
+  đóng (`</dev/null`), nếu không nó treo ở "Reading additional input from
+  stdin..." mà không gửi gì tới 9router (L51); `codex9` đã tự đóng stdin khi
+  không chạy trong terminal. Sau vài phút, xem log có dòng `exec` nào chưa và
+  quota trên 9router có tăng không, rồi mới coi là việc đang chạy.
+  Dừng một lượt treo: không dùng `pkill -f`/`pgrep -f` với mẫu nằm trong
+  chính lệnh đang chạy (nó khớp và giết luôn shell của mình, L51); dùng mẫu
+  `'[c]odex9 exec'` hoặc tìm PID bằng `ps` rồi `kill <PID>`.
+- **Phiên bản công cụ trên laptop (WSL), ghi ngày 2026-11-14:** Codex CLI
+  0.168.0 (npm toàn cục `@openai/codex`, tắt kiểm cập nhật bằng
+  `check_for_update_on_startup = false` trong `~/.codex/config.toml`; daemon
+  0.169 trong `~/.codex/packages/` là của app Codex, không phải bản
+  `codex exec` dùng); Claude Code 2.1.325; Verilator 5.053 (oss-cad-suite);
+  Yosys 0.70+201; GCC RISC-V 16.1.0. CI dùng Verilator 5.020, Yosys 0.33,
+  GCC 13.2 (Ubuntu 24.04), nên kết quả trên máy chưa thay được CI. Nâng
+  cấp công cụ thì làm có chủ ý và sửa dòng này.
