@@ -47,3 +47,11 @@ SoC PicoRV32 + bộ tăng tốc CNN cho hồ sơ thạc sĩ. Đặc tả: `SoC/S
 - **Claude:** chỉ giám sát. Viết đề bài cho Gemini/GPT qua `AI/_nhom`, duyệt bằng lệnh thật, và **cập nhật `SoC/SO-TAY-HOC.md`** mỗi khi duyệt một việc, một AI rà soát tìm ra lỗi, một lệnh thất bại vì lý do đáng học, hoặc xong một mốc.
 - **AI làm việc (Gemini/GPT):** báo cáo phải nêu lỗi đã gặp và cách xử lý, để Claude ghi vào sổ.
 - Ưu tiên của người dùng: học được gì quan trọng hơn tiến độ.
+- **Gọi GPT/Codex:** ưu tiên đi qua 9router (Quân chọn 2026-11-14, vì 9router
+  gom nhiều AI). Trên laptop (WSL): `codex9 exec --approve-for-me "<đề>"`
+  (script `~/.local/bin/codex9`, mặc định `cx/gpt-6.1-sol`, đổi bằng `-m`,
+  ví dụ `-m ag/gemini-4-argon-high`). Khóa nằm trong `~/.9router.env`
+  (quyền 600), không ghi vào repo hay chat. Tài khoản ChatGPT (`codex exec`
+  thường) là dự phòng. Từ WSL, 9router ở IP của Windows cổng 20128, không
+  phải `localhost`. Codex chạy công cụ Windows (Vivado, xsim) phải xin chạy
+  ngoài sandbox và chạy trên một bản chép ở ổ D (xem SO-TAY-HOC, T035).
