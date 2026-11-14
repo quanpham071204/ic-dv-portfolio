@@ -262,3 +262,41 @@ If this holds, the margin is a smooth trade-off and no single value gives
 both few diodes and 0 antenna nets; the next step would then be a
 different repair (for example rerouting long nets on higher metal) rather
 than another margin.
+
+Run 07 result: flow ran to the end (19:32 to 20:29) and quit with deferred
+errors for max slew and max cap. Reports: `../../reports/m6-l2/soc-07/`.
+Checked as L54 asks: KLayout DRC log ends normally, report written at
+20:22 (249 rules, 0 items); LVS "Circuits match uniquely."; no new
+out-of-memory kill in dmesg.
+
+| Item | Run 06 (margin 10) | Run 07 (margin 40) | Run 04 (margin 80) | Prediction for 07 |
+|---|---:|---:|---:|---|
+| GRT repair, first iteration found / diodes | 985 / 2,347 | 1,525 / 4,427 | 4,114 / 20,870 | - |
+| Antenna diodes | 2,819 | 5,125 | 25,240 | 5,000 to 12,000: right (low end) |
+| Antenna nets after detailed routing | 178 | 149 | 62 | 62 to 178: right; below 120: wrong |
+| Max slew violations (max_ss) | 1,860 | 2,473 | 7,966 | 1,860 to 5,000: right |
+| Max cap violations | 668 | 682 | 800 | - |
+| Hold worst slack ns | +0.069 | +0.086 | +0.072 | positive: right |
+| Setup worst slack ns | +6.95 | +7.00 | +6.58 | - |
+| KLayout DRC / LVS | 0 / pass | 0 / pass | 0 / pass | right |
+
+Reading: the margin is a smooth trade-off and a poor one. From 10% to 40%
+the diodes nearly double and the antenna nets fall only from 178 to 149;
+from 40% to 80% the diodes grow five times to reach 62 nets. No margin in
+this range reaches 0 antenna nets at a reasonable diode count, as run
+07's prediction anticipated. Slew at max_ss: 1,286 cell pins, 1,206 DIODE
+pins, 443 macro pins.
+
+Stopped here (Quân, 2026-11-14: run up to 07, then stop). `config.json`
+stays at the run 07 settings. Proposals for the next step, not run:
+1. Repair the antennas that remain after detailed routing, where the real
+   wire lengths are known (detailed-routing antenna repair or diode
+   insertion on the routed design; the variable names have to be checked
+   in OpenLane 2.3.10 before use), starting from run 06's low-diode
+   settings.
+2. Shorten long nets on the lower metals: limit the signal routing layers
+   or give long nets higher metal, so less charge collects on the gate
+   during manufacture.
+3. Report the remaining limits as they are: the 208 addr0/wmask0 macro
+   pins (40 ps limit of a TT-only library), Magic DRC not run on the full
+   GDS on a 16 GB machine (the laptop run 06L with 25 GB tests it).
