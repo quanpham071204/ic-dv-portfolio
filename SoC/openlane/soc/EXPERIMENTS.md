@@ -51,3 +51,40 @@ but may not reach 0 on macro pins (the macro's own output drive is fixed);
 antenna drops sharply; setup stays positive by several ns. Risk: Magic DRC
 or the KLayout XOR reports differences inside the macros because Magic
 drops the unknown layers.
+
+Run 02 result: flow stopped at 59-klayout-xor, exit 2. Magic now writes its
+GDS without stopping, but the file is broken: KLayout cannot read it
+("Invalid record or data type", cell sky130_fd_bd_sram__openram_dff_2).
+The final GDS comes from KLayout, which read the macro GDS without error.
+After routing (53-openroad-stapostpnr): setup +6.6050 ns, hold +0.0293 ns,
+0 setup/hold violations, routing DRC 0, std-cell area 0.469 mm².
+
+| Item | Run 01 | Run 02 | Prediction for 02 |
+|---|---:|---:|---|
+| Antenna nets | 180 | 13 | drop sharply: right |
+| Max slew violations | 2718 | 5288 | drop 10x: wrong, doubled |
+| Max cap violations | 830 | 767 | drop 10x: wrong |
+| Setup slack ns | +8.30 | +6.61 | stays positive: right |
+
+Why slew got worse, from checks.rpt at max_ss_100C_1v60 (counts are pins,
+so one slow net with many diodes counts many times):
+1. 3,779 of the 5,288 pins are antenna DIODE pins. The worst net is the
+   clock input: `clkbuf_0_clk/A` has a 2.74 ns transition, because the clk
+   pin sits on the die edge and the wire to the root clock buffer near the
+   centre of a 3.3 mm die is long, unbuffered, and now carries diodes.
+   The NNA configuration had CTS_CLK_MAX_WIRE_LENGTH 200 um for this; the
+   SoC configuration did not.
+2. 529 pins are on the macros: din0 247, addr0 144, wmask0 64, clk0/clk1 20,
+   csb0 7, DIODE 47. The macro library gives addr0, wmask0 and addr1 a
+   max_transition of 0.04 ns (40 ps). No sky130_fd_sc_hd driver reaches
+   that, so those 208 pins cannot be fixed by the flow; it is a limit of
+   the macro's characterisation (TT corner only) and has to be reported as
+   such, not hidden. The macro outputs also have max_capacitance 0.0276 pF.
+
+Run 03 (prediction, written before the run): run 02 plus
+CTS_CLK_MAX_WIRE_LENGTH 200 (buffers on the long clock wire), RUN_KLAYOUT_XOR
+false and MAGIC_DRC_USE_GDS false (Magic's GDS is unreadable, so XOR is off
+and Magic DRC runs on DEF/LEF; KLayout DRC still checks the final GDS).
+Prediction: the 2.74 ns clock-root slew and most DIODE-pin violations go;
+total slew violations fall below 1,000, the 208 addr0/wmask0 pins remain;
+the flow reaches LVS and the DRC checks.
