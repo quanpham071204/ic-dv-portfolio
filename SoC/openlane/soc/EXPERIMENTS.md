@@ -153,7 +153,7 @@ errors for max slew and max cap only. Reports:
 | Item | Run 03 | Run 04 | Prediction for 04 |
 |---|---:|---:|---|
 | LVS | pass | pass | - |
-| Magic DRC | 4,363 (DEF/LEF) | 0 (GDS) | nwell.4 errors go: right |
+| Magic DRC | 4,363 (DEF/LEF) | not run: Magic killed (out of memory), reported as 0 | not tested |
 | KLayout DRC | 0 | 0 | - |
 | Hold worst slack ns | -2.446 | +0.072, 0 violations | positive again: right |
 | Clock leaf arrival at max_ss ns | about 13.8 | about 6.6 | about 6.5: right |
@@ -164,10 +164,9 @@ errors for max slew and max cap only. Reports:
 | Antenna nets | 15 | 62 | below 60: wrong, just |
 
 Reading:
-1. The Magic nwell.4 errors were an artefact of DEF/LEF mode, as read from
-   run 03: with the GDS, Magic finds 0. Magic still drops the unknown SRAM
-   layers (18 warnings), so inside the macros the clean result rests on
-   KLayout's check of the full GDS.
+1. (Corrected 2026-11-14, see "Run 04 correction" below.) Magic DRC on the
+   GDS did not run to the end, so it says nothing about the nwell.4
+   errors of run 03. The DRC result of run 04 is KLayout's alone.
 2. The diodes do not come from the heuristic step. With heuristic insertion
    off, GRT antenna repair (`grt-antenna-repair.log`) found 4,114
    violations in its first iteration and inserted 20,870 diodes, then 2,627,
@@ -187,3 +186,33 @@ violations in the first iteration, total diodes below 8,000, max slew
 violations at max_ss below 5,000; antenna nets stay below 100; hold stays
 positive; LVS and both DRCs stay clean. The 208 addr0/wmask0 macro pins
 remain whatever the margin.
+
+## Run 04 correction and run 05 (2026-11-14, Claude)
+
+**The "Magic DRC 0" of run 04 is false.** The Linux kernel killed Magic for
+lack of memory at 16:16 (dmesg: "Out of memory: Killed process 8896
+(magicdnull)", 15.9 GB resident on a 16 GB machine). The Magic log stops at
+"Loading DRC CIF style."; the report `drc_violations.magic.rpt` is empty
+(0 bytes, written at 15:45 when the step began). OpenLane read the empty
+report as 0 errors and the manufacturability report printed "DRC Passed".
+The first report of run 04 repeated that claim; it was checked only by
+the count, not by the log. What run 04 does show: KLayout DRC on the final
+GDS 0, LVS "Circuits match uniquely" (Magic extraction, step 62, finished).
+The nwell.4 reading of run 03 (an artefact of DEF/LEF mode) is therefore
+still unproven.
+
+**Run 05 died at step 39 (16:59) without an exit line.** The disk
+allowance of the cloud session was full (2.4 MB free; runs 02 to 05 held
+about 14 GB). The log stops mid-line, so the cause is a reading, not a
+quote. What it showed before stopping: with GRT_ANTENNA_MARGIN at the
+default, GRT antenna repair found 985 violations in its first iteration
+(run 04: 4,114) and inserted 2,347 diodes (run 04: 20,870), the first
+part of the run 05 prediction. Runs 02, 03 and the PDN probe were deleted
+from the machine; their selected reports stay in `../../reports/m6-l2/`.
+
+Run 06 (prediction, written before the run): run 05's settings plus
+RUN_MAGIC_DRC false, since a full-chip Magic DRC of this die does not fit
+in 16 GB. Sign-off DRC is KLayout's, stated as such. The run 05
+prediction carries over: total diodes below 8,000, max slew violations at
+max_ss below 5,000, antenna nets below 100, hold positive, KLayout DRC 0,
+LVS clean; the 208 addr0/wmask0 macro pins remain.
