@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-14, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.8.
+Cập nhật lần cuối: 2026-11-14, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
 
 ## 0. Sổ này dùng thế nào
 
@@ -116,7 +116,7 @@ Vòng lặp của một việc: Claude viết đề -> AI làm -> AI nộp báo 
 Viết ngày 2026-11-13 tại commit `903ad49`; cập nhật 2026-11-14 sau các lượt 15–23. Mọi con số dưới đây đều có ở
 bảng kết quả hoặc file report được dẫn; mục này chỉ gom lại.
 
-**Mốc.** Cả tám mốc của đặc tả đã đóng. Đặc tả ở bản v0.8. Nhánh làm việc
+**Mốc.** Cả tám mốc của đặc tả đã đóng. Đặc tả ở bản v0.9 (2026-11-14). Nhánh làm việc
 đã gộp vào `main`. Giấy phép Apache-2.0 cho thư mục `SoC/`.
 
 | Mốc | Nội dung | Kết quả chính | Đọc ở đâu |
@@ -176,7 +176,15 @@ cho chạy lượt 14 và quyết định đóng M6 ở Level 1.
 không được (L50), đòn bẩy còn lại là sửa RTL đường địa chỉ của engine;
 chạy lại Vivado và UVM trên máy có Vivado; quét tần
 số thật thay cho ước lượng; thử Level 2 với CPU RAM 32 KB; đo bản C với
-`-O3`; đặt tên repo (câu hỏi để ngỏ số 1 của đặc tả).
+`-O3`; đặt tên repo (đã xong: `ic-dv-portfolio`, 2026-11-14).
+
+### Mở M6 Level 2 (2026-11-14, Quân đồng ý; Claude cloud)
+
+Kế hoạch và số đo ở `openlane/LEVEL2-PLAN.md`. Phát hiện đầu tiên: bản PDK
+đang khóa chỉ có macro SRAM 1 KB và 2 KB (SPEC mục 9 giả định có cả 4 KB và
+8 KB), và thư viện timing của macro chỉ có góc TT. Firmware hiện tại
+17.032 byte, không vừa 16 KB. Chờ Quân chọn: RAM CPU 32 KB (24 macro) hay
+16 KB với firmware rút gọn (16 macro). Chưa viết RTL nào cho Level 2.
 
 ### Thử lấy lại setup, chạy lại formal và 1.000 ảnh (2026-11-14, Claude cloud, Quân yêu cầu "giải quyết" các việc còn tồn)
 
@@ -201,8 +209,9 @@ hình vẫn là lập luận viết tay ở `formal/README.md`.
 
 Đã kiểm: số liệu đọc từ `reports/m6/run-24` đến `run-26`,
 `reports/rerun-2026-11-14/` và netlist cuối của lượt 24. Chưa kiểm: Vivado
-và UVM (cần Vivado, chỉ có trên máy Quân); SPEC mục 8 vẫn ghi `nna_run.sby`
-"hiện hết giờ", chờ Quân duyệt sửa.
+và UVM (cần Vivado, chỉ có trên máy Quân); SPEC mục 8 ghi `nna_run.sby` "hiện hết
+giờ"; Quân duyệt sửa, SPEC lên v0.9 cùng ngày, kèm tên repo mới
+`ic-dv-portfolio` (Quân đổi trên GitHub).
 
 ### Sửa fanout và tái lập M6 trên máy thứ hai (2026-11-14, Claude cloud, Quân yêu cầu; lượt 21–23 theo yêu cầu "sửa nốt 4 bộ đệm clock tầng 3")
 

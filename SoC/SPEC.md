@@ -1,6 +1,9 @@
 # Specification: RISC-V SoC with a custom CNN accelerator
 
-Status: v0.8 (2026-11-13). Records three decisions made during SoC
+Status: v0.9 (2026-11-14). Records that the bounded whole-run formal check
+`formal/nna_run.sby` now finishes and passes (section 8), and the repository
+name (section 12). Approved by Quân. No design behaviour changes.
+v0.8 (2026-11-13). Records three decisions made during SoC
 integration (M4) and approved by Quân: behaviour of unmapped addresses, the
 exact PicoRV32 configuration, and synchronous RAM timing (all in section 4).
 Also records the measured firmware size against the Level 2 memories
@@ -383,8 +386,11 @@ Formal (SymbiYosys):
   argument written in `formal/README.md`. That last step is a written
   derivation, not a solver result.
 - The whole-run check is kept as `formal/nna_run.sby` (dimensions at most 2,
-  no memory waits, depth 80). It currently times out; a time-out is reported
-  as inconclusive, never as a pass.
+  no memory waits, depth 80). Earlier runs timed out. On 2026-11-14 it
+  passed to depth 80 in 296 s with oss-cad-suite 2026-11-14 (Yosys 0.71+34,
+  Boolector 3.2.4); logs in `reports/rerun-2026-11-14/formal/`. It remains a
+  bounded check of small configurations, not the termination proof. A
+  time-out is reported as inconclusive, never as a pass.
 
 System level (Verilator): the real firmware runs on the full SoC RTL; UART
 output and tensor RAM contents are compared with the golden model.
@@ -462,7 +468,9 @@ milestone starts. The aim is that Quân can explain every block in an interview.
 
 ## 12. Open questions
 
-1. Repository name (`pico-nn-soc` is a placeholder).
+1. Repository name: settled on 2026-11-14, the repository is
+   `ic-dv-portfolio` (it also holds `Riscv/` and `CVA6/`). The SoC project
+   keeps the working name `pico-nn-soc`.
 2. License: settled on 2026-11-13, Apache-2.0 for the `SoC/` directory
    (`LICENSE`); PicoRV32 stays under ISC.
 3. Clock target for sky130: 50 MHz, revised after the first OpenLane run if

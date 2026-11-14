@@ -9,7 +9,8 @@ Làm việc nhóm với trợ lý AI khác: đọc `D:\Hoc\261\AI\_nhom\README.m
   `SoC/` (dự án chính hiện nay: SoC PicoRV32 + bộ tăng tốc CNN, chạy MNIST,
   đã qua OpenLane sky130 ở M6), `Riscv/` (dự án DV ban đầu về test
   dấu phẩy động cho ACT4, tiến độ ở `Riscv/TIEN_DO.md`), `CVA6/` (các
-  nghiên cứu và báo cáo PR trên lõi CVA6). Tên repo đặt theo phần `Riscv/`.
+  nghiên cứu và báo cáo PR trên lõi CVA6). Repo tên `ic-dv-portfolio` (đổi ngày 2026-11-14, trước là
+  `riscv-act4-fp-verification`); dự án SoC giữ tên tạm `pico-nn-soc`.
 - Lệnh chạy (từ `SoC/`, cần Verilator 5, `riscv64-unknown-elf-gcc`, GCC, make,
   Python 3):
   - `make soc-test`: cả SoC, khởi động, tự kiểm, 2 ảnh (khoảng 10 s).
