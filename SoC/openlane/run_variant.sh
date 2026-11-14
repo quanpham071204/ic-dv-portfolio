@@ -43,11 +43,12 @@ for key, name in (("PNR_SDC_FILE", "pnr.sdc"), ("SIGNOFF_SDC_FILE", "signoff.sdc
         shutil.copyfile(config.parent / value[len("dir::"):], out / name)
 PY
 
-if [ "${NNA_CTS_OVERLAY:-0}" = 1 ]; then
+# Record whether the CTS overlay was mounted, with copies of its two files.
+echo "NNA_CTS_OVERLAY=${NNA_CTS_OVERLAY:-1}" > "$out/cts-overlay.txt"
+if [ "${NNA_CTS_OVERLAY:-1}" = 1 ] && [ -f openlane/nna/cts.tcl ]; then
     cp openlane/nna/cts.tcl openlane/nna/cts_split.tcl "$out/"
-    echo "NNA_CTS_OVERLAY=1" > "$out/cts-overlay.txt"
 fi
-echo "[$(date +%H:%M:%S)] run $tag: flow started (configuration $config)" "(NNA_CTS_OVERLAY=${NNA_CTS_OVERLAY:-0})"
+echo "[$(date +%H:%M:%S)] run $tag: flow started (configuration $config)" "(NNA_CTS_OVERLAY=${NNA_CTS_OVERLAY:-1})"
 rc=0
 NNA_CONFIG=$config bash openlane/run_nna.sh --run-tag "m6-50mhz-$tag" > "reports/m6/openlane-$tag.log" 2>&1 || rc=$?
 echo "$rc" > "reports/m6/openlane-$tag.exit"

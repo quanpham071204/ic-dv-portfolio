@@ -1,0 +1,73 @@
+# First path excerpt; full report retained in local reports.tar.gz
+
+===========================================================================
+report_checks -path_delay min (Hold)
+============================================================================
+======================= nom_ff_n40C_1v95 Corner ===================================
+
+Startpoint: _12033_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: _12033_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: min
+
+Fanout         Cap        Slew       Delay        Time   Description
+---------------------------------------------------------------------------------------------
+                                  0.000000    0.000000   clock clk (rise edge)
+                                  0.000000    0.000000   clock source latency
+     2    0.027751    0.097489    0.067751    0.067751 ^ clk (in)
+                                                         clk (net)
+                      0.097537    0.000000    0.067751 ^ wire1/A (sky130_fd_sc_hd__clkbuf_2)
+     3    0.036418    0.153926    0.166704    0.234455 ^ wire1/X (sky130_fd_sc_hd__clkbuf_2)
+                                                         net2127 (net)
+                      0.154044    0.003495    0.237950 ^ clkbuf_0_clk/A (sky130_fd_sc_hd__clkbuf_16)
+     7    0.045392    0.050501    0.128847    0.366798 ^ clkbuf_0_clk/X (sky130_fd_sc_hd__clkbuf_16)
+                                                         clknet_0_clk (net)
+                      0.050501    0.000495    0.367292 ^ max_length5/A (sky130_fd_sc_hd__buf_2)
+     2    0.036599    0.136700    0.147263    0.514556 ^ max_length5/X (sky130_fd_sc_hd__buf_2)
+                                                         net2131 (net)
+                      0.136767    0.002508    0.517063 ^ clkbuf_3_3__f_clk/A (sky130_fd_sc_hd__clkbuf_16)
+    19    0.128636    0.109639    0.170369    0.687433 ^ clkbuf_3_3__f_clk/X (sky130_fd_sc_hd__clkbuf_16)
+                                                         clknet_3_3__leaf_clk (net)
+                      0.109912    0.004400    0.691833 ^ clkbuf_leaf_69_clk/A (sky130_fd_sc_hd__clkbuf_8)
+     7    0.031424    0.051480    0.120452    0.812285 ^ clkbuf_leaf_69_clk/X (sky130_fd_sc_hd__clkbuf_8)
+                                                         clknet_leaf_69_clk (net)
+                      0.051497    0.000873    0.813158 ^ _12033_/CLK (sky130_fd_sc_hd__dfxtp_1)
+     2    0.005464    0.046604    0.203414    1.016572 ^ _12033_/Q (sky130_fd_sc_hd__dfxtp_1)
+                                                         u_engine.acc[20] (net)
+                      0.046604    0.000152    1.016723 ^ _09217_/A1 (sky130_fd_sc_hd__o221a_1)
+     1    0.002326    0.031787    0.092382    1.109105 ^ _09217_/X (sky130_fd_sc_hd__o221a_1)
+                                                         _00324_ (net)
+                      0.031787    0.000067    1.109172 ^ _12033_/D (sky130_fd_sc_hd__dfxtp_1)
+                                              1.109172   data arrival time
+
+                                  0.000000    0.000000   clock clk (rise edge)
+                                  0.000000    0.000000   clock source latency
+     2    0.027751    0.097489    0.067751    0.067751 ^ clk (in)
+                                                         clk (net)
+                      0.097537    0.000000    0.067751 ^ wire1/A (sky130_fd_sc_hd__clkbuf_2)
+     3    0.036418    0.153926    0.166704    0.234455 ^ wire1/X (sky130_fd_sc_hd__clkbuf_2)
+                                                         net2127 (net)
+                      0.154044    0.003495    0.237950 ^ clkbuf_0_clk/A (sky130_fd_sc_hd__clkbuf_16)
+     7    0.045392    0.050501    0.128847    0.366798 ^ clkbuf_0_clk/X (sky130_fd_sc_hd__clkbuf_16)
+                                                         clknet_0_clk (net)
+                      0.050501    0.000495    0.367292 ^ max_length5/A (sky130_fd_sc_hd__buf_2)
+     2    0.036599    0.136700    0.147263    0.514556 ^ max_length5/X (sky130_fd_sc_hd__buf_2)
+                                                         net2131 (net)
+                      0.136767    0.002508    0.517063 ^ clkbuf_3_3__f_clk/A (sky130_fd_sc_hd__clkbuf_16)
+    19    0.128636    0.109639    0.170369    0.687433 ^ clkbuf_3_3__f_clk/X (sky130_fd_sc_hd__clkbuf_16)
+                                                         clknet_3_3__leaf_clk (net)
+                      0.109912    0.004400    0.691833 ^ clkbuf_leaf_69_clk/A (sky130_fd_sc_hd__clkbuf_8)
+     7    0.031424    0.051480    0.120452    0.812285 ^ clkbuf_leaf_69_clk/X (sky130_fd_sc_hd__clkbuf_8)
+                                                         clknet_leaf_69_clk (net)
+                      0.051497    0.000873    0.813158 ^ _12033_/CLK (sky130_fd_sc_hd__dfxtp_1)
+                                  0.250000    1.063158   clock uncertainty
+                                  0.000000    1.063158   clock reconvergence pessimism
+                                 -0.016866    1.046291   library hold time
+                                              1.046291   data required time
+---------------------------------------------------------------------------------------------
+                                              1.046291   data required time
+                                             -1.109172   data arrival time
+---------------------------------------------------------------------------------------------
+                                              0.062881   slack (MET)
+
+

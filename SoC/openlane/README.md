@@ -47,14 +47,18 @@ không tự có GDS, phải chạy lại flow. `resolved.json` giữ cấu hình
 `input-config.json` (nếu có) giữ cấu hình đầu vào ngắn. Nhật ký thử:
 [EXPERIMENTS.md](EXPERIMENTS.md); bảng số liệu: [comparison.md](../reports/m6/comparison.md).
 
-## Kết quả mới nhất — lượt 19 (mặc định từ 2026-11-14)
+## Kết quả mới nhất — lượt 22 (mặc định từ 2026-11-14)
 
-Lượt 19 chỉ khác lượt 14 ở cách gom cụm cây clock (`CTS_SINK_CLUSTERING_SIZE`
-9, `CTS_SINK_CLUSTERING_MAX_DIAMETER` 100). Sạch: setup +0.4594 ns, hold
-+0.0618 ns, slew/cap/antenna/DRC/LVS 0, cell 90813.3 µm². Fanout tính theo
-tải thật (không đếm diode): 4 driver vượt 10, đều là bộ đệm clock tầng 3.
-Các lượt 15–20 chạy trên máy cloud, cùng image và cùng bản PDK; lượt 15 lặp
-lại lượt 14 và ra đúng mọi số kiểm cuối. Chi tiết: `EXPERIMENTS.md`.
+Lượt 22 = cách gom cụm cây clock của lượt 19 (`CTS_SINK_CLUSTERING_SIZE` 9,
+`CTS_SINK_CLUSTERING_MAX_DIAMETER` 100) + nhân bản bộ đệm clock sau CTS
+(`nna/cts_split.tcl`, gắn vào qua `nna/cts.tcl`) + `GRT_ANTENNA_MARGIN` 80.
+Sạch: setup +0.2807 ns, hold +0.0613 ns, slew/cap/antenna/DRC/LVS 0, cell
+92327.3 µm². Không dây nào có hơn 10 tải thật (không đếm diode).
+
+`run_nna.sh` gắn `nna/cts.tcl` đè lên script CTS của image theo mặc định;
+`NNA_CTS_OVERLAY=0` để chạy lại các lượt 01–20 đúng như cũ. Các lượt 15–23
+chạy trên máy cloud, cùng image và cùng bản PDK; lượt 15 lặp lại lượt 14 và
+ra đúng mọi số kiểm cuối. Chi tiết: `EXPERIMENTS.md`.
 Chạy từ `SoC/`: `bash openlane/run_variant.sh TAG` (mặc định đọc `nna/config.json`).
 
 ### Lịch sử: lượt 11a–14

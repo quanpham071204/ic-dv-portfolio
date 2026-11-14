@@ -156,51 +156,61 @@ touches this directory (`.github/workflows/soc.yml`).
 
 ## M6 physical-design result (NNA only)
 
-**Run 19 (current default): PASS under the physical acceptance checks.**
-50 MHz across all nine corners: worst setup +0.4594 ns, hold +0.0618 ns.
+**Run 22 (current default): PASS under the physical acceptance checks.**
+50 MHz across all nine corners: worst setup +0.2807 ns, hold +0.0613 ns.
 Slew/cap violations: 0/0; antenna: 0 nets/0 pins.
 DRC Magic/KLayout/routing and LVS: [0, 0, 0, 0]; flow exit 0.
-Cell area: 90813.3 µm²; 16,070 instances. Full evidence: reports/m6/run-19/.
+Cell area: 92327.3 µm²; 16,619 instances. Full evidence: reports/m6/run-22/.
+No net drives more than 10 real (non-diode) loads.
 
-Run 19 differs from the earlier clean run 14 only in clock-tree clustering
-(sink cluster size 9, cluster diameter 100 µm). It is better on every signoff
-number: setup +0.4594 against +0.3638 ns, hold +0.0618 against +0.0455 ns,
-1.2% less cell area, 10.8% less MNIST power. Run 15, an unchanged repeat of
-run 14 on a second machine, reproduced every signoff number and the power
-figure exactly. The fanout experiments (runs 15-20) are in
-[openlane/EXPERIMENTS.md](openlane/EXPERIMENTS.md).
+How it got there (runs 15-23, details in
+[openlane/EXPERIMENTS.md](openlane/EXPERIMENTS.md)):
+
+| Run | Change | Setup ns | Hold ns | Cell µm² | Nets > 10 real loads |
+|---|---|---:|---:|---:|---:|
+| 14 | earlier clean run | +0.3638 | +0.0455 | 91874.4 | 23 |
+| 15 | unchanged repeat of 14 on a second machine | identical | identical | identical | 23 |
+| 19 | clock clustering: size 9, diameter 100 µm | +0.4594 | +0.0618 | 90813.3 | 4 |
+| 22 | 19 + clock-buffer cloning + antenna margin 80% | +0.2807 | +0.0613 | 92327.3 | 0 |
+
+The last four were level-3 clock buffers. This OpenROAD build stops
+splitting the clock H-tree at 15 sinks per region and has no option for
+it, so `openlane/nna/cts_split.tcl` clones any clock buffer with more than
+10 loads right after CTS (same cell, same input net, half of the loads
+each). It is mounted into the flow by `openlane/run_nna.sh` and is on by
+default; `NNA_CTS_OVERLAY=0` reproduces runs 01-20. The price against run
+19: 0.18 ns of setup slack and 1.7% more cell area. Run 19 is the better
+layout if the real-load fanout limit is not required.
 
 **M6 is closed at Level 1** (2026-11-13): SPEC criteria 8 (NNA GDS with DRC,
 LVS and timing clean at 50 MHz) and 9 (area, cell count, frequency, power
 estimate, FPGA utilization) are met for the NNA alone. Three limits are stated
 rather than fixed:
 
-- Fanout. The fanout metric still reports 345 drivers over the limit of 10.
-  About 340 of them exceed it only because antenna diodes are counted as
-  loads: a sky130 diode pin has 0.000878 pF, 0.5 to 0.6 of an ordinary gate
-  input (0.001462 pF for and2_1/A, 0.001678 pF for dfxtp_1/D). Counting only real (non-diode) loads, 4 drivers exceed 10, all
-  level-3 clock buffers driving 11 to 15 leaf clock buffers. Run 14 had 23
-  such drivers (largest 17). The flow does not treat fanout as a blocking
-  check; slew and capacitance, which the limit protects, are measured
-  directly and are clean at all nine corners.
+- Fanout metric. OpenSTA's fanout check still reports 417 drivers over the
+  limit of 10, because it counts antenna diodes as loads. No driver has
+  more than 10 real (non-diode) loads. A sky130 diode pin has 0.000878 pF,
+  0.5 to 0.6 of an ordinary gate input (0.001462 pF for and2_1/A, 0.001678
+  pF for dfxtp_1/D), and slew and capacitance, which the limit protects,
+  are measured directly and are clean at all nine corners.
 - FPGA out-of-context hold is negative at the block boundary under the
   recorded I/O assumptions (see below); internal register timing passes.
 - Level 2 (full SoC with SRAM macros) was not attempted; SPEC v0.8 makes it
   optional and records why the demo firmware does not fit its 8 KB CPU RAM.
 
-The setup margin is thin (+0.46 ns of 20 ns), and the 51.2 MHz figure is
+The setup margin is thin (+0.28 ns of 20 ns), and the 50.7 MHz figure is
 derived from that slack, not from a frequency sweep.
 No RTL changes; UVM/formal/1,000-image results were not rerun.
 See [OpenLane](openlane/README.md) and ../AI/T031-M6-KETQUA.md.
 
 ## MNIST power and Artix-7 reports
 
-NNA functional activity estimate on the run-19 netlist: **3.650224 mW**,
+NNA functional activity estimate on the run-22 netlist: **3.707254 mW**,
 TT/25°C/1.8 V, 50 MHz, selected MNIST image0; 375,560-cycle window
-(7.5112 ms), **27.4176 µJ** (`reports/m6/power-19/`). On the run-14 netlist
-the same method gives 4.091753 mW and 30.7340 µJ (`reports/m6/power/`,
-reproduced exactly on the run-15 netlist in `reports/m6/power-15/`); most of
-the difference is the smaller clock tree. Gate-level outputs match C and exported logits. Zero-delay
+(7.5112 ms), **27.8459 µJ** (`reports/m6/power-22/`). Same method on other
+netlists: run 19 3.650224 mW (`power-19/`); run 14 4.091753 mW and 30.7340
+µJ (`power/`), reproduced exactly on the run-15 netlist (`power-15/`). Most
+of the drop from run 14 is the smaller clock tree. Gate-level outputs match C and exported logits. Zero-delay
 SAIF excludes glitches, CPU/external RAM and unmodeled physical-cell power;
 this is an estimate for one image, not silicon power. [Method](sim/power/README.md).
 
@@ -221,7 +231,7 @@ are zero. [FPGA reproduction](fpga/README.md), [full report](../AI/T033-M6-REPOR
   listed in the M6 section; details in [openlane/README.md](openlane/README.md).
   Full-SoC ASIC physical design (Level 2) and silicon measurements have not
   been performed. OpenLane runs 01-14 and Vivado ran on the author's
-  machine; OpenLane runs 15-20 and the power runs on runs 15 and 19 ran on a
+  machine; OpenLane runs 15-23 and the power runs on runs 15, 19 and 22 ran on a
   second (cloud) machine with the same pinned image and PDK version. Vivado
   has not been re-run on a second machine.
 - The whole SoC synthesises with Yosys to generic gates (`make soc-synth`:

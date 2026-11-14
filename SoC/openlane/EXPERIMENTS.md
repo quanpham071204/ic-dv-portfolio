@@ -407,3 +407,25 @@ repair, the change that cut run 12's 3 nets to run 13's 2).
 change that cleared run 13's last 2 nets in run 14).
 Prediction: at least one of them clears the single net; 23 adds diodes, so
 its fanout metric rises and setup may fall; 22 changes only repair.
+
+22 finished: exit 0, final/, analyzer CLEAN. Setup +0.2807 ns, hold +0.0613
+ns, slew/cap/antenna/DRC/LVS 0, cell area 92327.3 um2, 16619 instances.
+Fanout: no net above 10 non-diode loads (largest 10); metric counting diodes
+417.
+23 finished: exit 0, final/, analyzer CLEAN. Setup +0.1982 ns, hold +0.0622
+ns, area 93623.5 um2, 17137 instances; no net above 10 non-diode loads;
+metric 443. More early diodes cost more setup and area, as predicted.
+
+| Run | Change | Setup ns | Hold ns | Cell um2 | Antenna | Real > 10 | Metric |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 19 | cluster 9 / 100 um | +0.4594 | +0.0618 | 90813.3 | 0 | 4 | 345 |
+| 21 | 19 + clone clock buffers | +0.3811 | +0.0608 | 90936.0 | 1 | 0 | 347 |
+| 22 | 21 + GRT_ANTENNA_MARGIN 80 | +0.2807 | +0.0613 | 92327.3 | 0 | 0 | 417 |
+| 23 | 21 + heuristic threshold 130 | +0.1982 | +0.0622 | 93623.5 | 0 | 0 | 443 |
+
+Decision (Claude, 2026-11-14, on Quan's request to fix the four buffers):
+config.json now equals variant-22, and the CTS overlay is on by default in
+run_nna.sh and run_variant.sh (NNA_CTS_OVERLAY=0 reproduces runs 01-20).
+Price, stated: against run 19, setup slack 0.4594 -> 0.2807 ns and cell
+area +1.7%. Run 19 remains the better layout if the real-load fanout limit
+is not required; its configuration is reports/m6/run-19/input-config.json.
