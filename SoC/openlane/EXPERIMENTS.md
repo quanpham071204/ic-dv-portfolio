@@ -222,3 +222,39 @@ freeze runner, SDC and variant until the flow and collector finish.
 14 finished: flow exit 0, analyzer exit 0; physical checks PASS.
 Setup +0.3638 ns, hold +0.0455 ns, slew/cap 0/0, antenna 0/0, cell 91874.4 um2.
 DRC/LVS: {"magic__drc_error__count": 0, "klayout__drc_error__count": 0, "route__drc_errors": 0, "design__lvs_error__count": 0}. Chọn cấu hình 14 làm mặc định sau khi flow và analyzer cùng qua.
+
+## Fanout experiments on the cloud machine (2026-11-14, Claude)
+
+Environment: same pinned image (OpenLane 2.3.10, digest in run_nna.sh) and
+the same PDK version as runs 01-14 (volare sky130 0fe599b2), but a different
+host (4 cores, 15 GB, Docker in a cloud container) and PDK archives fetched
+by hand because volare's GitHub API call is blocked there.
+
+Evidence for the plan, from reports/m6/run-14/sta/nom_tt_025C_1v80/checks.rpt
+(max fanout section, limit 10): 307 violating drivers in that corner; 127 have
+fanout exactly 21, 50 have 13, 43 have 15, 39 have 17, 29 have 19. 208 of the
+drivers are the "fanoutNNN" buffers that the fanout repair itself inserted.
+Reading: design repair split nets down to at most 10 loads, then
+Odb.HeuristicDiodeInsertion (which runs AFTER the last design repair, see the
+step order) hung a diode next to the sinks of long nets, and every diode is
+counted as one more load. 16 violating drivers are clock buffers (largest 35).
+
+15 (Claude): NO change. Re-run of the run-14 configuration on the cloud host,
+to learn whether this host reproduces run 14 before anything is compared
+against it. Prediction: same violation counts; slack within a few tens of ps
+if the tools are deterministic, otherwise note the spread.
+Command: NNA_PDK_ROOT=/home/user/m6-pdk bash openlane/run_variant.sh 15 openlane/nna/config.json
+
+16 (Claude): relative to 14/15, ONE change: run OpenROAD.RepairDesignPostGRT
+a second time, right after Odb.HeuristicDiodeInsertion (config "meta":
+substituting_steps {"+Odb.HeuristicDiodeInsertion":
+"OpenROAD.RepairDesignPostGRT"}). Limits, SDC files, margins, clock, CTS,
+exclusions and RTL unchanged; the signoff fanout limit stays 10.
+Prediction: data/control fanout violations fall from 338 to a small number,
+because the repair now sees the diodes as loads and buffers those nets.
+Risks, each to be measured: (a) buffering may separate a diode from the gate
+it protects, so antenna violations can return (RepairAntennas still runs
+afterwards); (b) more buffers in series cost setup slack, and only 0.36 ns is
+left; (c) the clock-tree violations (23 drivers) are not touched by this step
+and should stay.
+Command: NNA_PDK_ROOT=/home/user/m6-pdk bash openlane/run_variant.sh 16 openlane/nna/variant-16.json
