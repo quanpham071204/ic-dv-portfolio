@@ -90,3 +90,58 @@ and Magic DRC runs on DEF/LEF; KLayout DRC still checks the final GDS).
 Prediction: the 2.74 ns clock-root slew and most DIODE-pin violations go;
 total slew violations fall below 1,000, the 208 addr0/wmask0 pins remain;
 the flow reaches LVS and the DRC checks.
+
+Run 03 result: flow ran to the end (71 steps, 13:43 to 15:06) and quit with
+deferred errors. Reports: `../../reports/m6-l2/soc-03/`.
+
+| Item | Run 02 | Run 03 | Prediction for 03 |
+|---|---:|---:|---|
+| Reaches LVS and DRC | no (XOR) | yes | right |
+| LVS | - | pass, 0 differences | - |
+| KLayout DRC (final GDS) | - | 0 | - |
+| Magic DRC (DEF/LEF) | - | 4,363 | - |
+| Max slew violations (max_ss) | 5,288 | 5,219 | below 1,000: wrong |
+| Max cap violations | 767 | 740 | - |
+| Antenna nets | 13 | 15 | - |
+| Setup worst slack ns | +6.61 | +3.39 | - |
+| Hold worst slack ns | +0.029 | -2.446 (1,558 paths) | not predicted |
+
+What went wrong, from the reports:
+1. **The clock wire buffers doubled the clock latency.** CTS_CLK_MAX_WIRE_LENGTH
+   200 put buffers on every clock wire longer than 200 um. On a 3.3 mm die
+   that is a chain of 15 buffers before the root and more inside the tree.
+   At max_ss the root clock arrives at 4.48 ns (run 02: 1.98 ns, slow but
+   unbuffered) and the leaves at about 13.8 ns (run 02: about 6.4 ns). The
+   setting worked on the small NNA die; on this die it costs more than it
+   saves.
+2. **Hold now fails, for two reasons.** (a) At the ss corners 913 of the
+   listed paths start at the `resetn` input port. The input is constrained
+   to change 8 ns after the clock edge (IO_DELAY_CONSTRAINT 20% of 40 ns),
+   and a flip-flop clocked 13.8 ns after the edge sees that change inside
+   its hold window. In run 02 the clock arrived before 8 ns, so it passed.
+   (b) At the tt/ff corners 3 to 22 paths from flip-flops into
+   `g_cpu_sram.u_cpu_ram.g_bank[5].u_macro` miss by 0.09 to 0.22 ns:
+   that macro's clk0 sits at the end of its own chain of wire buffers.
+3. **Slew is dominated by antenna diodes, not by the clock root.** The
+   netlist has 10,462 antenna diodes (heuristic insertion at 150 um plus GRT
+   repair), up to 88 on one net. Of the violating pin entries at max_ss,
+   about 4,500 are DIODE pins (worst 2.02 ns against 0.75 ns); the macro
+   pins are as before (din0 242, addr0 144, wmask0 64).
+4. **Magic DRC errors look like an artefact of DEF/LEF mode.** All 4,363
+   are nwell.4 ("nwell must contain metal-connected N+ taps"), each a box
+   2.83 um high along a standard-cell row, on 575 distinct rows: every
+   nwell strip of the die, not a local fault. With MAGIC_DRC_USE_GDS false
+   Magic sees the cells as LEF abstracts without their taps. KLayout,
+   which checks the real GDS, finds 0. This is a reading, not yet a proof;
+   run 04 checks it.
+
+Run 04 (prediction, written before the run): run 03 with
+CTS_CLK_MAX_WIRE_LENGTH removed (default), RUN_HEURISTIC_DIODE_INSERTION
+false (GRT antenna repair stays), MAGIC_DRC_USE_GDS true (Magic reads the
+final GDS, which comes from KLayout and is readable).
+Prediction: clock leaves at max_ss back near 6.5 ns, so hold is positive
+again; diodes fall below 1,500 and slew violations below run 01's 2,718,
+with the clock root slew back around 1 ns at max_ss; antenna nets rise but
+stay below 60; Magic's nwell.4 row errors disappear. Risk: Magic reports
+DRC errors inside the SRAM macros because it drops the unknown layers
+(22/21, 22/22, 33/42, 33/43, 235/0).
