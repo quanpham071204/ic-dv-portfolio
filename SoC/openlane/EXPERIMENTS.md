@@ -258,3 +258,43 @@ afterwards); (b) more buffers in series cost setup slack, and only 0.36 ns is
 left; (c) the clock-tree violations (23 drivers) are not touched by this step
 and should stay.
 Command: NNA_PDK_ROOT=/home/user/m6-pdk bash openlane/run_variant.sh 16 openlane/nna/variant-16.json
+
+15 finished: container exit 0, final/ present, analyzer exit 0. Every signoff
+number equals run 14: setup +0.3638 ns, hold +0.0455 ns, slew/cap 0/0,
+antenna 0/0, DRC/LVS 0, cell area 91874.4 um2, 16178 instances, 361 fanout.
+The two metrics.json files differ only in the power-grid IR-drop values
+(third significant digit). The cloud host reproduces run 14.
+The wrapper shell was killed when the session reconnected; the containers
+kept running and the exit codes were taken with `docker wait` (the L42 fix).
+
+16 finished: container exit 2, no final/. Fanout 361 -> 53, as predicted.
+Everything it was meant to protect got worse: setup -4.1222 ns (226
+violating endpoints), slew 3457 pins on 337 nets (worst 1.779 ns against
+0.75), cap 18, antenna 3 nets, area 95115 um2. The second repair pass
+(step 43) reports "Found 748 slew violations. Found 325 fanout violations.
+Inserted 793 buffers in 699 nets. Resized 61 instances": it split the nets
+with new weakest-size buffers (buf_1), each driving about 10 loads half of
+which are diodes, and nothing after it sized those buffers up. Already
+before routing the estimate was 0.92 ns against the 0.50 ns target. The
+prediction about the count was right, risk (b) was badly underestimated.
+Rejected; config.json unchanged.
+
+Breakdown of the 361 nets of run 15 by load type (final netlist, counting
+instances per net): 338 exceed 10 only because diodes are counted; they have
+at most 10 non-diode loads (127 nets are exactly 10 loads + 11 diodes). The
+23 nets with more than 10 non-diode loads are all in the clock tree: 8
+level-3 clock buffers driving 10 to 17 leaf buffers, and 15 leaf buffers
+driving 11 to 14 flip-flops.
+
+17 and 18 (Claude) target those 23 clock nets; run in parallel.
+17: relative to 14/15, ONE change: CTS_SINK_CLUSTERING_SIZE 25 -> 10.
+Prediction: the 15 leaf-buffer violations disappear; the 8 level-3 buffers
+get no better and may get worse (more leaves). Clock skew and therefore hold
+and setup slack will move; hold has only 0.045 ns.
+18: relative to 17, ONE more change: CTS_SINK_CLUSTERING_MAX_DIAMETER 50 ->
+100 um, so that clusters are limited by the size 10 rather than by the 50 um
+diameter and there are fewer leaves. Prediction: about 707/10 = 71 leaves
+instead of about 112, so the level-3 buffers drive about 9 each; some may
+still exceed 10 because the split is not even. Longer leaf nets may cost
+clock slew and add antenna diodes.
+Commands: NNA_PDK_ROOT=/home/user/m6-pdk bash openlane/run_variant.sh 17 openlane/nna/variant-17.json (18 likewise).
