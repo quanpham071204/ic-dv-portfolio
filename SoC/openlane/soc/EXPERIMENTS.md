@@ -145,3 +145,45 @@ with the clock root slew back around 1 ns at max_ss; antenna nets rise but
 stay below 60; Magic's nwell.4 row errors disappear. Risk: Magic reports
 DRC errors inside the SRAM macros because it drops the unknown layers
 (22/21, 22/22, 33/42, 33/43, 235/0).
+
+Run 04 result: flow ran to the end (15:09 to 16:45) and quit with deferred
+errors for max slew and max cap only. Reports:
+`../../reports/m6-l2/soc-04/`.
+
+| Item | Run 03 | Run 04 | Prediction for 04 |
+|---|---:|---:|---|
+| LVS | pass | pass | - |
+| Magic DRC | 4,363 (DEF/LEF) | 0 (GDS) | nwell.4 errors go: right |
+| KLayout DRC | 0 | 0 | - |
+| Hold worst slack ns | -2.446 | +0.072, 0 violations | positive again: right |
+| Clock leaf arrival at max_ss ns | about 13.8 | about 6.6 | about 6.5: right |
+| Setup worst slack ns | +3.39 | +6.58 | - |
+| Antenna diodes | 10,462 | 25,240 | below 1,500: wrong |
+| Max slew violations (max_ss) | 5,219 | 7,966 | below 2,718: wrong |
+| Max cap violations | 740 | 800 | - |
+| Antenna nets | 15 | 62 | below 60: wrong, just |
+
+Reading:
+1. The Magic nwell.4 errors were an artefact of DEF/LEF mode, as read from
+   run 03: with the GDS, Magic finds 0. Magic still drops the unknown SRAM
+   layers (18 warnings), so inside the macros the clean result rests on
+   KLayout's check of the full GDS.
+2. The diodes do not come from the heuristic step. With heuristic insertion
+   off, GRT antenna repair (`grt-antenna-repair.log`) found 4,114
+   violations in its first iteration and inserted 20,870 diodes, then 2,627,
+   881, 280, 188, 182 in the next five iterations. GRT_ANTENNA_MARGIN 80
+   makes the repair treat a net as violating when it is within 80% of the
+   limit, so on a die with long wires it marks thousands of nets. In run 03
+   the heuristic diodes were in place first, so GRT added fewer. The
+   notebook entry that blamed heuristic insertion for the slew increase
+   (L53) has to be corrected: the margin is the cause.
+3. Slew: 6,360 of 9,994 violating pin entries at max_ss are DIODE pins; the
+   worst net (net2534) carries 110 diodes. Macro pins as before (din0 214,
+   addr0 144, wmask0 64).
+
+Run 05 (prediction, written before the run): run 04 with GRT_ANTENNA_MARGIN
+back to the OpenLane default (10). Prediction: GRT finds fewer than 1,500
+violations in the first iteration, total diodes below 8,000, max slew
+violations at max_ss below 5,000; antenna nets stay below 100; hold stays
+positive; LVS and both DRCs stay clean. The 208 addr0/wmask0 macro pins
+remain whatever the margin.
