@@ -389,3 +389,21 @@ centre of their loads, so hold (+0.0618) and setup (+0.4594) will move;
 heuristic diodes still attach to the clone nets, so the fanout metric that
 counts diodes stays in the hundreds.
 Command: NNA_CTS_OVERLAY=1 NNA_PDK_ROOT=/home/user/m6-pdk bash openlane/run_variant.sh 21 openlane/nna/variant-21.json
+
+21 finished: container exit 0, final/, analyzer NOT CLEAN on one point:
+antenna 1 net / 1 pin (net1946, ratio 1.25 on met1, driver max_cap1946
+clkbuf_2, a data net, not a clock net). Fanout goal met: in the final
+netlist no net has more than 10 non-diode loads (largest exactly 10); the
+fanout metric that counts diodes reads 347. Setup +0.3811 ns (run 19:
++0.4594), hold +0.0608 ns (+0.0618), slew/cap 0, DRC/LVS 0, cell area
+90936 um2, 16063 instances. The clones moved placement and routing enough
+for one data net to lose its antenna protection.
+
+22 and 23 (Claude), relative to 21, ONE change each, run in parallel, both
+with NNA_CTS_OVERLAY=1:
+22: GRT_ANTENNA_MARGIN 60 -> 80 (more conservative global-route antenna
+repair, the change that cut run 12's 3 nets to run 13's 2).
+23: HEURISTIC_ANTENNA_THRESHOLD 150 -> 130 um (early diodes on more nets, the
+change that cleared run 13's last 2 nets in run 14).
+Prediction: at least one of them clears the single net; 23 adds diodes, so
+its fanout metric rises and setup may fall; 22 changes only repair.
