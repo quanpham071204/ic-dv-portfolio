@@ -47,16 +47,17 @@ SoC PicoRV32 + bộ tăng tốc CNN cho hồ sơ thạc sĩ. Đặc tả: `SoC/S
 - **Claude:** chỉ giám sát. Viết đề bài cho Gemini/GPT qua `AI/_nhom`, duyệt bằng lệnh thật, và **cập nhật `SoC/SO-TAY-HOC.md`** mỗi khi duyệt một việc, một AI rà soát tìm ra lỗi, một lệnh thất bại vì lý do đáng học, hoặc xong một mốc.
 - **AI làm việc (Gemini/GPT):** báo cáo phải nêu lỗi đã gặp và cách xử lý, để Claude ghi vào sổ.
 - Ưu tiên của người dùng: học được gì quan trọng hơn tiến độ.
-- **Gọi GPT/Codex:** ưu tiên đi qua 9router (Quân chọn 2026-11-14, vì 9router
-  gom nhiều AI). Trên laptop (WSL): `codex9 exec --approve-for-me -m
-  ag/gemini-4-argon-high "<đề>"`. **Từ T038 dùng Gemini 4 Argon làm mặc định**
-  (Quân chọn 2026-11-14, sau T037: quota tuần của tài khoản Codex chính chỉ
-  còn 33%, quota Antigravity còn nguyên). Quay lại `-m cx/gpt-6.1-sol` khi
-  Argon làm hỏng, bỏ dở hoặc báo cáo không kiểm được; ghi lý do vào sổ. Lần
-  đầu giao cho Argon nên chọn việc nhỏ và duyệt kỹ (L37: Gemini từng nhận việc
-  mà không để lại thay đổi nào). Script `~/.local/bin/codex9` trên laptop
-  mặc định vẫn là `cx/gpt-6.1-sol` cho tới khi được sửa, nên luôn ghi rõ
-  `-m`. Khóa nằm trong `~/.9router.env`
+- **Gọi AI làm việc (GPT/Codex và Gemini):** đi qua 9router (Quân chọn
+  2026-11-14). 9router gom ba tài khoản (hai Codex, một Antigravity có Gemini)
+  nên **dùng cả hai mô hình để chia quota**, không dồn vào một bên. Trên
+  laptop (WSL): `codex9 exec --approve-for-me -m <mô hình> "<đề>"`, với
+  `cx/gpt-6.1-sol` (Codex) hoặc `ag/gemini-4-argon-high` (Gemini 4 Argon).
+  Trước khi giao, xem quota trên trang 9router và chọn bên còn nhiều; ghi
+  mô hình đã dùng vào dòng việc trong `TASKS.md`. Cách tận dụng hai bên: một
+  bên làm, bên kia rà soát diff (rà soát chỉ là ý kiến, Claude vẫn duyệt bằng
+  lệnh thật). Lần đầu giao cho Gemini nên chọn việc nhỏ (L37: Gemini từng nhận
+  việc mà không để lại thay đổi nào). Luôn ghi rõ `-m`, vì mặc định của
+  script `~/.local/bin/codex9` là `cx/gpt-6.1-sol`. Khóa nằm trong `~/.9router.env`
   (quyền 600), không ghi vào repo hay chat. Tài khoản ChatGPT (`codex exec`
   thường) là dự phòng. Từ WSL, 9router ở IP của Windows cổng 20128, không
   phải `localhost`. Codex chạy công cụ Windows (Vivado, xsim) phải xin chạy

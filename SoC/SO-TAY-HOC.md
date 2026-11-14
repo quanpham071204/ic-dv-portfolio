@@ -318,9 +318,10 @@ kỳ/ảnh (12 chu kỳ nhiều hơn bản đầy đủ vì firmware khác quanh
 tensor trong `soc_top`, với RAM 64 KB mặc định vẫn so đúng các bit
 `[31:16]` như cũ. CI của `b652983` đạt trên nhánh rồi mới lên `main`.
 
-Từ T038, `AI/AGENTS.md` ghi gọi Gemini 4 Argon qua 9router làm mặc định
-(`-m ag/gemini-4-argon-high`), vì quota tuần Codex chính còn 33%; Codex là
-dự phòng. Script `codex9` trên laptop chưa đổi mặc định.
+Từ T038, `AI/AGENTS.md` ghi dùng cả Codex (`cx/gpt-6.1-sol`) và Gemini 4
+Argon (`ag/gemini-4-argon-high`) qua 9router để ba tài khoản chia quota
+(quota tuần Codex chính còn 33%, Antigravity còn nguyên): chọn bên còn nhiều
+quota, ghi mô hình vào `TASKS.md`, một bên làm thì bên kia có thể rà soát.
 
 ### Mở M6 Level 2 (2026-11-14, Quân đồng ý; Claude cloud)
 
