@@ -55,7 +55,12 @@ khớp từng bit qua NNA). Bản firmware đầy đủ vẫn chạy được tr
    Cài 3 lỗi vào khối ghép: bắt 2 (bỏ thanh ghi giữ, chọn bank chưa
    chốt); lỗi thứ 3 (coi lần ghi như lần đọc) chỉ đổi `rdata` sau một lần
    ghi, đúng vùng hợp đồng cho phép khác, nên test không bắt là đúng.
-   **1b còn lại:** ghép vào `soc_top` bằng tham số và chạy cả SoC.
+   **1b xong (2026-11-14, T036: Codex qua 9router làm, Claude duyệt):**
+   tham số `USE_SRAM_MACROS` trong `soc_top` (mặc định 0) chọn
+   `soc_sram_bank` cho cả RAM CPU và RAM tensor; testbench truy cập RAM qua
+   `sim/soc/ram_access.h` (tìm mảng `mem` theo tên scope, dùng được cho cả
+   hai kiểu RAM); `make soc-test-sram`, `soc-mnist-sram`. 100 ảnh: hai kiểu
+   RAM trùng từng dòng, kể cả tổng chu kỳ 113.547.124.
 2. (Phương án B) firmware rút gọn và đo kích thước; kiểm 1.000 ảnh.
 3. Tổng hợp cả SoC với macro là hộp đen; đếm cell, xem đường dài nhất.
 4. OpenLane cho cả SoC: đặt macro bằng tay (file vị trí), PDN cho macro,

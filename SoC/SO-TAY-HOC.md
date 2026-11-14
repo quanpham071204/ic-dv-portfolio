@@ -179,6 +179,45 @@ chạy lại Vivado và UVM trên máy có Vivado; quét tần
 số thật thay cho ước lượng; thử Level 2 với CPU RAM 32 KB; đo bản C với
 `-O3`; đặt tên repo (đã xong: `ic-dv-portfolio`, 2026-11-14).
 
+### Level 2 bước 1b: cả SoC chạy với RAM macro (2026-11-14, T036: Codex qua 9router làm, Claude duyệt)
+
+Từ việc này, Codex được gọi qua 9router (`codex9`, mô hình
+`cx/gpt-6.1-sol`) theo lựa chọn của Quân; tài khoản ChatGPT là dự phòng.
+
+Thay đổi: `soc_top` có tham số `USE_SRAM_MACROS` (mặc định 0, CI không đổi).
+Bằng 1 thì cả RAM CPU (32 KB) và RAM tensor (64 KB) dùng `soc_sram_bank`,
+tức 16 và 32 macro 2 KB trong mô phỏng; chưa thu nhỏ RAM (bước 2). Testbench
+không còn chọc thẳng `u_cpu_ram->mem[]` mà đi qua lớp `RamAccess`
+(`sim/soc/ram_access.h`): lớp này tìm mảng `mem` theo tên scope trong mô
+hình Verilator, nên cùng một mã chạy cho một mảng hay nhiều macro, và bỏ
+được đoạn `__has_include` đoán tên lớp C++ mà mỗi bản Verilator đặt khác
+nhau (L29).
+
+Claude chạy lại trên build sạch (Verilator 5.053, GCC RISC-V 16.1):
+
+| Lệnh | `USE_SRAM_MACROS=0` | `USE_SRAM_MACROS=1` |
+|---|---|---|
+| `make check lint` | PASS (lint chạy cả hai cấu hình, `-Wall`) | |
+| `make sram-test` | PASS, 0 sai lệch | |
+| `soc-test` | 2/2 khớp, PASS | 2/2 khớp, PASS, tổng chu kỳ trùng |
+| `soc-mnist` 100 ảnh, 2 ảnh C | 100/100 khớp, 99 nhãn đúng, 478.343 chu kỳ/ảnh, tổng 113.547.124 | trùng từng dòng |
+
+Kiểm "có răng": Claude đảo chỉ số macro trong `RamAccess`; `soc-test-sram`
+FAIL (firmware không khởi động được, không có UART), `soc-test` vẫn PASS vì
+RAM thường chỉ có một mảng; khôi phục thì PASS lại.
+
+Một chỗ dễ hiểu nhầm: đề ghi 478.347 chu kỳ/ảnh, máy này đo 478.343. Codex
+không gán chênh lệch cho thay đổi của mình mà dựng lại bản trước khi sửa và
+đo được đúng 478.343; sổ đã ghi 478.343 cho GCC 16.1 trên máy Quân (bảng
+trạng thái M4–M5), còn 478.347 là số của GCC 13.2 trên cloud. Số chu kỳ
+"của NNA" đo bằng `rdcycle` ở phía CPU nên gồm cả vài lệnh firmware bao
+quanh, và các lệnh đó đổi theo trình biên dịch. Bài học: trước khi gán một
+chênh lệch cho thay đổi mới, đo lại bản cũ trên cùng máy và cùng công cụ.
+
+Chưa kiểm: CI dùng Verilator 5.020; lớp `RamAccess` dùng
+`Verilated::scopeFind`, sẽ biết có chạy trên 5.020 không khi CI chạy
+commit này. `soc-test-sram` chưa đưa vào CI.
+
 ### Chạy lại Vivado và UVM trên máy Quân (2026-11-14, T035: Codex làm, Claude duyệt)
 
 Phiên Claude chuyển từ cloud xuống laptop (`claude --teleport`) để chạy được
