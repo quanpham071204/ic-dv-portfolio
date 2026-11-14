@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-14, Claude (laptop): Level 2 bước 4, OpenLane cả SoC lượt 01–03 (lượt 03 chạy hết flow, LVS đạt, KLayout DRC 0, nhưng hold −2,446 ns sau khi thêm bộ đệm dây clock; diode làm slew tăng; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
+Cập nhật lần cuối: 2026-11-14, Claude (laptop): Level 2 bước 4, thêm lượt 04 (hold +0,072 ns, LVS đạt, Magic và KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
 
 ## 0. Sổ này dùng thế nào
 
@@ -179,13 +179,13 @@ chạy lại Vivado và UVM trên máy có Vivado; quét tần
 số thật thay cho ước lượng; thử Level 2 với CPU RAM 32 KB; đo bản C với
 `-O3`; đặt tên repo (đã xong: `ic-dv-portfolio`, 2026-11-14).
 
-### Level 2 bước 4, lượt 01–03: OpenLane cả SoC (2026-11-14, Claude cloud chạy; Claude laptop ghi sổ)
+### Level 2 bước 4, lượt 01–04: OpenLane cả SoC (2026-11-14, Claude cloud chạy; Claude laptop ghi sổ)
 
 **Làm gì.** Đưa cả SoC (PicoRV32, NNA, 16 macro SRAM 2 KB) qua OpenLane, cùng
 image và PDK như các lượt NNA (OpenLane 2.3.10, sky130A `0fe599b`), clock
 25 MHz (chu kỳ 40 ns), khuôn (die) rộng khoảng 3,3 mm. Nguồn số: 
-`openlane/soc/EXPERIMENTS.md` và `reports/m6-l2/soc-01`…`soc-03`. Mục này
-chỉ lấy số từ hai chỗ đó. Lượt 04 đang chạy trên cloud lúc viết, chưa có ở đây.
+`openlane/soc/EXPERIMENTS.md` và `reports/m6-l2/soc-01`…`soc-04`. Mục này
+chỉ lấy số từ hai chỗ đó. Lượt 05 đang chạy trên cloud lúc viết, chưa có ở đây.
 
 **Ba lần thử dựng flow (dừng ở bước PDN).** (1) Tên instance macro viết
 sẵn dấu thoát (`g_bank\[0\]`) trong khi OpenLane tự thoát, nên phải viết
@@ -196,19 +196,20 @@ số sang lưới nguồn (KeyError '1'). Bỏ phần nối đó; chân nguồn 
 nên `sram-test` và `lint` không đổi. (3) PDN dựng xong, cả 16 macro khớp
 mẫu `g_.*u_macro`.
 
-**Ba lượt, đọc như một chuỗi thí nghiệm.**
+**Bốn lượt, đọc như một chuỗi thí nghiệm.**
 
-| Hạng mục | Lượt 01 | Lượt 02 | Lượt 03 |
-|---|---:|---:|---:|
-| Thay đổi chính | mặc định, chỉ đặt floorplan | sửa sau GRT, margin slew/cap 40%, sửa antenna GRT 8 vòng/80%, diode heuristic 150 µm; GDS cuối từ KLayout | lượt 02 + `CTS_CLK_MAX_WIRE_LENGTH` 200 µm; tắt KLayout XOR; Magic DRC đọc DEF/LEF |
-| Dừng ở đâu | bước 52, Magic streamout (lớp lạ trong GDS macro) | bước 59, KLayout XOR (GDS của Magic hỏng) | chạy hết 71 bước, thoát với "deferred errors" |
-| Setup xấu nhất (ns) | +8,30 | +6,61 | +3,39 |
-| Hold xấu nhất (ns) | +0,0475 | +0,029 | **−2,446** (1.558 đường) |
-| Vi phạm slew (chân, góc max_ss) | 2.718 | 5.288 | 5.219 |
-| Vi phạm cap | 830 | 767 | 740 |
-| Antenna (dây) | 180 | 13 | 15 |
-| LVS | chưa tới | chưa tới | đạt, 0 khác biệt |
-| DRC | chưa tới | chưa tới | KLayout 0; Magic 4.363 |
+| Hạng mục | Lượt 01 | Lượt 02 | Lượt 03 | Lượt 04 |
+|---|---:|---:|---:|---:|
+| Thay đổi chính | mặc định, chỉ đặt floorplan | sửa sau GRT, margin slew/cap 40%, sửa antenna GRT 8 vòng/80%, diode heuristic 150 µm; GDS cuối từ KLayout | lượt 02 + `CTS_CLK_MAX_WIRE_LENGTH` 200 µm; tắt KLayout XOR; Magic DRC đọc DEF/LEF | lượt 03, bỏ `CTS_CLK_MAX_WIRE_LENGTH`, tắt diode heuristic, Magic DRC đọc GDS cuối |
+| Dừng ở đâu | bước 52, Magic streamout (lớp lạ trong GDS macro) | bước 59, KLayout XOR (GDS của Magic hỏng) | chạy hết 71 bước, thoát với "deferred errors" | chạy hết, "deferred errors" chỉ cho slew và cap |
+| Setup xấu nhất (ns) | +8,30 | +6,61 | +3,39 | +6,58 |
+| Hold xấu nhất (ns) | +0,0475 | +0,029 | **−2,446** (1.558 đường) | +0,072, 0 vi phạm |
+| Vi phạm slew (chân, góc max_ss) | 2.718 | 5.288 | 5.219 | 7.966 |
+| Vi phạm cap | 830 | 767 | 740 | 800 |
+| Diode antenna | | | 10.462 | 25.240 |
+| Antenna (dây) | 180 | 13 | 15 | 62 |
+| LVS | chưa tới | chưa tới | đạt, 0 khác biệt | đạt |
+| DRC | chưa tới | chưa tới | KLayout 0; Magic 4.363 | KLayout 0; Magic 0 |
 
 Các lỗi đáng học, mỗi lỗi có mục riêng ở mục 4:
 
@@ -216,13 +217,16 @@ Các lỗi đáng học, mỗi lỗi có mục riêng ở mục 4:
    `CTS_CLK_MAX_WIRE_LENGTH` 200 µm chữa được dây clock dài nhưng đặt 15
    bộ đệm trước gốc cây clock; clock tới lá chậm từ khoảng 6,4 ns lên khoảng
    13,8 ns, và các đường đi từ cổng vào `resetn` vỡ hold.
-2. **Diode heuristic sửa antenna nhưng làm slew tăng** (L53). Antenna 180
-   xuống 13, nhưng vi phạm slew tăng gấp đôi; lượt 03 có 10.462 diode.
+2. **Diode sửa antenna nhưng làm slew tăng, và nguồn diode bị gán sai**
+   (L53). Antenna 180 xuống 13, nhưng vi phạm slew tăng gấp đôi. Sau lượt
+   03, Claude đổ cho bước chèn heuristic; lượt 04 tắt bước đó mà diode tăng
+   từ 10.462 lên 25.240, vì `GRT_ANTENNA_MARGIN` 80 (chép từ NNA) khiến bước
+   sửa antenna ở GRT chèn 20.870 diode ngay vòng đầu.
 3. **"Deferred error": flow chạy tới cuối nhưng vẫn thất bại** (bổ sung
    vào L40). Phải đọc báo cáo, không nhìn flow dừng ở bước nào.
-4. **Dự đoán ghi trước của Claude sai hai lần** (bên dưới).
+4. **Dự đoán ghi trước của Claude sai ở cả ba lượt 02, 03, 04** (bên dưới).
 
-**Dự đoán ghi trước sai ở đâu.** Cả hai dự đoán được ghi vào
+**Dự đoán ghi trước sai ở đâu.** Cả ba dự đoán được ghi vào
 `EXPERIMENTS.md` trước khi chạy (cách làm từ L50), nên đối chiếu được:
 
 | Lượt | Dự đoán | Thực tế | Sai vì đâu |
@@ -230,9 +234,12 @@ Các lỗi đáng học, mỗi lỗi có mục riêng ở mục 4:
 | 02 | Slew và cap giảm ít nhất 10 lần | Slew 2.718 → 5.288 (gấp đôi); cap 830 → 767 | Chỉ nghĩ tới tác dụng của bước sửa (bộ đệm, đổi cỡ cell), quên rằng diode chèn thêm cũng là tải. 3.779/5.288 chân vi phạm là chân DIODE; dây clock vào dài, không bộ đệm, lại mang thêm diode, nên `clkbuf_0_clk/A` có slew 2,74 ns. |
 | 03 | Slew xuống dưới 1.000, vì sửa được dây clock gốc | 5.219 | Từ một dây xấu nhất (clock gốc) suy ra cả tổng. Thật ra tổng do diode quyết định: khoảng 4.500 mục vi phạm là chân DIODE. Số đếm là số chân, nên một dây chậm mang 88 diode đếm thành gần trăm vi phạm (cùng loại với L47). |
 | 03 | Không nói gì về hold | Hold −2,446 ns, 1.558 đường | Coi bộ đệm trên dây clock chỉ là cách sửa slew, không tính rằng mỗi bộ đệm cộng độ trễ vào clock. |
+| 04 | Tắt heuristic thì diode dưới 1.500, slew dưới 2.718 | Diode 25.240, slew 7.966 | Dựa trên cách đọc sai của lượt 03 (diode do heuristic). Lượt 02 đổi heuristic và biên GRT cùng lúc nên chưa lượt nào tách được hai nguồn; log GRT của lượt 04 cho thấy biên 80% mới là nguồn (L53). |
+| 04 | Antenna tăng nhưng dưới 60 dây | 62 dây | Sai sát nút. |
 
 Đúng ở đâu: lượt 02, antenna giảm mạnh và setup vẫn dương; lượt 03, flow tới
-được LVS và DRC. Dự đoán "208 chân `addr0`/`wmask0`/`addr1` của macro vẫn vi
+được LVS và DRC; lượt 04, clock lá ở max_ss về khoảng 6,6 ns (đoán 6,5), hold
+dương lại, và lỗi nwell.4 của Magic biến mất. Dự đoán "208 chân `addr0`/`wmask0`/`addr1` của macro vẫn vi
 phạm" cũng đúng: thư viện macro cho các chân này `max_transition` 40 ps, cả
 góc nhanh nhất cũng không đạt (tốt nhất 43,9 ps ở max_ff). Đây là tính chất
 của thư viện macro (chỉ có một thư viện TT), sẽ nêu công khai như một giới
@@ -245,13 +252,17 @@ cell, trên 575 hàng: mọi dải nwell của khuôn, không phải một lỗi
 thấy cell dưới dạng khung LEF, không thấy tap bên trong; KLayout đọc GDS
 thật và thấy 0 lỗi. Lỗi phủ đều khắp khuôn là dấu hiệu của cách đọc, không
 phải của thiết kế. Nhưng đây mới là cách hiểu, chưa phải bằng chứng; lượt 04
-cho Magic đọc GDS cuối để kiểm.
+cho Magic đọc GDS cuối để kiểm. **Lượt 04 xác nhận:** đọc GDS, Magic
+thấy 0 lỗi. Nhưng Magic vẫn bỏ các lớp lạ của macro SRAM (18 cảnh báo), nên
+"sạch" bên trong macro chỉ dựa vào lần kiểm GDS đầy đủ của KLayout.
 
 **Đã kiểm và chưa kiểm.** Đã kiểm (Claude laptop, khi viết mục này): mọi số
-trong mục khớp `EXPERIMENTS.md`; các số của lượt 03 khớp
+trong mục khớp `EXPERIMENTS.md`; số của lượt 04 khớp
+`reports/m6-l2/soc-04/sta-summary.rpt`, `manufacturability.rpt` và
+`grt-antenna-repair.log`; các số của lượt 03 khớp
 `reports/m6-l2/soc-03/sta-summary.rpt`, `manufacturability.rpt`,
 `hold-worst-max_ss.rpt` (đường hold xấu nhất, ví dụ ở L52 lấy từ đây) và
-`magic-drc-head.rpt`. Chưa kiểm: không chạy lại OpenLane trên laptop; lượt 04
+`magic-drc-head.rpt`. Chưa kiểm: không chạy lại OpenLane trên laptop; lượt 05
 và các dự đoán của nó chưa có kết quả.
 
 ### Level 2 bước 3: tổng hợp Yosys cấu hình Level 2 (2026-11-14, T038: Gemini 4 Argon qua 9router làm)
@@ -2281,7 +2292,10 @@ quy kết một thuật toán không sửa được lỗi. Không nới giới h
   ghi thêm hold −2,446 ns. Vậy câu hỏi "flow dừng ở bước nào" chỉ cho biết
   lỗi làm gãy flow; lỗi đã bị hoãn thì chỉ hiện ở báo cáo. Đọc
   `manufacturability.rpt` và bảng tổng kết timing của mọi lượt, kể cả lượt
-  chạy tới cuối.
+  chạy tới cuối. Lượt 04 cho thêm một ví dụ: `EXPERIMENTS.md` ghi flow
+  thoát với deferred error chỉ cho max slew và max cap, nhưng
+  `manufacturability.rpt` vẫn ghi antenna thất bại (64 chân, 62 dây). Vậy
+  ngay cả danh sách deferred error cũng chưa phải toàn bộ lỗi.
 
 ### L41 — Không sửa file shell khi chính nó đang chạy
 
@@ -2747,7 +2761,8 @@ của macro đó nằm cuối một chuỗi bộ đệm dây riêng.
 
 **Cách sửa.** Lượt 04 bỏ `CTS_CLK_MAX_WIRE_LENGTH` (về mặc định), chấp nhận
 slew ở dây clock gốc khoảng 1 ns ở max_ss, đổi lại clock lá về gần 6,5 ns
-và hold dương. Đây là dự đoán ghi trước, chưa có kết quả. Một câu hỏi để
+và hold dương. Lượt 04 xác nhận: clock lá ở max_ss khoảng 6,6 ns, hold
++0,072 ns, 0 vi phạm, setup +6,58 ns. Một câu hỏi để
 ngỏ: ràng buộc 8 ns cho `resetn` có đúng với mạch thật không, vì reset thường
 được đồng bộ hóa trước khi dùng; chưa ai kiểm.
 
@@ -2757,46 +2772,81 @@ Mỗi bộ đệm sửa slew cũng là độ trễ; trên đường clock, độ
 sổ hold. Sau khi đổi cây clock, đọc ngay latency của clock (gốc và lá) và
 các đường từ cổng vào, không chỉ nhìn setup.
 
-### L53 — Diode heuristic sửa antenna nhưng làm slew tăng gấp đôi
+### L53 — Diode làm slew tăng; nguồn diode là biên antenna 80% của bước sửa ở GRT, không phải chèn heuristic
 
-- **Phát hiện bởi:** Claude cloud, lượt 02–03 của OpenLane cả SoC,
-  2026-11-14. **Loại:** cấu hình thiết kế vật lý, dự đoán sai.
+- **Phát hiện bởi:** Claude cloud, lượt 02–04 của OpenLane cả SoC,
+  2026-11-14. **Loại:** cấu hình thiết kế vật lý; gán sai nguyên nhân.
+- **Sửa lại ngày 2026-11-14 sau lượt 04.** Bản đầu của mục này (viết sau
+  lượt 03) nói diode đến từ bước chèn heuristic. Cách đọc đó là của Claude
+  (Claude cloud ghi trong `EXPERIMENTS.md`, Claude laptop chép vào sổ như một kết
+  luận mà không ghi là chưa kiểm) và đã sai; xem phần "Cách đọc cũ sai ở đâu" bên dưới.
 
 **Hiện tượng.** Lượt 01 có 180 dây antenna và 2.718 chân vi phạm slew.
-Lượt 02 bật các cách sửa đã dùng cho NNA, trong đó có chèn diode heuristic
-ở 150 µm và sửa antenna sau GRT. Antenna xuống 13 dây, nhưng slew lên
-5.288. Lượt 03 vẫn 5.219.
+Lượt 02 bật cùng lúc các cách sửa đã dùng cho NNA, trong đó có hai thứ
+thêm diode: chèn diode heuristic ở 150 µm, và sửa antenna sau GRT (8 vòng,
+`GRT_ANTENNA_MARGIN` 80). Antenna xuống 13 dây, nhưng slew lên 5.288. Lượt
+03: 10.462 diode, slew 5.219. Lượt 04 tắt hẳn chèn heuristic, mà số diode
+lại **tăng** lên 25.240, slew lên 7.966.
 
-**Vì sao sinh ra.** Diode heuristic chèn diode vào mọi dây dài hơn ngưỡng,
-không cần biết dây đó có vi phạm antenna hay không. Trên khuôn 3,3 mm có rất
-nhiều dây dài hơn 150 µm, nên số diode rất lớn: lượt 03 có 10.462 diode,
-có dây mang tới 88 cái. Mỗi diode là một tiếp giáp PN nối vào dây, tức thêm
-điện dung; dây càng nhiều diode thì cạnh tín hiệu càng chậm.
+**Vì sao sinh ra.** Theo `reports/m6-l2/soc-04/grt-antenna-repair.log`,
+ngay vòng đầu bước sửa antenna ở GRT tìm thấy 4.114 vi phạm và chèn 20.870
+diode; năm vòng sau chèn thêm 2.627, 881, 280, 188, 182. `GRT_ANTENNA_MARGIN`
+80 (chép từ cấu hình NNA) bảo bước sửa coi một dây là vi phạm khi nó đã tới
+gần giới hạn antenna trong phạm vi 80%, tức đánh dấu cả những dây còn cách xa
+giới hạn thật. Trên khuôn 3,3 mm có hàng nghìn dây dài, nên hàng nghìn dây bị
+đánh dấu. Ở lượt 03, diode heuristic đã nằm sẵn trên các dây dài, nên GRT tìm
+ít vi phạm hơn và chèn ít hơn; tắt heuristic thì GRT tự chèn bù, và chèn
+nhiều hơn. Mỗi diode là một tiếp giáp PN nối vào dây, tức thêm điện dung;
+dây càng nhiều diode thì cạnh tín hiệu càng chậm.
+
+**Cách đọc cũ sai ở đâu (của Claude).** Sau lượt 03, Claude đọc: "10.462
+diode do chèn heuristic ở 150 µm, cộng sửa GRT", rồi viết vào L53 rằng
+heuristic làm slew tăng, và dự đoán lượt 04 tắt heuristic thì diode dưới
+1.500. Sai ba chỗ:
+
+1. Lượt 02 đổi cả heuristic lẫn biên GRT trong cùng một lượt, nên không có
+   lượt nào tách được hai nguồn diode. Gán cho heuristic là đoán, không phải
+   đo (cùng lỗi với L50: một cặp lượt chưa đủ để gán nguyên nhân).
+2. Không đếm mỗi bước chèn bao nhiêu diode từ log của bước sửa GRT. Lượt
+   03 không lưu log đó vào `reports/m6-l2/soc-03/`, nên kết luận lẽ ra phải
+   ghi là chưa kiểm; lượt 04 lưu log, và con số 20.870 ở vòng đầu chỉ cần
+   một lệnh `grep` là thấy.
+3. Chọn thủ phạm theo hình dạng: heuristic "rải theo ngưỡng" nghe giống
+   nguồn của nhiều diode, còn bước sửa GRT nghe như "chỉ chèn ở chỗ vi
+   phạm". Nhưng "vi phạm" của bước đó được định nghĩa bằng biên 80%, nên nó
+   cũng rải rộng.
 
 **Xung đột.** Antenna và slew kéo ngược nhau: diode bảo vệ cổng transistor
-khi chế tạo, nhưng là tải lúc mạch chạy. Ở khối NNA nhỏ, số dây dài ít nên
-cái giá này nhỏ (L43); ở khuôn lớn, cái giá áp lên hàng nghìn dây.
+khi chế tạo, nhưng là tải lúc mạch chạy. Biên dự phòng lớn làm antenna an
+toàn hơn nhưng nhân số diode lên. Ở khối NNA nhỏ, số dây dài ít nên cái giá
+này nhỏ (L43); ở khuôn lớn, cùng con số 80 áp lên hàng nghìn dây.
 
 **Lý thuyết.** Slew của một dây tăng theo tổng điện dung mà cổng phát phải
 kéo (mục 7.23). Báo cáo `checks.rpt` đếm theo chân, nên một dây chậm có
-nhiều diode được đếm nhiều lần (L47). Sửa antenna sau GRT chỉ chèn diode ở
-chỗ thật sự vi phạm, còn heuristic chèn trước, rải rộng.
+nhiều diode được đếm nhiều lần (L47). Một tham số "biên" (margin) đổi định
+nghĩa của chữ "vi phạm" trong bước sửa; nó không nới giới hạn kiểm cuối, mà
+làm bước sửa làm nhiều hơn mức cần.
 
-**Ví dụ bằng số.** Lượt 02: 3.779/5.288 chân vi phạm là chân DIODE. Lượt 03:
-khoảng 4.500 mục vi phạm ở max_ss là chân DIODE, xấu nhất 2,02 ns so với giới
-hạn 0,75 ns. Phần còn lại đáng kể là chân macro (din0 242, addr0 144, wmask0
-64), loại vi phạm không chữa được bằng flow (giới hạn 40 ps của thư viện
-macro, xem mục nhật ký Level 2 bước 4).
+**Ví dụ bằng số.** Lượt 04, góc max_ss: 6.360 trên 9.994 mục vi phạm slew
+là chân DIODE; dây xấu nhất (`net2534`) mang 110 diode. Lượt 03: khoảng
+4.500 mục là chân DIODE, xấu nhất 2,02 ns so với giới hạn 0,75 ns. Phần còn
+lại đáng kể là chân macro (lượt 04: din0 214, addr0 144, wmask0 64), loại vi
+phạm không chữa được bằng flow (giới hạn 40 ps của thư viện macro, xem mục
+nhật ký Level 2 bước 4). Sáu vòng GRT ở lượt 04 cộng lại là 25.028 diode;
+netlist có 25.240, chênh 212 chưa rõ đến từ bước nào.
 
-**Cách sửa.** Lượt 04 tắt diode heuristic (`RUN_HEURISTIC_DIODE_INSERTION`
-false), giữ sửa antenna sau GRT. Dự đoán ghi trước: diode dưới 1.500, slew
-dưới 2.718 của lượt 01, antenna tăng nhưng dưới 60 dây. Chưa có kết quả.
+**Cách sửa.** Lượt 05 đưa `GRT_ANTENNA_MARGIN` về mặc định của OpenLane
+(10), giữ heuristic tắt. Dự đoán ghi trước: vòng đầu GRT tìm dưới 1.500 vi
+phạm, tổng diode dưới 8.000, slew dưới 5.000 ở max_ss, antenna dưới 100 dây,
+hold vẫn dương, LVS và hai DRC vẫn sạch. Chưa có kết quả.
 
-**Bài học.** Một cách sửa có tác dụng phụ trên chính thứ khác mà nó chạm
-vào; trước khi bật, hỏi nó thêm gì vào mạch và thêm bao nhiêu. Khi đổi
-kích thước thiết kế, một cách sửa "rải đều theo ngưỡng" nhân cái giá lên theo
-số dây. Dự đoán của Claude ở lượt 02 sai đúng ở chỗ này: chỉ tính phần
-được, không tính phần mất.
+**Bài học.** Trước khi đổ cho một bước, đếm xem mỗi bước thêm bao nhiêu:
+log của từng bước thường ghi sẵn số đó. Đổi hai thứ cùng tác động trong một
+lượt thì phải coi nguyên nhân là chưa biết. Một tham số chép từ khối khác
+(ở đây là biên 80%) mang theo giả định về kích thước khối; khi kích thước
+đổi, đo lại nó trước tiên. Và một cách sửa có tác dụng phụ trên chính thứ
+khác mà nó chạm vào: trước khi bật, hỏi nó thêm gì vào mạch và thêm bao
+nhiêu.
 
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
@@ -2857,7 +2907,7 @@ số dây. Dự đoán của Claude ở lượt 02 sai đúng ở chỗ này: ch
 - [ ] Gán nguyên nhân cho một chênh lệch giữa hai lượt: chênh lệch đó có lớn hơn khoảng dao động khi đổi một tham số vô hại không? (L50)
 - [ ] Công cụ "không sửa được": log nói nó dừng vì đâu, và đã thử riêng bước đó chưa? (L49)
 - [ ] Mang một tùy chọn OpenLane sang khối khác cỡ: đã đo lại latency clock và hold từ cổng vào chưa? (L52)
-- [ ] Bật một cách sửa rải theo ngưỡng (diode, bộ đệm): nó thêm bao nhiêu tải trên khuôn này? (L53)
+- [ ] Đổ một hiện tượng cho một bước của flow: đã đếm từ log mỗi bước thêm bao nhiêu (diode, bộ đệm), và lượt nào tách được bước đó? (L53)
 - [ ] Flow chạy tới cuối: đã đọc `manufacturability.rpt` và bảng timing, không chỉ xem bước dừng? (L40)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
