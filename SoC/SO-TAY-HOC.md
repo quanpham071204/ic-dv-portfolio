@@ -306,6 +306,22 @@ Lỗi gặp và cách xử lý (đáng nhớ khi điều khiển công cụ Wind
 cho thấy kết quả FPGA và UVM tất định và không bị ảnh hưởng bởi các sửa đổi
 sau M6. Chưa có máy thứ hai nào chạy Vivado.
 
+### Duyệt độc lập T037 và đổi mô hình mặc định (2026-11-14, Claude cloud)
+
+Kiểm lại T037 trên cloud bằng Verilator 5.020 và GCC 13.2 (khác máy duyệt):
+`make check lint` đạt; `sram-test` đạt; `soc-test` mặc định vẫn 478.347 chu
+kỳ/ảnh (không đổi); `fw-l2` 6.984 byte, vừa RAM 16 KB; `soc-test-l2` đạt;
+`soc-mnist-l2` 1.000/1.000 ảnh khớp từng bit, 981 nhãn đúng, 478.359 chu
+kỳ/ảnh (12 chu kỳ nhiều hơn bản đầy đủ vì firmware khác quanh `rdcycle`);
+`sim/soc/l2_negative.py` đạt cả 4 kiểm biên. `nna*.sv`, `picorv32.v`,
+`soc_sram_bank.sv` không bị sửa; thay đổi RTL duy nhất là dòng chọn RAM
+tensor trong `soc_top`, với RAM 64 KB mặc định vẫn so đúng các bit
+`[31:16]` như cũ. CI của `b652983` đạt trên nhánh rồi mới lên `main`.
+
+Từ T038, `AI/AGENTS.md` ghi gọi Gemini 4 Argon qua 9router làm mặc định
+(`-m ag/gemini-4-argon-high`), vì quota tuần Codex chính còn 33%; Codex là
+dự phòng. Script `codex9` trên laptop chưa đổi mặc định.
+
 ### Mở M6 Level 2 (2026-11-14, Quân đồng ý; Claude cloud)
 
 Kế hoạch và số đo ở `openlane/LEVEL2-PLAN.md`. Phát hiện đầu tiên: bản PDK

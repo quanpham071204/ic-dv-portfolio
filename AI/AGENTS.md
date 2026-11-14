@@ -48,9 +48,15 @@ SoC PicoRV32 + bộ tăng tốc CNN cho hồ sơ thạc sĩ. Đặc tả: `SoC/S
 - **AI làm việc (Gemini/GPT):** báo cáo phải nêu lỗi đã gặp và cách xử lý, để Claude ghi vào sổ.
 - Ưu tiên của người dùng: học được gì quan trọng hơn tiến độ.
 - **Gọi GPT/Codex:** ưu tiên đi qua 9router (Quân chọn 2026-11-14, vì 9router
-  gom nhiều AI). Trên laptop (WSL): `codex9 exec --approve-for-me "<đề>"`
-  (script `~/.local/bin/codex9`, mặc định `cx/gpt-6.1-sol`, đổi bằng `-m`,
-  ví dụ `-m ag/gemini-4-argon-high`). Khóa nằm trong `~/.9router.env`
+  gom nhiều AI). Trên laptop (WSL): `codex9 exec --approve-for-me -m
+  ag/gemini-4-argon-high "<đề>"`. **Từ T038 dùng Gemini 4 Argon làm mặc định**
+  (Quân chọn 2026-11-14, sau T037: quota tuần của tài khoản Codex chính chỉ
+  còn 33%, quota Antigravity còn nguyên). Quay lại `-m cx/gpt-6.1-sol` khi
+  Argon làm hỏng, bỏ dở hoặc báo cáo không kiểm được; ghi lý do vào sổ. Lần
+  đầu giao cho Argon nên chọn việc nhỏ và duyệt kỹ (L37: Gemini từng nhận việc
+  mà không để lại thay đổi nào). Script `~/.local/bin/codex9` trên laptop
+  mặc định vẫn là `cx/gpt-6.1-sol` cho tới khi được sửa, nên luôn ghi rõ
+  `-m`. Khóa nằm trong `~/.9router.env`
   (quyền 600), không ghi vào repo hay chat. Tài khoản ChatGPT (`codex exec`
   thường) là dự phòng. Từ WSL, 9router ở IP của Windows cổng 20128, không
   phải `localhost`. Codex chạy công cụ Windows (Vivado, xsim) phải xin chạy
