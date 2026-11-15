@@ -520,3 +520,73 @@ Stopped after run 08 (no run 09 without Quân's decision). Options:
 3. Accept and report: antenna, slew and cap are not clean on this die;
    criterion 10 (d) and (e) are not met at Level 2, with the measured
    numbers and causes. Level 1 (NNA alone) stays clean.
+
+## T040 (2026-11-15, Codex, laptop)
+
+Tag `soc-25mhz-T040`, 07:53:16–08:50:58 UTC (57 min 43 s).
+**T040 technical criteria PASS; Gemini review unavailable, awaiting Claude.** `config-T040.json` is exactly run 08 plus the custom flow
+name and two new post-DRT controls (four rounds, zero ratio margin).
+NNA_PDK_ROOT=$HOME/m6-pdk, NNA_CTS_OVERLAY=0. No RTL, floorplan or GRT margin
+changes. Magic DRC remains disabled, as in run 08.
+
+The pinned image's OpenROAD accepts `repair_antennas` on detailed wires;
+its Tcl checks `have_routes || have_detailed_routes`. The existing OpenLane
+RepairAntennas step instead calls global_route before repair, so it is not
+reused here. `flow_t040.py` inserts a custom step after DetailedRouting;
+each round measures real antenna nets, repairs once, reruns detailed_route,
+and measures again. There is no `detailed_route -incremental` option in
+this binary. The repair updates guides for changed nets; the new step does
+not promise that only changed nets are rerouted. All subsequent Classic
+connectivity, extraction, timing, DRC and LVS checks remain.
+
+Predictions saved before the run: fewer than 20 antenna nets (possibly 0),
+fewer than 600 added diodes, routing/KLayout DRC 0, LVS unique match;
+setup positive, hold at risk from the small +0.0244 ns run 08 margin.
+Slew/cap expected to remain nonzero and may worsen with diode load.
+
+Probe `soc-T040-probe1` reused only run 08L's detailed-routing ODB:
+antenna 186 -> 4 -> 1 -> 1 -> 1, diodes 2479 -> 2864 (+385), each reroute
+ended at routing DRC 0, exit 0. This probe did not run signoff. It exposed
+a metric trap: GRT's antenna_diodes_count was 385 (new diodes in that
+process), while the database total was 2864. Before the main run reaches
+the custom step, the final metric was changed to publish the actual total.
+
+Selected evidence: `../../reports/m6-l2/soc-T040/`; report
+`../../../AI/T040-BAOCAO.md`. Source paths and exact OpenROAD-commit C++
+excerpts are recorded with the evidence; C++ was fetched from upstream,
+not claimed to be installed in the image.
+
+Final main-run measurements: antenna 174 -> 2 -> 0,
+diodes 2125 -> 2435 -> 2437 (+312); each reroute DRC 0. Post-RCX STA
+completed all nine corners: setup +7.0180 ns, hold +0.02445 ns, no
+setup/hold violations. Slew/cap 1351/560 (08: 1336/556).
+
+| Item | Run 08 | T040 |
+|---|---:|---:|
+| Antenna nets / pins | 174 / 184 | 0 / 0 |
+| Total diodes | 2125 | 2437 (+312, +14.7%) |
+| Max slew / max cap violations | 1336 / 556 | 1351 / 560 |
+| Setup worst slack ns | +7.1161 | +7.0180 |
+| Hold worst slack ns | +0.024369 | +0.024447 |
+| Routing DRC / KLayout DRC | 0 / 0 | 0 / 0 |
+| LVS | unique match | unique match |
+
+L54 evidence: KLayout log ends with `Writing report database` and
+`Total elapsed: 1222.590s`; XML written at 08:45:02 UTC (39027 bytes),
+249 rules, zero items, agrees with JSON. LVS report written 08:50:58,
+ends `Final result: Circuits match uniquely.` and log ends `LVS Done.`.
+Supervisor saved the original flow exit **2**, then finish time and dmesg;
+no new OOM/kill. Flow reached manufacturability; deferred failures are
+max slew/max cap in all nine corners. Collector exit **0** certifies only
+the requested T040 technical criteria. It also rejects a missing STA
+corner and an empty KLayout rule report in negative checks.
+
+Prediction: antenna below 20, added diodes below 600, DRC/LVS and timing
+pass were all met; slew/cap remain nonzero and rise slightly as expected.
+The measured repair fixes the gap between GRT estimation and final wires;
+it does not close all Level 2 electrical criteria. Macro TT-only timing,
+Magic DRC disabled, and the KLayout SRAM rule exclusions still apply.
+Two Gemini review attempts through 9router produced no tool calls, only
+reconnects; both were stopped after more than ten minutes (143).
+`AI/T040-RASOAT.md` records that review is still missing, without claiming
+Codex's checks were Gemini's review.

@@ -17,3 +17,28 @@ góc ss/ff, STA dùng lại số TT cho macro.
 Chạy từ `SoC/`:
 
     NNA_CONFIG=openlane/soc/config.json NNA_CTS_OVERLAY=0 bash openlane/run_nna.sh --run-tag TAG
+
+T040 dùng flow `SoCT040` (OpenLane 2.3.10), thêm bước
+`SoC.RepairAntennasPostDRT` ngay sau detailed routing, trước tháo routing
+obstruction, filler, RCX và signoff. `config-T040.json` giữ nguyên cấu hình
+lượt 08, thêm tên flow và giới hạn bốn vòng sửa, margin 0%. Mỗi vòng đo
+antenna từ detailed wires, gọi `repair_antennas -iterations 1`, rồi
+`detailed_route` và đo lại. Dừng sớm khi không còn net lỗi. Không gọi lại
+`global_route` trước khi đo/sửa vì cần giữ thông tin dây thật.
+
+Chạy từ `SoC/`, với tag mới cho mỗi lượt:
+
+    NNA_PDK_ROOT=$HOME/m6-pdk NNA_CTS_OVERLAY=0 bash openlane/soc/run_t040.sh --run-tag TAG
+
+Lưu mã thoát ngay sau lệnh trên, kể cả khi bằng 2 (deferred errors). Lượt
+T040 chính dùng tag `soc-25mhz-T040`; không dùng lại tag này. Báo cáo chọn
+lọc ở `../../reports/m6-l2/soc-T040/`, gồm nguồn API đã tra và bằng chứng
+kết thúc từng công cụ. Script `collect_t040.py RUN OUT` kiểm bộ báo cáo
+hoàn tất; `OUT` cần có `exit.txt`, `finished.txt`, `dmesg-before.txt` và
+`dmesg-after.txt` do supervisor lưu. Nó kiểm tiêu chí riêng T040; slew/cap
+còn lỗi sẽ được báo riêng và vẫn làm flow thất bại.
+
+Giới hạn cách gọi: image này không có cờ `detailed_route -incremental`.
+`repair_antennas` cập nhật guide cho các net đã đổi; bước mới gọi lại
+detailed router với guide và ODB còn lại. Không cam kết chỉ các net đổi
+được route lại. Các kiểm connectivity, DRC, LVS và timing sau đó vẫn giữ.

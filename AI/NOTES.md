@@ -82,3 +82,11 @@
 - Vivado2025.1 tìm thấy ở D:/Hoc/251/ChipLab/Lab/2025.1/Vivado. V1 thiếu input delay bị loại; V2 route/DRC qua, global hold FAIL. Nội bộ50MHzPASS cảNNA/SoC; fullSoC2701LUT/1603FF/24BRAM36/5DSP.
 - Sharedentry _tools/fpga tại kỳ261; backup shortcutstartup cũ, rename bị từchối do thiếuAdmin. Chưa sửa startup. Sổ L44–L46.
 - Reviewer đọc power/fanout; worker viết/rà FPGA; Codex chính chạy và tổng hợp. Không đo quota. RTL giữ nguyên; không chạy UVM/formal/1000ảnh, khôngOpenLane15/Level2.
+
+## 2026-11-15 — Codex nhận T040: antenna sau detailed routing
+
+- Đọc AI/AGENTS.md, T040-DE, EXPERIMENTS lượt 08 và L40/L42/L54; khóa project trên bàn chung.
+- Tra image OpenLane 2.3.10 đã ghim: repair_antennas nhận detailed wires; detailed_route không có cờ incremental. Thêm flow/bước riêng cho SoC, giữ runner NNA và RTL.
+- Lượt chính soc-25mhz-T040 07:53:16–08:50:58 UTC, PDK ~/m6-pdk, overlay 0: tiêu chí kỹ thuật T040 PASS. Antenna 174→2→0; diode 2125→2437; routing/KLayout DRC 0, LVS khớp duy nhất, setup +7,0180 ns/hold +0,024447 ns đủ 9 góc, không OOM mới.
+- Slew/cap 1336/556→1351/560; flow exit 2 do lỗi điện còn lại, collector T040 exit 0. Kiểm thiếu một góc STA và report KLayout rỗng đều bị từ chối. Báo cáo AI/T040-BAOCAO.md; nguồn và log chọn lọc SoC/reports/m6-l2/soc-T040.
+- Gemini qua 9router thử hai lần, mỗi lần hơn 10 phút chỉ reconnect, không chạy lệnh; dừng đúng PID (143). Chưa có rà soát Gemini; ghi thật trạng thái trong AI/T040-RASOAT.md, chờ Claude duyệt. T040 không đưa thay đổi T041 vào commit.
