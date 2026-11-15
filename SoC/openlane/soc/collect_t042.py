@@ -159,7 +159,7 @@ def assess(run, out):
             assert exported == item[f"timing__{check}_vio__count"]
             item[f"{check}_exported_violating_paths"] = exported
         corners.append(item)
-    for pattern in ("*-openroad-cts", "*-openroad-repairdesignpostgrt", "*-openroad-repairantennas", "*-openroad-resizertimingpostgrt",
+    for pattern in ("*-openroad-cts", "*-openroad-resizertimingpostcts", "*-openroad-repairdesignpostgrt", "*-openroad-repairantennas", "*-openroad-resizertimingpostgrt",
                     "*-openroad-stamidpnr-3", "*-openroad-detailedrouting", "*-soc-repairantennaspostdrt",
                     "*-openroad-stapostpnr"):
         stage = one(run, pattern)

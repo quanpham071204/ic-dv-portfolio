@@ -1,11 +1,89 @@
-# T042 — báo cáo thực hiện và tiếp nhận
+# T042 — báo cáo kết quả
 
-KẾT QUẢ: ĐANG THỰC HIỆN, chưa đạt T042/Level 2.
-Tiếp nhận ngày 2026-11-15 từ HEAD `bdb2353`, nhánh `claude/keen-ptolemy-87e1d3`.
-Đã dùng 3/4 lượt: `soc-25mhz-T042-a`, `-b`, `-c`; còn tối đa d.
-A/B/C đã thu đủ kết quả; d chuẩn bị với cha b và ngưỡng clock 1.000 µm.
-Người viết từ phiên này là người làm; tài khoản còn lại rà kết quả cuối, Claude duyệt cuối.
-Không sửa SPEC, RTL, SDC, floorplan hoặc cấu hình nền; không push.
+KẾT QUẢ: KHÔNG ĐẠT; đã dùng đủ 4/4 lượt, không mở lượt thứ năm.
+Bản chọn d (cha b): slew ngoài ngoại lệ 351 chân, cap 284 ở góc xấu nhất.
+(b)–(d) đạt: timing chín góc dương, antenna/routing DRC 0, LVS khớp duy nhất.
+(a): KLayout DRC 0; Magic ngoài macro trên chính GDS d chưa kiểm.
+Setupmin +4,99206379252862 ns; holdmin +0,030384362552664818 ns.
+Giữ nguyên SPEC/RTL/firmware/SDC/floorplan/cấu hình mặc định; không push.
+Người viết là người làm; chờ tài khoản kia rà độc lập, Claude duyệt cuối.
+
+## Kết quả cuối và bản bàn giao
+
+| Lượt (cha) | Slew ngoài ngoại lệ max | Cap max | Setupmin ns | Holdmin ns | Diode | Buffer |
+|---|---:|---:|---:|---:|---:|---:|
+| T040 | 1143 | 560 | 7,018002378 | 0,024446668 | 2437 | 6599 |
+| a (T040) | 596 | 377 | 6.917584923 | 0.035065729 | 1843 | 7337 |
+| b (a) | 393 | 298 | 5.356316431 | 0.024774405 | 2640 | 9293 |
+| c (b) | 329 | 269 | 0.234535953 | 0.012309709 | 2641 | 15182 |
+| d (b) | 351 | 284 | 4.992063793 | 0.030384363 | 2499 | 9304 |
+
+Slew/cap là số lớn nhất một góc trong chín góc, không cộng các góc.
+Chọn d vì biên timing và mức vượt tốt hơn c, dùng ít hơn 5878 buffer/
+142 diode; giữ c vì số chân lỗi thấp hơn. Không trộn số liệu hoặc GDS.
+selected.json trỏ đúng attempt-d, hash GDS/summary/config; selected-config.json
+trùng byte input d. comparison-corners.csv giữ đủ 45 hàng T040+a/b/c/d;
+selected-corners.csv giữ chín góc d. Danh sách chân còn lỗi/giới hạn có
+CSV và bản tên pin đầy đủ trong mục D bên dưới.
+
+D hoàn tất 15:44:29 UTC, flow 2 chỉ deferred slew/cap; collector 1 vì chưa
+đạt T042, không thiếu hồ sơ. Kernel trước/sau đọc được và không OOM mới.
+KLayout 249 rule/0 item, 1325,190 s; LVS khớp duy nhất/0 khác biệt/LVS Done;
+antenna cuối 0 net/0 pin/routing DRC 0. Magic ngoài macro chưa kiểm trên
+GDS d; không lấy 06L thay. (e) chưa đạt, dù các chặn prediction d đều đúng
+trừ clock cap 4>3. Clock gốc hết lỗi nhưng còn 1 slew và 4 cap ở nhánh clock,
+51 output macro cap và nhiều lỗi cell thường/diode. **Không thể chỉ thêm
+ngoại lệ clock/output macro rồi coi đã đạt. Không sửa SPEC.**
+
+Đã kiểm: hoàn tất/exit/mtime/STA cuối 9 góc/đường hold và setup xấu nhất,
+query input-resetn-macro 9 góc, ngoại lệ theo tập 208 tên, giao thực từng góc và chỉ slew,
+metric ↔ hàng checks ↔ số path violator, diode/buffer DB, target xuyên
+buffer/neo/parity, antenna sau reroute, KLayout/LVS, 16 SDC sinh trùng byte,
+16 macro FIXED và khuôn không đổi, nguồn bảo vệ không đổi, hash nguồn
+phân tích/collector từng phiên bản, 4 tag riêng, log thô lớn đã bỏ.
+STA_MAX_VIOLATOR_COUNT=null; Tcl dùng 999999999. Số đường vi phạm là
+find_timing_paths -unique_paths_to_endpoint với slack<0, không phải mọi
+đường logic có thể có; cả 9 góc đều 0 path setup/hold và 0 path thực xuất.
+Min/max chỉ lưu path chọn lọc, có query riêng để khắc phục R3 về input.
+
+Chưa kiểm: Magic trên GDS d, silicon hoặc PVT macro ss/ff thực (chỉ có
+Liberty TT), formal equivalence vật lý. Không chạy lại RTL/UVM/formal/MNIST
+vì chỉ đổi cấu hình vật lý, RTL/firmware và netlist tổng hợp giữ nguyên.
+Không sửa sổ tay; các bài học chờ Claude duyệt và ghi theo vai trò.
+
+Lệnh đã dùng: supervise_t042.py c/d; analyze_t042_run.py a/b/c/d (đọc ODB),
+query_t042.py cho các lượt, collect_t042.py trên a/b/c/d, compare_t042.py
+chấm prediction và clock_t042.py đọc clock. Compile Python và diff --check
+nguồn/tài liệu qua; validation-core.json cùng các manifest/corner CSV
+là dấu vết kiểm nhẹ cho tài khoản rà. Đây là tự kiểm của người làm.
+
+Tái lập bản chọn khi Quân mở đợt khác, dùng tag mới:
+
+```bash
+NNA_PDK_ROOT=$HOME/m6-pdk NNA_CTS_OVERLAY=0 \
+NNA_T042_CONFIG=openlane/soc/config-T042-d.json \
+bash SoC/openlane/soc/run_t042.sh --run-tag TAG_MOI --condensed
+```
+
+Ngân sách T042 hiện tại đã hết; không thực hiện lệnh trên như lượt thứ 5.
+Không nới giới hạn thư viện/SDC hay thêm ngoại lệ để đổi kết quả.
+
+## Bài học bàn giao để Claude ghi sổ
+
+- Ngưỡng dữ liệu 600→300→150 tăng mạnh buffer, giảm lỗi điện nhưng có thể
+  lấy gần hết setup: c còn +0,234536 ns. Ngưỡng không phải ràng buộc cứng cho
+  mọi nhánh sau DRT/diode/legalization; không suy từ tổng chiều dài net rằng
+  mọi nhánh sẽ được bộ sửa chạm đúng.
+- Clock 1000 µm có 3 repeater trước root trên path được truy, so 15 ở 200 µm
+  của L52. Cạnh root sắc hơn làm delay cell giảm, tổng latency có thể giảm;
+  phải đo root/lá/input/macro và 9 góc, không kết luận từ số buffer.
+- Còn 18 target slew cũ ở c không nghĩa chỉ còn 18 lỗi: toàn thiết kế còn 329
+  chân ngoài ngoại lệ. Theo target cũ và kiểm mọi lỗi mới là hai phép khác nhau.
+- File raw log lớn không cần đưa vào Git để kiểm: giữ checks/CSV/metrics,
+  excerpt có nguồn/hash/marker và bản source thực dùng. Exit collector 1,
+  flow 2 và tiêu chí chưa đạt phải phân biệt; Magic chưa chạy không là 0 lỗi.
+
+## Nhật ký tiếp nhận và diễn biến (giữ các mốc lịch sử)
 
 ## Trạng thái tiếp nhận — 2026-11-15 12:48 UTC
 
@@ -48,7 +126,7 @@ lượt, phân loại lỗi còn lại rồi quyết định c/d theo bằng ch�
 | max_ss_100C_1v60 | 1143 / 560 | 596 / 377 | 393 / 298 | 6.917584923 / 0.730467707 | 5.356316431 / 0.718522151 |
 | max_ff_n40C_1v95 | 59 / 559 | 3 / 374 | 4 / 293 | 14.975878739 / 0.044757310 | 14.551563921 / 0.044100058 |
 
-Mỗi góc giao đúng 208 tên ngoại lệ slew; cap không được miễn. Số ở bảng là
+Ở A/B, mỗi góc giao đúng 208 tên ngoại lệ slew; cap không được miễn. C có hai góc fast giao 207, xem kiểm cuối. Số ở bảng là
 chân vi phạm theo góc, không cộng chín góc thành chân vật lý. Tất cả metric
 STA cuối có setup/hold violation count bằng 0 ở cả A và B. Dùng số đầy đủ
 trong JSON để xét dấu, bảng chỉ làm tròn chín chữ số sau dấu phẩy.
@@ -252,3 +330,180 @@ tọa độ/hướng và khuôn 3300×3100 µm; nguồn RTL/firmware/SDC/SPEC kh
 D đã có cấu hình/prediction trước chạy, cha b để có biên setup rộng hơn;
 chỉ đổi CTS_CLK_MAX_WIRE_LENGTH 0→1000, giữ ngưỡng dữ liệu 300. Tới mốc
 này chưa dùng tag d, ngân sách 3/4. Không mở lượt thứ 5 dù d không đạt.
+
+## D: STA cuối đã xong, signoff toàn flow đang chờ
+
+| Góc | Slew thô / ngoài ngoại lệ | Cap | Setup ns | Hold ns |
+|---|---:|---:|---:|---:|
+| nom_tt_025C_1v80 | 210 / 2 | 228 | 11.834249471 | 0.223063574 |
+| nom_ss_100C_1v60 | 455 / 247 | 229 | 5.288242882 | 0.707657064 |
+| nom_ff_n40C_1v95 | 208 / 0 | 226 | 14.631578141 | 0.041751492 |
+| min_tt_025C_1v80 | 208 / 0 | 116 | 12.119859237 | 0.231463077 |
+| min_ss_100C_1v60 | 382 / 174 | 118 | 5.784802134 | 0.732031789 |
+| min_ff_n40C_1v95 | 208 / 0 | 114 | 14.881303722 | 0.051286532 |
+| max_tt_025C_1v80 | 218 / 10 | 283 | 11.640466698 | 0.207313950 |
+| max_ss_100C_1v60 | 559 / 351 | 284 | 4.992063793 | 0.685482357 |
+| max_ff_n40C_1v95 | 208 / 0 | 282 | 14.402598632 | 0.030384363 |
+
+D có setupmin +4,99206379252862 ns ở max_ss, CPU bank[4]→`_39703_`;
+holdmin +0,030384362552664818 ns ở max_ff, `_39529_`→`_39400_`.
+Chưa kết luận toàn flow khi KLayout/LVS chưa xong. Diode DB 2499, buffer
+9304 (+11 so b); target còn 70/267 slew, 233/501 cap, unmapped=0.
+Macro/neo/hướng/parity được đối chiếu như A/B/C, netlist tổng hợp giữ SHA nền.
+
+Nếu signoff cuối đủ, ưu tiên d làm bản bàn giao vì clock gốc đã sạch,
+biên setup/hold và mức vượt điện tốt hơn c, với ít hơn 5878 buffer và
+142 diode. C giữ làm phương án ít lỗi điện hơn: 329/269 so d 351/284.
+Không gọi d trội hơn c về mọi đại lượng. D có slew ngoài ngoại lệ tệ nhất
+1,247115 ns (wire182/A, limit 0,75) và cap lớn nhất 0,286196 pF
+(wire3499/X, limit 0,2); tỷ số vượt lớn nhất là 1,66282 lần slew và
+1,583780842 lần cap. Không còn nhóm >2 lần **ngoài ngoại lệ** ở d;
+208 chân ngoại lệ vẫn được giữ đủ trong các checks/CSV thô.
+
+### Clock: số đo và các chân còn lỗi ở D
+
+13 buffer clock mới trên 7 net; so DEF B/D lấy đúng tập instance mới,
+không gom mọi instance tên wire*. Cả 20 net chạm các buffer mới mang USE
+CLOCK. Trên đường hold max_ss cùng nguồn `_39529_` và đích `_39400_`, có
+3 buffer mới trước clkbuf_0_clk: wire3→wire2→wire1 (L52 ở 200 µm có 15).
+Không suy rằng mọi clock branch đều có ba buffer.
+
+Root input slew B→D: 2,579788→0,275655 ns; delay qua cell root:
+1,037345→0,446583 ns, dù tải root output 0,137125→0,142916 pF. Thời điểm
+root A/X: B 1,859887/2,897232 ns, D 1,836006/2,282589 ns; latency lá
+rise max B 7,157719→D 6,461084 ns. Đây là số đo trên path đã ghi và
+clock.rpt, không là chặn mọi root latency. Kết quả phù hợp việc chia dây
+làm cạnh ở input root sắc hơn, giảm delay qua cell đủ bù số repeater;
+không được suy từ lượt 200 µm thất bại rằng mọi cách sửa clock đều làm
+latency tăng. `clock-root-b-vs-d.json` và clock-latency-selected.json giữ nguồn.
+
+Cổng clk và root clkbuf_0_clk không còn lỗi slew/cap ở chín góc. Clock
+vẫn còn các chân dưới đây; giới hạn từ chính checks, không là ngoại lệ:
+
+| Kiểm | Chân | Limit | Actual tệ nhất | Góc |
+|---|---|---:|---:|---|
+| Slew ns | g_cpu_sram.u_cpu_ram.g_bank[5].u_macro/clk0 | 0,75 | 0,860001 | max_ss |
+| Cap pF | clkbuf_6_42__f_clk/X | 0,2 | 0,272568 | max_ss |
+| Cap pF | clkbuf_6_20__f_clk/X | 0,2 | 0,255003 | max_ff |
+| Cap pF | clkbuf_5_17_0_clk/X | 0,2 | 0,222456 | nom_ss |
+| Cap pF | max_length6/X | 0,2 | 0,208078 | max_tt |
+
+max_length6 là repeater thuộc nhánh clknet_6_0__leaf_clk, không ở chuỗi
+trước root trên path đã truy. Phần sửa hold sau CTS: B/D cùng 1920 endpoint,
+1961/1960 hold buffer; sau GRT cả hai cùng 2 endpoint/2 buffer. Không
+đổ toàn bộ số buffer hold vốn có cho 13 buffer clock mới. Collector D
+bổ sung log/state bước 32 chọn lọc; bản trích B riêng có SHA để đối chiếu.
+Đây là phép thu bổ sung, không sửa flow/config đang chạy.
+
+### Macro output và phần không được phép bỏ qua
+
+D có 51 chân output macro vi phạm cap trong hợp chín góc; mọi chân dưới
+đây có limit Liberty **0,02756 pF**, không được miễn. Tỷ số tệ nhất:
+tensor bank[7]/dout0[7] = 0,043649/0,02756 = 1,583780842. Model macro chỉ
+TT dùng lại ss/ff; không có model macro ss/ff đã đặc trưng. Bản trích
+Liberty/SHA ở macro-library-limits.txt; CSV riêng giữ từng góc/actual/limit.
+
+```text
+g_cpu_sram.u_cpu_ram.g_bank[0].u_macro: dout0[2], dout0[6], dout0[7], dout0[11], dout0[13], dout0[28]
+g_cpu_sram.u_cpu_ram.g_bank[2].u_macro: dout0[9], dout0[10]
+g_cpu_sram.u_cpu_ram.g_bank[3].u_macro: dout0[1], dout0[4], dout0[8], dout0[9], dout0[11]
+g_cpu_sram.u_cpu_ram.g_bank[4].u_macro: dout0[3], dout0[4], dout0[5], dout0[6], dout0[10], dout0[21], dout0[22], dout0[23], dout0[24], dout0[25]
+g_cpu_sram.u_cpu_ram.g_bank[7].u_macro: dout0[4], dout0[7], dout0[9], dout0[10]
+g_tensor_sram.u_tensor_ram.g_bank[3].u_macro: dout0[5], dout0[21], dout0[23]
+g_tensor_sram.u_tensor_ram.g_bank[4].u_macro: dout0[1], dout0[3], dout0[6], dout0[8], dout0[18], dout0[19], dout0[24], dout0[28]
+g_tensor_sram.u_tensor_ram.g_bank[5].u_macro: dout0[1], dout0[16], dout0[18]
+g_tensor_sram.u_tensor_ram.g_bank[6].u_macro: dout0[4], dout0[24], dout0[27], dout0[30]
+g_tensor_sram.u_tensor_ram.g_bank[7].u_macro: dout0[4], dout0[5], dout0[7], dout0[28], dout0[29], dout0[30]
+```
+
+Ở max_ss còn 287 chân slew nhóm khác, 63 tới macro, 1 clock; cap 122
+nhóm khác, 107 tới macro, 51 từ macro, 4 clock. Vì vậy **không chỉ còn
+clock gốc và cap output macro**: vẫn có 350 chân slew ngoài clock và 229
+cap ở driver cell thường ngoài clock. Không có căn cứ kết luận một biến
+không bao giờ chạm output macro: c đã giảm nhóm output xuống 36, còn d 51.
+Các số này được bàn giao để Quân quyết phạm vi việc tiếp theo; thêm riêng
+ngoại lệ clock/output macro không đủ đưa điện về 0. **Không sửa SPEC.**
+
+Đã đối chiếu 16 file SDC sinh chung của T040/A/B/C/D: trùng byte toàn bộ;
+STA cuối cả năm lượt đọc cùng base.sdc trong image ghim. DEF cuối cả năm
+lượt giữ nguyên 16 macro FIXED, tọa độ/hướng và khuôn 3300×3100 µm.
+Bằng chứng: timing-constraints-check.json và frozen-floorplan-check.json.
+
+Lỗi tra cứu bổ sung: một lệnh lấy mọi instance tên wire* làm buffer
+clock mới nên gom cả buffer dữ liệu có sẵn, xuất nhiều dòng; đã dừng đúng
+session chỉ đọc đó bằng Ctrl-C, không dừng OpenLane, không dùng kết quả.
+Đã sửa cách truy bằng hiệu tập component D−B ở stage30, nhận đúng 13
+instance và kiểm 20 net CLOCK. Không tính lệnh đọc này là một lượt flow.
+
+Query riêng D đủ chín góc/exit0/marker, không dùng input hold thay global hold:
+
+- input: +4.443036079 ns ở max_ss_100C_1v60, resetn (input port clocked by clk) → _39392_ (rising edge-triggered flip-flop clocked by clk).
+- macro: +0.449871719 ns ở min_ff_n40C_1v95, _40310_ (rising edge-triggered flip-flop clocked by clk) → g_cpu_sram.u_cpu_ram.g_bank[2].u_macro.
+
+
+## D hoàn tất; dừng T042 — 2026-11-15T15:51:41.387630+00:00
+
+D chạy 14:42:48.555058–15:44:29.071958 UTC, mã flow gốc 2; chỉ deferred
+max slew/max cap, không có dòng deferred khác. Collector T042 exit 1 vì
+(e) chưa đạt và (a) còn thiếu Magic. Kernel trước/sau exit0, nối tiếp,
+không OOM mới. Antenna sau reroute cuối 0 net/0 pin, routing DRC 0;
+KLayout đủ 249 rule/0 item, Total elapsed 1325,190 s; LVS khớp duy nhất,
+0 khác biệt, có LVS Done. Metric STA cuối trùng stage53 đủ 9 góc, số path
+setup/hold vi phạm và thực xuất đều 0. Không mượn signoff của b/c.
+
+D: slew 559 thô/351 ngoài 208 ngoại lệ ở max_ss, cap 284; setupmin
++4,99206379252862 ns tại max_ss (CPU bank[4]→_39703_), holdmin
++0,030384362552664818 ns tại max_ff (_39529_→_39400_), hơn T040
++0,005937694948229745 ns. Diode 2499; buffer 9304 (+11 so b).
+Target cố định T040 còn 70/267 slew, 233/501 cap, unmapped 0; không đổi neo/
+hướng/parity. Query input holdmin +4,443036079 ns, macro +0,449871719 ns.
+
+Chấm prediction d: mọi chặn đã ghi đúng, **trừ clock cap 4>3 chân/góc**.
+Cụ thể slew 351≤450, cap 284≤300, target 70≤90/233≤250, slew tệ nhất
+1,247115≤1,50ns, cap 0,286196≤0,35pF, setup≥3/hold≥0,005ns,
+diode≤3000, buffer+11 nằm [-300,+800], clock slew1≤3; input≥1/macro≥0ns;
+root input/output 1,836006/2,282589≤4/5ns, leaf rise max 6,461084≤9,5ns;
+antenna/DRC/LVS đạt số 0 đã hứa. Xem prediction-comparison.json nguyên vẹn.
+
+**KẾT QUẢ: KHÔNG ĐẠT. Dùng đủ 4/4 lượt; không chạy lượt thứ 5.**
+Chọn d làm bản bàn giao: giữ (b)–(d) và KLayout, clock gốc sạch, biên
+setup/hold lớn hơn c, ít hơn 5878 buffer và 142 diode, không còn nhóm vượt
+>2 lần ngoài ngoại lệ. C giữ làm phương án ít chân lỗi hơn (329/269 so
+351/284); không nói d tốt hơn c về mọi đại lượng. Cấu hình mặc định, RTL,
+firmware, SDC, SPEC và floorplan không đổi. selected.json ghi rõ lựa chọn/
+GDS fingerprint; selected-config.json trùng input d, không đổi config nền.
+
+(a) chưa kiểm đủ: Magic ngoài macro chưa chạy trên GDS này, không dùng
+06L thay. (e) không đạt cả mục tiêu về 0; còn lỗi driver cell thường/diode,
+không chỉ clock/output macro. Clock còn 1 slew và 4 cap trên các chân cụ thể
+đã ghi BAOCAO/CSV; macro output còn 51 cap, Liberty limit 0,02756 pF.
+Thêm riêng ngoại lệ clock gốc hoặc cap macro không đủ đạt; không tự sửa SPEC.
+Giới hạn TT-only macro/năm rule SRAM bị loại/Magic không kết luận bên
+trong macro vẫn giữ. Không báo đóng T042 hoặc Level 2; chờ tài khoản còn
+lại rà độc lập cuối, Claude duyệt cuối. Không push.
+
+
+## Làm rõ giao ngoại lệ ở kiểm cuối
+
+Tập đủ điều kiện ngoại lệ vẫn đúng 208 tên addr0/wmask0 và chỉ slew.
+C ở nom_ff và min_ff chỉ có 207 tên trong bảng slew vi phạm: chân
+`g_cpu_sram.u_cpu_ram.g_bank[5].u_macro/addr0[2]` (xem danh sách thực
+trong exception-intersections.json) không được tự động tính là một lỗi
+đã miễn nếu không có hàng vi phạm. Mỗi góc ấy raw 210, giao 207, ngoài
+ngoại lệ 3; không phải 210−208=2. Collector/CSV/corner table đã dùng giao
+theo tên và có đúng số 3 trước khi kiểm cuối; không sửa các số kết quả.
+Lệnh tự kiểm cuối ban đầu giả định mọi góc luôn giao 208 nên assert dừng;
+đã thay bằng so đúng tập tên thực và lưu số giao từng góc. A/B/D thực tế
+giao 208 ở cả chín góc. Cap không có ngoại lệ ở bất kỳ góc nào.
+
+
+## Xác nhận bàn giao
+
+Kiểm nhất quán cuối đã qua sau khi sửa giả định audit về giao ngoại lệ C.
+Bằng chứng: final-validation.json, validation-core.json, exception-intersections.json,
+selected.json và hai CSV corner. Không còn Docker flow/query hoạt động khi
+kiểm sau kết thúc. Chỉ compile/check nhẹ và đọc bằng chứng, không mở thêm flow.
+Bộ báo cáo hiện khoảng 38 MB theo du (gồm đủ bốn lượt), không còn log thô
+>1 MB; đã bỏ 191.059.081 byte log cũ, không viết lại lịch sử Git.
+Chỉ commit trên claude/keen-ptolemy-87e1d3, không ghi công AI, không push.
+Rà độc lập kết quả cuối vẫn để tài khoản kia làm; không tự đóng Level 2.

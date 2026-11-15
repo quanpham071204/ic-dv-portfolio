@@ -1008,3 +1008,59 @@ tọa độ/hướng và khuôn 3300×3100 µm; nguồn RTL/firmware/SDC/SPEC kh
 D đã có cấu hình/prediction trước chạy, cha b để có biên setup rộng hơn;
 chỉ đổi CTS_CLK_MAX_WIRE_LENGTH 0→1000, giữ ngưỡng dữ liệu 300. Tới mốc
 này chưa dùng tag d, ngân sách 3/4. Không mở lượt thứ 5 dù d không đạt.
+
+
+### D hoàn tất; dừng T042 — 2026-11-15T15:51:41.387630+00:00
+
+D chạy 14:42:48.555058–15:44:29.071958 UTC, mã flow gốc 2; chỉ deferred
+max slew/max cap, không có dòng deferred khác. Collector T042 exit 1 vì
+(e) chưa đạt và (a) còn thiếu Magic. Kernel trước/sau exit0, nối tiếp,
+không OOM mới. Antenna sau reroute cuối 0 net/0 pin, routing DRC 0;
+KLayout đủ 249 rule/0 item, Total elapsed 1325,190 s; LVS khớp duy nhất,
+0 khác biệt, có LVS Done. Metric STA cuối trùng stage53 đủ 9 góc, số path
+setup/hold vi phạm và thực xuất đều 0. Không mượn signoff của b/c.
+
+D: slew 559 thô/351 ngoài 208 ngoại lệ ở max_ss, cap 284; setupmin
++4,99206379252862 ns tại max_ss (CPU bank[4]→_39703_), holdmin
++0,030384362552664818 ns tại max_ff (_39529_→_39400_), hơn T040
++0,005937694948229745 ns. Diode 2499; buffer 9304 (+11 so b).
+Target cố định T040 còn 70/267 slew, 233/501 cap, unmapped 0; không đổi neo/
+hướng/parity. Query input holdmin +4,443036079 ns, macro +0,449871719 ns.
+
+Chấm prediction d: mọi chặn đã ghi đúng, **trừ clock cap 4>3 chân/góc**.
+Cụ thể slew 351≤450, cap 284≤300, target 70≤90/233≤250, slew tệ nhất
+1,247115≤1,50ns, cap 0,286196≤0,35pF, setup≥3/hold≥0,005ns,
+diode≤3000, buffer+11 nằm [-300,+800], clock slew1≤3; input≥1/macro≥0ns;
+root input/output 1,836006/2,282589≤4/5ns, leaf rise max 6,461084≤9,5ns;
+antenna/DRC/LVS đạt số 0 đã hứa. Xem prediction-comparison.json nguyên vẹn.
+
+**KẾT QUẢ: KHÔNG ĐẠT. Dùng đủ 4/4 lượt; không chạy lượt thứ 5.**
+Chọn d làm bản bàn giao: giữ (b)–(d) và KLayout, clock gốc sạch, biên
+setup/hold lớn hơn c, ít hơn 5878 buffer và 142 diode, không còn nhóm vượt
+>2 lần ngoài ngoại lệ. C giữ làm phương án ít chân lỗi hơn (329/269 so
+351/284); không nói d tốt hơn c về mọi đại lượng. Cấu hình mặc định, RTL,
+firmware, SDC, SPEC và floorplan không đổi. selected.json ghi rõ lựa chọn/
+GDS fingerprint; selected-config.json trùng input d, không đổi config nền.
+
+(a) chưa kiểm đủ: Magic ngoài macro chưa chạy trên GDS này, không dùng
+06L thay. (e) không đạt cả mục tiêu về 0; còn lỗi driver cell thường/diode,
+không chỉ clock/output macro. Clock còn 1 slew và 4 cap trên các chân cụ thể
+đã ghi BAOCAO/CSV; macro output còn 51 cap, Liberty limit 0,02756 pF.
+Thêm riêng ngoại lệ clock gốc hoặc cap macro không đủ đạt; không tự sửa SPEC.
+Giới hạn TT-only macro/năm rule SRAM bị loại/Magic không kết luận bên
+trong macro vẫn giữ. Không báo đóng T042 hoặc Level 2; chờ tài khoản còn
+lại rà độc lập cuối, Claude duyệt cuối. Không push.
+
+
+### Làm rõ giao ngoại lệ ở kiểm cuối
+
+Tập đủ điều kiện ngoại lệ vẫn đúng 208 tên addr0/wmask0 và chỉ slew.
+C ở nom_ff và min_ff chỉ có 207 tên trong bảng slew vi phạm: chân
+`g_cpu_sram.u_cpu_ram.g_bank[5].u_macro/addr0[2]` (xem danh sách thực
+trong exception-intersections.json) không được tự động tính là một lỗi
+đã miễn nếu không có hàng vi phạm. Mỗi góc ấy raw 210, giao 207, ngoài
+ngoại lệ 3; không phải 210−208=2. Collector/CSV/corner table đã dùng giao
+theo tên và có đúng số 3 trước khi kiểm cuối; không sửa các số kết quả.
+Lệnh tự kiểm cuối ban đầu giả định mọi góc luôn giao 208 nên assert dừng;
+đã thay bằng so đúng tập tên thực và lưu số giao từng góc. A/B/D thực tế
+giao 208 ở cả chín góc. Cap không có ngoại lệ ở bất kỳ góc nào.
