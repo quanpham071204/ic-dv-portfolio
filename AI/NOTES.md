@@ -122,3 +122,9 @@
 - Lỗi thao tác ghi rõ trong báo cáo: Docker cần chạy ngoài sandbox; truy A đầu gõ sai tên stage 51; helper mới thiếu ngoặc; chấm tạm đụng summary trung gian của collector. Đã sửa/chạy lại phần tương ứng, không dùng lần lỗi làm bằng chứng đạt.
 
 - B đã kết thúc 13:32:09 UTC, flow 2 chỉ slew/cap; collector 1 là KHÔNG ĐẠT T042, đủ hồ sơ. Antenna/routing/KLayout/LVS sạch, 249 rule, KLayout 1351,570 s, không OOM mới; (b)–(d) đạt, (a) thiếu Magic, (e) chưa đạt. Chấm toàn bộ prediction b vào JSON và EXPERIMENTS; chuẩn bị commit rồi chạy c ngưỡng 150 µm với tag mới.
+
+- Commit d72090e lưu dọn log/kết quả b/prediction c, không có ghi công AI, chưa push. C bắt đầu 13:35:47.249686 UTC từ commit này, tag soc-25mhz-T042-c mới, other_containers rỗng; xác nhận input chỉ đổi ngưỡng 300→150 và prediction khớp commit. Đã dùng 3/4 lượt, chưa mở d.
+
+- C xong STA cuối: max slew ngoài ngoại lệ 329, cap269, setupmin +0,2345359528528236 ns, holdmin +0,012309709155976236 ns, 9 góc không path âm. Buffer15182 (+5889 so b), diode2641; target18/222, unmapped0. Điện cải thiện ít hơn dự đoán nhưng setup mất hơn5,12ns. Đã ghi prediction d dùng cha b, chỉ CTS_CLK_MAX_WIRE_LENGTH0→1000; chưa chạy khi c đang signoff. Thêm clock_t042.py đọc report gốc, lưu đúng phiên bản nguồn phân tích A/B/C; không sửa flow/config đang chạy.
+
+- C hoàn tất 14:39:14 UTC, flow 2 chỉ deferred slew/cap; collector 1 vì chưa đạt T042. Antenna, routing/KLayout DRC và LVS sạch; 249 rule/0 item, KLayout 1316,350 s, không OOM mới. C giữ (b)–(d), Magic chưa kiểm. Đã chấm toàn bộ prediction c vào JSON/EXPERIMENTS; không giảm ngưỡng tiếp vì setupmin chỉ +0,234536 ns. Chuẩn bị commit c và prediction d: cha b, một biến CTS 0→1000 µm; chưa tiêu lượt 4.

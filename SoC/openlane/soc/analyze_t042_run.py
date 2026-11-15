@@ -36,8 +36,9 @@ def main():
     baseline_synthesis = one(baseline_run, "*-yosys-synthesis/*.v")
     assert digest(synthesis) == digest(baseline_synthesis), "Synthesis changed; inspect anchors explicitly"
     shutil.copyfile(run / "resolved.json", out / "resolved.json")
-    if not (out / "finished.txt").exists():
+    if not (out / "finished.txt").exists() or not (out / "metrics.json").exists():
         (out / "metrics.json").write_text(json.dumps(final["metrics"], indent=2) + "\n")
+    if not (out / "finished.txt").exists():
         (out / "sta-analysis-before-flow-finish.json").write_text(json.dumps({
             "scope": "Final STA stage completed; whole flow has not finished. Not signoff acceptance.",
             "state_out_sha256": digest(sta / "state_out.json")}, indent=2) + "\n")
@@ -63,6 +64,10 @@ def main():
     result = subprocess.run(commands[-1], capture_output=True, text=True)
     (out / "target-trace-execution.txt").write_text(result.stdout + result.stderr)
     assert result.returncode == 0, result.stderr
+    sources = out / "analysis-source-used"
+    sources.mkdir(exist_ok=True)
+    for name in ("analyze_t042_run.py", "extract_t042.py", "analyze_t042.py", "trace_t042_targets.py"):
+        shutil.copyfile(Path(__file__).with_name(name), sources / name)
     (out / "analysis-provenance.json").write_text(json.dumps({
         "commands": commands, "source_sha256": {str(p): digest(p) for p in
             [source_odb, baseline_odb, wires, synthesis, sta / "state_out.json",

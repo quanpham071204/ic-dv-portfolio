@@ -1,0 +1,185 @@
+SOURCE /nix/store/ss2cw3sxbrwwx9jl0rrppbw4kgcmgi2n-python3-3.11.9-env/lib/python3.11/site-packages/openlane/scripts/openroad/rsz_timing_postgrt.tcl SHA-256 38395e37fdbb60816cd504c5aad73b1886dedd40434051de0bf1a12ca3039672
+1: # Copyright 2020-2023 Efabless Corporation
+2: #
+3: # Licensed under the Apache License, Version 2.0 (the "License");
+4: # you may not use this file except in compliance with the License.
+5: # You may obtain a copy of the License at
+6: #
+7: #      http://www.apache.org/licenses/LICENSE-2.0
+8: #
+9: # Unless required by applicable law or agreed to in writing, software
+10: # distributed under the License is distributed on an "AS IS" BASIS,
+11: # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+12: # See the License for the specific language governing permissions and
+13: # limitations under the License.
+14: source $::env(SCRIPTS_DIR)/openroad/common/io.tcl
+15: source $::env(SCRIPTS_DIR)/openroad/common/resizer.tcl
+16: 
+17: load_rsz_corners
+18: read_current_odb
+19: 
+20: set_propagated_clock [all_clocks]
+21: 
+22: set_dont_touch_objects
+23: 
+24: # set rc values
+25: source $::env(SCRIPTS_DIR)/openroad/common/set_rc.tcl
+26: 
+27: # (Re-)GRT and Estimate Parasitics
+28: # Temporarily always enabled: https://github.com/The-OpenROAD-Project/OpenROAD/issues/5590
+29: #if { $::env(GRT_RESIZER_RUN_GRT) } {
+30: source $::env(SCRIPTS_DIR)/openroad/common/grt.tcl
+31: # }
+32: estimate_parasitics -global_routing
+33: 
+34: # Resize
+35: set setup_args [list]
+36: lappend setup_args -verbose
+37: lappend setup_args -setup
+38: lappend setup_args -setup_margin $::env(GRT_RESIZER_SETUP_SLACK_MARGIN)
+39: lappend setup_args -max_buffer_percent $::env(GRT_RESIZER_SETUP_MAX_BUFFER_PCT)
+40: if { $::env(GRT_RESIZER_GATE_CLONING) != 1 } {
+41:     lappend setup_args -skip_gate_cloning
+42: }
+43: 
+44: set hold_args [list]
+45: lappend hold_args -verbose
+46: lappend hold_args -hold
+47: lappend hold_args -setup_margin $::env(GRT_RESIZER_SETUP_SLACK_MARGIN)
+48: lappend hold_args -hold_margin $::env(GRT_RESIZER_HOLD_SLACK_MARGIN)
+49: lappend hold_args -max_buffer_percent $::env(GRT_RESIZER_HOLD_MAX_BUFFER_PCT)
+50: if { $::env(GRT_RESIZER_ALLOW_SETUP_VIOS) == 1 } {
+51:     lappend hold_args -allow_setup_violations
+52: }
+53: 
+54: if { $::env(GRT_RESIZER_FIX_HOLD_FIRST) == 1 } {
+55:     repair_timing {*}$hold_args
+56:     repair_timing {*}$setup_args
+57: } else {
+58:     repair_timing {*}$setup_args
+59:     repair_timing {*}$hold_args
+60: }
+61: 
+62: # Re-DPL and GRT
+63: source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
+64: unset_dont_touch_objects
+65: if { $::env(GRT_RESIZER_RUN_GRT) } {
+66:     source $::env(SCRIPTS_DIR)/openroad/common/grt.tcl
+67: }
+68: 
+69: 
+70: write_views
+
+SOURCE /nix/store/ss2cw3sxbrwwx9jl0rrppbw4kgcmgi2n-python3-3.11.9-env/lib/python3.11/site-packages/openlane/steps/openroad.py SHA-256 8f708f42e44a7b97febaf4e2ad51909942ff2982a61bb197069113a97f61940a
+2320:     id = "OpenROAD.ResizerTimingPostGRT"
+2321:     name = "Resizer Timing Optimizations (Post-Global Routing)"
+2322: 
+2323:     config_vars = ResizerStep.config_vars + [
+2324:         Variable(
+2325:             "GRT_RESIZER_HOLD_SLACK_MARGIN",
+2326:             Decimal,
+2327:             "Specifies a time margin for the slack when fixing hold violations. Normally the resizer will stop when it reaches zero slack. This option allows you to overfix.",
+2328:             default=0.05,
+2329:             units="ns",
+2330:             deprecated_names=["GLB_RESIZER_HOLD_SLACK_MARGIN"],
+2331:         ),
+2332:         Variable(
+2333:             "GRT_RESIZER_SETUP_SLACK_MARGIN",
+2334:             Decimal,
+2335:             "Specifies a time margin for the slack when fixing setup violations.",
+2336:             default=0.025,
+2337:             units="ns",
+2338:             deprecated_names=["GLB_RESIZER_SETUP_SLACK_MARGIN"],
+2339:         ),
+2340:         Variable(
+2341:             "GRT_RESIZER_HOLD_MAX_BUFFER_PCT",
+2342:             Decimal,
+2343:             "Specifies a max number of buffers to insert to fix hold violations. This number is calculated as a percentage of the number of instances in the design.",
+2344:             default=50,
+2345:             units="%",
+2346:             deprecated_names=["GLB_RESIZER_HOLD_MAX_BUFFER_PERCENT"],
+2347:         ),
+2348:         Variable(
+2349:             "GRT_RESIZER_SETUP_MAX_BUFFER_PCT",
+2350:             Decimal,
+2351:             "Specifies a max number of buffers to insert to fix setup violations. This number is calculated as a percentage of the number of instances in the design.",
+2352:             default=50,
+
+SOURCE /nix/store/ss2cw3sxbrwwx9jl0rrppbw4kgcmgi2n-python3-3.11.9-env/lib/python3.11/site-packages/openlane/steps/openroad.py SHA-256 8f708f42e44a7b97febaf4e2ad51909942ff2982a61bb197069113a97f61940a
+2010:     accommodate the new cells.
+2011:     """
+2012: 
+2013:     id = "OpenROAD.CTS"
+2014:     name = "Clock Tree Synthesis"
+2015: 
+2016:     config_vars = (
+2017:         OpenROADStep.config_vars
+2018:         + dpl_variables
+2019:         + [
+2020:             Variable(
+2021:                 "CTS_SINK_CLUSTERING_SIZE",
+2022:                 int,
+2023:                 "Specifies the maximum number of sinks per cluster.",
+2024:                 default=25,
+2025:             ),
+2026:             Variable(
+2027:                 "CTS_SINK_CLUSTERING_MAX_DIAMETER",
+2028:                 Decimal,
+2029:                 "Specifies maximum diameter of the sink cluster.",
+2030:                 default=50,
+2031:                 units="µm",
+2032:             ),
+2033:             Variable(
+2034:                 "CTS_CLK_MAX_WIRE_LENGTH",
+2035:                 Decimal,
+2036:                 "Specifies the maximum wire length on the clock net.",
+2037:                 default=0,
+2038:                 units="µm",
+2039:             ),
+2040:             Variable(
+2041:                 "CTS_DISABLE_POST_PROCESSING",
+2042:                 bool,
+2043:                 "Specifies whether or not to disable post cts processing for outlier sinks.",
+2044:                 default=False,
+2045:             ),
+2046:             Variable(
+2047:                 "CTS_DISTANCE_BETWEEN_BUFFERS",
+2048:                 Decimal,
+2049:                 "Specifies the distance between buffers when creating the clock tree.",
+2050:                 default=0,
+2051:                 units="µm",
+2052:             ),
+2053:             Variable(
+2054:                 "CTS_CORNERS",
+2055:                 Optional[List[str]],
+2056:                 "A list of fully-qualified IPVT corners to use during clock tree synthesis. If unspecified, the value for `STA_CORNERS` from the PDK will be used.",
+2057:             ),
+2058:             Variable(
+2059:                 "CTS_ROOT_BUFFER",
+2060:                 str,
+2061:                 "Defines the cell inserted at the root of the clock tree. Used in CTS.",
+2062:                 pdk=True,
+2063:             ),
+2064:             Variable(
+2065:                 "CTS_CLK_BUFFERS",
+2066:                 List[str],
+2067:                 "Defines the list of clock buffers to be used in CTS.",
+2068:                 deprecated_names=["CTS_CLK_BUFFER_LIST"],
+2069:                 pdk=True,
+2070:             ),
+2071:             Variable(
+2072:                 "CTS_MAX_CAP",
+2073:                 Optional[Decimal],
+2074:                 "Overrides the maximum capacitance CTS characterization will test. If omitted, the capacitance is extracted from the lib information of the buffers in CTS_CLK_BUFFERS.",
+2075:                 units="pF",
+2076:             ),
+2077:             Variable(
+2078:                 "CTS_MAX_SLEW",
+2079:                 Optional[Decimal],
+2080:                 "Overrides the maximum transition time CTS characterization will test. If omitted, the slew is extracted from the lib information of the buffers in CTS_CLK_BUFFERS.",
+2081:                 units="ns",
+2082:             ),
+2083:         ]
+2084:     )
+2085: 
+

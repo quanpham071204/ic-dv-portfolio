@@ -2,8 +2,8 @@
 
 KẾT QUẢ: ĐANG THỰC HIỆN, chưa đạt T042/Level 2.
 Tiếp nhận ngày 2026-11-15 từ HEAD `bdb2353`, nhánh `claude/keen-ptolemy-87e1d3`.
-Đã dùng 2/4 lượt: `soc-25mhz-T042-a`, `soc-25mhz-T042-b`; còn tối đa c, d.
-A/B đã thu đủ kết quả; c chuẩn bị ngưỡng 150 µm, chưa chạy tại mốc báo cáo này.
+Đã dùng 3/4 lượt: `soc-25mhz-T042-a`, `-b`, `-c`; còn tối đa d.
+A/B/C đã thu đủ kết quả; d chuẩn bị với cha b và ngưỡng clock 1.000 µm.
 Người viết từ phiên này là người làm; tài khoản còn lại rà kết quả cuối, Claude duyệt cuối.
 Không sửa SPEC, RTL, SDC, floorplan hoặc cấu hình nền; không push.
 
@@ -169,3 +169,86 @@ hash lúc chạy flow phải bằng hash công cụ phân tích được bổ su
 B được giữ làm phương án quay về có timing/signoff đạt các phần đã kiểm;
 chưa dùng nó để báo đạt T042. Đủ điều kiện chạy c theo prediction đã ghi
 trước đó; tag c vẫn chưa dùng tại mốc chấm này.
+
+## C: STA cuối đã xong, toàn flow đang chờ signoff (14:17 UTC)
+
+| Góc | Slew thô / ngoài ngoại lệ | Cap | Setup ns | Hold ns |
+|---|---:|---:|---:|---:|
+| nom_tt_025C_1v80 | 211 / 3 | 213 | 9.382244580 | 0.175764297 |
+| nom_ss_100C_1v60 | 311 / 103 | 216 | 0.796358557 | 0.641528626 |
+| nom_ff_n40C_1v95 | 210 / 3 | 211 | 12.845286087 | 0.018180125 |
+| min_tt_025C_1v80 | 211 / 3 | 110 | 9.978272713 | 0.223458147 |
+| min_ss_100C_1v60 | 226 / 18 | 112 | 1.863728780 | 0.722698366 |
+| min_ff_n40C_1v95 | 210 / 3 | 109 | 13.249858474 | 0.046328276 |
+| max_tt_025C_1v80 | 211 / 3 | 269 | 9.058915652 | 0.166882513 |
+| max_ss_100C_1v60 | 537 / 329 | 269 | 0.234535953 | 0.641075655 |
+| max_ff_n40C_1v95 | 211 / 3 | 265 | 12.609005752 | 0.012309709 |
+
+C có setupmin +0,2345359528528236 ns, max_ss, tensor SRAM bank[1]
+→`_40115_`; holdmin +0,012309709155976236 ns, max_ff,
+`_40141_`→`_41554_`. Dương ở cả chín góc nhưng biên setup giảm hơn 5,12 ns
+so b. Diode 2641; buffer 15182 (+5889 so b), vượt prediction +1000…4500;
+stage36 chèn 8776 buffer (b 2836), stage39 sửa 18 endpoint và thêm 18
+hold buffer theo ước lượng GRT. Không coi số này là đã kiểm đủ toàn flow.
+
+Target T040 còn lỗi: 18/267 slew (đúng chặn ≤55), 222/501 cap (sai ≤190),
+unmapped=0, không đổi chức năng/hướng neo hoặc parity. Slew toàn thiết kế
+329>280 và cap269>220 sai prediction. Nhóm tới macro đã giảm mạnh,
+nhưng vẫn có 318 chân slew nhóm khác (đa số diode/cell thường), 2 tới macro,
+9 clock ở max_ss; cap 224 khác, 36 từ macro, 9 clock. C không chỉ còn
+clock gốc/output macro, nên thêm riêng các ngoại lệ ấy không đủ đạt (e).
+Cũ sạch không đồng nghĩa toàn bộ các đoạn mới sạch; chấm toàn thiết kế
+và target riêng, không thay định nghĩa target để kết quả đẹp hơn.
+
+Query riêng c đủ chín góc/exit0/marker: input/resetn holdmin
++4,927060127 ns (max_ss), macro holdmin +0,532196283 ns (min_ff).
+Clock max_ss trên đường hold đầu: root input/output 1,954430/3,017400 ns;
+latency lá rise 5,819305–7,348372 ns. `clock_t042.py` tái xuất cùng phép đo
+A/B/C, thêm SHA nguồn; A/B giữ nguyên các số và hash report đã đo trước.
+
+D dự kiến là lượt cuối, **cha b**, không tích lũy c: giữ maxwire dữ liệu
+300 µm để có setup +5,356 ns, chỉ đổi CTS_CLK_MAX_WIRE_LENGTH 0→1000 µm.
+Không hạ tiếp 150→75 khi c đã gần hết setup margin. Biến CTS đã tra trong
+đúng image; prediction có giờ ở EXPERIMENTS (14:12:39 UTC), gồm cả latency
+gốc/lá, input/macro hold và lỗi clock. Không lặp 200 µm từng hỏng ở L52.
+D chưa chạy; chỉ chạy sau khi c kết thúc/thu đủ. Nếu d âm timing, giữ riêng
+và quay về ứng viên b/c còn giữ các kiểm, không có lượt thứ năm.
+
+Sửa một trường hợp khởi tạo của helper phân tích: khi whole flow đã xong
+nhưng thư mục thu chưa có metrics.json, lấy metrics STA làm đầu vào phân
+loại trước collector đầy đủ; trước đây helper bỏ qua trường hợp này.
+Đã compile và chạy helper mới trên snapshot c; bản nguồn A/B đã dùng được
+lưu riêng và khớp SHA cũ, C tự chụp nguồn phân tích. Đây là công cụ đọc/
+phân tích bổ sung sau khởi chạy, không đổi script flow đang chạy.
+
+
+## C hoàn tất và chấm prediction — 2026-11-15T14:41:42.584598+00:00
+
+C chạy 13:35:47.249686–14:39:14.506359 UTC, flow exit 2 chỉ deferred
+slew/cap; collector T042 exit 1 vì (e) không đạt và Magic chưa kiểm,
+không phải thiếu bằng chứng. Antenna cuối 0 net/0 pin, routing DRC 0,
+KLayout 249 rule/0 item với Total elapsed 1316,350 s, LVS khớp duy nhất/
+0 khác biệt và LVS Done. Kernel trước/sau nối tiếp, không OOM mới.
+STA cuối đủ chín góc, 0 path setup/hold vi phạm khớp số path thực xuất.
+C giữ (b)–(d) và KLayout; (a) chưa đủ Magic, (e) không đạt.
+
+Chấm nguyên prediction c: slew 329>280 SAI; cap 269>220 SAI;
+target slew 18≤55 ĐÚNG, target cap 222>190 SAI; worst slew
+2,710904≤3,10 ns và cap0,474844≤0,49 pF ĐÚNG; setupmin
+0,2345359528528236<3 ns SAI; holdmin 0,012309709155976236≥0,005 ns ĐÚNG;
+diode 2641≤4000 ĐÚNG; buffer tăng 5889>4500 SAI; antenna/DRC/LVS đúng
+các số 0 đã hứa. Chi tiết: attempt-c/prediction-comparison.json.
+So T040 holdmin giảm 0,012136958448458838 ns; không làm tròn thành 0
+hoặc lấy input holdmin +4,927 ns để thay worst hold toàn thiết kế.
+
+C cap output macro còn 36 chân (b 53), nên không khẳng định biến dữ liệu
+hoàn toàn không chạm output macro. Tuy nhiên còn 224 driver cell thường
+và 318 chân slew nhóm khác ở max_ss; không có cơ sở thêm riêng ngoại lệ
+clock gốc/output macro rồi coi đạt toàn thiết kế. Danh sách chính xác
+chân/limit/actual/góc có trong CSV chọn riêng và macro-output-cap-pins.txt.
+Floorplan-check trên DEF cuối T040/A/B/C khớp toàn bộ 16 macro FIXED,
+tọa độ/hướng và khuôn 3300×3100 µm; nguồn RTL/firmware/SDC/SPEC không đổi.
+
+D đã có cấu hình/prediction trước chạy, cha b để có biên setup rộng hơn;
+chỉ đổi CTS_CLK_MAX_WIRE_LENGTH 0→1000, giữ ngưỡng dữ liệu 300. Tới mốc
+này chưa dùng tag d, ngân sách 3/4. Không mở lượt thứ 5 dù d không đạt.

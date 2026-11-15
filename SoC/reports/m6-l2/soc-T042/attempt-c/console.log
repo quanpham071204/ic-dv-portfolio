@@ -1,0 +1,1287 @@
+[13:35:48] [I] Loading the design configuration file has generated config.py:716
+               the following warnings:                                          
+[13:35:48] [W] Key 'PL_MACRO_HALO' provided is unused by the       config.py:720
+               current flow.                                                    
+[13:35:48] [I] Starting a new run of the 'SoCT040' flow with the tag flow.py:628
+               'soc-25mhz-T042-c'.                                              
+[13:35:48] [I] Starting…                                       sequential.py:294
+[13:35:48] [I] Gating variable for step 'Verilator.Lint' set   sequential.py:317
+               to 'False'- the step will be skipped.                            
+[13:35:48] [I] Skipping step 'Verilator Lint'…                 sequential.py:325
+[13:35:48] [I] Gating variable for step                        sequential.py:317
+               'Checker.LintTimingConstructs' set to 'False'-                   
+               the step will be skipped.                                        
+[13:35:48] [I] Skipping step 'Lint Timing Error Checker'…      sequential.py:325
+[13:35:48] [I] Gating variable for step 'Checker.LintErrors'   sequential.py:317
+               set to 'False'- the step will be skipped.                        
+[13:35:48] [I] Skipping step 'Lint Errors Checker'…            sequential.py:325
+[13:35:48] [I] Gating variable for step 'Checker.LintWarnings' sequential.py:317
+               set to 'False'- the step will be skipped.                        
+[13:35:48] [I] Skipping step 'Lint Warnings Checker'…          sequential.py:325
+[13:35:48] [V] Running 'Yosys.JsonHeader' at                        step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/01-yosys-jsonhea             
+               der'…                                                            
+[13:35:48] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/01-yosys-jsonhea             
+               der/yosys-jsonheader.log'…                                       
+[13:35:49] [V] Running 'Yosys.Synthesis' at                         step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/02-yosys-synthes             
+               is'…                                                             
+[13:35:49] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/02-yosys-synthes             
+               is/yosys-synthesis.log'…                                         
+[13:36:43] [V] Parsing synthesis checks…                            pyosys.py:54
+[13:36:43] [V] Running 'Checker.YosysUnmappedCells' at              step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/03-checker-yosys             
+               unmappedcells'…                                                  
+[13:36:43] [I] Check for Unmapped Yosys instances clear.          checker.py:132
+[13:36:43] [V] Running 'Checker.YosysSynthChecks' at                step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/04-checker-yosys             
+               synthchecks'…                                                    
+[13:36:43] [I] Check for Yosys check errors clear.                checker.py:132
+[13:36:43] [V] Running 'Checker.NetlistAssignStatements' at         step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/05-checker-netli             
+               stassignstatements'…                                             
+[13:36:43] [V] Running 'OpenROAD.CheckSDCFiles' at                  step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/06-openroad-chec             
+               ksdcfiles'…                                                      
+[13:36:43] [W] 'PNR_SDC_FILE' is not defined. Using generic      openroad.py:166
+               fallback SDC for OpenROAD PnR steps.                             
+[13:36:43] [W] 'SIGNOFF_SDC_FILE' is not defined. Using generic  openroad.py:170
+               fallback SDC for OpenROAD PnR steps.                             
+[13:36:43] [V] Running 'OpenROAD.CheckMacroInstances' at            step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/07-openroad-chec             
+               kmacroinstances'…                                                
+[13:36:43] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/07-openroad-chec             
+               kmacroinstances/openroad-checkmacroinstances.log'…               
+[13:36:43] [V] Running 'OpenROAD.STAPrePNR' at                      step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/08-openroad-stap             
+               repnr'…                                                          
+[13:36:43] [I] Starting STA for the nom_tt_025C_1v80 timing      openroad.py:561
+               corner…                                                          
+[13:36:43] [I] Starting STA for the nom_ss_100C_1v60 timing      openroad.py:561
+               corner…                                                          
+[13:36:43] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/08-openroad-stap             
+               repnr/nom_ss_100C_1v60/sta.log'…                                 
+[13:36:43] [I] Starting STA for the nom_ff_n40C_1v95 timing      openroad.py:561
+               corner…                                                          
+[13:36:43] [I] Skipping corner min_tt_025C_1v80 for STA          openroad.py:599
+               (identical to nom_tt_025C_1v80 at this stage)…                   
+[13:36:43] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/08-openroad-stap             
+               repnr/nom_tt_025C_1v80/sta.log'…                                 
+[13:36:43] [I] Skipping corner min_ss_100C_1v60 for STA          openroad.py:599
+               (identical to nom_ss_100C_1v60 at this stage)…                   
+[13:36:43] [I] Skipping corner min_ff_n40C_1v95 for STA          openroad.py:599
+               (identical to nom_ff_n40C_1v95 at this stage)…                   
+[13:36:43] [I] Skipping corner max_tt_025C_1v80 for STA          openroad.py:599
+               (identical to nom_tt_025C_1v80 at this stage)…                   
+[13:36:43] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/08-openroad-stap             
+               repnr/nom_ff_n40C_1v95/sta.log'…                                 
+[13:36:43] [I] Skipping corner max_ss_100C_1v60 for STA          openroad.py:599
+               (identical to nom_ss_100C_1v60 at this stage)…                   
+[13:36:43] [I] Skipping corner max_ff_n40C_1v95 for STA          openroad.py:599
+               (identical to nom_ff_n40C_1v95 at this stage)…                   
+[13:36:51] [I] Finished STA for the nom_ff_n40C_1v95 timing      openroad.py:576
+               corner.                                                          
+[13:36:51] [I] Finished STA for the nom_ss_100C_1v60 timing      openroad.py:576
+               corner.                                                          
+[13:36:51] [I] Finished STA for the nom_tt_025C_1v80 timing      openroad.py:576
+               corner.                                                          
+[13:36:51] [V] Running 'OpenROAD.Floorplan' at                      step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/09-openroad-floo             
+               rplan'…                                                          
+[13:36:51] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/09-openroad-floo             
+               rplan/openroad-floorplan.log'…                                   
+[13:36:52] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:36:53] [V] Running 'Odb.CheckMacroAntennaProperties' at         step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/10-odb-checkmacr             
+               oantennaproperties'…                                             
+[13:36:53] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/10-odb-checkmacr             
+               oantennaproperties/odb-checkmacroantennaproperties.l             
+               og'…                                                             
+[13:36:53] [W] Cell 'sky130_sram_2kbyte_1rw1r_32x512_8' has (59) input odb.py:63
+               pin(s) without antenna gate information. They might not          
+               be connected to a gate.                                          
+[13:36:53] [W] Cell 'sky130_sram_2kbyte_1rw1r_32x512_8' has (64)       odb.py:63
+               output pin(s) without antenna diffusion information.             
+               They might not be driven.                                        
+[13:36:53] [V] Running 'Odb.SetPowerConnections' at                 step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/11-odb-setpowerc             
+               onnections'…                                                     
+[13:36:53] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/11-odb-setpowerc             
+               onnections/odb-setpowerconnections.log'…                         
+[13:36:54] [V] Running 'Odb.ManualMacroPlacement' at                step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/12-odb-manualmac             
+               roplacement'…                                                    
+[13:36:54] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/12-odb-manualmac             
+               roplacement/odb-manualmacroplacement.log'…                       
+[13:36:55] [V] Running 'OpenROAD.CutRows' at                        step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/13-openroad-cutr             
+               ows'…                                                            
+[13:36:55] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/13-openroad-cutr             
+               ows/openroad-cutrows.log'…                                       
+[13:36:55] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:36:56] [V] Running 'OpenROAD.TapEndcapInsertion' at             step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/14-openroad-tape             
+               ndcapinsertion'…                                                 
+[13:36:56] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/14-openroad-tape             
+               ndcapinsertion/openroad-tapendcapinsertion.log'…                 
+[13:36:56] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:36:59] [V] Running 'Odb.AddPDNObstructions' at                  step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/15-odb-addpdnobs             
+               tructions'…                                                      
+[13:36:59] [I] 'PDN_OBSTRUCTIONS' is not defined. Skipping            odb.py:533
+               'Odb.AddPDNObstructions'…                                        
+[13:36:59] [V] Running 'OpenROAD.GeneratePDN' at                    step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/16-openroad-gene             
+               ratepdn'…                                                        
+[13:36:59] [I] 'FP_PDN_CFG' not explicitly set, setting it to   openroad.py:1174
+               /nix/store/ss2cw3sxbrwwx9jl0rrppbw4kgcmgi2n-pyth                 
+               on3-3.11.9-env/lib/python3.11/site-packages/open                 
+               lane/scripts/openroad/common/pdn_cfg.tcl…                        
+[13:36:59] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/16-openroad-gene             
+               ratepdn/openroad-generatepdn.log'…                               
+[13:36:59] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (328.2400, 546.8200) - (329.8400, 546.9600) on                
+               VPWR                                                             
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (485.1400, 1104.4200) - (486.7400, 1104.5600)                 
+               on VGND                                                          
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (635.4400, 546.8200) - (637.0400, 546.9600) on                
+               VPWR                                                             
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (635.4400, 2429.0600) - (637.0400, 2429.2000)                 
+               on VPWR                                                          
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (1096.2400, 546.8200) - (1097.8400, 546.9600)                 
+               on VPWR                                                          
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (1253.1400, 1104.4200) - (1254.7400,                          
+               1104.5600) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (1253.1400, 2986.6600) - (1254.7400,                          
+               2986.8000) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (1403.4400, 546.8200) - (1405.0400, 546.9600)                 
+               on VPWR                                                          
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (1403.4400, 2429.0600) - (1405.0400,                          
+               2429.2000) on VPWR                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (1864.2400, 546.8200) - (1865.8400, 546.9600)                 
+               on VPWR                                                          
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (2021.1400, 1104.4200) - (2022.7400,                          
+               1104.5600) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (2021.1400, 2986.6600) - (2022.7400,                          
+               2986.8000) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (2171.4400, 546.8200) - (2173.0400, 546.9600)                 
+               on VPWR                                                          
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (2171.4400, 2429.0600) - (2173.0400,                          
+               2429.2000) on VPWR                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (2632.2400, 546.8200) - (2633.8400, 546.9600)                 
+               on VPWR                                                          
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (2789.1400, 1104.4200) - (2790.7400,                          
+               1104.5600) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (2789.1400, 2986.6600) - (2790.7400,                          
+               2986.8000) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (2939.4400, 546.8200) - (2941.0400, 546.9600)                 
+               on VPWR                                                          
+[13:37:01] [W] [PDN-0110] No via inserted between met1 and met4  openroad.py:235
+               at (2939.4400, 2429.0600) - (2941.0400,                          
+               2429.2000) on VPWR                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (177.9400, 1103.5000) - (179.5400, 1103.8900)                 
+               on VGND                                                          
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (331.5400, 1103.5000) - (333.1400, 1103.8900)                 
+               on VGND                                                          
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (638.7400, 1103.5000) - (640.3400, 1103.8900)                 
+               on VGND                                                          
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (792.3400, 1103.5000) - (793.9400, 1103.8900)                 
+               on VGND                                                          
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (945.9400, 1103.5000) - (947.5400, 1103.8900)                 
+               on VGND                                                          
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (1099.5400, 1103.5000) - (1101.1400,                          
+               1103.8900) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (1406.7400, 1103.5000) - (1408.3400,                          
+               1103.8900) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (1560.3400, 1103.5000) - (1561.9400,                          
+               1103.8900) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (1713.9400, 1103.5000) - (1715.5400,                          
+               1103.8900) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (1867.5400, 1103.5000) - (1869.1400,                          
+               1103.8900) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (2174.7400, 1103.5000) - (2176.3400,                          
+               1103.8900) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (2328.3400, 1103.5000) - (2329.9400,                          
+               1103.8900) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (2481.9400, 1103.5000) - (2483.5400,                          
+               1103.8900) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (2635.5400, 1103.5000) - (2637.1400,                          
+               1103.8900) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (2942.7400, 1103.5000) - (2944.3400,                          
+               1103.8900) on VGND                                               
+[13:37:01] [W] [PDN-0110] No via inserted between met4 and met5  openroad.py:235
+               at (3096.3400, 1103.5000) - (3097.9400,                          
+               1103.8900) on VGND                                               
+[13:37:07] [V] Running 'Odb.RemovePDNObstructions' at               step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/17-odb-removepdn             
+               obstructions'…                                                   
+[13:37:07] [I] 'PDN_OBSTRUCTIONS' is not defined. Skipping            odb.py:533
+               'Odb.RemovePDNObstructions'…                                     
+[13:37:07] [V] Running 'Odb.AddRoutingObstructions' at              step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/18-odb-addroutin             
+               gobstructions'…                                                  
+[13:37:07] [I] 'ROUTING_OBSTRUCTIONS' is not defined. Skipping        odb.py:533
+               'Odb.AddRoutingObstructions'…                                    
+[13:37:07] [V] Running 'OpenROAD.GlobalPlacementSkipIO' at          step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/19-openroad-glob             
+               alplacementskipio'…                                              
+[13:37:07] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/19-openroad-glob             
+               alplacementskipio/openroad-globalplacementskipio.log             
+               '…                                                               
+[13:37:07] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:37:45] [V] Running 'OpenROAD.IOPlacement' at                    step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/20-openroad-iopl             
+               acement'…                                                        
+[13:37:45] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/20-openroad-iopl             
+               acement/openroad-ioplacement.log'…                               
+[13:37:45] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:37:49] [V] Running 'Odb.CustomIOPlacement' at                   step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/21-odb-customiop             
+               lacement'…                                                       
+[13:37:49] [I] No custom floorplan file configured, skipping…         odb.py:664
+[13:37:49] [V] Running 'Odb.ApplyDEFTemplate' at                    step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/22-odb-applydeft             
+               emplate'…                                                        
+[13:37:49] [I] No DEF template provided, skipping…                    odb.py:249
+[13:37:49] [V] Running 'OpenROAD.GlobalPlacement' at                step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/23-openroad-glob             
+               alplacement'…                                                    
+[13:37:49] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/23-openroad-glob             
+               alplacement/openroad-globalplacement.log'…                       
+[13:37:49] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:40:18] [V] Running 'Odb.WriteVerilogHeader' at                  step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/24-odb-writeveri             
+               logheader'…                                                      
+[13:40:18] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/24-odb-writeveri             
+               logheader/odb-writeverilogheader.log'…                           
+[13:40:19] [V] Running 'Checker.PowerGridViolations' at             step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/25-checker-power             
+               gridviolations'…                                                 
+[13:40:19] [I] Check for power grid violations (as reported by    checker.py:132
+               OpenROAD PSM- you may ignore these if LVS passes)                
+               clear.                                                           
+[13:40:19] [V] Running 'OpenROAD.STAMidPNR' at                      step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/26-openroad-stam             
+               idpnr'…                                                          
+[13:40:19] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/26-openroad-stam             
+               idpnr/openroad-stamidpnr.log'…                                   
+[13:40:19] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:40:20] [W] [GRT-0097] No global routing found for nets.      openroad.py:235
+[13:40:31] [V] Running 'OpenROAD.RepairDesignPostGPL' at            step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/27-openroad-repa             
+               irdesignpostgpl'…                                                
+[13:40:31] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/27-openroad-repa             
+               irdesignpostgpl/openroad-repairdesignpostgpl.log'…               
+[13:40:31] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:40:32] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:40:53] [V] Running 'Odb.ManualGlobalPlacement' at               step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/28-odb-manualglo             
+               balplacement'…                                                   
+[13:40:53] [I] 'MANUAL_GLOBAL_PLACEMENTS' not set, skipping…          odb.py:953
+[13:40:53] [V] Running 'OpenROAD.DetailedPlacement' at              step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/29-openroad-deta             
+               iledplacement'…                                                  
+[13:40:53] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/29-openroad-deta             
+               iledplacement/openroad-detailedplacement.log'…                   
+[13:40:54] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:41:00] [V] Running 'OpenROAD.CTS' at                            step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/30-openroad-cts'             
+               …                                                                
+[13:41:00] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/30-openroad-cts/             
+               openroad-cts.log'…                                               
+[13:41:01] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:41:01] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:41:28] [V] Running 'OpenROAD.STAMidPNR-1' at                    step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/31-openroad-stam             
+               idpnr-1'…                                                        
+[13:41:28] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/31-openroad-stam             
+               idpnr-1/openroad-stamidpnr-1.log'…                               
+[13:41:28] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:41:30] [W] [GRT-0097] No global routing found for nets.      openroad.py:235
+[13:41:42] [V] Running 'OpenROAD.ResizerTimingPostCTS' at           step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/32-openroad-resi             
+               zertimingpostcts'…                                               
+[13:41:42] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/32-openroad-resi             
+               zertimingpostcts/openroad-resizertimingpostcts.log'…             
+[13:41:43] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:41:43] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:42:25] [V] Running 'OpenROAD.STAMidPNR-2' at                    step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/33-openroad-stam             
+               idpnr-2'…                                                        
+[13:42:25] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/33-openroad-stam             
+               idpnr-2/openroad-stamidpnr-2.log'…                               
+[13:42:25] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:42:27] [W] [GRT-0097] No global routing found for nets.      openroad.py:235
+[13:42:37] [V] Running 'OpenROAD.GlobalRouting' at                  step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/34-openroad-glob             
+               alrouting'…                                                      
+[13:42:37] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/34-openroad-glob             
+               alrouting/openroad-globalrouting.log'…                           
+[13:42:37] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:43:09] [V] Running 'OpenROAD.CheckAntennas' at                  step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/35-openroad-chec             
+               kantennas'…                                                      
+[13:43:09] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/35-openroad-chec             
+               kantennas/openroad-checkantennas.log'…                           
+[13:43:10] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:43:31] [V] Running 'OpenROAD.RepairDesignPostGRT' at            step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/36-openroad-repa             
+               irdesignpostgrt'…                                                
+[13:43:31] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/36-openroad-repa             
+               irdesignpostgrt/openroad-repairdesignpostgrt.log'…               
+[13:43:32] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:43:32] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:43:48] [W] [RSZ-0065] max wire length less than 6335u        openroad.py:235
+               increases wire delays.                                           
+[13:45:34] [V] Running 'Odb.DiodesOnPorts' at                       step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/37-odb-diodesonp             
+               orts'…                                                           
+[13:45:34] [I] 'DIODE_ON_PORTS' is set to 'none': skipping…           odb.py:762
+[13:45:34] [I] Gating variable for step                        sequential.py:317
+               'Odb.HeuristicDiodeInsertion' set to 'False'-                    
+               the step will be skipped.                                        
+[13:45:34] [I] Skipping step 'Heuristic Diode Insertion'…      sequential.py:325
+[13:45:34] [V] Running 'OpenROAD.RepairAntennas' at                 step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/38-openroad-repa             
+               irantennas'…                                                     
+[13:45:34] [V] Running 'DiodeInsertion' at                          step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/38-openroad-repa             
+               irantennas/1-diodeinsertion'…                                    
+[13:45:34] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/38-openroad-repa             
+               irantennas/1-diodeinsertion/diodeinsertion.log'…                 
+[13:45:35] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:46:45] [V] Running 'OpenROAD.CheckAntennas' at                  step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/38-openroad-repa             
+               irantennas/2-openroad-checkantennas'…                            
+[13:46:45] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/38-openroad-repa             
+               irantennas/2-openroad-checkantennas/openroad-checkan             
+               tennas.log'…                                                     
+[13:46:46] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:47:09] [V] Running 'OpenROAD.ResizerTimingPostGRT' at           step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/39-openroad-resi             
+               zertimingpostgrt'…                                               
+[13:47:09] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/39-openroad-resi             
+               zertimingpostgrt/openroad-resizertimingpostgrt.log'…             
+[13:47:10] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:47:10] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:47:56] [V] Running 'OpenROAD.STAMidPNR-3' at                    step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/40-openroad-stam             
+               idpnr-3'…                                                        
+[13:47:56] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/40-openroad-stam             
+               idpnr-3/openroad-stamidpnr-3.log'…                               
+[13:47:56] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:48:10] [V] Running 'OpenROAD.DetailedRouting' at                step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/41-openroad-deta             
+               iledrouting'…                                                    
+[13:48:10] [I] Running TritonRoute with 8 threads…              openroad.py:1624
+[13:48:10] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/41-openroad-deta             
+               iledrouting/openroad-detailedrouting.log'…                       
+[13:48:11] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:48:11] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer mcon                           
+[13:48:11] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer mcon                           
+[13:48:11] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via                            
+[13:48:11] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via                            
+[13:48:11] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via2                           
+[13:48:11] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via2                           
+[13:48:11] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via3                           
+[13:48:11] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via3                           
+[13:48:11] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via4                           
+[13:48:11] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via4                           
+[13:58:50] [V] Running 'SoC.RepairAntennasPostDRT' at               step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/42-soc-repairant             
+               ennaspostdrt'…                                                   
+[13:58:50] [I] Running TritonRoute with 8 threads…              openroad.py:1624
+[13:58:50] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/42-soc-repairant             
+               ennaspostdrt/soc-repairantennaspostdrt.log'…                     
+[13:58:51] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[13:59:06] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer mcon                           
+[13:59:06] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer mcon                           
+[13:59:06] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via                            
+[13:59:06] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via                            
+[13:59:06] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via2                           
+[13:59:06] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via2                           
+[13:59:06] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via3                           
+[13:59:06] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via3                           
+[13:59:06] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via4                           
+[13:59:06] [W] [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is    openroad.py:235
+               not supported. Skipping for layer via4                           
+[14:03:27] [V] Running 'Odb.RemoveRoutingObstructions' at           step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/43-odb-removerou             
+               tingobstructions'…                                               
+[14:03:27] [I] 'ROUTING_OBSTRUCTIONS' is not defined. Skipping        odb.py:533
+               'Odb.RemoveRoutingObstructions'…                                 
+[14:03:27] [V] Running 'OpenROAD.CheckAntennas-1' at                step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/44-openroad-chec             
+               kantennas-1'…                                                    
+[14:03:27] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/44-openroad-chec             
+               kantennas-1/openroad-checkantennas-1.log'…                       
+[14:03:28] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[14:03:46] [V] Running 'Checker.TrDRC' at                           step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/45-checker-trdrc             
+               '…                                                               
+[14:03:46] [I] Check for Routing DRC errors clear.                checker.py:132
+[14:03:46] [V] Running 'Odb.ReportDisconnectedPins' at              step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/46-odb-reportdis             
+               connectedpins'…                                                  
+[14:03:46] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/46-odb-reportdis             
+               connectedpins/odb-reportdisconnectedpins.log'…                   
+[14:03:49] [V] Running 'Checker.DisconnectedPins' at                step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/47-checker-disco             
+               nnectedpins'…                                                    
+[14:03:49] [I] Check for critical disconnected pins clear.        checker.py:132
+[14:03:49] [V] Running 'Odb.ReportWireLength' at                    step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/48-odb-reportwir             
+               elength'…                                                        
+[14:03:50] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/48-odb-reportwir             
+               elength/odb-reportwirelength.log'…                               
+[14:03:51] [V] Running 'Checker.WireLength' at                      step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/49-checker-wirel             
+               ength'…                                                          
+[14:03:51] [W] Threshold for Threshold-surpassing long wires is   checker.py:109
+               not set. The checker will be skipped.                            
+[14:03:51] [V] Running 'OpenROAD.FillInsertion' at                  step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/50-openroad-fill             
+               insertion'…                                                      
+[14:03:51] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/50-openroad-fill             
+               insertion/openroad-fillinsertion.log'…                           
+[14:03:52] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[14:04:09] [V] Running 'Odb.CellFrequencyTables' at                 step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/51-odb-cellfrequ             
+               encytables'…                                                     
+[14:04:09] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/51-odb-cellfrequ             
+               encytables/buffer_list.txt'…                                     
+[14:04:10] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/51-odb-cellfrequ             
+               encytables/odb-cellfrequencytables.log'…                         
+[14:04:15] [V] Running 'OpenROAD.RCX' at                            step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/52-openroad-rcx'             
+               …                                                                
+[14:04:15] [I] Running RCX for corners matching nom_*           openroad.py:1753
+               (/work/openlane/soc/runs/soc-25mhz-T042-c/52-ope                 
+               nroad-rcx/nom/rcx.log)…                                          
+[14:04:15] [I] Running RCX for corners matching min_*           openroad.py:1753
+               (/work/openlane/soc/runs/soc-25mhz-T042-c/52-ope                 
+               nroad-rcx/min/rcx.log)…                                          
+[14:04:15] [I] Running RCX for corners matching max_*           openroad.py:1753
+               (/work/openlane/soc/runs/soc-25mhz-T042-c/52-ope                 
+               nroad-rcx/max/rcx.log)…                                          
+[14:04:15] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/52-openroad-rcx/             
+               min/rcx.log'…                                                    
+[14:04:15] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/52-openroad-rcx/             
+               nom/rcx.log'…                                                    
+[14:04:15] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/52-openroad-rcx/             
+               max/rcx.log'…                                                    
+[14:04:40] [I] Finished RCX for corners matching nom_*.         openroad.py:1762
+[14:04:40] [I] Finished RCX for corners matching max_*.         openroad.py:1762
+[14:04:40] [I] Finished RCX for corners matching min_*.         openroad.py:1762
+[14:04:40] [V] Running 'OpenROAD.STAPostPNR' at                     step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr'…                                                         
+[14:04:40] [I] Starting STA for the nom_tt_025C_1v80 timing      openroad.py:561
+               corner…                                                          
+[14:04:40] [I] Starting STA for the nom_ss_100C_1v60 timing      openroad.py:561
+               corner…                                                          
+[14:04:40] [I] Starting STA for the nom_ff_n40C_1v95 timing      openroad.py:561
+               corner…                                                          
+[14:04:40] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/nom_ss_100C_1v60/sta.log'…                                
+[14:04:40] [I] Starting STA for the min_tt_025C_1v80 timing      openroad.py:561
+               corner…                                                          
+[14:04:40] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/nom_tt_025C_1v80/sta.log'…                                
+[14:04:40] [I] Starting STA for the min_ss_100C_1v60 timing      openroad.py:561
+               corner…                                                          
+[14:04:40] [I] Starting STA for the min_ff_n40C_1v95 timing      openroad.py:561
+               corner…                                                          
+[14:04:40] [I] Starting STA for the max_tt_025C_1v80 timing      openroad.py:561
+               corner…                                                          
+[14:04:40] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/nom_ff_n40C_1v95/sta.log'…                                
+[14:04:40] [I] Starting STA for the max_ss_100C_1v60 timing      openroad.py:561
+               corner…                                                          
+[14:04:40] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/min_tt_025C_1v80/sta.log'…                                
+[14:04:40] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/min_ss_100C_1v60/sta.log'…                                
+[14:04:40] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/max_ss_100C_1v60/sta.log'…                                
+[14:04:40] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/max_tt_025C_1v80/sta.log'…                                
+[14:04:40] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/min_ff_n40C_1v95/sta.log'…                                
+[14:05:15] [I] Finished STA for the min_ss_100C_1v60 timing      openroad.py:576
+               corner.                                                          
+[14:05:15] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/min_ss_100C_1v60/filter_unannotated.log'…                 
+[14:05:16] [I] Finished STA for the max_tt_025C_1v80 timing      openroad.py:576
+               corner.                                                          
+[14:05:16] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/max_tt_025C_1v80/filter_unannotated.log'…                 
+[14:05:17] [I] Finished STA for the nom_tt_025C_1v80 timing      openroad.py:576
+               corner.                                                          
+[14:05:17] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/nom_tt_025C_1v80/filter_unannotated.log'…                 
+[14:05:17] [I] Finished STA for the nom_ff_n40C_1v95 timing      openroad.py:576
+               corner.                                                          
+[14:05:17] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/nom_ff_n40C_1v95/filter_unannotated.log'…                 
+[14:05:19] [I] Starting STA for the max_ff_n40C_1v95 timing      openroad.py:561
+               corner…                                                          
+[14:05:19] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/max_ff_n40C_1v95/sta.log'…                                
+[14:05:19] [I] Finished STA for the nom_ss_100C_1v60 timing      openroad.py:576
+               corner.                                                          
+[14:05:19] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/nom_ss_100C_1v60/filter_unannotated.log'…                 
+[14:05:19] [I] Finished STA for the min_ff_n40C_1v95 timing      openroad.py:576
+               corner.                                                          
+[14:05:19] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/min_ff_n40C_1v95/filter_unannotated.log'…                 
+[14:05:21] [I] Finished STA for the min_tt_025C_1v80 timing      openroad.py:576
+               corner.                                                          
+[14:05:21] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/min_tt_025C_1v80/filter_unannotated.log'…                 
+[14:05:21] [I] Finished STA for the max_ss_100C_1v60 timing      openroad.py:576
+               corner.                                                          
+[14:05:21] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/max_ss_100C_1v60/filter_unannotated.log'…                 
+[14:05:37] [I] Finished STA for the max_ff_n40C_1v95 timing      openroad.py:576
+               corner.                                                          
+[14:05:37] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/53-openroad-stap             
+               ostpnr/max_ff_n40C_1v95/filter_unannotated.log'…                 
+[14:05:39] [V] Running 'OpenROAD.IRDropReport' at                   step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/54-openroad-irdr             
+               opreport'…                                                       
+[14:05:39] [W] 'VSRC_LOC_FILES' was not given a value, which    openroad.py:1853
+               may make the results of IR drop analysis                         
+               inaccurate. If you are not integrating a                         
+               top-level chip for manufacture, you may ignore                   
+               this warning, otherwise, see the documentation                   
+               for 'VSRC_LOC_FILES'.                                            
+[14:05:39] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/54-openroad-irdr             
+               opreport/openroad-irdropreport.log'…                             
+[14:05:41] [W] [STA-1140]                                        openroad.py:235
+               /pdk/volare/sky130/versions/0fe599b2afb6708d28154                
+               3108caf8310912f54af/sky130A/libs.ref/sky130_sram_                
+               macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1                
+               p8V_25C.lib line 1, library                                      
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists.                                                  
+[14:06:39] [V] [INFO PSM-0040] All shapes on net VPWR are       openroad.py:1865
+               connected.                                                       
+               ########## IR report #################                           
+               Net              : VPWR                                          
+               Corner           : nom_tt_025C_1v80                              
+               Supply voltage   : 1.80e+00 V                                    
+               Worstcase voltage: 1.80e+00 V                                    
+               Average voltage  : 1.80e+00 V                                    
+               Average IR drop  : 6.99e-06 V                                    
+               Worstcase IR drop: 9.27e-04 V                                    
+               Percentage drop  : 0.05 %                                        
+               ######################################                           
+               [INFO PSM-0040] All shapes on net VGND are                       
+               connected.                                                       
+               ########## IR report #################                           
+               Net              : VGND                                          
+               Corner           : nom_tt_025C_1v80                              
+               Supply voltage   : 0.00e+00 V                                    
+               Worstcase voltage: 9.22e-04 V                                    
+               Average voltage  : 7.37e-06 V                                    
+               Average IR drop  : 7.37e-06 V                                    
+               Worstcase IR drop: 9.22e-04 V                                    
+               Percentage drop  : 0.05 %                                        
+               ######################################                           
+                                                                                
+[14:06:39] [V] Running 'Magic.StreamOut' at                         step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/55-magic-streamo             
+               ut'…                                                             
+[14:06:39] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/55-magic-streamo             
+               ut/sky130_sram_2kbyte_1rw1r_32x512_8.get_bbox.log'…              
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_cap_row" (byte               
+               position 265532): Unknown layer/datatype in boundary,            
+               layer=33 type=42                                                 
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_cap_row" (byte               
+               position 266236): Unknown layer/datatype in boundary,            
+               layer=33 type=43                                                 
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_cap_row" (byte               
+               position 267196): Unknown layer/datatype in boundary,            
+               layer=22 type=21                                                 
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_dummy" (byte                 
+               position 276200): Unknown layer/datatype in boundary,            
+               layer=33 type=42                                                 
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_dummy" (byte                 
+               position 279976): Unknown layer/datatype in boundary,            
+               layer=33 type=43                                                 
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_dummy" (byte                 
+               position 284168): Unknown layer/datatype in boundary,            
+               layer=22 type=21                                                 
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_dummy" (byte                 
+               position 288968): Unknown layer/datatype in boundary,            
+               layer=22 type=22                                                 
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_dummy" (byte                 
+               position 291016): Unknown layer/datatype in boundary,            
+               layer=235 type=0                                                 
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_replica" (byte               
+               position 302296): Unknown layer/datatype in boundary,            
+               layer=33 type=42                                                 
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_replica" (byte               
+               position 306072): Unknown layer/datatype in boundary,            
+               layer=33 type=43                                                 
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_replica" (byte               
+               position 310264): Unknown layer/datatype in boundary,            
+               layer=22 type=21                                                 
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_replica" (byte               
+               position 316728): Unknown layer/datatype in boundary,            
+               layer=22 type=22                                                 
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_replica" (byte               
+               position 318904): Unknown layer/datatype in boundary,            
+               layer=235 type=0                                                 
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell" (byte position              
+               332946): Unknown layer/datatype in boundary, layer=33            
+               type=42                                                          
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell" (byte position              
+               336722): Unknown layer/datatype in boundary, layer=33            
+               type=43                                                          
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell" (byte position              
+               340914): Unknown layer/datatype in boundary, layer=22            
+               type=21                                                          
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell" (byte position              
+               347378): Unknown layer/datatype in boundary, layer=22            
+               type=22                                                          
+                                                                                
+[14:06:40] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell" (byte position              
+               349554): Unknown layer/datatype in boundary,                     
+               layer=235 type=0                                                 
+                                                                                
+[14:07:03] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/55-magic-streamo             
+               ut/magic-streamout.log'…                                         
+[14:07:33] [E] Calma output error:  Structure name not found at GDS  magic.py:62
+               file position 168502                                             
+                                                                                
+[14:07:33] [E] Calma output error:  Can't write cell from vendor     magic.py:62
+               GDS.  Using magic's internal definition                          
+                                                                                
+[14:07:33] [E] Calma output error:  Structure name not found at GDS  magic.py:62
+               file position 263532                                             
+                                                                                
+[14:07:33] [E] Calma output error:  Can't write cell from vendor     magic.py:62
+               GDS.  Using magic's internal definition                          
+                                                                                
+[14:07:33] [E] Calma output error:  Structure name not found at GDS  magic.py:62
+               file position 294648                                             
+                                                                                
+[14:07:33] [E] Calma output error:  Can't write cell from vendor     magic.py:62
+               GDS.  Using magic's internal definition                          
+                                                                                
+[14:07:33] [E] Calma output error:  Structure name not found at GDS  magic.py:62
+               file position 268552                                             
+                                                                                
+[14:07:33] [E] Calma output error:  Can't write cell from vendor     magic.py:62
+               GDS.  Using magic's internal definition                          
+                                                                                
+[14:07:33] [E] Calma output error:  Structure name not found at GDS  magic.py:62
+               file position 322720                                             
+                                                                                
+[14:07:33] [E] Calma output error:  Can't write cell from vendor     magic.py:62
+               GDS.  Using magic's internal definition                          
+                                                                                
+[14:07:33] [E] Calma output error:  Structure name not found at GDS  magic.py:62
+               file position 325298                                             
+                                                                                
+[14:07:33] [E] Calma output error:  Can't write cell from vendor     magic.py:62
+               GDS.  Using magic's internal definition                          
+                                                                                
+[14:07:33] [E] Calma output error:  Structure name not found at GDS  magic.py:62
+               file position 247934                                             
+                                                                                
+[14:07:33] [E] Calma output error:  Can't write cell from vendor     magic.py:62
+               GDS.  Using magic's internal definition                          
+                                                                                
+[14:07:33] [E] Calma output error:  Structure name not found at GDS  magic.py:62
+               file position 234822                                             
+                                                                                
+[14:07:33] [E] Calma output error:  Can't write cell from vendor     magic.py:62
+               GDS.  Using magic's internal definition                          
+                                                                                
+[14:07:33] [E] Calma output error:  Structure name not found at GDS  magic.py:62
+               file position 15636                                              
+                                                                                
+[14:07:33] [E] Calma output error:  Can't write cell from vendor     magic.py:62
+               GDS.  Using magic's internal definition                          
+                                                                                
+[14:07:33] [E] Calma output error:  Structure name not found at GDS  magic.py:62
+               file position 10004                                              
+                                                                                
+[14:07:33] [E] Calma output error:  Can't write cell from vendor     magic.py:62
+               GDS.  Using magic's internal definition                          
+                                                                                
+[14:07:44] [V] Running 'KLayout.StreamOut' at                       step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/56-klayout-strea             
+               mout'…                                                           
+[14:07:44] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/56-klayout-strea             
+               mout/klayout-streamout.log'…                                     
+[14:07:54] [V] Running 'Magic.WriteLEF' at                          step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/57-magic-writele             
+               f'…                                                              
+[14:07:54] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/57-magic-writele             
+               f/magic-writelef.log'…                                           
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_cap_row" (byte               
+               position 265532): Unknown layer/datatype in boundary,            
+               layer=33 type=42                                                 
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_cap_row" (byte               
+               position 266236): Unknown layer/datatype in boundary,            
+               layer=33 type=43                                                 
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_cap_row" (byte               
+               position 267196): Unknown layer/datatype in boundary,            
+               layer=22 type=21                                                 
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_dummy" (byte                 
+               position 276200): Unknown layer/datatype in boundary,            
+               layer=33 type=42                                                 
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_dummy" (byte                 
+               position 279976): Unknown layer/datatype in boundary,            
+               layer=33 type=43                                                 
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_dummy" (byte                 
+               position 284168): Unknown layer/datatype in boundary,            
+               layer=22 type=21                                                 
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_dummy" (byte                 
+               position 288968): Unknown layer/datatype in boundary,            
+               layer=22 type=22                                                 
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_dummy" (byte                 
+               position 291016): Unknown layer/datatype in boundary,            
+               layer=235 type=0                                                 
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_replica" (byte               
+               position 302296): Unknown layer/datatype in boundary,            
+               layer=33 type=42                                                 
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_replica" (byte               
+               position 306072): Unknown layer/datatype in boundary,            
+               layer=33 type=43                                                 
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_replica" (byte               
+               position 310264): Unknown layer/datatype in boundary,            
+               layer=22 type=21                                                 
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_replica" (byte               
+               position 316728): Unknown layer/datatype in boundary,            
+               layer=22 type=22                                                 
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell_replica" (byte               
+               position 318904): Unknown layer/datatype in boundary,            
+               layer=235 type=0                                                 
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell" (byte position              
+               332946): Unknown layer/datatype in boundary, layer=33            
+               type=42                                                          
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell" (byte position              
+               336722): Unknown layer/datatype in boundary, layer=33            
+               type=43                                                          
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell" (byte position              
+               340914): Unknown layer/datatype in boundary, layer=22            
+               type=21                                                          
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell" (byte position              
+               347378): Unknown layer/datatype in boundary, layer=22            
+               type=22                                                          
+                                                                                
+[14:07:55] [E] Error while reading cell                              magic.py:62
+               "sky130_fd_bd_sram__openram_dp_cell" (byte position              
+               349554): Unknown layer/datatype in boundary,                     
+               layer=235 type=0                                                 
+                                                                                
+[14:11:24] [V] Running 'Odb.CheckDesignAntennaProperties' at        step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/58-odb-checkdesi             
+               gnantennaproperties'…                                            
+[14:11:24] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/58-odb-checkdesi             
+               gnantennaproperties/odb-checkdesignantennaproperties             
+               .log'…                                                           
+[14:11:26] [I] Gating variable for step 'KLayout.XOR' set to   sequential.py:317
+               'False'- the step will be skipped.                               
+[14:11:26] [I] Skipping step 'KLayout vs. Magic XOR'…          sequential.py:325
+[14:11:26] [I] Gating variable for step 'Checker.XOR' set to   sequential.py:317
+               'False'- the step will be skipped.                               
+[14:11:26] [I] Skipping step 'XOR Difference Checker'…         sequential.py:325
+[14:11:26] [I] Gating variable for step 'Magic.DRC' set to     sequential.py:317
+               'False'- the step will be skipped.                               
+[14:11:26] [I] Skipping step 'DRC'…                            sequential.py:325
+[14:11:26] [V] Running 'KLayout.DRC' at                             step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/59-klayout-drc'…             
+[14:11:26] [I] Running KLayout DRC with 8 threads…                klayout.py:375
+[14:11:26] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/59-klayout-drc/k             
+               layout-drc.log'…                                                 
+[14:32:38] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/59-klayout-drc/x             
+               ml_drc_report_to_json.log'…                                      
+[14:32:38] [I] Gating variable for step 'Checker.MagicDRC' set sequential.py:317
+               to 'False'- the step will be skipped.                            
+[14:32:38] [I] Skipping step 'Magic DRC Checker'…              sequential.py:325
+[14:32:38] [V] Running 'Checker.KLayoutDRC' at                      step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/60-checker-klayo             
+               utdrc'…                                                          
+[14:32:38] [I] Check for KLayout DRC errors clear.                checker.py:132
+[14:32:38] [V] Running 'Magic.SpiceExtraction' at                   step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/61-magic-spiceex             
+               traction'…                                                       
+[14:32:38] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/61-magic-spiceex             
+               traction/magic-spiceextraction.log'…                             
+[14:37:32] [V] Running 'Checker.IllegalOverlap' at                  step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/62-checker-illeg             
+               aloverlap'…                                                      
+[14:37:32] [I] Check for Magic Illegal Overlap errors clear.      checker.py:132
+[14:37:32] [V] Running 'Netgen.LVS' at                              step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/63-netgen-lvs'…              
+[14:37:32] [V] Logging subprocess to                                step.py:1318
+               'openlane/soc/runs/soc-25mhz-T042-c/63-netgen-lvs/ne             
+               tgen-lvs.log'…                                                   
+[14:39:14] [V] Running 'Checker.LVS' at                             step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/64-checker-lvs'…             
+[14:39:14] [I] Check for LVS errors clear.                        checker.py:132
+[14:39:14] [I] Gating variable for step 'Yosys.EQY' set to     sequential.py:317
+               'False'- the step will be skipped.                               
+[14:39:14] [I] Skipping step 'Equivalence Check'…              sequential.py:325
+[14:39:14] [V] Running 'Checker.SetupViolations' at                 step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/65-checker-setup             
+               violations'…                                                     
+[14:39:14] [V] No setup violations found                          checker.py:583
+[14:39:14] [V] Running 'Checker.HoldViolations' at                  step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/66-checker-holdv             
+               iolations'…                                                      
+[14:39:14] [V] No hold violations found                           checker.py:583
+[14:39:14] [V] Running 'Checker.MaxSlewViolations' at               step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/67-checker-maxsl             
+               ewviolations'…                                                   
+[14:39:14] [V] Running 'Checker.MaxCapViolations' at                step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/68-checker-maxca             
+               pviolations'…                                                    
+[14:39:14] [V] Running 'Misc.ReportManufacturability' at            step.py:1122
+               'openlane/soc/runs/soc-25mhz-T042-c/69-misc-reportma             
+               nufacturability'…                                                
+[14:39:14] [W] magic__drc_error__count not reported. Magic.DRC may   misc.py:105
+               have been skipped.                                               
+
+[14:39:14] [W] The following warnings were generated by the flow:    flow.py:673
+[14:39:14] [W] [OpenROAD.CheckSDCFiles] 'PNR_SDC_FILE' is not        flow.py:675
+               defined. Using generic fallback SDC for OpenROAD PnR             
+               steps.                                                           
+[14:39:14] [W] [OpenROAD.CheckSDCFiles] 'SIGNOFF_SDC_FILE' is not    flow.py:675
+               defined. Using generic fallback SDC for OpenROAD PnR             
+               steps.                                                           
+[14:39:14] [W] [OpenROAD.Floorplan] [STA-1140]                       flow.py:675
+               /pdk/volare/sky130/versions/0fe599b2afb6708d281543108            
+               caf8310912f54af/sky130A/libs.ref/sky130_sram_macros/l            
+               ib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C.lib             
+               line 1, library                                                  
+               sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib                
+               already exists. (and 30 similar warnings)                        
+[14:39:14] [W] [Odb.CheckMacroAntennaProperties] Cell                flow.py:675
+               'sky130_sram_2kbyte_1rw1r_32x512_8' has (59) input               
+               pin(s) without antenna gate information. They might              
+               not be connected to a gate. (and 1 similar warnings)             
+[14:39:14] [W] [OpenROAD.GeneratePDN] [PDN-0110] No via inserted     flow.py:675
+               between met1 and met4 at (328.2400, 546.8200) -                  
+               (329.8400, 546.9600) on VPWR (and 34 similar                     
+               warnings)                                                        
+[14:39:14] [W] [OpenROAD.STAMidPNR] [GRT-0097] No global routing     flow.py:675
+               found for nets. (and 2 similar warnings)                         
+[14:39:14] [W] [OpenROAD.RepairDesignPostGRT] [RSZ-0065] max wire    flow.py:675
+               length less than 6335u increases wire delays.                    
+[14:39:14] [W] [OpenROAD.DetailedRouting] [DRT-0349] LEF58_ENCLOSURE flow.py:675
+               with no CUTCLASS is not supported. Skipping for layer            
+               mcon (and 19 similar warnings)                                   
+[14:39:14] [W] [Checker.WireLength] Threshold for                    flow.py:675
+               Threshold-surpassing long wires is not set. The                  
+               checker will be skipped.                                         
+[14:39:14] [W] [OpenROAD.IRDropReport] 'VSRC_LOC_FILES' was not      flow.py:675
+               given a value, which may make the results of IR drop             
+               analysis inaccurate. If you are not integrating a                
+               top-level chip for manufacture, you may ignore this              
+               warning, otherwise, see the documentation for                    
+               'VSRC_LOC_FILES'.                                                
+[14:39:14] [W] [Misc.ReportManufacturability]                        flow.py:675
+               magic__drc_error__count not reported. Magic.DRC may              
+               have been skipped.                                               
+[14:39:14] [E] The following error was encountered while running __main__.py:187
+               the flow:                                                        
+               One or more deferred errors were encountered:                    
+               Max Slew violations found in the following                       
+               corners:                                                         
+               * max_ff_n40C_1v95                                               
+               * max_ss_100C_1v60                                               
+               * max_tt_025C_1v80                                               
+               * min_ff_n40C_1v95                                               
+               * min_ss_100C_1v60                                               
+               * min_tt_025C_1v80                                               
+               * nom_ff_n40C_1v95                                               
+               * nom_ss_100C_1v60                                               
+               * nom_tt_025C_1v80                                               
+               Max Cap violations found in the following                        
+               corners:                                                         
+               * max_ff_n40C_1v95                                               
+               * max_ss_100C_1v60                                               
+               * max_tt_025C_1v80                                               
+               * min_ff_n40C_1v95                                               
+               * min_ss_100C_1v60                                               
+               * min_tt_025C_1v80                                               
+               * nom_ff_n40C_1v95                                               
+               * nom_ss_100C_1v60                                               
+               * nom_tt_025C_1v80                                               
+[14:39:14] [E] OpenLane will now quit.                           __main__.py:188

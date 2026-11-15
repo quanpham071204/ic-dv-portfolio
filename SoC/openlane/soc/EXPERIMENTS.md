@@ -909,3 +909,102 @@ hash lúc chạy flow phải bằng hash công cụ phân tích được bổ su
 B được giữ làm phương án quay về có timing/signoff đạt các phần đã kiểm;
 chưa dùng nó để báo đạt T042. Đủ điều kiện chạy c theo prediction đã ghi
 trước đó; tag c vẫn chưa dùng tại mốc chấm này.
+
+
+### STA c và dự đoán trước lượt d — 2026-11-15T14:12:39.809811+00:00
+
+C đã hoàn tất STA stage53 sau RCX, nhưng signoff toàn flow còn chạy.
+Max_ss: slew 537 thô/329 ngoài ngoại lệ, cap 269; setupmin
++0,2345359528528236 ns (max_ss), holdmin +0,012309709155976236 ns (max_ff).
+Cả chín góc 0 setup/hold path vi phạm. Diode DB 2641, buffer 15182
+(+5889 so b), stage36 chèn 8776 buffer so 2836 của b. Target T040 còn
+18/267 slew và 222/501 cap, unmapped=0 và không đổi chức năng/parity neo.
+Slew/cap giảm so b 393/298 nhưng setup giảm 5,121780478037623 ns;
+không hạ tiếp ngưỡng dây vì chưa có bằng chứng giữ timing cho 75 µm.
+C vẫn còn 318 chân slew nhóm khác, 2 tới macro, 9 clock tại max_ss;
+cap 224 khác, 36 từ macro, 9 clock. Target cũ sạch không có nghĩa mọi
+lỗi mới đều sạch; không đề nghị ngoại lệ để bỏ các lỗi cell thường/diode.
+
+**Chỉ chạy d sau khi c kết thúc và được thu/giải thích đầy đủ; chạy tuần tự.**
+Tag mới chưa dùng `soc-25mhz-T042-d`, lượt thứ 4/4. **Cha là b, không phải c**:
+chọn b để thử clock với setupmin +5,3563164308904465 ns thay vì +0,234536
+của c. Giữ GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH=300 µm của b.
+Config `config-T042-d.json` chỉ thêm **CTS_CLK_MAX_WIRE_LENGTH: 0→1000 µm**
+so b. So T040 có hai thay đổi tích lũy: maxwire dữ liệu 0→300 từ b và
+clock 0→1000 ở d; không sửa đồng thời hai biến trong lượt d.
+
+Tra thật trong image ghim: steps/openroad.py:2033–2039 khai báo µm;
+cts.tcl:60–65 gọi repair_clock_nets -max_wire_length sau tạo cây clock
+và trước các bước sửa timing. Bản trích/hash ở timing-repair-image-source.txt
+và image-source-excerpts.txt. Không đổi cổng clk, chu kỳ 40 ns, SDC,
+giới hạn thư viện, floorplan/macro, biên hold/setup hoặc antenna.
+
+Cơ sở: B clock gốc max_ss slew clkbuf_0_clk/A 2,579788/0,75 ns, clk
+có tổng dây 3044,3 µm; clock lá clknet_6_0__leaf_clk cap
+0,484892/0,2 pF, 3174,51 µm và 8 tải. Sửa dữ liệu 600→300→150
+chưa chữa clock; cần thử đúng biến gọi repair_clock_nets. Không lặp 200 µm
+đã thất bại ở L52: 1000 là khoảng lớn gấp 5, nhằm ít tầng đệm hơn, không
+hứa latency hay skew bằng nền. B max_ss trên đường hold đầu: gốc input/
+output 1,859887/2,897232 ns; latency lá rise max 7,157719 ns. Query B
+input holdmin +3,785827398 ns và macro +0,464979410 ns. Các biên này hỗ
+trợ thử có kiểm, không chứng minh clock mới chắc giữ hold. GRT hold repair
+0,05 ns vẫn bật, dùng nom_tt/ss/ff và RC GRT ước lượng; không là bộ cứu
+hold sau DRT. Nếu d âm timing, giữ nguyên lỗi và quay về b/c đủ signoff;
+không có lượt thứ 5, không thêm repair ngoài flow để cứu.
+
+| Đại lượng (chặn cả chín góc trừ latency ghi phạm vi riêng) | Dự đoán d |
+|---|---:|
+| Slew ngoài ngoại lệ / cap toàn thiết kế | ≤450 / ≤300 chân/góc |
+| Target T040 còn lỗi, truy bảo thủ | ≤90/267 slew; ≤250/501 cap |
+| Slew ngoài ngoại lệ tệ nhất / cap tệ nhất | ≤1,50 ns / ≤0,35 pF |
+| Clock: slew ngoài ngoại lệ / cap | ≤3 / ≤3 chân/góc |
+| Setupmin / holdmin; đường vi phạm | ≥+3,0 / ≥+0,005 ns; 0 từng góc |
+| Input holdmin / macro holdmin, query riêng | ≥+1,0 / ≥0 ns |
+| Diode tổng DB cuối | ≤3.000 |
+| Buffer __buf_*/__clkbuf_* chênh so b 9293 | −300 đến +800 |
+| Clock max_ss: gốc input/output trên đường hold đầu | ≤4,0 / ≤5,0 ns |
+| Clock max_ss: latency lá rise max trong clock.rpt | ≤9,5 ns |
+| Antenna net/pin; routing/KLayout DRC; LVS khác biệt | 0/0; 0/0; 0 và khớp duy nhất |
+
+Khoảng buffer dự báo gồm ảnh hưởng gián tiếp lên sửa dữ liệu và timing,
+không giả định delta tổng bằng riêng số repeater clock mới. Latency gốc
+chỉ chấm đúng đường được xuất, không gọi là mọi latency của clock.
+Đo cả chín góc và các path input/macro sau RCX, lưu tên chân/net clock
+thực tế kể cả net đổi tên sau buffer. Không lấy việc giảm clock để suy
+mọi lỗi dữ liệu của b hoặc c đã được chữa.
+
+Lệnh dự kiến: `python3 SoC/openlane/soc/supervise_t042.py d`; supervisor
+lưu HEAD/SHA/input/exit thật, 4 jobs, image ghim/PDK/overlay như T040.
+Đây là lượt cuối trong ngân sách T042; không chạy khi còn flow khác.
+
+
+### C hoàn tất và chấm prediction — 2026-11-15T14:41:42.584598+00:00
+
+C chạy 13:35:47.249686–14:39:14.506359 UTC, flow exit 2 chỉ deferred
+slew/cap; collector T042 exit 1 vì (e) không đạt và Magic chưa kiểm,
+không phải thiếu bằng chứng. Antenna cuối 0 net/0 pin, routing DRC 0,
+KLayout 249 rule/0 item với Total elapsed 1316,350 s, LVS khớp duy nhất/
+0 khác biệt và LVS Done. Kernel trước/sau nối tiếp, không OOM mới.
+STA cuối đủ chín góc, 0 path setup/hold vi phạm khớp số path thực xuất.
+C giữ (b)–(d) và KLayout; (a) chưa đủ Magic, (e) không đạt.
+
+Chấm nguyên prediction c: slew 329>280 SAI; cap 269>220 SAI;
+target slew 18≤55 ĐÚNG, target cap 222>190 SAI; worst slew
+2,710904≤3,10 ns và cap0,474844≤0,49 pF ĐÚNG; setupmin
+0,2345359528528236<3 ns SAI; holdmin 0,012309709155976236≥0,005 ns ĐÚNG;
+diode 2641≤4000 ĐÚNG; buffer tăng 5889>4500 SAI; antenna/DRC/LVS đúng
+các số 0 đã hứa. Chi tiết: attempt-c/prediction-comparison.json.
+So T040 holdmin giảm 0,012136958448458838 ns; không làm tròn thành 0
+hoặc lấy input holdmin +4,927 ns để thay worst hold toàn thiết kế.
+
+C cap output macro còn 36 chân (b 53), nên không khẳng định biến dữ liệu
+hoàn toàn không chạm output macro. Tuy nhiên còn 224 driver cell thường
+và 318 chân slew nhóm khác ở max_ss; không có cơ sở thêm riêng ngoại lệ
+clock gốc/output macro rồi coi đạt toàn thiết kế. Danh sách chính xác
+chân/limit/actual/góc có trong CSV chọn riêng và macro-output-cap-pins.txt.
+Floorplan-check trên DEF cuối T040/A/B/C khớp toàn bộ 16 macro FIXED,
+tọa độ/hướng và khuôn 3300×3100 µm; nguồn RTL/firmware/SDC/SPEC không đổi.
+
+D đã có cấu hình/prediction trước chạy, cha b để có biên setup rộng hơn;
+chỉ đổi CTS_CLK_MAX_WIRE_LENGTH 0→1000, giữ ngưỡng dữ liệu 300. Tới mốc
+này chưa dùng tag d, ngân sách 3/4. Không mở lượt thứ 5 dù d không đạt.
