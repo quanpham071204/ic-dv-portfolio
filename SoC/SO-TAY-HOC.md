@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-15, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
+Cập nhật lần cuối: 2026-11-15, Claude (cloud): duyệt T040 (sửa antenna sau đi dây chi tiết: 174 → 0 net, L55) và T041 (macro xếp vòng: không đạt, dây dài hơn 9%, L56); tiêu chí slew/cap của Level 2 vẫn chưa đạt. Trước đó cùng ngày, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
 
 ## 0. Sổ này dùng thế nào
 
@@ -69,7 +69,7 @@ có một đường setup và một đường hold tính bằng số thật), 7.
 đến GDS, góc PVT), 7.22 (setup, hold, slack), 7.23 (slew, cap, antenna, DRC,
 LVS), 7.24 (mười bốn lượt chạy, đọc như một chuỗi thí nghiệm), 7.24b (các
 lượt 15–26 trên máy thứ hai: sửa fanout, rồi thử lấy lại setup), 7.25 (fanout: đếm cái gì, cái gì vượt
-thật), 7.26 (công suất), 7.27 (FPGA). Sau đó mới đọc các lỗi L32–L50 (rồi mục nhật ký "Level 2 bước 4" với L52–L54 cho layout cả SoC),
+thật), 7.26 (công suất), 7.27 (FPGA). Sau đó mới đọc các lỗi L32–L50 (rồi mục nhật ký "Level 2 bước 4" với L52–L56 cho layout cả SoC),
 làm nhóm bài 9.14 và tập Q12–Q14. Hai lỗi nên kể lại bằng lời mình trước
 tiên: L38 (ba giả thuyết, một sai) và L40 (mã thoát 0 chưa phải là đạt).
 
@@ -336,6 +336,49 @@ chưa biết nó nằm ở đâu: tách theo vùng (trong/ngoài macro) và theo
 biến 83 triệu thành "0 ở phần mình thiết kế". Và công cụ có thể sống qua
 bước khó nhất rồi chết ở bước phụ: ở đây chính bước ghi báo cáo XML của
 OpenLane tốn RAM hơn cả Magic.
+
+### Level 2 bước 4, T040 và T041 (2026-11-15; Codex `gpt-6.1-sol` làm trên laptop, Claude cloud duyệt bằng báo cáo và log)
+
+Sau lượt 08 còn hai tiêu chí chưa đạt: antenna (174 net) và slew/cap. Hai
+việc được giao song song; báo cáo ở `AI/T040-BAOCAO.md`, `AI/T041-BAOCAO.md`,
+bằng chứng ở `reports/m6-l2/soc-T040/` và `soc-T041/`.
+
+| Mục | Lượt 08 | T040 (sửa antenna sau đi dây chi tiết) | T041b (macro xếp vòng) |
+|---|---:|---:|---:|
+| Khuôn µm | 3300 × 3100 | 3300 × 3100 | 3300 × 3240 |
+| Antenna net / pin | 174 / 184 | **0 / 0** | 137 / 148 |
+| Diode | 2.125 | 2.437 | 2.431 |
+| Max slew / max cap | 1.336 / 556 | 1.351 / 560 | 1.514 / 619 |
+| Tổng chiều dài dây | 2,48 m | 2,48 m | 2,71 m |
+| Setup / hold xấu nhất (9 góc) | +7,116 / +0,024 ns | +7,018 / +0,024 ns | +6,143 / +0,084 ns |
+| Lỗi đi dây, KLayout DRC, LVS | 0, 0, khớp | 0, 0, khớp | 0, 0, khớp |
+
+- **T040 đạt mục tiêu của đề.** Một bước mới (`SoC.RepairAntennasPostDRT`,
+  file `openlane/soc/flow_t040.py` và `repair_antennas_post_drt.tcl`) chèn
+  ngay sau bước đi dây chi tiết. Mỗi vòng: đo antenna trên dây thật, chèn
+  diode một lần, đi dây chi tiết lại, đo lại. Lượt chính: 174 → 2 → 0 net sau
+  hai vòng. Đây là lần đầu bốn tiêu chí (a) đến (d) của đặc tả cùng đạt
+  trên một lượt (L55).
+- **Giới hạn của T040.** Slew/cap không đổi (tiêu chí (e) chưa đạt). Thử
+  bước này trên dữ liệu của lượt 08L còn 1 net sau bốn vòng (186 → 4 → 1 →
+  1 → 1), nên cách sửa không bảo đảm về 0 với mọi sơ đồ đặt khối. Chưa có
+  AI thứ hai rà soát (Gemini qua 9router treo hai lần). Magic DRC chưa chạy.
+- **T041 không đạt.** Bản đầu (khe giữa macro 40 µm) dừng ở đi dây tổng thể
+  với GRT-0118 (nghẽn). Bản b nới khe lên khoảng 100 µm thì chạy hết, nhưng
+  dây dài hơn 9%, slew và cap tăng; antenna chỉ giảm xuống 137 (L56).
+- **Claude đã kiểm khi duyệt:** đọc mã bước mới (dùng `check_antennas` chuẩn
+  của OpenROAD, báo lỗi nếu không nhận được số hợp lệ); so `config-T040.json`
+  với `config.json` (chỉ khác tên flow, số vòng, biên 0); đối chiếu
+  `summary.json` với số Quân đọc trực tiếp từ thư mục lượt chạy trên laptop
+  (bước 44: "Found 0 net violations"); commit không có dòng ghi công AI,
+  không có `runs/`; CI của nhánh xanh. **Chưa kiểm:** không chạy lại lượt
+  nào; không đọc từng dòng của chín báo cáo timing.
+- **Phân loại slew của T041b ở góc chậm nhất** (Codex đếm từ `checks.rpt`):
+  474 chân macro (trong đó 208 chân `addr0`/`wmask0` đã là ngoại lệ trong
+  đặc tả), 521 chân diode, 518 chân cell thường, 1 cổng; dây clock gốc tệ
+  nhất 2,8 ns so với giới hạn 0,75 ns. Hướng tiếp theo nhắm vào bộ đệm trên
+  dây dài và clock gốc, trên nền lượt 08 cộng bước T040; đây là suy luận từ
+  số liệu, chưa thử.
 
 ### Level 2 bước 3: tổng hợp Yosys cấu hình Level 2 (2026-11-14, T038: Gemini 4 Argon qua 9router làm)
 
@@ -2996,6 +3039,68 @@ kiểm, tiến trình tự thoát, không có OOM), nên mới đọc số: 83.6
 nằm trong macro SRAM, không có nwell.4 (mục nhật ký "Level 2 bước 4, lượt
 06, 07 và 06L").
 
+### L55 — Sửa antenna phải đo trên dây thật; bộ đếm diode của công cụ chỉ đếm phần mới thêm
+
+- **Phát hiện bởi:** Codex (T040), Claude duyệt, 2026-11-15. **Loại:** cách
+  làm và cách đọc số.
+
+**Hiện tượng.** Lượt 03 đến 08 sửa antenna ở bước đi dây tổng thể (GRT) và
+luôn còn 149–186 net vi phạm sau khi đi dây chi tiết, dù vòng sửa cuối của
+GRT báo còn 1. Tăng biên sửa của GRT lên 80% thì thêm 25.240 diode mà vẫn
+còn 62 net (L53).
+
+**Vì sao sinh ra.** GRT sửa theo dây ước lượng. Dây thật của bước đi dây
+chi tiết đi khác (đổi lớp, đi vòng), nên diện tích kim loại nối vào cổng
+transistor khác với ước lượng. Sửa mạnh tay hơn ở GRT chỉ thêm diode ở
+những chỗ ước lượng nói là cần, không phải những chỗ dây thật cần.
+
+**Cách sửa.** Đo trên dây thật rồi mới sửa: sau khi đi dây chi tiết, chạy
+`check_antennas`, `repair_antennas` một lần, đi dây chi tiết lại, đo lại;
+lặp có giới hạn. Lượt T040: 174 → 2 → 0 net, chỉ thêm 312 diode. OpenLane
+2.3.10 không có sẵn bước này; Codex tìm trong mã OpenROAD đúng phiên bản
+rằng `repair_antennas` chấp nhận dây chi tiết, rồi chèn một bước vào flow
+bằng `Substitutions` mà không bỏ bước kiểm nào phía sau.
+
+**Bẫy đọc số.** Chỉ số `antenna_diodes_count` của bước sửa chỉ đếm diode
+thêm trong tiến trình đó (385 ở lần thử), không phải tổng trong thiết kế
+(2.864). Codex phát hiện khi đối chiếu với số đếm cell trong cơ sở dữ liệu
+và cho bước mới xuất tổng thật. Tương tự, "còn 1" của vòng sửa GRT, "114
+net" khi kiểm lại sau GRT và "137 net" sau đi dây chi tiết (T041b) là ba
+thời điểm khác nhau.
+
+**Bài học.** Sửa ở đâu thì đo ở đó: một bước sửa dựa trên ước lượng phải
+được kiểm lại bằng dữ liệu thật, và vòng lặp sửa nên dùng phép đo thật làm
+đầu vào. Trước khi so hai con số cùng tên, hỏi mỗi số đếm cái gì và ở thời
+điểm nào.
+
+### L56 — Ba giả thuyết về sơ đồ đặt khối đều bị số liệu bác: xếp macro thành vòng làm dây dài hơn
+
+- **Phát hiện bởi:** Codex (T041), Claude duyệt, 2026-11-15. **Loại:** giả
+  thuyết sai của Claude (đề bài T041 do Claude viết).
+
+**Hiện tượng.** Lượt 08 cho thấy dây dài chạy giữa khối logic ở giữa và
+các cột macro ngoài cùng. Claude đoán xếp 16 macro thành vòng quanh logic,
+chân quay vào tâm, sẽ rút ngắn dây. Kết quả T041b: tổng dây +9% (2,48 →
+2,71 m), dây dài nhất không ngắn đi, slew 1.336 → 1.514, cap 556 → 619.
+Bản đầu với khe 40 µm còn không đi dây được (GRT-0118).
+
+**Vì sao sinh ra.** Chưa truy từng net nên chưa biết chắc. Điều đo được:
+vòng macro cần khuôn lớn hơn (diện tích +4,5%), và khe hẹp giữa hai macro
+đối mặt là nơi các dây dữ liệu phải chen qua. Đây là giả thuyết thứ ba về
+sơ đồ đặt khối bị bác, sau "hai nhóm macro trên dưới" (lượt 08) và "khuôn
+thấp hơn" (lượt 08L).
+
+**Cách xử lý.** Giữ sơ đồ của lượt 08 làm nền, không thử thêm sơ đồ mới
+trước khi có phép đo chỉ ra net nào dài và vì sao. Thử PDN ngắn (`--to
+OpenROAD.GeneratePDN`) trước lượt đầy đủ là đúng nhưng không đủ: PDN qua
+không nói gì về khả năng đi dây.
+
+**Bài học.** Khi ba giả thuyết cùng loại liên tiếp sai, dừng đoán và đo:
+phân loại vi phạm theo loại chân (macro, diode, cell thường) như Codex làm
+ở T041b cho thấy slew/cap trải đều trên ba nhóm và tệ nhất ở clock gốc, tức
+vấn đề nằm ở bộ đệm và cây clock hơn là vị trí macro. Một dự đoán sai có
+ghi trước vẫn có giá trị: nó loại được một hướng.
+
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
 - [ ] Tài nguyên dùng chung: đã liệt kê mọi bên dùng, kể cả stack? (L01)
@@ -3058,6 +3163,8 @@ nằm trong macro SRAM, không có nwell.4 (mục nhật ký "Level 2 bước 4,
 - [ ] Đổ một hiện tượng cho một bước của flow: đã đếm từ log mỗi bước thêm bao nhiêu (diode, bộ đệm), và lượt nào tách được bước đó? (L53)
 - [ ] Flow chạy tới cuối: đã đọc `manufacturability.rpt` và bảng timing, không chỉ xem bước dừng? (L40)
 - [ ] Một số kiểm bằng 0: log có cho thấy công cụ đã chạy xong (dòng kết thúc, báo cáo ghi sau khi kiểm, mã thoát)? (L54)
+- [ ] Một bước sửa dựa trên ước lượng (GRT): đã đo lại trên dữ liệu thật (dây chi tiết)? Hai số cùng tên có đếm cùng một thứ, cùng thời điểm? (L55)
+- [ ] Sắp thử sơ đồ đặt khối mới: đã có phép đo chỉ ra net nào dài, hay vẫn đang đoán? (L56)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
 

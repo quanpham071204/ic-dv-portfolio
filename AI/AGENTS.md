@@ -83,6 +83,18 @@ SoC PicoRV32 + bộ tăng tốc CNN cho hồ sơ thạc sĩ. Đặc tả: `SoC/S
   thẳng trong terminal (không qua Claude laptop, vì Claude laptop dùng chung
   quota). Claude duyệt bằng cách đọc báo cáo và vài log chính, không chạy lại
   cả lượt trừ khi số liệu không khớp.
+- **Từ 2026-11-15 chiều (Quân quyết, thay cho 9router ở các mục trên):**
+  tài khoản Antigravity bị Google khóa sau khi dùng qua 9router (mọi mô hình
+  `ag/*` trả 403), nên Quân tắt 9router. Lệnh `codex9` và mô hình `cx/*`,
+  `ag/*` không còn dùng. Gọi Codex bằng CLI chính chủ với hai tài khoản
+  ChatGPT của Quân: `codexA` và `codexB` (script trong `~/.local/bin`, mỗi
+  cái đặt `CODEX_HOME` là `~/.codex-a` hoặc `~/.codex-b` rồi gọi `codex`;
+  phải là script, alias không chạy được qua `timeout` hay script khác). Chia
+  theo vai trò: một bên làm, bên kia rà soát. Ví dụ:
+  `codexA exec "<đề>" </dev/null`. Token đăng nhập nằm trong `auth.json` của
+  hai thư mục đó, ngoài repo, không chép vào repo hay chat. Gemini: chỉ qua
+  Gemini CLI chính chủ (`gemini -p`, đã cài 0.68.0) hoặc web; chưa giao việc
+  thật lần nào qua đường này.
 - **Phiên bản công cụ trên laptop (WSL), ghi ngày 2026-11-14:** Codex CLI
   0.168.0 (npm toàn cục `@openai/codex`, tắt kiểm cập nhật bằng
   `check_for_update_on_startup = false` trong `~/.codex/config.toml`; daemon
