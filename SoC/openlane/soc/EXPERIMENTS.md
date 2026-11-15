@@ -590,3 +590,127 @@ Two Gemini review attempts through 9router produced no tool calls, only
 reconnects; both were stopped after more than ten minutes (143).
 `AI/T040-RASOAT.md` records that review is still missing, without claiming
 Codex's checks were Gemini's review.
+
+## T041 (2026-11-15, Codex, laptop)
+
+Prediction written **2026-11-15T08:26:14.222270+00:00**, before either T041 run.
+Reassigned from Gemini to Codex (`cx/gpt-6.1-sol`) by Quan because
+9router returns 403/404 for every Antigravity account. No existing T041
+run or configuration was present; T040 is still running signoff, so T041
+will wait for it to finish before launching any OpenLane flow.
+
+`config-T041.json` copies run 08 exactly except DIE_AREA and the 16 macro
+locations/orientations. Die: 3100 x 2940 um (08: 3300 x 3100). Four macros
+on each side; CPU banks 0-3 bottom, 4-7 left; tensor banks 0-3 top, 4-7
+right. Bottom/top x = 119.60, 842.72, 1565.84, 2288.96 um; bottom y =
+119.68, top y = 2404.48. Left/right x = 119.60/2288.96; side y = 576.64,
+1033.60, 1490.56, 1947.52. Each macro remains 683.10 x 416.54 um.
+The centre opening is 1486.26 x 1868.26 um; the 920 x 700 um logic
+cluster measured in 08 fits inside it. Macro-to-macro gaps are at least
+40.02 um; x is on 0.46 um grid, y on 2.72 um grid.
+
+Orientations by quadrant: bottom-left S, bottom-right FS, top-left FN,
+top-right N. Actual LEF confirms data/address/wmask on the original
+bottom edge and clk0/csb0 on the left edge; the mirrors turn both edges
+towards the die centre. No 90-degree rotations, PDN or repair-setting
+changes. `check_t041.py` checks field scope, all bounds, grid, every pair
+of rectangles and both port0 edge normals.
+
+Prediction relative to run 08: routed wire length < 2,300,000 um
+(08: 2,482,809); antenna nets < 150 (174), total diodes < 2,125, max_ss
+slew < 1,336 and worst-corner cap < 556. Setup and hold remain positive
+in all nine corners; routing DRC and KLayout DRC stay 0, LVS matches.
+The 208 macro addr0/wmask0 transition violations should remain. Risks:
+40 um gaps may concentrate routing or PDN access; bank groups on adjacent
+sides may spread CPU/NNA logic; the clock root still has a long input
+wire; 08 has only +0.0244 ns hold slack. GRT-vs-detailed antenna mismatch
+is untouched, so a smaller floorplan may still leave many antenna nets.
+
+Planned one-use tags: `probe-T041` to OpenROAD.GeneratePDN, then
+`soc-25mhz-T041` full Classic flow. Both use
+NNA_CONFIG=openlane/soc/config-T041.json, NNA_PDK_ROOT=$HOME/m6-pdk,
+NNA_CTS_OVERLAY=0 and the pinned OpenLane 2.3.10 image. Store real exits
+and completion evidence per L54. Magic DRC remains disabled as in 08.
+
+T041 probe result: `probe-T041` ran 08:51:07–08:52:37 UTC, exit 0.
+T040 had finished at 08:50:58 UTC; no overlap. All 16 macro locations and
+orientations in the generated DEF match the config. VPWR/VGND are connected;
+both PDN grid-error reports are empty. Full `soc-25mhz-T041` started
+08:52:37 UTC after the probe exited. Both tags are now consumed.
+
+T041 first full run **failed**: exit 2, finished 09:06:07 UTC. Global
+routing stopped at step 34 with GRT-0118 (congestion too high), after
+50 congestion iterations plus extra iterations. Runtime of failed GRT:
+7m48s; peak 699 MiB; no completed detailed routing, antenna repair,
+post-route STA, DRC or LVS. Do not use pre-route metrics as signoff.
+Evidence is in `soc-T041/attempt-a/`.
+
+T041b prediction written **2026-11-15T09:09:30.585053+00:00**, before rerun. The 40 um
+channels are a suspect, particularly the opposing port0 data edges of
+the two middle side macros, which face each other. This is a hypothesis,
+not a proven attribution. `config-T041b.json` keeps all T041 orientations
+and widens x spacing to 97.06 um (run 08 pitch) and y spacing to
+100.26 um. Die 3300 x 3240 um; central opening 1657.38 x 2167.46 um.
+Only DIE_AREA and macro locations differ from run 08. Expect GRT to
+finish with zero overflow, routing/KLayout DRC 0 and LVS match;
+wire length now <2,482,809 um, antenna <174, diode <2,125,
+slew <1,336, cap <556, setup/hold positive in all nine corners.
+The initial <2.30 m prediction is retained as the original target;
+wider channels weaken the shortening argument. Tags `probe-T041b`
+and `soc-25mhz-T041b` are new, one-use tags. No flow relaxation
+and no change to density, PDN, GRT margin, or electrical constraints.
+
+T041b probe result: `probe-T041b` 09:10:06–09:11:36 UTC, exit 0;
+PDN VPWR/VGND connected, both grid-error reports empty, DEF locations and
+orientations match all 16 macros. Full `soc-25mhz-T041b` started
+09:11:36 UTC. These two tags are consumed as well.
+
+T041b final result: flow ran to the end, 09:11:36–10:07:06 UTC (supervisor
+completion), exit 2 for deferred antenna/max-slew/max-cap errors. Reports:
+`../../reports/m6-l2/soc-T041/`. Classic flow unchanged; Magic DRC off.
+
+| Item | Run 08 | T041b | Prediction |
+|---|---:|---:|---|
+| Antenna nets / pins | 174 / 184 | 137 / 148 | lower: right, still nonzero |
+| Antenna diodes | 2125 | 2431 | lower: wrong |
+| Max slew (max_ss) | 1336 | 1514 | lower: wrong |
+| Max cap (all corners / max_ss) | 556 / 556 | 619 / 619 | lower: wrong |
+| Routed wire length um | 2482809 | 2709981 | lower: wrong, +9.15% |
+| Longest routed net um | 3065.89 | 3114.58 | not shorter |
+| Hold worst slack ns | +0.024369 | +0.083875 | positive: right |
+| Setup worst slack ns | +7.116054 | +6.143434 | positive: right |
+| Routing DRC / KLayout DRC / LVS differences | 0 / 0 / 0 | 0 / 0 / 0 | right |
+
+Completion evidence per L54: KLayout log contains "Writing report database"
+and "Total elapsed: 1377.770s", step state_out exists, report written
+10:00:14 UTC after step start; 249 rule names, zero XML items and zero
+summed JSON errors. Netgen log ends "LVS Done.", report says "Final result:
+Circuits match uniquely." All nine STA corners have reports and zero
+setup/hold violations. Supervisor saved exit/finished and kernel logs;
+no new OOM event, no kernel-log rotation. Collector exit 0 means evidence
+collected; `physical_clean` is false. Final macro DEF still matches config.
+
+Reading:
+1. PDN success and a legal 40 um minimum gap did not imply routability.
+   The first full run stopped at GRT-0118; opening the channels to about
+   97-100 um let GRT finish in 32.975s with zero total overflow. The narrow
+   opposing pin edges are a suspect; no congestion heatmap was analysed
+   to isolate the exact bottleneck, and both x/y spacings changed.
+2. The ring tried here reduces antenna nets by 21.26%, but does not
+   support the shorter-wire hypothesis: total length increases 9.15%,
+   maximum net length also increases; diodes +14.40%, slew +13.32%, cap
+   +11.33%. The wider ring also has 4.52% more die area than 08. This is
+   not evidence that every possible ring arrangement fails.
+3. GRT repair first found 993 violations and inserted 2106 diodes; total
+   2431. Its last internal iteration reports 1 violation, but the check
+   after global-routing again reports 114 nets/127 pins; after detailed
+   routing 137/148. Keep these three measurement points separate.
+4. Max_ss slew classifications (08 -> T041b): macro pins 506 -> 474,
+   diode pins 505 -> 521, other cell pins 324 -> 518, port 1 -> 1.
+   The 208 addr0/wmask0 pins remain. Worst pin clkbuf_0_clk/A falls only
+   2.927 -> 2.812 ns against 0.75 ns. Electrical failures cannot all be
+   attributed to the macros or to diode count alone.
+5. Physical signoff remains FAIL. Timing, routing DRC, KLayout DRC and
+   LVS pass within the same macro TT timing library and KLayout rule
+   exclusions as 08. No RTL, firmware, repair controls or default config
+   changed. No further run opened; Claude final review pending.

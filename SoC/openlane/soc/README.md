@@ -42,3 +42,24 @@ Giới hạn cách gọi: image này không có cờ `detailed_route -incrementa
 `repair_antennas` cập nhật guide cho các net đã đổi; bước mới gọi lại
 detailed router với guide và ODB còn lại. Không cam kết chỉ các net đổi
 được route lại. Các kiểm connectivity, DRC, LVS và timing sau đó vẫn giữ.
+
+T041 thử xếp macro thành vòng, giữ flow Classic và toàn bộ thiết lập của
+lượt 08 ngoài `DIE_AREA` và vị trí/hướng macro. Bản đầu `config-T041.json`
+(3100 × 2940 µm, khe khoảng 40 µm) qua PDN nhưng dừng vì congestion tại
+global routing. Bản sửa `config-T041b.json` (3300 × 3240 µm, khe 97–100 µm)
+giữ hướng N/S/FN/FS theo góc, đưa cả hai cạnh port0 về tâm. Ghi dự đoán và
+kết quả từng lượt trong `EXPERIMENTS.md`; không dùng kết quả PDN thay signoff.
+
+Chạy từ `SoC/`, dùng tag mới, chỉ khi không có flow OpenLane đang chạy:
+
+    python3 openlane/soc/check_t041.py openlane/soc/config-T041b.json
+    NNA_CONFIG=openlane/soc/config-T041b.json NNA_PDK_ROOT=$HOME/m6-pdk NNA_CTS_OVERLAY=0 bash openlane/run_nna.sh --run-tag TAG --to OpenROAD.GeneratePDN
+
+Sau probe thành công, chạy full bằng tag mới khác, bỏ `--to`. Các tag
+`probe-T041`, `soc-25mhz-T041`, `probe-T041b`, `soc-25mhz-T041b` đã dùng.
+`check_t041.py --def FILE` kiểm thêm macro trong DEF khớp cấu hình;
+`collect_t041.py RUN OUT` chỉ thu signoff khi có bằng chứng kết thúc, exit,
+log kernel trước/sau và đủ báo cáo. Collector thu thành công không có
+nghĩa vật lý sạch: xem `physical_clean` và từng mục trong `summary.json`.
+Báo cáo chọn lọc ở `../../reports/m6-l2/soc-T041/`; lượt hỏng đầu ở
+`attempt-a/`. Magic DRC vẫn tắt, cùng phạm vi KLayout deck như lượt 08.

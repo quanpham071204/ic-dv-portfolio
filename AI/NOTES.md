@@ -90,3 +90,16 @@
 - Lượt chính soc-25mhz-T040 07:53:16–08:50:58 UTC, PDK ~/m6-pdk, overlay 0: tiêu chí kỹ thuật T040 PASS. Antenna 174→2→0; diode 2125→2437; routing/KLayout DRC 0, LVS khớp duy nhất, setup +7,0180 ns/hold +0,024447 ns đủ 9 góc, không OOM mới.
 - Slew/cap 1336/556→1351/560; flow exit 2 do lỗi điện còn lại, collector T040 exit 0. Kiểm thiếu một góc STA và report KLayout rỗng đều bị từ chối. Báo cáo AI/T040-BAOCAO.md; nguồn và log chọn lọc SoC/reports/m6-l2/soc-T040.
 - Gemini qua 9router thử hai lần, mỗi lần hơn 10 phút chỉ reconnect, không chạy lệnh; dừng đúng PID (143). Chưa có rà soát Gemini; ghi thật trạng thái trong AI/T040-RASOAT.md, chờ Claude duyệt. T040 không đưa thay đổi T041 vào commit.
+
+## 2026-11-15 — Codex nhận lại T041 từ Gemini
+
+- Người dùng giao lại vì 9router trả 403/404 cho mọi tài khoản Antigravity; đã cập nhật người làm và khóa ở bàn nhóm TASKS.md/LOCK.md.
+- Đọc AGENTS, đề T041, lượt 08/08L và L54; phát hiện T040 còn signoff trong Docker, không chạy chồng. Không có phần T041 làm dở.
+- Tạo floorplan vòng 16 macro, khuôn 3100 x 2940 um; chỉ đổi DIE_AREA và vị trí/hướng macro từ config lượt 08. Script kiểm hình học qua: đúng lưới, trong khuôn, không chồng, cách ít nhất 40,02 um; hai cạnh port0 hướng vào tâm. Dự đoán có giờ đã ghi EXPERIMENTS trước khi chạy.
+- Các thay đổi T040 có sẵn được giữ nguyên và sẽ không đưa vào commit T041.
+
+- T041 lượt đầu probe PDN qua nhưng full dừng GRT-0118 sau 7m48s GRT; không có signoff. Sửa lần 1 nới khe từ 40 lên khoảng 97–100 µm, config-T041b, tag probe-T041b/soc-25mhz-T041b mới. Probe qua; GRT full bản b qua trong 33s; chưa kết luận antenna/timing/DRC/LVS. Chỉ đổi floorplan, không cho phép congestion.
+
+- T041b chạy hết flow 09:11:36–10:07:06 UTC, exit 2 (deferred antenna/slew/cap). So 08: antenna 174/184→137/148, diode 2125→2431, dây 2482809→2709981 µm, slew 1336→1514, cap 556→619. Setup +6,143434 ns, hold +0,083875 ns; 9 góc không vi phạm, routing/KLayout DRC 0, LVS khớp duy nhất, không OOM. Phép thử hoàn tất nhưng layout chưa sạch; chưa ủng hộ giả thuyết giảm tổng/max chiều dài dây.
+- L54 đã kiểm từ log/state/mtime thật: KLayout 1377,770s, 249 luật/0 item, LVS Done/Circuits match uniquely, supervisor exit/finished, dmesg trước/sau. Collector 0 là thu đủ báo cáo, physical_clean=false. Phân biệt vòng sửa GRT nội bộ cuối=1 với kiểm sau GRT=114 net và sau DRT=137 net.
+- File: AI/T041-BAOCAO.md, AI/T041-RASOAT.md (Codex tự kiểm, chưa có rà độc lập), config-T041/T041b, checker/collector và bộ báo cáo chọn lọc soc-T041 (gồm attempt-a hỏng). Chỉ commit T041 trên nhánh đã giao, không push, không runs/. Không chạy lại RTL/formal/UVM; Claude duyệt cuối và ghi bài học vào sổ.
