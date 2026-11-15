@@ -248,8 +248,10 @@ Reading:
    are DIODE pins, 698 are other cell pins, and 432 are macro pins (din0
    224, addr0 144, wmask0 64). The 208 addr0/wmask0 pins are the macro's
    40 ps limit, unchanged in every run.
-3. KLayout's sky130 deck leaves four rules out inside the SRAM cells
-   (nwell.6, nsd.1, psd.1, psd.2: "Cell exclusion list" in the log). This
+3. KLayout's sky130 deck leaves five rules out inside the SRAM cells
+   (nwell.6, nsd.1, nsd.2, psd.1, psd.2: "Cell exclusion list" in the log;
+   corrected 2026-11-15, the first version said four because a search for
+   "| sram" missed the nwell.6 line, which also lists two I/O cells). This
    is part of the PDK deck, because OpenRAM bit cells follow their own
    foundry rules; "KLayout DRC 0" includes that exclusion.
 
@@ -349,3 +351,20 @@ Reading:
    held 24.8 GB and swap stayed at 96 to 99%. The run was stopped with
    `docker stop` at 04:52 (exit 137, Quân approved), with steps after 58
    not run; KLayout DRC and LVS for this configuration are run 06's.
+
+Review of run 06L (2026-11-15, Claude, cloud): the evidence files in
+`../../reports/m6-l2/soc-06L/` support the table above (log ends with "DRC
+Checking DONE", exit record, memory log, rule counts summing to the COUNT).
+Two additions:
+1. 83,620,768 is a count of error boxes, not of distinct violations. The
+   Magic log itself prints "Should be divided by 3 or 4" right after the
+   COUNT line, because one fault is reported as several boxes. The number
+   says the SRAM cells fail Magic's logic rules massively; it is not a
+   count of faults to repair.
+2. When Magic read the macro GDS it reported unknown layers (22/21, 22/22,
+   33/42, 33/43, 235/0; runs 01 to 04). Magic therefore checks the bit
+   cells without some of their layers, under rules written for logic.
+   Whether the boxes are real faults of the macro or an effect of Magic's
+   reading is open; KLayout, with the PDK's SRAM exclusions, finds 0. The
+   sign-off DRC of this layout remains KLayout's; Magic's result is
+   reported as "0 outside the macros, not usable inside them".
