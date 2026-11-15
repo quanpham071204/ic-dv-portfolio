@@ -76,6 +76,13 @@ SoC PicoRV32 + bộ tăng tốc CNN cho hồ sơ thạc sĩ. Đặc tả: `SoC/S
   Dừng một lượt treo: không dùng `pkill -f`/`pgrep -f` với mẫu nằm trong
   chính lệnh đang chạy (nó khớp và giết luôn shell của mình, L51); dùng mẫu
   `'[c]odex9 exec'` hoặc tìm PID bằng `ps` rồi `kill <PID>`.
+- **Từ 2026-11-15 (quota Claude theo tuần sắp hết, Quân quyết):** Claude chỉ
+  duyệt cuối và làm việc ít tốn quota nhất. Việc phức tạp giao cho Codex và
+  Gemini qua 9router, một bên làm một bên rà soát, trao đổi qua file
+  `AI/T0xx-RASOAT.md`. Đề bài nằm ở `AI/T0xx-DE.md`; Quân chạy `codex9`
+  thẳng trong terminal (không qua Claude laptop, vì Claude laptop dùng chung
+  quota). Claude duyệt bằng cách đọc báo cáo và vài log chính, không chạy lại
+  cả lượt trừ khi số liệu không khớp.
 - **Phiên bản công cụ trên laptop (WSL), ghi ngày 2026-11-14:** Codex CLI
   0.168.0 (npm toàn cục `@openai/codex`, tắt kiểm cập nhật bằng
   `check_for_update_on_startup = false` trong `~/.codex/config.toml`; daemon
