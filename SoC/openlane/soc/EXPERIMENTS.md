@@ -403,3 +403,66 @@ Prediction (written before the runs), against run 06:
 - 08L: shorter wires than 08, so antenna, slew and cap lower than 08;
   risk of routing congestion in the 410 um band (GRT overflow or detailed
   routing DRC above 0). If 08L routes cleanly it is the better floorplan.
+
+Run 08L result (2026-11-15, Claude, laptop): tag `soc-25mhz-08L`, flow ran
+to the end (12:57 to 13:40, 44 min) and quit with deferred errors for
+antenna, max slew and max cap (exit 2, `exit.txt`), as runs 06 and 07 did.
+Reports: `../../reports/m6-l2/soc-08L/`. The raw directory of run 06L was
+deleted before this run. Checked as L54 asks: the KLayout DRC log ends with
+"Writing report database" and "Total elapsed: 889.190s", the report was
+written at 13:36:50 (249 rule names, 0 items; `klayout__drc_error__count
+0`); LVS "Final result: Circuits match uniquely."; no out-of-memory kill in
+dmesg. Magic DRC off.
+
+| Item | Run 06 (4 x 4 grid, 3100 um) | Run 08L (two groups, 2600 um) | Prediction for 08L |
+|---|---:|---:|---|
+| GRT overflow / detailed-routing DRC | not read / 0 | 0 / 0 (7 iterations) | risk of congestion: did not happen |
+| GRT repair, first iteration found / diodes | 985 / 2,347 | 947 / 2,171 | - |
+| Antenna diodes | 2,819 | 2,479 | below 08's bound of 2,819: right |
+| Antenna nets after detailed routing | 178 | 186 (219 pins) | below 08's bound of 60: wrong |
+| Worst antenna ratio | 12.22 | 14.76 (`net110`, met3) | - |
+| Max slew violations (max_ss) | 1,860 | 1,535 | below 08's bound of 1,200: wrong |
+| Max cap violations (all corners / max_ss) | 668 | 623 / 622 | below 08's bound of 400: wrong |
+| Routed wire length um | 2,695,486 | 2,575,429 | - |
+| Hold worst slack ns | +0.069 | +0.048, 0 violations | positive: right |
+| Setup worst slack ns | +6.95 | +6.02, 0 violations | - |
+| KLayout DRC / LVS | 0 / pass | 0 / pass | right |
+
+The prediction for 08L was "lower than 08", and 08 had bounds against run
+06; the last column tests 08L against those bounds. Whether 08L is lower
+than 08 itself stays open until run 08 is recorded.
+
+Reading:
+1. The floorplan did not shorten the wires much. Routed length fell 4.5%
+   (2.70 m to 2.58 m) and the longest net is still 2,791 um (2,876 um in
+   run 06). Antenna nets did not fall (178 to 186) and the worst ratio rose.
+   The idea that slew, cap and antenna are symptoms of wires crossing the
+   die is not supported by this run: with the logic in one band the same
+   number of nets still violate.
+2. The risk named in the prediction shows up. Of the 216 cell pins in the
+   antenna report, 148 sit in the logic band and 68 outside it (52 in the
+   CPU group, 16 in the tensor group). The worst net ends at `wire108`,
+   placed at (2446, 2195) between two macro columns of the top tensor row;
+   the next ones outside the band are buffers at y about 660 um, in the
+   141 um channel between the two CPU rows, and several of the worst inside
+   the band are buffers at y about 1,490 um, on the band's upper edge under
+   the tensor macros. The long antenna nets are the routes to the macro pins
+   of the outer rows.
+3. GRT repair again converges on its own estimate (947, 141, 15, 3, 3, 2,
+   2, 2 violations over eight iterations) and 186 nets violate after
+   detailed routing, the same gap between estimate and real route as in
+   run 06.
+4. Slew at max_ss, 1,535 pins (same classification applied to run 06's
+   `checks-max_ss.rpt` gives 1,860): 539 DIODE pins (624), 524 other cell
+   pins (783), 471 macro pins (452), 1 port. The 471 are din0 241, addr0
+   144, wmask0 64, clk0/clk1 18, csb0 4. The 208 addr0/wmask0 pins are unchanged. The
+   worst slew is still the `clk` port into `clkbuf_0_clk/A` (2.38 ns, limit
+   0.75 ns; 2.44 ns in run 06), which the floorplan does not touch.
+5. Routing in the 410 um band is not congested: GRT total overflow 0, usage
+   17.7% on met1 at most; detailed routing reaches 0 violations.
+   Standard-cell utilisation of the core is 9.5% (7.2% in run 06).
+6. Hold slack fell from +0.069 to +0.048 ns and setup from +6.95 to
+   +6.02 ns; both still pass in all nine corners.
+Not checked: comparison with run 08 (cloud run not yet recorded here), and
+which drivers and macro pins the 186 nets connect (only the violating pin
+positions were read).
