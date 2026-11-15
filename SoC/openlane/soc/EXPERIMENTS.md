@@ -714,3 +714,53 @@ Reading:
    LVS pass within the same macro TT timing library and KLayout rule
    exclusions as 08. No RTL, firmware, repair controls or default config
    changed. No further run opened; Claude final review pending.
+
+## T042 — phân loại T040 và sửa slew/cap (2026-11-15)
+
+### Trước lượt a — 2026-11-15T11:08:11.004189+00:00
+
+Claude D1: giữ nguyên floorplan/khuôn/macro suốt T042. Phân loại và giả
+thuyết này phải được commit trước lượt OpenLane đầu; không chờ duyệt lại.
+Nền T040 đã đối chiếu 55 hash, collector kiểm lại hoàn tất mã 0; flow gốc
+2 chỉ deferred slew/cap. Bằng chứng phân loại: `../../reports/m6-l2/soc-T042/baseline/`.
+
+Số hàng khớp metric cả 18 bảng. Slew thô/ngoài ngoại lệ max_ss =
+1.351/1.143; cap = 560. Hợp chín góc: 1.351 chân slew/533 net,
+560 chân cap/560 net; không cộng số góc. Ngoại lệ giao theo đúng 208 tên.
+Nhóm khác chiếm 849/1.351 chân slew (62,84%), có diode 766/1.351
+(56,70%, dấu độc lập). Nhiều chân nhất là các net rdata sau mux: dây
+1,4–1,6 mm, 12–20 diode/net. Cap tới macro 265/560 net, khác 236/560.
+Có 994 chân slew ngoài ngoại lệ trên 267 net không phải clock dài >600 µm
+và 501/560 net cap cùng điều kiện. D1 cho phép thử bộ đệm vì chạm nhóm chính.
+
+Tag mới dự kiến `soc-25mhz-T042-a`, cha `soc-25mhz-T040`. Config riêng
+`config-T042-a.json` chỉ thêm **GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH: 0 → 600 µm**;
+không đổi flow T040, antenna tối đa 4 vòng/margin 0, timing repair hay CTS.
+Tra đúng image ghim: openroad.py:2200–2236 và repair_design_postgrt.tcl:15–58
+trong `image-source-excerpts.txt`. Biến đi thẳng tới repair_design; 0 của
+nền tự chọn 6.335 µm (log RSZ-0058). Giả thuyết: ngưỡng 600 chia net dữ liệu
+dài, hạ tải dây/diode tập trung trước các bước antenna và timing GRT;
+chưa biết hiệu quả giữ được sau RCX và sửa antenna trên dây thật.
+
+Dự đoán ghi trước, áp dụng cho **cả chín góc**:
+
+| Đại lượng | Dự đoán a |
+|---|---:|
+| Slew ngoài 208 ngoại lệ theo tên | ≤1.000 chân/góc |
+| Cap (không có ngoại lệ) | ≤450 chân/góc |
+| Net dài mục tiêu còn vi phạm slew / cap | ≤220 / ≤400 net (nhóm tương ứng, so 267/501 của T040) |
+| Slew ngoài ngoại lệ tệ nhất | ≤3,10 ns (clock vẫn có thể xấu nhất) |
+| Cap tệ nhất | ≤0,49 pF (clock chưa được chữa) |
+| Setup nhỏ nhất / hold nhỏ nhất | ≥+6,0 / ≥+0,010 ns; 0 đường vi phạm |
+| Tổng diode cuối DB | ≤2.600 |
+| Tổng buffer __buf_*/__clkbuf_* tăng so T040 | +200 đến +1.500 (nền 6.599) |
+| Antenna net/pin, routing/KLayout DRC, LVS khác biệt | 0/0, 0/0, 0 và khớp duy nhất |
+
+Không đổi clock nên không có dự đoán thay đổi latency. Nền max_ss rise:
+gốc input 2,143755 ns, output 3,250707 ns trên đường hold được xuất;
+lá 6,050095–7,462473 ns trong clock.rpt. Clock gốc và leaf cap còn lỗi
+có thể khiến (e) vẫn không đạt. Chưa có ứng viên sạch để kiểm Magic bổ sung.
+
+Lệnh: `NNA_PDK_ROOT=$HOME/m6-pdk NNA_CTS_OVERLAY=0 NNA_T042_CONFIG=openlane/soc/config-T042-a.json bash SoC/openlane/soc/run_t042.sh --run-tag soc-25mhz-T042-a --condensed`.
+Supervisor `supervise_t042.py a` lưu hash, HEAD, lệnh, giờ, kernel và exit
+gốc trước collector. Một flow một thời điểm, 4 jobs, image digest và PDK như T040.

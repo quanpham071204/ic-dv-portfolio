@@ -1,0 +1,4010 @@
+{
+  "slew": {
+    "by_union_pin_count": [
+      "g_cpu_sram.u_cpu_ram.rdata[19]",
+      "g_cpu_sram.u_cpu_ram.rdata[8]",
+      "g_cpu_sram.u_cpu_ram.rdata[22]",
+      "g_cpu_sram.u_cpu_ram.rdata[6]",
+      "g_cpu_sram.u_cpu_ram.rdata[7]",
+      "g_cpu_sram.u_cpu_ram.rdata[11]",
+      "g_cpu_sram.u_cpu_ram.rdata[2]",
+      "g_cpu_sram.u_cpu_ram.rdata[12]",
+      "g_cpu_sram.u_cpu_ram.rdata[17]",
+      "g_cpu_sram.u_cpu_ram.rdata[26]"
+    ],
+    "by_max_ratio": [
+      "net5180",
+      "net5183",
+      "net5173",
+      "net4955",
+      "net5187",
+      "net923",
+      "net5201",
+      "net929",
+      "net5208",
+      "net5166"
+    ],
+    "by_max_ratio_outside_exception": [
+      "clk",
+      "net5250",
+      "net5264",
+      "net5229",
+      "net5236",
+      "_16800_",
+      "g_cpu_sram.u_cpu_ram.rdata[19]",
+      "g_cpu_sram.u_cpu_ram.rdata[17]",
+      "net5338",
+      "g_cpu_sram.u_cpu_ram.rdata[7]"
+    ],
+    "nets": {
+      "_16800_": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36671_/X",
+            "cell": "sky130_fd_sc_hd__or4bb_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_357/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_36756_/B",
+            "cell": "sky130_fd_sc_hd__or2_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_36678_/B",
+            "cell": "sky130_fd_sc_hd__or2_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_36672_/B",
+            "cell": "sky130_fd_sc_hd__or2_4",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_26211_/B",
+            "cell": "sky130_fd_sc_hd__nor2_1",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 5,
+        "diode_count": 1,
+        "wire_length_um": 1646.94,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "ANTENNA_357/DIODE",
+          "_26211_/B",
+          "_36671_/X",
+          "_36672_/B",
+          "_36678_/B",
+          "_36756_/B"
+        ],
+        "max_ratio": 1.9902026666666668,
+        "worst": {
+          "check": "slew",
+          "pin": "_36756_/B",
+          "limit": 0.75,
+          "actual": 1.492652,
+          "excess": 0.7426520000000001,
+          "ratio": 1.9902026666666668,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__or2_2",
+          "net": "_16800_",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1.25;2]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 6,
+          "nom_ss_100C_1v60": 6,
+          "nom_ff_n40C_1v95": 4,
+          "min_tt_025C_1v80": 4,
+          "min_ss_100C_1v60": 6,
+          "max_tt_025C_1v80": 6,
+          "max_ss_100C_1v60": 6,
+          "max_ff_n40C_1v95": 4
+        }
+      },
+      "clk": {
+        "signal_type": "CLOCK",
+        "drivers": [
+          {
+            "pin": "clk",
+            "cell": "PORT",
+            "direction": "INPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_398/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "clkbuf_0_clk/A",
+            "cell": "sky130_fd_sc_hd__clkbuf_16",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 2,
+        "diode_count": 1,
+        "wire_length_um": 3044.4300000000003,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "clock",
+        "union_violating_pins": [
+          "ANTENNA_398/DIODE",
+          "clk",
+          "clkbuf_0_clk/A"
+        ],
+        "max_ratio": 3.902597333333333,
+        "worst": {
+          "check": "slew",
+          "pin": "clkbuf_0_clk/A",
+          "limit": 0.75,
+          "actual": 2.926948,
+          "excess": 2.176948,
+          "ratio": 3.902597333333333,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__clkbuf_16",
+          "net": "clk",
+          "pin_class": "standard_cell",
+          "net_group": "clock",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 3,
+          "nom_ss_100C_1v60": 3,
+          "nom_ff_n40C_1v95": 3,
+          "min_tt_025C_1v80": 3,
+          "min_ss_100C_1v60": 3,
+          "min_ff_n40C_1v95": 3,
+          "max_tt_025C_1v80": 3,
+          "max_ss_100C_1v60": 3,
+          "max_ff_n40C_1v95": 3
+        }
+      },
+      "g_cpu_sram.u_cpu_ram.rdata[11]": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_37279_/X",
+            "cell": "sky130_fd_sc_hd__a22o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_535/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_534/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_533/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_532/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_531/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_530/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_529/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_528/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_527/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_526/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_525/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_524/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_523/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_41363_/D",
+            "cell": "sky130_fd_sc_hd__dfxtp_1",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_26165_/A2",
+            "cell": "sky130_fd_sc_hd__o21a_1",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 15,
+        "diode_count": 13,
+        "wire_length_um": 1578.5549999999998,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "ANTENNA_523/DIODE",
+          "ANTENNA_524/DIODE",
+          "ANTENNA_525/DIODE",
+          "ANTENNA_526/DIODE",
+          "ANTENNA_527/DIODE",
+          "ANTENNA_528/DIODE",
+          "ANTENNA_529/DIODE",
+          "ANTENNA_530/DIODE",
+          "ANTENNA_531/DIODE",
+          "ANTENNA_532/DIODE",
+          "ANTENNA_533/DIODE",
+          "ANTENNA_534/DIODE",
+          "ANTENNA_535/DIODE",
+          "_26165_/A2",
+          "_37279_/X",
+          "_41363_/D"
+        ],
+        "max_ratio": 1.6364773333333333,
+        "worst": {
+          "check": "slew",
+          "pin": "_26165_/A2",
+          "limit": 0.75,
+          "actual": 1.227358,
+          "excess": 0.47735799999999995,
+          "ratio": 1.6364773333333333,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__o21a_1",
+          "net": "g_cpu_sram.u_cpu_ram.rdata[11]",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1.25;2]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 3,
+          "nom_ss_100C_1v60": 16,
+          "min_ss_100C_1v60": 16,
+          "max_tt_025C_1v80": 3,
+          "max_ss_100C_1v60": 16
+        }
+      },
+      "g_cpu_sram.u_cpu_ram.rdata[12]": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36602_/X",
+            "cell": "sky130_fd_sc_hd__a21o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_2107/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_546/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_545/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_544/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_543/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_542/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_541/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_540/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_539/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_538/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_537/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_536/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_41364_/D",
+            "cell": "sky130_fd_sc_hd__dfxtp_1",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_26173_/A2",
+            "cell": "sky130_fd_sc_hd__o21a_2",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 14,
+        "diode_count": 12,
+        "wire_length_um": 1497.645,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "ANTENNA_2107/DIODE",
+          "ANTENNA_536/DIODE",
+          "ANTENNA_537/DIODE",
+          "ANTENNA_538/DIODE",
+          "ANTENNA_539/DIODE",
+          "ANTENNA_540/DIODE",
+          "ANTENNA_541/DIODE",
+          "ANTENNA_542/DIODE",
+          "ANTENNA_543/DIODE",
+          "ANTENNA_544/DIODE",
+          "ANTENNA_545/DIODE",
+          "ANTENNA_546/DIODE",
+          "_26173_/A2",
+          "_36602_/X",
+          "_41364_/D"
+        ],
+        "max_ratio": 1.5527346666666666,
+        "worst": {
+          "check": "slew",
+          "pin": "_26173_/A2",
+          "limit": 0.75,
+          "actual": 1.164551,
+          "excess": 0.4145509999999999,
+          "ratio": 1.5527346666666666,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__o21a_2",
+          "net": "g_cpu_sram.u_cpu_ram.rdata[12]",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1.25;2]"
+        },
+        "per_corner_pins": {
+          "nom_ss_100C_1v60": 15,
+          "min_ss_100C_1v60": 15,
+          "max_tt_025C_1v80": 2,
+          "max_ss_100C_1v60": 15
+        }
+      },
+      "g_cpu_sram.u_cpu_ram.rdata[17]": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36966_/X",
+            "cell": "sky130_fd_sc_hd__a22o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_590/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_589/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_588/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_587/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_586/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_585/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_584/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_583/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_582/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_581/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_580/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_579/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_41369_/D",
+            "cell": "sky130_fd_sc_hd__dfxtp_1",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_36972_/A2",
+            "cell": "sky130_fd_sc_hd__o21ai_2",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 14,
+        "diode_count": 12,
+        "wire_length_um": 1600.05,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "ANTENNA_579/DIODE",
+          "ANTENNA_580/DIODE",
+          "ANTENNA_581/DIODE",
+          "ANTENNA_582/DIODE",
+          "ANTENNA_583/DIODE",
+          "ANTENNA_584/DIODE",
+          "ANTENNA_585/DIODE",
+          "ANTENNA_586/DIODE",
+          "ANTENNA_587/DIODE",
+          "ANTENNA_588/DIODE",
+          "ANTENNA_589/DIODE",
+          "ANTENNA_590/DIODE",
+          "_36966_/X",
+          "_36972_/A2",
+          "_41369_/D"
+        ],
+        "max_ratio": 1.852652,
+        "worst": {
+          "check": "slew",
+          "pin": "_36972_/A2",
+          "limit": 0.75,
+          "actual": 1.389489,
+          "excess": 0.639489,
+          "ratio": 1.852652,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__o21ai_2",
+          "net": "g_cpu_sram.u_cpu_ram.rdata[17]",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1.25;2]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 15,
+          "nom_ss_100C_1v60": 15,
+          "min_tt_025C_1v80": 15,
+          "min_ss_100C_1v60": 15,
+          "max_tt_025C_1v80": 15,
+          "max_ss_100C_1v60": 15
+        }
+      },
+      "g_cpu_sram.u_cpu_ram.rdata[19]": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36998_/X",
+            "cell": "sky130_fd_sc_hd__a22o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_2221/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_609/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_608/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_607/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_606/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_605/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_604/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_603/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_602/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_601/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_600/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_599/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_598/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_597/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_596/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_595/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_594/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_593/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_592/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_591/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_41371_/D",
+            "cell": "sky130_fd_sc_hd__dfxtp_1",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_37003_/A2",
+            "cell": "sky130_fd_sc_hd__o21ai_2",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 22,
+        "diode_count": 20,
+        "wire_length_um": 1500.605,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "ANTENNA_2221/DIODE",
+          "ANTENNA_591/DIODE",
+          "ANTENNA_592/DIODE",
+          "ANTENNA_593/DIODE",
+          "ANTENNA_594/DIODE",
+          "ANTENNA_595/DIODE",
+          "ANTENNA_596/DIODE",
+          "ANTENNA_597/DIODE",
+          "ANTENNA_598/DIODE",
+          "ANTENNA_599/DIODE",
+          "ANTENNA_600/DIODE",
+          "ANTENNA_601/DIODE",
+          "ANTENNA_602/DIODE",
+          "ANTENNA_603/DIODE",
+          "ANTENNA_604/DIODE",
+          "ANTENNA_605/DIODE",
+          "ANTENNA_606/DIODE",
+          "ANTENNA_607/DIODE",
+          "ANTENNA_608/DIODE",
+          "ANTENNA_609/DIODE",
+          "_36998_/X",
+          "_37003_/A2",
+          "_41371_/D"
+        ],
+        "max_ratio": 1.9294986666666667,
+        "worst": {
+          "check": "slew",
+          "pin": "_37003_/A2",
+          "limit": 0.75,
+          "actual": 1.447124,
+          "excess": 0.6971240000000001,
+          "ratio": 1.9294986666666667,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__o21ai_2",
+          "net": "g_cpu_sram.u_cpu_ram.rdata[19]",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1.25;2]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 23,
+          "nom_ss_100C_1v60": 23,
+          "min_tt_025C_1v80": 2,
+          "min_ss_100C_1v60": 23,
+          "max_tt_025C_1v80": 23,
+          "max_ss_100C_1v60": 23,
+          "max_ff_n40C_1v95": 2
+        }
+      },
+      "g_cpu_sram.u_cpu_ram.rdata[22]": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_37235_/X",
+            "cell": "sky130_fd_sc_hd__a21o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_631/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_630/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_629/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_628/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_627/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_626/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_625/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_624/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_623/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_622/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_621/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_620/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_619/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_618/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_617/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_616/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_41374_/D",
+            "cell": "sky130_fd_sc_hd__dfxtp_1",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_37496_/A2",
+            "cell": "sky130_fd_sc_hd__o21a_1",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 18,
+        "diode_count": 16,
+        "wire_length_um": 1487.855,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "ANTENNA_616/DIODE",
+          "ANTENNA_617/DIODE",
+          "ANTENNA_618/DIODE",
+          "ANTENNA_619/DIODE",
+          "ANTENNA_620/DIODE",
+          "ANTENNA_621/DIODE",
+          "ANTENNA_622/DIODE",
+          "ANTENNA_623/DIODE",
+          "ANTENNA_624/DIODE",
+          "ANTENNA_625/DIODE",
+          "ANTENNA_626/DIODE",
+          "ANTENNA_627/DIODE",
+          "ANTENNA_628/DIODE",
+          "ANTENNA_629/DIODE",
+          "ANTENNA_630/DIODE",
+          "ANTENNA_631/DIODE",
+          "_37235_/X",
+          "_37496_/A2",
+          "_41374_/D"
+        ],
+        "max_ratio": 1.5408266666666668,
+        "worst": {
+          "check": "slew",
+          "pin": "_37496_/A2",
+          "limit": 0.75,
+          "actual": 1.15562,
+          "excess": 0.4056200000000001,
+          "ratio": 1.5408266666666668,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__o21a_1",
+          "net": "g_cpu_sram.u_cpu_ram.rdata[22]",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1.25;2]"
+        },
+        "per_corner_pins": {
+          "nom_ss_100C_1v60": 19,
+          "min_ss_100C_1v60": 19,
+          "max_ss_100C_1v60": 19
+        }
+      },
+      "g_cpu_sram.u_cpu_ram.rdata[26]": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36358_/X",
+            "cell": "sky130_fd_sc_hd__a22o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_655/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_654/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_653/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_652/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_651/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_650/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_649/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_648/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_647/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_646/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_645/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_644/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_41378_/D",
+            "cell": "sky130_fd_sc_hd__dfxtp_1",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_36931_/A2",
+            "cell": "sky130_fd_sc_hd__o21ai_4",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 14,
+        "diode_count": 12,
+        "wire_length_um": 1579.1599999999999,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "ANTENNA_644/DIODE",
+          "ANTENNA_645/DIODE",
+          "ANTENNA_646/DIODE",
+          "ANTENNA_647/DIODE",
+          "ANTENNA_648/DIODE",
+          "ANTENNA_649/DIODE",
+          "ANTENNA_650/DIODE",
+          "ANTENNA_651/DIODE",
+          "ANTENNA_652/DIODE",
+          "ANTENNA_653/DIODE",
+          "ANTENNA_654/DIODE",
+          "ANTENNA_655/DIODE",
+          "_36358_/X",
+          "_36931_/A2",
+          "_41378_/D"
+        ],
+        "max_ratio": 1.6479906666666666,
+        "worst": {
+          "check": "slew",
+          "pin": "_36931_/A2",
+          "limit": 0.75,
+          "actual": 1.235993,
+          "excess": 0.4859929999999999,
+          "ratio": 1.6479906666666666,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__o21ai_4",
+          "net": "g_cpu_sram.u_cpu_ram.rdata[26]",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1.25;2]"
+        },
+        "per_corner_pins": {
+          "nom_ss_100C_1v60": 15,
+          "min_ss_100C_1v60": 15,
+          "max_tt_025C_1v80": 15,
+          "max_ss_100C_1v60": 15
+        }
+      },
+      "g_cpu_sram.u_cpu_ram.rdata[2]": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36636_/X",
+            "cell": "sky130_fd_sc_hd__a21o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_683/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_682/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_681/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_680/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_679/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_678/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_677/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_676/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_675/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_674/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_673/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_672/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_671/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_41354_/D",
+            "cell": "sky130_fd_sc_hd__dfxtp_1",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_36838_/A2",
+            "cell": "sky130_fd_sc_hd__o21ai_1",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 15,
+        "diode_count": 13,
+        "wire_length_um": 1545.0349999999999,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "ANTENNA_671/DIODE",
+          "ANTENNA_672/DIODE",
+          "ANTENNA_673/DIODE",
+          "ANTENNA_674/DIODE",
+          "ANTENNA_675/DIODE",
+          "ANTENNA_676/DIODE",
+          "ANTENNA_677/DIODE",
+          "ANTENNA_678/DIODE",
+          "ANTENNA_679/DIODE",
+          "ANTENNA_680/DIODE",
+          "ANTENNA_681/DIODE",
+          "ANTENNA_682/DIODE",
+          "ANTENNA_683/DIODE",
+          "_36636_/X",
+          "_36838_/A2",
+          "_41354_/D"
+        ],
+        "max_ratio": 1.7054159999999998,
+        "worst": {
+          "check": "slew",
+          "pin": "_36838_/A2",
+          "limit": 0.75,
+          "actual": 1.279062,
+          "excess": 0.5290619999999999,
+          "ratio": 1.7054159999999998,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__o21ai_1",
+          "net": "g_cpu_sram.u_cpu_ram.rdata[2]",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1.25;2]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 16,
+          "nom_ss_100C_1v60": 16,
+          "min_ss_100C_1v60": 16,
+          "max_tt_025C_1v80": 16,
+          "max_ss_100C_1v60": 16
+        }
+      },
+      "g_cpu_sram.u_cpu_ram.rdata[6]": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36663_/X",
+            "cell": "sky130_fd_sc_hd__a21o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_751/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_750/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_749/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_748/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_747/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_746/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_745/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_744/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_743/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_742/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_741/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_740/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_739/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_738/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_737/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_736/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_41358_/D",
+            "cell": "sky130_fd_sc_hd__dfxtp_1",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_36865_/A2",
+            "cell": "sky130_fd_sc_hd__o21ai_1",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 18,
+        "diode_count": 16,
+        "wire_length_um": 1576.595,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "ANTENNA_736/DIODE",
+          "ANTENNA_737/DIODE",
+          "ANTENNA_738/DIODE",
+          "ANTENNA_739/DIODE",
+          "ANTENNA_740/DIODE",
+          "ANTENNA_741/DIODE",
+          "ANTENNA_742/DIODE",
+          "ANTENNA_743/DIODE",
+          "ANTENNA_744/DIODE",
+          "ANTENNA_745/DIODE",
+          "ANTENNA_746/DIODE",
+          "ANTENNA_747/DIODE",
+          "ANTENNA_748/DIODE",
+          "ANTENNA_749/DIODE",
+          "ANTENNA_750/DIODE",
+          "ANTENNA_751/DIODE",
+          "_36663_/X",
+          "_36865_/A2",
+          "_41358_/D"
+        ],
+        "max_ratio": 1.7838200000000002,
+        "worst": {
+          "check": "slew",
+          "pin": "_36865_/A2",
+          "limit": 0.75,
+          "actual": 1.337865,
+          "excess": 0.5878650000000001,
+          "ratio": 1.7838200000000002,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__o21ai_1",
+          "net": "g_cpu_sram.u_cpu_ram.rdata[6]",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1.25;2]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 19,
+          "nom_ss_100C_1v60": 19,
+          "min_ss_100C_1v60": 19,
+          "max_tt_025C_1v80": 19,
+          "max_ss_100C_1v60": 19
+        }
+      },
+      "g_cpu_sram.u_cpu_ram.rdata[7]": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_37241_/X",
+            "cell": "sky130_fd_sc_hd__a22o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_767/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_766/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_765/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_764/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_763/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_762/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_761/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_760/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_759/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_758/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_757/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_756/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_755/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_754/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_753/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_752/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_41359_/D",
+            "cell": "sky130_fd_sc_hd__dfxtp_1",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_26131_/A2",
+            "cell": "sky130_fd_sc_hd__o21a_1",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 18,
+        "diode_count": 16,
+        "wire_length_um": 1437.3,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "ANTENNA_752/DIODE",
+          "ANTENNA_753/DIODE",
+          "ANTENNA_754/DIODE",
+          "ANTENNA_755/DIODE",
+          "ANTENNA_756/DIODE",
+          "ANTENNA_757/DIODE",
+          "ANTENNA_758/DIODE",
+          "ANTENNA_759/DIODE",
+          "ANTENNA_760/DIODE",
+          "ANTENNA_761/DIODE",
+          "ANTENNA_762/DIODE",
+          "ANTENNA_763/DIODE",
+          "ANTENNA_764/DIODE",
+          "ANTENNA_765/DIODE",
+          "ANTENNA_766/DIODE",
+          "ANTENNA_767/DIODE",
+          "_26131_/A2",
+          "_37241_/X",
+          "_41359_/D"
+        ],
+        "max_ratio": 1.805116,
+        "worst": {
+          "check": "slew",
+          "pin": "_26131_/A2",
+          "limit": 0.75,
+          "actual": 1.353837,
+          "excess": 0.603837,
+          "ratio": 1.805116,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__o21a_1",
+          "net": "g_cpu_sram.u_cpu_ram.rdata[7]",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1.25;2]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 19,
+          "nom_ss_100C_1v60": 19,
+          "min_tt_025C_1v80": 19,
+          "min_ss_100C_1v60": 19,
+          "max_tt_025C_1v80": 19,
+          "max_ss_100C_1v60": 19
+        }
+      },
+      "g_cpu_sram.u_cpu_ram.rdata[8]": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_37253_/X",
+            "cell": "sky130_fd_sc_hd__a21o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_784/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_783/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_782/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_781/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_780/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_779/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_778/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_777/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_776/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_775/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_774/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_773/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_772/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_771/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_770/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_769/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_768/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_41360_/D",
+            "cell": "sky130_fd_sc_hd__dfxtp_1",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_26140_/A2",
+            "cell": "sky130_fd_sc_hd__o21a_1",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 19,
+        "diode_count": 17,
+        "wire_length_um": 1437.88,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "ANTENNA_768/DIODE",
+          "ANTENNA_769/DIODE",
+          "ANTENNA_770/DIODE",
+          "ANTENNA_771/DIODE",
+          "ANTENNA_772/DIODE",
+          "ANTENNA_773/DIODE",
+          "ANTENNA_774/DIODE",
+          "ANTENNA_775/DIODE",
+          "ANTENNA_776/DIODE",
+          "ANTENNA_777/DIODE",
+          "ANTENNA_778/DIODE",
+          "ANTENNA_779/DIODE",
+          "ANTENNA_780/DIODE",
+          "ANTENNA_781/DIODE",
+          "ANTENNA_782/DIODE",
+          "ANTENNA_783/DIODE",
+          "ANTENNA_784/DIODE",
+          "_26140_/A2",
+          "_37253_/X",
+          "_41360_/D"
+        ],
+        "max_ratio": 1.6463,
+        "worst": {
+          "check": "slew",
+          "pin": "_26140_/A2",
+          "limit": 0.75,
+          "actual": 1.234725,
+          "excess": 0.4847250000000001,
+          "ratio": 1.6463,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__o21a_1",
+          "net": "g_cpu_sram.u_cpu_ram.rdata[8]",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1.25;2]"
+        },
+        "per_corner_pins": {
+          "nom_ss_100C_1v60": 20,
+          "min_ss_100C_1v60": 20,
+          "max_tt_025C_1v80": 5,
+          "max_ss_100C_1v60": 20
+        }
+      },
+      "net4955": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire4955/X",
+            "cell": "sky130_fd_sc_hd__buf_1",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[1].u_macro/addr0[0]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 1,
+        "diode_count": 0,
+        "wire_length_um": 50.27,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "g_cpu_sram.u_cpu_ram.g_bank[1].u_macro/addr0[0]"
+        ],
+        "max_ratio": 8.835574999999999,
+        "worst": {
+          "check": "slew",
+          "pin": "g_cpu_sram.u_cpu_ram.g_bank[1].u_macro/addr0[0]",
+          "limit": 0.04,
+          "actual": 0.353423,
+          "excess": 0.313423,
+          "ratio": 8.835574999999999,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+          "net": "net4955",
+          "pin_class": "macro_addr_wmask",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": true,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5166": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5166/X",
+            "cell": "sky130_fd_sc_hd__buf_1",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/wmask0[3]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 1,
+        "diode_count": 0,
+        "wire_length_um": 48.39,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/wmask0[3]"
+        ],
+        "max_ratio": 8.703149999999999,
+        "worst": {
+          "check": "slew",
+          "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/wmask0[3]",
+          "limit": 0.04,
+          "actual": 0.348126,
+          "excess": 0.308126,
+          "ratio": 8.703149999999999,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+          "net": "net5166",
+          "pin_class": "macro_addr_wmask",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": true,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5173": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5173/X",
+            "cell": "sky130_fd_sc_hd__buf_1",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[3].u_macro/wmask0[3]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 1,
+        "diode_count": 0,
+        "wire_length_um": 47.1,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "g_cpu_sram.u_cpu_ram.g_bank[3].u_macro/wmask0[3]"
+        ],
+        "max_ratio": 9.004574999999999,
+        "worst": {
+          "check": "slew",
+          "pin": "g_cpu_sram.u_cpu_ram.g_bank[3].u_macro/wmask0[3]",
+          "limit": 0.04,
+          "actual": 0.360183,
+          "excess": 0.320183,
+          "ratio": 9.004574999999999,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+          "net": "net5173",
+          "pin_class": "macro_addr_wmask",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": true,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5180": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5180/X",
+            "cell": "sky130_fd_sc_hd__buf_1",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/wmask0[2]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 1,
+        "diode_count": 0,
+        "wire_length_um": 51.41,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/wmask0[2]"
+        ],
+        "max_ratio": 9.153749999999999,
+        "worst": {
+          "check": "slew",
+          "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/wmask0[2]",
+          "limit": 0.04,
+          "actual": 0.36615,
+          "excess": 0.32615,
+          "ratio": 9.153749999999999,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+          "net": "net5180",
+          "pin_class": "macro_addr_wmask",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": true,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5183": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5183/X",
+            "cell": "sky130_fd_sc_hd__buf_1",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[1].u_macro/wmask0[2]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 1,
+        "diode_count": 0,
+        "wire_length_um": 50.27,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "g_cpu_sram.u_cpu_ram.g_bank[1].u_macro/wmask0[2]"
+        ],
+        "max_ratio": 9.01165,
+        "worst": {
+          "check": "slew",
+          "pin": "g_cpu_sram.u_cpu_ram.g_bank[1].u_macro/wmask0[2]",
+          "limit": 0.04,
+          "actual": 0.360466,
+          "excess": 0.32046600000000003,
+          "ratio": 9.01165,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+          "net": "net5183",
+          "pin_class": "macro_addr_wmask",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": true,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5187": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5187/X",
+            "cell": "sky130_fd_sc_hd__buf_1",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[3].u_macro/wmask0[2]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 1,
+        "diode_count": 0,
+        "wire_length_um": 47.73,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "g_cpu_sram.u_cpu_ram.g_bank[3].u_macro/wmask0[2]"
+        ],
+        "max_ratio": 8.821075,
+        "worst": {
+          "check": "slew",
+          "pin": "g_cpu_sram.u_cpu_ram.g_bank[3].u_macro/wmask0[2]",
+          "limit": 0.04,
+          "actual": 0.352843,
+          "excess": 0.31284300000000004,
+          "ratio": 8.821075,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+          "net": "net5187",
+          "pin_class": "macro_addr_wmask",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": true,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5201": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5201/X",
+            "cell": "sky130_fd_sc_hd__buf_1",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[3].u_macro/wmask0[1]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 1,
+        "diode_count": 0,
+        "wire_length_um": 47.2,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "g_cpu_sram.u_cpu_ram.g_bank[3].u_macro/wmask0[1]"
+        ],
+        "max_ratio": 8.79575,
+        "worst": {
+          "check": "slew",
+          "pin": "g_cpu_sram.u_cpu_ram.g_bank[3].u_macro/wmask0[1]",
+          "limit": 0.04,
+          "actual": 0.35183,
+          "excess": 0.31183,
+          "ratio": 8.79575,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+          "net": "net5201",
+          "pin_class": "macro_addr_wmask",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": true,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5208": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5208/X",
+            "cell": "sky130_fd_sc_hd__buf_1",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/wmask0[0]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 1,
+        "diode_count": 0,
+        "wire_length_um": 48.59,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/wmask0[0]"
+        ],
+        "max_ratio": 8.70995,
+        "worst": {
+          "check": "slew",
+          "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/wmask0[0]",
+          "limit": 0.04,
+          "actual": 0.348398,
+          "excess": 0.308398,
+          "ratio": 8.70995,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+          "net": "net5208",
+          "pin_class": "macro_addr_wmask",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": true,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5229": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5229/X",
+            "cell": "sky130_fd_sc_hd__buf_12",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[30]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[30]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 2,
+        "diode_count": 0,
+        "wire_length_um": 1963.54,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[30]",
+          "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[30]"
+        ],
+        "max_ratio": 2.0562786666666666,
+        "worst": {
+          "check": "slew",
+          "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[30]",
+          "limit": 0.75,
+          "actual": 1.542209,
+          "excess": 0.7922089999999999,
+          "ratio": 2.0562786666666666,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+          "net": "net5229",
+          "pin_class": "macro_other",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 2,
+          "nom_ss_100C_1v60": 2,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 2,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 2,
+          "max_ss_100C_1v60": 2,
+          "max_ff_n40C_1v95": 2
+        }
+      },
+      "net5236": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5236/X",
+            "cell": "sky130_fd_sc_hd__buf_12",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[29]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[29]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 2,
+        "diode_count": 0,
+        "wire_length_um": 1893.8200000000002,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[29]",
+          "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[29]"
+        ],
+        "max_ratio": 2.0459053333333332,
+        "worst": {
+          "check": "slew",
+          "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[29]",
+          "limit": 0.75,
+          "actual": 1.534429,
+          "excess": 0.784429,
+          "ratio": 2.0459053333333332,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+          "net": "net5236",
+          "pin_class": "macro_other",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 2,
+          "nom_ss_100C_1v60": 2,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 2,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 2,
+          "max_ss_100C_1v60": 2,
+          "max_ff_n40C_1v95": 2
+        }
+      },
+      "net5250": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5250/X",
+            "cell": "sky130_fd_sc_hd__buf_12",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[27]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[27]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 2,
+        "diode_count": 0,
+        "wire_length_um": 1882.96,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[27]",
+          "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[27]"
+        ],
+        "max_ratio": 2.076849333333333,
+        "worst": {
+          "check": "slew",
+          "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[27]",
+          "limit": 0.75,
+          "actual": 1.557637,
+          "excess": 0.8076369999999999,
+          "ratio": 2.076849333333333,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+          "net": "net5250",
+          "pin_class": "macro_other",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 2,
+          "nom_ss_100C_1v60": 2,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 2,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 2,
+          "max_ss_100C_1v60": 2,
+          "max_ff_n40C_1v95": 2
+        }
+      },
+      "net5264": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5264/X",
+            "cell": "sky130_fd_sc_hd__buf_12",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[25]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[25]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 2,
+        "diode_count": 0,
+        "wire_length_um": 1860.63,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[25]",
+          "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[25]"
+        ],
+        "max_ratio": 2.0709573333333333,
+        "worst": {
+          "check": "slew",
+          "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[25]",
+          "limit": 0.75,
+          "actual": 1.553218,
+          "excess": 0.803218,
+          "ratio": 2.0709573333333333,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+          "net": "net5264",
+          "pin_class": "macro_other",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 2,
+          "nom_ss_100C_1v60": 2,
+          "nom_ff_n40C_1v95": 2,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 2,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 2,
+          "max_ss_100C_1v60": 2,
+          "max_ff_n40C_1v95": 2
+        }
+      },
+      "net5338": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5338/X",
+            "cell": "sky130_fd_sc_hd__buf_12",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[13]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[13]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 2,
+        "diode_count": 0,
+        "wire_length_um": 1753.62,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[13]",
+          "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[13]"
+        ],
+        "max_ratio": 1.8179786666666666,
+        "worst": {
+          "check": "slew",
+          "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[13]",
+          "limit": 0.75,
+          "actual": 1.363484,
+          "excess": 0.6134839999999999,
+          "ratio": 1.8179786666666666,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+          "net": "net5338",
+          "pin_class": "macro_other",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": "(1.25;2]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 2,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 2,
+          "max_tt_025C_1v80": 2,
+          "max_ss_100C_1v60": 2,
+          "max_ff_n40C_1v95": 2
+        }
+      },
+      "net923": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire923/X",
+            "cell": "sky130_fd_sc_hd__clkbuf_2",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "load_slew922/A",
+            "cell": "sky130_fd_sc_hd__buf_4",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_tensor_sram.u_tensor_ram.g_bank[7].u_macro/wmask0[1]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 2,
+        "diode_count": 0,
+        "wire_length_um": 110.91,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "g_tensor_sram.u_tensor_ram.g_bank[7].u_macro/wmask0[1]"
+        ],
+        "max_ratio": 8.812775,
+        "worst": {
+          "check": "slew",
+          "pin": "g_tensor_sram.u_tensor_ram.g_bank[7].u_macro/wmask0[1]",
+          "limit": 0.04,
+          "actual": 0.352511,
+          "excess": 0.31251100000000004,
+          "ratio": 8.812775,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+          "net": "net923",
+          "pin_class": "macro_addr_wmask",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": true,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net929": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire929/X",
+            "cell": "sky130_fd_sc_hd__buf_1",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_tensor_sram.u_tensor_ram.g_bank[1].u_macro/wmask0[0]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 1,
+        "diode_count": 0,
+        "wire_length_um": 46.25,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "g_tensor_sram.u_tensor_ram.g_bank[1].u_macro/wmask0[0]"
+        ],
+        "max_ratio": 8.728075,
+        "worst": {
+          "check": "slew",
+          "pin": "g_tensor_sram.u_tensor_ram.g_bank[1].u_macro/wmask0[0]",
+          "limit": 0.04,
+          "actual": 0.349123,
+          "excess": 0.30912300000000004,
+          "ratio": 8.728075,
+          "unit": "ns",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+          "net": "net929",
+          "pin_class": "macro_addr_wmask",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": true,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      }
+    }
+  },
+  "cap": {
+    "by_union_pin_count": [
+      "_00033_",
+      "_16360_",
+      "_16399_",
+      "_16400_",
+      "_16402_",
+      "_16417_",
+      "_16419_",
+      "_16427_",
+      "_16436_",
+      "_16444_"
+    ],
+    "by_max_ratio": [
+      "clknet_6_0__leaf_clk",
+      "net5243",
+      "net5264",
+      "net5350",
+      "net5250",
+      "net5229",
+      "net5236",
+      "net5257",
+      "clknet_6_42__leaf_clk",
+      "net5278"
+    ],
+    "by_max_ratio_outside_exception": [
+      "clknet_6_0__leaf_clk",
+      "net5243",
+      "net5264",
+      "net5350",
+      "net5250",
+      "net5229",
+      "net5236",
+      "net5257",
+      "clknet_6_42__leaf_clk",
+      "net5278"
+    ],
+    "nets": {
+      "_00033_": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36502_/Y",
+            "cell": "sky130_fd_sc_hd__inv_12",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "max_cap1319/A",
+            "cell": "sky130_fd_sc_hd__buf_12",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "wire1317/A",
+            "cell": "sky130_fd_sc_hd__clkbuf_16",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[1].u_macro/web0",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[5].u_macro/web0",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 4,
+        "diode_count": 0,
+        "wire_length_um": 988.06,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "_36502_/Y"
+        ],
+        "max_ratio": 1.0698699999999999,
+        "worst": {
+          "check": "cap",
+          "pin": "_36502_/Y",
+          "limit": 0.2,
+          "actual": 0.213974,
+          "excess": 0.013973999999999986,
+          "ratio": 1.0698699999999999,
+          "unit": "pF",
+          "corner": "max_ff_n40C_1v95",
+          "cell": "sky130_fd_sc_hd__inv_12",
+          "net": "_00033_",
+          "pin_class": "standard_cell",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": "(1;1.25]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "_16360_": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36165_/X",
+            "cell": "sky130_fd_sc_hd__a21o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_93/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_92/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_91/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_90/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_89/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_88/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_87/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_86/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_85/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_84/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_83/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_36167_/B1",
+            "cell": "sky130_fd_sc_hd__o221a_1",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 12,
+        "diode_count": 11,
+        "wire_length_um": 991.52,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "_36165_/X"
+        ],
+        "max_ratio": 1.102865,
+        "worst": {
+          "check": "cap",
+          "pin": "_36165_/X",
+          "limit": 0.2,
+          "actual": 0.220573,
+          "excess": 0.02057299999999998,
+          "ratio": 1.102865,
+          "unit": "pF",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__a21o_4",
+          "net": "_16360_",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1;1.25]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "_16399_": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36212_/X",
+            "cell": "sky130_fd_sc_hd__a22o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_1931/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_1930/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_1929/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_1928/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_1927/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_1926/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_1925/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_1924/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_1923/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_1922/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_1921/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_36216_/B1",
+            "cell": "sky130_fd_sc_hd__o221a_1",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 12,
+        "diode_count": 11,
+        "wire_length_um": 904.88,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "_36212_/X"
+        ],
+        "max_ratio": 1.07841,
+        "worst": {
+          "check": "cap",
+          "pin": "_36212_/X",
+          "limit": 0.2,
+          "actual": 0.215682,
+          "excess": 0.015682,
+          "ratio": 1.07841,
+          "unit": "pF",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__a22o_4",
+          "net": "_16399_",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1;1.25]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "_16400_": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36213_/X",
+            "cell": "sky130_fd_sc_hd__a221o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_147/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_146/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_36215_/B1",
+            "cell": "sky130_fd_sc_hd__a211o_4",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 3,
+        "diode_count": 2,
+        "wire_length_um": 1269.86,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "_36213_/X"
+        ],
+        "max_ratio": 1.1421199999999998,
+        "worst": {
+          "check": "cap",
+          "pin": "_36213_/X",
+          "limit": 0.2,
+          "actual": 0.228424,
+          "excess": 0.028423999999999977,
+          "ratio": 1.1421199999999998,
+          "unit": "pF",
+          "corner": "max_tt_025C_1v80",
+          "cell": "sky130_fd_sc_hd__a221o_4",
+          "net": "_16400_",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1;1.25]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "_16402_": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36215_/X",
+            "cell": "sky130_fd_sc_hd__a211o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "_36216_/B2",
+            "cell": "sky130_fd_sc_hd__o221a_1",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 1,
+        "diode_count": 0,
+        "wire_length_um": 1252.2,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "_36215_/X"
+        ],
+        "max_ratio": 1.01142,
+        "worst": {
+          "check": "cap",
+          "pin": "_36215_/X",
+          "limit": 0.2,
+          "actual": 0.202284,
+          "excess": 0.0022839999999999805,
+          "ratio": 1.01142,
+          "unit": "pF",
+          "corner": "max_ff_n40C_1v95",
+          "cell": "sky130_fd_sc_hd__a211o_4",
+          "net": "_16402_",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": "(1;1.25]"
+        },
+        "per_corner_pins": {
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "_16417_": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36233_/X",
+            "cell": "sky130_fd_sc_hd__a211o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_2155/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2154/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2153/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2152/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2151/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2150/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2149/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2148/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2147/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2146/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2145/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_36234_/B2",
+            "cell": "sky130_fd_sc_hd__o221a_1",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 12,
+        "diode_count": 11,
+        "wire_length_um": 924.52,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "_36233_/X"
+        ],
+        "max_ratio": 1.047985,
+        "worst": {
+          "check": "cap",
+          "pin": "_36233_/X",
+          "limit": 0.2,
+          "actual": 0.209597,
+          "excess": 0.009596999999999994,
+          "ratio": 1.047985,
+          "unit": "pF",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__a211o_4",
+          "net": "_16417_",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1;1.25]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "_16419_": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36236_/X",
+            "cell": "sky130_fd_sc_hd__a22o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "_36237_/B1",
+            "cell": "sky130_fd_sc_hd__a21o_4",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 1,
+        "diode_count": 0,
+        "wire_length_um": 1241.22,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "_36236_/X"
+        ],
+        "max_ratio": 1.09089,
+        "worst": {
+          "check": "cap",
+          "pin": "_36236_/X",
+          "limit": 0.2,
+          "actual": 0.218178,
+          "excess": 0.018178,
+          "ratio": 1.09089,
+          "unit": "pF",
+          "corner": "max_ff_n40C_1v95",
+          "cell": "sky130_fd_sc_hd__a22o_4",
+          "net": "_16419_",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": "(1;1.25]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "_16427_": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36245_/X",
+            "cell": "sky130_fd_sc_hd__a211o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_2166/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2165/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2164/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2163/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2162/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2161/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2160/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2159/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2158/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2157/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_2156/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_36246_/B2",
+            "cell": "sky130_fd_sc_hd__o221a_1",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 12,
+        "diode_count": 11,
+        "wire_length_um": 1048.02,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "_36245_/X"
+        ],
+        "max_ratio": 1.257155,
+        "worst": {
+          "check": "cap",
+          "pin": "_36245_/X",
+          "limit": 0.2,
+          "actual": 0.251431,
+          "excess": 0.051431000000000004,
+          "ratio": 1.257155,
+          "unit": "pF",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__a211o_4",
+          "net": "_16427_",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1.25;2]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "_16436_": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36256_/X",
+            "cell": "sky130_fd_sc_hd__a22o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_187/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_186/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_185/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_184/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_183/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_182/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_181/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_180/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_179/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_36258_/B1",
+            "cell": "sky130_fd_sc_hd__o221a_1",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 10,
+        "diode_count": 9,
+        "wire_length_um": 1244.79,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "_36256_/X"
+        ],
+        "max_ratio": 1.06595,
+        "worst": {
+          "check": "cap",
+          "pin": "_36256_/X",
+          "limit": 0.2,
+          "actual": 0.21319,
+          "excess": 0.01318999999999998,
+          "ratio": 1.06595,
+          "unit": "pF",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__a22o_4",
+          "net": "_16436_",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1;1.25]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "_16444_": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "_36266_/X",
+            "cell": "sky130_fd_sc_hd__a221o_4",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "ANTENNA_198/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_197/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_196/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_195/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_194/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_193/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_192/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_191/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_190/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_189/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "ANTENNA_188/DIODE",
+            "cell": "sky130_fd_sc_hd__diode_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "_36268_/C1",
+            "cell": "sky130_fd_sc_hd__a221o_1",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 12,
+        "diode_count": 11,
+        "wire_length_um": 864.98,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "other",
+        "union_violating_pins": [
+          "_36266_/X"
+        ],
+        "max_ratio": 1.0284149999999999,
+        "worst": {
+          "check": "cap",
+          "pin": "_36266_/X",
+          "limit": 0.2,
+          "actual": 0.205683,
+          "excess": 0.005682999999999994,
+          "ratio": 1.0284149999999999,
+          "unit": "pF",
+          "corner": "max_ss_100C_1v60",
+          "cell": "sky130_fd_sc_hd__a221o_4",
+          "net": "_16444_",
+          "pin_class": "standard_cell",
+          "net_group": "other",
+          "diode_on_net": true,
+          "exempt": false,
+          "severity": "(1;1.25]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "clknet_6_0__leaf_clk": {
+        "signal_type": "CLOCK",
+        "drivers": [
+          {
+            "pin": "clkbuf_6_0__f_clk/X",
+            "cell": "sky130_fd_sc_hd__clkbuf_16",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[5].u_macro/clk0",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/clk0",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/clk0",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/clk1",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/clk1",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[1].u_macro/clk0",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "clkbuf_leaf_16_clk/A",
+            "cell": "sky130_fd_sc_hd__clkbuf_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "clkbuf_leaf_15_clk/A",
+            "cell": "sky130_fd_sc_hd__clkbuf_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 8,
+        "diode_count": 0,
+        "wire_length_um": 3065.89,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "clock",
+        "union_violating_pins": [
+          "clkbuf_6_0__f_clk/X"
+        ],
+        "max_ratio": 2.37165,
+        "worst": {
+          "check": "cap",
+          "pin": "clkbuf_6_0__f_clk/X",
+          "limit": 0.2,
+          "actual": 0.47433,
+          "excess": 0.27432999999999996,
+          "ratio": 2.37165,
+          "unit": "pF",
+          "corner": "max_ff_n40C_1v95",
+          "cell": "sky130_fd_sc_hd__clkbuf_16",
+          "net": "clknet_6_0__leaf_clk",
+          "pin_class": "standard_cell",
+          "net_group": "clock",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "clknet_6_42__leaf_clk": {
+        "signal_type": "CLOCK",
+        "drivers": [
+          {
+            "pin": "clkbuf_6_42__f_clk/X",
+            "cell": "sky130_fd_sc_hd__clkbuf_16",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "clkload19/A",
+            "cell": "sky130_fd_sc_hd__clkinv_2",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "clkbuf_leaf_342_clk/A",
+            "cell": "sky130_fd_sc_hd__clkbuf_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "clkbuf_leaf_321_clk/A",
+            "cell": "sky130_fd_sc_hd__clkbuf_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "clkbuf_leaf_320_clk/A",
+            "cell": "sky130_fd_sc_hd__clkbuf_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "clkbuf_leaf_319_clk/A",
+            "cell": "sky130_fd_sc_hd__clkbuf_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[3].u_macro/clk1",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 6,
+        "diode_count": 0,
+        "wire_length_um": 2481.85,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "clock",
+        "union_violating_pins": [
+          "clkbuf_6_42__f_clk/X"
+        ],
+        "max_ratio": 1.96697,
+        "worst": {
+          "check": "cap",
+          "pin": "clkbuf_6_42__f_clk/X",
+          "limit": 0.2,
+          "actual": 0.393394,
+          "excess": 0.193394,
+          "ratio": 1.96697,
+          "unit": "pF",
+          "corner": "max_ff_n40C_1v95",
+          "cell": "sky130_fd_sc_hd__clkbuf_16",
+          "net": "clknet_6_42__leaf_clk",
+          "pin_class": "standard_cell",
+          "net_group": "clock",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": "(1.25;2]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5229": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5229/X",
+            "cell": "sky130_fd_sc_hd__buf_12",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[30]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[30]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 2,
+        "diode_count": 0,
+        "wire_length_um": 1963.54,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "wire5229/X"
+        ],
+        "max_ratio": 2.039215,
+        "worst": {
+          "check": "cap",
+          "pin": "wire5229/X",
+          "limit": 0.2,
+          "actual": 0.407843,
+          "excess": 0.207843,
+          "ratio": 2.039215,
+          "unit": "pF",
+          "corner": "max_tt_025C_1v80",
+          "cell": "sky130_fd_sc_hd__buf_12",
+          "net": "net5229",
+          "pin_class": "standard_cell",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5236": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5236/X",
+            "cell": "sky130_fd_sc_hd__buf_12",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[29]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[29]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 2,
+        "diode_count": 0,
+        "wire_length_um": 1893.8200000000002,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "wire5236/X"
+        ],
+        "max_ratio": 2.03341,
+        "worst": {
+          "check": "cap",
+          "pin": "wire5236/X",
+          "limit": 0.2,
+          "actual": 0.406682,
+          "excess": 0.20668199999999998,
+          "ratio": 2.03341,
+          "unit": "pF",
+          "corner": "max_tt_025C_1v80",
+          "cell": "sky130_fd_sc_hd__buf_12",
+          "net": "net5236",
+          "pin_class": "standard_cell",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5243": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5243/X",
+            "cell": "sky130_fd_sc_hd__buf_12",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[28]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[28]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 2,
+        "diode_count": 0,
+        "wire_length_um": 1911.73,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "wire5243/X"
+        ],
+        "max_ratio": 2.254225,
+        "worst": {
+          "check": "cap",
+          "pin": "wire5243/X",
+          "limit": 0.2,
+          "actual": 0.450845,
+          "excess": 0.250845,
+          "ratio": 2.254225,
+          "unit": "pF",
+          "corner": "max_tt_025C_1v80",
+          "cell": "sky130_fd_sc_hd__buf_12",
+          "net": "net5243",
+          "pin_class": "standard_cell",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5250": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5250/X",
+            "cell": "sky130_fd_sc_hd__buf_12",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[27]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[27]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 2,
+        "diode_count": 0,
+        "wire_length_um": 1882.96,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "wire5250/X"
+        ],
+        "max_ratio": 2.0495949999999996,
+        "worst": {
+          "check": "cap",
+          "pin": "wire5250/X",
+          "limit": 0.2,
+          "actual": 0.409919,
+          "excess": 0.20991899999999997,
+          "ratio": 2.0495949999999996,
+          "unit": "pF",
+          "corner": "max_tt_025C_1v80",
+          "cell": "sky130_fd_sc_hd__buf_12",
+          "net": "net5250",
+          "pin_class": "standard_cell",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5257": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5257/X",
+            "cell": "sky130_fd_sc_hd__buf_12",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[26]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[26]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 2,
+        "diode_count": 0,
+        "wire_length_um": 1881.85,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "wire5257/X"
+        ],
+        "max_ratio": 2.03207,
+        "worst": {
+          "check": "cap",
+          "pin": "wire5257/X",
+          "limit": 0.2,
+          "actual": 0.406414,
+          "excess": 0.206414,
+          "ratio": 2.03207,
+          "unit": "pF",
+          "corner": "max_tt_025C_1v80",
+          "cell": "sky130_fd_sc_hd__buf_12",
+          "net": "net5257",
+          "pin_class": "standard_cell",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5264": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5264/X",
+            "cell": "sky130_fd_sc_hd__buf_12",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[25]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[25]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 2,
+        "diode_count": 0,
+        "wire_length_um": 1860.63,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "wire5264/X"
+        ],
+        "max_ratio": 2.104535,
+        "worst": {
+          "check": "cap",
+          "pin": "wire5264/X",
+          "limit": 0.2,
+          "actual": 0.420907,
+          "excess": 0.22090699999999996,
+          "ratio": 2.104535,
+          "unit": "pF",
+          "corner": "max_tt_025C_1v80",
+          "cell": "sky130_fd_sc_hd__buf_12",
+          "net": "net5264",
+          "pin_class": "standard_cell",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5278": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5278/X",
+            "cell": "sky130_fd_sc_hd__buf_12",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[23]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[23]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 2,
+        "diode_count": 0,
+        "wire_length_um": 1861.02,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "wire5278/X"
+        ],
+        "max_ratio": 1.949045,
+        "worst": {
+          "check": "cap",
+          "pin": "wire5278/X",
+          "limit": 0.2,
+          "actual": 0.389809,
+          "excess": 0.189809,
+          "ratio": 1.949045,
+          "unit": "pF",
+          "corner": "max_tt_025C_1v80",
+          "cell": "sky130_fd_sc_hd__buf_12",
+          "net": "net5278",
+          "pin_class": "standard_cell",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": "(1.25;2]"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      },
+      "net5350": {
+        "signal_type": "SIGNAL",
+        "drivers": [
+          {
+            "pin": "wire5350/X",
+            "cell": "sky130_fd_sc_hd__buf_12",
+            "direction": "OUTPUT"
+          }
+        ],
+        "loads": [
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/din0[11]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          },
+          {
+            "pin": "g_cpu_sram.u_cpu_ram.g_bank[4].u_macro/din0[11]",
+            "cell": "sky130_sram_2kbyte_1rw1r_32x512_8",
+            "direction": "INPUT"
+          }
+        ],
+        "fanout": 2,
+        "diode_count": 0,
+        "wire_length_um": 1689.06,
+        "wire_length_source": "post-DRT reportwirelength CSV (3-6 significant digits)",
+        "group": "to_macro",
+        "union_violating_pins": [
+          "wire5350/X"
+        ],
+        "max_ratio": 2.074645,
+        "worst": {
+          "check": "cap",
+          "pin": "wire5350/X",
+          "limit": 0.2,
+          "actual": 0.414929,
+          "excess": 0.21492899999999998,
+          "ratio": 2.074645,
+          "unit": "pF",
+          "corner": "max_tt_025C_1v80",
+          "cell": "sky130_fd_sc_hd__buf_12",
+          "net": "net5350",
+          "pin_class": "standard_cell",
+          "net_group": "to_macro",
+          "diode_on_net": false,
+          "exempt": false,
+          "severity": ">2"
+        },
+        "per_corner_pins": {
+          "nom_tt_025C_1v80": 1,
+          "nom_ss_100C_1v60": 1,
+          "nom_ff_n40C_1v95": 1,
+          "min_tt_025C_1v80": 1,
+          "min_ss_100C_1v60": 1,
+          "min_ff_n40C_1v95": 1,
+          "max_tt_025C_1v80": 1,
+          "max_ss_100C_1v60": 1,
+          "max_ff_n40C_1v95": 1
+        }
+      }
+    }
+  }
+}
