@@ -466,3 +466,57 @@ Reading:
 Not checked: comparison with run 08 (cloud run not yet recorded here), and
 which drivers and macro pins the 186 nets connect (only the violating pin
 positions were read).
+
+Run 08 result (2026-11-15, Claude, cloud): flow ran to the end (05:54 to
+06:50) and quit with deferred errors for antenna, max slew and max cap.
+Reports: `../../reports/m6-l2/soc-08/`. Checked as L54 asks: KLayout DRC
+log ends normally ("Total elapsed: 1372.760s"), report written at 06:48:17
+(249 rules, 0 items); LVS "Circuits match uniquely."; no out-of-memory
+line in dmesg.
+
+| Item | Run 06 (4 x 4 grid) | Run 08 (band 908 um) | Run 08L (band 410 um) | Prediction for 08 |
+|---|---:|---:|---:|---|
+| Antenna nets after detailed routing | 178 | 174 | 186 | below 60: wrong |
+| Antenna diodes | 2,819 | 2,125 | 2,479 | below 2,819: right |
+| Max slew violations (max_ss) | 1,860 | 1,336 | 1,535 | below 1,200: wrong (close) |
+| Max cap violations | 668 | 556 | 623 | below 400: wrong |
+| Routed wire length (um) | 2,695,486 | 2,482,809 | 2,575,429 | - |
+| Hold worst slack ns | +0.069 | +0.024 | +0.048 | positive: right |
+| Setup worst slack ns | +6.95 | +7.12 | +6.02 | - |
+| Routing DRC / KLayout DRC / LVS | 0 / 0 / pass | 0 / 0 / pass | 0 / 0 / pass | right |
+
+Reading, with run 08L's (above):
+1. The floorplan helps slew and cap by 15 to 30% and the wire length by
+   8% (08) or 4.5% (08L), but not the antenna nets. The hypothesis behind
+   runs 08/08L (long wires because the macro grid split the logic into
+   channels) is not the main cause.
+2. A second hypothesis, written in chat before checking (logic spread out
+   because PL_TARGET_DENSITY_PCT 40 makes it fill about 1 mm2 across the
+   band), is also wrong. In run 08's detailed placement 90% of the 22,558
+   logic cells lie inside x 991 to 1,912 um and y 1,216 to 1,918 um, a
+   block of about 920 x 700 um in the middle of the die.
+3. What the long nets are: the 16 macros span 120 to 3,143 um in x
+   (four 683 um macros per row), while the logic block is 920 um wide. The
+   nets between the logic and the outer macro columns are 1 to 1.5 mm
+   long. The worst antenna nets of run 08 are repeater nets (`wire*`,
+   `load_slew*`, the buffers the repair puts on long wires) on met3 and
+   the macro read-data nets `g_cpu_sram.u_cpu_ram.rdata[*]`; run 08L's
+   reading (routes to the outer-row macro pins) agrees. The distance
+   between logic and macros is set by the macro size and count, not by
+   the placement settings tried so far.
+4. The gap between GRT's antenna estimate and the real routes stays: GRT
+   repair converges (896 found in the first iteration, 1,903 diodes), the
+   check after detailed routing finds 174 nets.
+
+Stopped after run 08 (no run 09 without Quân's decision). Options:
+1. Antenna repair after detailed routing (the real lengths are known
+   there). OpenLane 2.3.10 has no variable for it (only GRT_ANTENNA_* and
+   heuristic insertion; checked in `resolved.json`), so it needs a custom
+   step: OpenROAD `repair_antennas` on the routed design, then incremental
+   detailed routing.
+2. Move the macros closer to the logic: a ring of macros around a central
+   logic block (macros on all four sides), so the farthest macro pin is
+   nearer than 1.5 mm.
+3. Accept and report: antenna, slew and cap are not clean on this die;
+   criterion 10 (d) and (e) are not met at Level 2, with the measured
+   numbers and causes. Level 1 (NNA alone) stays clean.
