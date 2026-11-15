@@ -95,6 +95,11 @@ SoC PicoRV32 + bộ tăng tốc CNN cho hồ sơ thạc sĩ. Đặc tả: `SoC/S
   hai thư mục đó, ngoài repo, không chép vào repo hay chat. Gemini: chỉ qua
   Gemini CLI chính chủ (`gemini -p`, đã cài 0.68.0) hoặc web; chưa giao việc
   thật lần nào qua đường này.
+  Vai làm/rà không cố định: giao việc nặng cho tài khoản còn nhiều hạn mức
+  tuần (xem trang hạn mức của 9router, chỉ dùng để xem, không làm proxy,
+  không dùng khóa API; hoặc `/status` trong Codex). Mức suy luận mặc định
+  `high`; việc cần chọn giả thuyết thì thêm `-c model_reasoning_effort='"xhigh"'`
+  sau `exec` (đã thử 2026-11-15). `codex exec` 0.168 không có `--full-auto`.
 - **Phiên bản công cụ trên laptop (WSL), ghi ngày 2026-11-14:** Codex CLI
   0.168.0 (npm toàn cục `@openai/codex`, tắt kiểm cập nhật bằng
   `check_for_update_on_startup = false` trong `~/.codex/config.toml`; daemon
