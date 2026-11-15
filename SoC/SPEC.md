@@ -1,6 +1,9 @@
 # Specification: RISC-V SoC with a custom CNN accelerator
 
-Status: v0.9 (2026-11-14). Records that the bounded whole-run formal check
+Status: v0.10 (2026-11-15). Adds success criterion 10 for Level 2 (the
+whole SoC with SRAM macros), with its named exceptions; approved by Quân
+after layout runs 01 to 07 and 06L. No design behaviour changes.
+v0.9 (2026-11-14). Records that the bounded whole-run formal check
 `formal/nna_run.sby` now finishes and passes (section 8), and the repository
 name (section 12). Approved by Quân. No design behaviour changes. Same day,
 Quân chose the Level 2 memory sizes (section 9): 16 KB CPU RAM and 16 KB
@@ -441,6 +444,7 @@ claimed before it is run.
 | 7 | Inference speed-up, NNA against plain C on the same CPU | measured and reported; target at least 10 times end to end |
 | 8 | NNA GDS | DRC, LVS and timing clean at the chosen clock |
 | 9 | Reports | area, cell count, maximum frequency, power estimate, FPGA utilization |
+| 10 | Level 2 (whole SoC with SRAM macros, optional) GDS at 25 MHz | (a) KLayout DRC 0 on the final GDS and Magic DRC 0 outside the macros; (b) LVS match; (c) setup and hold slack not negative at all nine corners; (d) 0 antenna violations; (e) 0 max slew and 0 max cap violations, except the named macro-pin exception below |
 
 Criterion 7 is a target, not a promise: the real number is whatever the
 measurement gives, and it is reported either way. Measurement conditions:
@@ -450,6 +454,18 @@ layer's result, including the CPU's register writes and polling. Firmware
 reads the CPU cycle counter (`rdcycle`) before and after each of the two runs;
 the copy of weights into the tensor RAM is outside the measured interval for
 both.
+
+Criterion 10 is judged on the run's reports, read as notebook lesson L54
+asks (the tool finished, the report was written after the step began, no
+out-of-memory kill), and is stated together with these limits: (1) the
+SRAM macros have a TT-only timing library, so their timing at the ss and
+ff corners is not characterised; (2) KLayout's sky130 deck excludes five
+rules (nwell.6, nsd.1, nsd.2, psd.1, psd.2) inside SRAM cells, as shipped
+in the PDK; (3) Magic DRC is not used inside the macros, because Magic
+does not read some SRAM layers (run 06L); (4) the named exception to (e):
+the macro inputs addr0 and wmask0 (208 pins) have a 40 ps max_transition
+in the macro library, which no run has met at any corner. 50 MHz for
+Level 2 is a further target, not part of criterion 10.
 
 Criterion 4 means: every inductive proof listed in section 8 under "Formal"
 passes, and the limits of what is proven (the written counting step, the
