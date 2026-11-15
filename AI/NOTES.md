@@ -110,3 +110,15 @@
 - Kiểm lại bằng chứng T040: 55 hash khớp; collector chạy lại vào /tmp exit 0. Phân loại đủ 9 góc, hàng/chân/metric khớp. max_ss slew 1351 thô/1143 ngoài ngoại lệ, cap 560; 994 chân slew/267 net và 501 net cap không phải clock dài hơn 600 µm. Tổng diode DB 2437.
 - Commit mốc e7f5bfd lúc 11:08:33 UTC, trước lượt đầu bắt đầu 11:08:43 UTC. Lượt a chỉ đổi GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH 0→600 µm, giữ flow antenna T040, max 4 vòng/margin 0, 4 jobs, overlay 0.
 - Tài khoản codexB đang rà độc lập phân loại, chỉ ghi AI/T042-RASOAT.md; không gọi 9router. Chưa có kết quả cuối tại dòng nhật ký này.
+
+## 2026-11-15 — Tiếp nhận T042, chuyển tài khoản rà trước sang người làm
+
+- Quân giao trực tiếp từ HEAD bdb2353 trên nhánh claude/keen-ptolemy-87e1d3; rà cuối do tài khoản còn lại. Đã đọc git log/status, đề, EXPERIMENTS, RASOAT và runs trước khi ghi AI/T042-BAOCAO.md. Hai tag a/b đã tiêu 2/4 lượt, c/d chưa dùng.
+- Trái với thông tin b đã xong trong bàn giao, lúc kiểm thực tế b còn container OpenLane ở detailed routing, chưa có exit/finished; không chạy lại tag hoặc chạy chồng. Đang chờ signoff cuối b. A đã hoàn tất flow 2 chỉ deferred slew/cap; collector 1 vì chưa đạt T042; (b)–(d) và KLayout qua, Magic chưa kiểm.
+- Bỏ 10 log thô >1 MB khỏi cây Git hiện tại (191.059.081 byte), giữ nguồn trong runs và manifest/hash/trích đoạn, không viết lại lịch sử. Sửa riêng collector T042 để lưu trích đoạn log STA/stage, chặn cả log signoff chọn lọc >1 MB; không sửa collector T040. Giữ checks, CSV và JSON phân loại/target.
+- Bổ sung kiểm master/chức năng/hướng chân neo và parity inverter khi theo target T040 qua buffer, cộng kiểm netlist tổng hợp trùng nền; A đếm lại vẫn 155/337 target còn lỗi, B 71/237, unmapped=0. Tất cả phép trích chỉ đọc ODB/STA; không repair/place/route ngoài flow.
+- STA cuối b đã xong đủ 9 góc: max slew ngoài ngoại lệ 393 (A 596), cap 298 (A 377), setupmin +5,3563164308904465 ns, holdmin +0,02477440545057348 ns, 0 path vi phạm. Diode 2640, buffer 9293. Prediction b sai cap/target cap/setup ≥6 ns/diode/buffer; chưa chấm signoff khi chưa xong.
+- Chuẩn bị c ngưỡng 300→150 µm, ghi prediction có giờ trước chạy; 375/383 chân slew dữ liệu còn trên net tổng dây >150 µm. Đây là giả thuyết tác động GRT, không phải hứa mọi nhánh sẽ được chia. Chưa chỉ còn clock/macro cap nên không đề nghị thêm ngoại lệ; giữ SPEC nguyên vẹn.
+- Lỗi thao tác ghi rõ trong báo cáo: Docker cần chạy ngoài sandbox; truy A đầu gõ sai tên stage 51; helper mới thiếu ngoặc; chấm tạm đụng summary trung gian của collector. Đã sửa/chạy lại phần tương ứng, không dùng lần lỗi làm bằng chứng đạt.
+
+- B đã kết thúc 13:32:09 UTC, flow 2 chỉ slew/cap; collector 1 là KHÔNG ĐẠT T042, đủ hồ sơ. Antenna/routing/KLayout/LVS sạch, 249 rule, KLayout 1351,570 s, không OOM mới; (b)–(d) đạt, (a) thiếu Magic, (e) chưa đạt. Chấm toàn bộ prediction b vào JSON và EXPERIMENTS; chuẩn bị commit rồi chạy c ngưỡng 150 µm với tag mới.

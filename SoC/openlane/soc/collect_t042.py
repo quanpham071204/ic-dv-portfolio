@@ -2,9 +2,10 @@
 """Collect completed T040-based runs and assess each T042 criterion explicitly."""
 
 import argparse
+from collections import deque
 from collections import Counter
 import contextlib
-from datetime import datetime
+from datetime import datetime, timezone
 import hashlib
 import io
 import json
@@ -14,6 +15,30 @@ import shutil
 
 from analyze_t042 import exceptions, tables
 from collect_t040 import collect, one
+
+
+def log_excerpt(source, target):
+    """Keep bounded diagnostic/completion evidence; raw logs stay in runs/."""
+    markers = re.compile(r"error|warning|complete|finished|writing|reading .*?(?:library|constraints|parasitics)|"
+                         r"inserted|removed|violat|slack|latency|T040|RSZ-0058", re.I)
+    first, selected, tail = [], [], deque(maxlen=40)
+    checksum = hashlib.sha256()
+    with source.open("rb") as stream:
+        for number, raw in enumerate(stream, 1):
+            checksum.update(raw)
+            line = raw.decode(errors="replace").rstrip("\n")
+            if number <= 20:
+                first.append((number, line))
+            elif len(selected) < 160 and markers.search(line):
+                selected.append((number, line))
+            tail.append((number, line))
+    lines = dict(first + selected + list(tail))
+    target.write_text(f"Selected excerpt; source: {source}\n"
+                      f"Source bytes: {source.stat().st_size}; SHA-256: {checksum.hexdigest()}\n"
+                      "Omitted lines are not evidence of absent warnings/errors.\n\n" +
+                      "\n".join(f"{n}: {line}" for n, line in sorted(lines.items())) + "\n")
+    return {"bytes": source.stat().st_size, "sha256": checksum.hexdigest(),
+            "excerpt": str(target), "retained_lines": len(lines)}
 
 
 def deferred_errors(console, code):
@@ -123,6 +148,8 @@ def assess(run, out):
                 kind = "hold" if name == "min.rpt" else "setup"
                 assert abs(selected_paths["worst"]["report_slack_ns"] - item[f"timing__{kind}__ws"]) < 0.000002
                 item[kind + "_selected_paths"] = selected_paths
+            elif name == "sta.log":
+                log_excerpt(path, target / "sta-excerpt.txt")
             elif name != "checks.rpt":
                 shutil.copyfile(path, target / name)
         assert "Writing timing models for the " + corner + " corner" in (source / "sta.log").read_text()
@@ -140,12 +167,15 @@ def assess(run, out):
         target.mkdir(parents=True, exist_ok=True)
         for path in stage.iterdir():
             if path.name in ("state_in.json", "state_out.json", "config.json", "COMMANDS", "runtime.txt") or path.suffix == ".log" or path.name.endswith(".process_stats.json"):
-                shutil.copyfile(path, target / path.name)
+                if path.suffix == ".log":
+                    log_excerpt(path, target / (path.stem + "-excerpt.txt"))
+                else:
+                    shutil.copyfile(path, target / path.name)
         if pattern == "*-openroad-repairantennas":
             for path in stage.glob("*/*.log"):
                 dest = target / path.relative_to(stage)
                 dest.parent.mkdir(exist_ok=True)
-                shutil.copyfile(path, dest)
+                log_excerpt(path, dest.with_name(path.stem + "-excerpt.txt"))
     # The final GDS identity is recorded even when the optional Magic check is not run.
     final_state = json.loads(one(run, "*-misc-reportmanufacturability/state_out.json").read_text())
     for key in ("gds", "klayout_gds", "mag_gds"):
@@ -178,6 +208,28 @@ def assess(run, out):
                "new_oom_event": old_summary["new_oom_event"]}
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     (out / "raw-report-sha256.json").write_text(json.dumps(raw_hashes, indent=2) + "\n")
+    # T040's unchanged collector also copies selected signoff logs. Bound those
+    # if later repairs make them large; supervisor console remains exit evidence.
+    signoff_log_policy = {}
+    for name, source in (("flow.log", run / "flow.log"),
+                         ("post-drt-repair.log", repair / "soc-repairantennaspostdrt.log"),
+                         ("klayout-drc.log", one(run, "*-klayout-drc") / "klayout-drc.log"),
+                         ("netgen-lvs.log", one(run, "*-netgen-lvs") / "netgen-lvs.log")):
+        path = out / name
+        if path.stat().st_size > 1_000_000:
+            signoff_log_policy[name] = log_excerpt(source, path.with_name(path.stem + "-excerpt.txt"))
+            path.unlink()
+    (out / "large-signoff-log-excerpts.json").write_text(json.dumps(signoff_log_policy, indent=2) + "\n")
+    source_used = out / "collection-source-used"
+    source_used.mkdir(exist_ok=True)
+    for name in ("collect_t042.py", "collect_t040.py", "analyze_t042.py"):
+        shutil.copyfile(Path(__file__).with_name(name), source_used / name)
+    (out / "collection-provenance.json").write_text(json.dumps({
+        "collected_utc": datetime.now(timezone.utc).isoformat(), "run": str(run),
+        "source_sha256": {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
+                          for name in ("collect_t042.py", "collect_t040.py", "analyze_t042.py")},
+        "log_policy": "Keep checks.rpt and selected reports; timing/stage raw logs stay in runs/; keep bounded excerpts with source SHA-256."
+    }, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
     return summary["T042_pass"]
 

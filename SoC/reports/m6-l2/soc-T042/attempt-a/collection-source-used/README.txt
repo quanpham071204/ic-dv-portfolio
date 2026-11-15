@@ -1,0 +1,1 @@
+Source snapshot saved after collection. collect_t042.py was reconstructed by removing only the later signoff-log-size policy and source-copy additions; SHA-256 matches the exact checksum already stored by the completed A collector. collect_t040.py and analyze_t042.py were copied unchanged and also match. This is not a claim that the snapshots were saved before the run.

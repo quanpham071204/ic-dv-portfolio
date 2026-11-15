@@ -76,6 +76,27 @@ def read_block(path):
     return db, db.getChip().getBlock()
 
 
+def functional_signatures(block):
+    """Drive-strength changes are allowed; reusing an anchor for other logic is not."""
+    result = {pin_name(t): {"function": re.sub(r"_\d+$", "", i.getMaster().getName()),
+                           "direction": str(t.getIoType())}
+              for i in block.getInsts() for t in i.getITerms()}
+    result.update({decode(t.getName()): {"function": "PORT", "direction": str(t.getIoType())}
+                   for t in block.getBTerms()})
+    return result
+
+
+def net_inversions(block):
+    return {decode(n.getName()): sum(bool(re.search(r"__(?:inv|clkinv)_", t.getInst().getMaster().getName()))
+                                    for t in n.getITerms() if str(t.getIoType()) == "OUTPUT") % 2
+            for n in block.getNets()}
+
+
+def inversion_parities(inversions, paths):
+    return {sink: sum(inversions[name] for name in path) % 2
+            for sink, path in paths.items()}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline_odb")
@@ -95,14 +116,28 @@ def main():
     anchors = {name: {"source": source_pin(nets[name]),
                       "sinks": sorted(paths_to_sinks(nets[name]))}
                for name in set.union(*targets.values())}
+    baseline_signatures = functional_signatures(block)
+    baseline_inversions = net_inversions(block)
+    baseline_sources = {pin_name(t): t.getNet() for i in block.getInsts() for t in i.getITerms()
+                        if str(t.getIoType()) == "OUTPUT" and t.getNet() is not None}
+    baseline_sources.update({decode(t.getName()): t.getNet() for t in block.getBTerms()
+                             if str(t.getIoType()) == "INPUT" and t.getNet() is not None})
+    baseline_parities = {}
+    for name, anchor in anchors.items():
+        # Match the same complete functional path used for current targets.
+        source = anchor["source"]
+        baseline_parities[name] = inversion_parities(baseline_inversions, paths_to_sinks(baseline_sources[source]))
     odb.dbDatabase.destroy(db)
     db, block = read_block(args.current_odb)
+    current_signatures = functional_signatures(block)
     pins = {pin_name(t): t.getNet() for i in block.getInsts() for t in i.getITerms()
             if str(t.getIoType()) == "OUTPUT" and t.getNet() is not None}
     pins.update({decode(t.getName()): t.getNet() for t in block.getBTerms()
                  if str(t.getIoType()) == "INPUT" and t.getNet() is not None})
     path_cache = {source: paths_to_sinks(pins[source]) for source in
                   {a["source"] for a in anchors.values()} if source in pins}
+    current_inversions = net_inversions(block)
+    parity_cache = {source: inversion_parities(current_inversions, paths) for source, paths in path_cache.items()}
     violations = defaultdict(set)
     for row in csv.DictReader(args.current_violations.open()):
         if row["exempt"] == "False":
@@ -114,14 +149,19 @@ def main():
             anchor = anchors[name]
             current_paths = path_cache.get(anchor["source"], {})
             missing = [s for s in anchor["sinks"] if s not in current_paths]
+            changed = [p for p in [anchor["source"], *anchor["sinks"]]
+                       if baseline_signatures[p] != current_signatures.get(p)]
+            parity_changed = [s for s in anchor["sinks"] if s in current_paths and
+                              baseline_parities[name][s] != parity_cache[anchor["source"]][s]]
             path_nets = {n for sink in anchor["sinks"] for n in current_paths.get(sink, ())}
-            if not anchor["sinks"] or missing:
+            if not anchor["sinks"] or missing or changed or parity_changed:
                 status = "UNMAPPED"
             else:
                 status = "MAPPED"
             by_corner = {corner: sorted(path_nets & bad) for (corner, kind), bad in violations.items() if kind == check}
             records.append({"baseline_net": name, **anchor, "status": status,
                             "missing_sinks": missing, "current_path_nets": sorted(path_nets),
+                            "changed_anchor_signatures": changed, "changed_inversion_parity_sinks": parity_changed,
                             "violating_path_nets_by_corner": by_corner})
         results[check] = {"baseline_target_nets": len(names),
                           "unmapped": sum(r["status"] == "UNMAPPED" for r in records),

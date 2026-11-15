@@ -813,3 +813,99 @@ hold dự phòng trong cùng lượt. B vẫn tính một trong tối đa 4 full
 
 Lệnh thực tế dự kiến: `NNA_PDK_ROOT=$HOME/m6-pdk NNA_CTS_OVERLAY=0 NNA_T042_CONFIG=openlane/soc/config-T042-b.json bash SoC/openlane/soc/run_t042.sh --run-tag soc-25mhz-T042-b --condensed`;
 supervisor `python3 SoC/openlane/soc/supervise_t042.py b`.
+
+
+### Kết quả a và STA b — tiếp nhận 2026-11-15T13:00:33.437955+00:00
+
+A hoàn tất 11:08:43–12:15:14 UTC, flow exit 2 chỉ deferred slew/cap;
+collector T042 exit 1 vì điện chưa sạch và Magic chưa kiểm, không phải
+lỗi thu dữ liệu. KLayout 249 rule/0 item, LVS khớp duy nhất/0 khác biệt,
+antenna 0 net/0 pin, routing DRC 0, không OOM mới theo kernel trước/sau.
+Đạt (b)–(d), (a) chưa đủ Magic, (e) không đạt. Chín góc được kiểm lại từ
+STA cuối; giữ nguyên bảng prediction cũ. `attempt-a/prediction-comparison.json`:
+tất cả chặn đã dự đoán đều đúng: slew ngoài ngoại lệ max 596, cap max 377,
+target 155/267 và 337/501 (unmapped=0), slew tệ nhất 2,810391 ns,
+cap 0,457316 pF, setupmin +6,917584922904446 ns, holdmin
++0,03506572909069734 ns, diode 1843, buffer 7337 (+738 so T040).
+Đạt prediction không có nghĩa đạt tiêu chí điện về 0.
+
+B do Quân khởi chạy bằng supervisor lúc 12:22:58 UTC từ HEAD bdb2353;
+đã tiêu lượt 2/4. Lúc tiếp nhận b còn chạy, không có exit/finished; không
+chạy lại tag. STA stage53 sau RCX đã xong: slew ngoài ngoại lệ max 393,
+cap max 298; setupmin +5,3563164308904465 ns và holdmin
++0,02477440545057348 ns (nom_ff), 0 path vi phạm cả chín góc. Diode DB
+2640, buffer 9293 (+1956 so a). Target T040 còn 71/267 slew và 237/501 cap,
+unmapped=0; đã kiểm master/chức năng chân neo và parity inverter.
+Prediction b đúng slew, target slew và hold; sai cap ≤250, target cap
+≤230, setup ≥6 ns, diode ≤2000 và buffer tăng ≤1500. Chưa chấm các kiểm
+cuối khi flow chưa xong; bảng cuối sẽ bổ sung sau collector.
+
+### Dự đoán trước lượt c — 2026-11-15T13:00:33.437955+00:00
+
+**Chỉ chạy sau khi b hoàn tất và đủ bằng chứng timing/antenna/DRC/LVS.**
+Tag mới chưa dùng `soc-25mhz-T042-c`, cha b. Config `config-T042-c.json`
+chỉ đổi **GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH: 300→150 µm**; so T040 vẫn
+chỉ một biến 0→150. Giữ nguyên floorplan, macro, 40 ns, SDC, flow antenna
+4 vòng/margin 0, CTS và timing repair. Không sửa script/config đang chạy.
+
+Đo trên snapshot cuối b ở max_ss: 383 chân slew ngoài ngoại lệ không
+clock, trong đó 375 chân/115 net có tổng dây >150 µm; cap không clock
+288 net, 259 net >150 µm. Net dữ liệu còn chiếm nhiều: 280 slew trên nhóm
+khác và 103 tới macro; cap 128 khác, 107 tới macro, 53 từ macro, 10 clock.
+Không dùng riêng tổng chiều dài net để hứa mọi nhánh dài >150 µm hoặc
+sẽ được buffer đúng vị trí. B đã giảm 596→393 slew, 377→298 cap so a,
+nhưng số diode/buffer tăng và setup giảm; c kiểm tiếp giả thuyết chia dây
+trong nhóm còn sửa được. Clock và macro output cap có thể vẫn lỗi;
+chưa có cơ sở thêm ngoại lệ hoặc kết luận chỉ còn hai nhóm ấy.
+
+| Đại lượng (chặn áp dụng cả chín góc) | Dự đoán c |
+|---|---:|
+| Slew ngoài ngoại lệ theo tên | ≤280 chân/góc |
+| Cap, không miễn | ≤220 chân/góc |
+| Target T040 còn lỗi, truy bảo thủ | ≤55/267 slew; ≤190/501 cap |
+| Slew ngoài ngoại lệ tệ nhất / cap tệ nhất | ≤3,10 ns / ≤0,49 pF |
+| Setupmin / holdmin; đường vi phạm | ≥+3,0 / ≥+0,005 ns; 0 từng góc |
+| Diode tổng DB cuối | ≤4.000 |
+| Buffer __buf_*/__clkbuf_* tăng so b 9293 | +1.000 đến +4.500 |
+| Antenna net/pin; routing/KLayout DRC; LVS khác biệt | 0/0; 0/0; 0 và khớp duy nhất |
+
+Biến đã tra trong `image-source-excerpts.txt`: stage36 repair_design
+nhận -max_wire_length, ký sinh ước lượng GRT; sau đó diode GRT và sửa
+hold stage39, rồi DRT/sửa antenna/RCX. Không đổi biên hold cùng lượt.
+Nếu c timing âm, giữ b/a để quay về, chỉ xét lượt d cứu hold khi snapshot
+trước/sau giải thích được nguồn lỗi; không lén repair thêm. Không đổi
+clock nên không dự đoán latency mới; vẫn lưu clock/input/macro query.
+
+Lệnh dự kiến: `python3 SoC/openlane/soc/supervise_t042.py c` (4 jobs,
+image ghim, overlay 0, PDK ~/m6-pdk). Supervisor kiểm tag và không có
+flow OpenLane khác trước khi chạy, ghi hash/HEAD/exit gốc trước collector.
+
+
+### B hoàn tất và chấm dự đoán — 2026-11-15T13:35:12.040010+00:00
+
+B chạy 12:22:58.885185–13:32:09.271100 UTC, flow exit 2; toàn bộ deferred
+errors chỉ max slew/max cap, không còn dòng lỗi chưa phân loại. Collector
+T042 exit 1 vì (e) không đạt và (a) chưa kiểm Magic, không phải thiếu hồ sơ.
+Antenna cuối 0 net/0 pin, routing DRC 0; KLayout 249 rule/0 item,
+Total elapsed 1351,570 s; LVS khớp duy nhất, 0 khác biệt, có LVS Done.
+Log kernel trước/sau nối tiếp, không OOM mới. STA metric cuối trùng stage53
+cả chín góc; số path setup/hold vi phạm và số path thực xuất đều 0.
+Đạt (b)–(d) và KLayout, (a) chưa đủ Magic, (e) không đạt.
+
+Giữ nguyên prediction b. So với chặn cả chín góc: slew 393≤450 ĐÚNG;
+cap 298>250 SAI; target slew 71≤120 ĐÚNG, target cap 237>230 SAI;
+slew tệ nhất 2,579788≤3,10 ns ĐÚNG, cap 0,484970≤0,49 pF ĐÚNG;
+setupmin 5,3563164308904465<6 ns SAI; holdmin
+0,02477440545057348≥0,010 ns ĐÚNG; diode 2640>2000 SAI;
+buffer tăng 1956>1500 so a SAI; antenna/DRC/LVS đúng các số 0 đã hứa.
+Chi tiết máy đọc: attempt-b/prediction-comparison.json. Các dự đoán sai
+không biến timing dương thành âm; ngược lại, điện vẫn chưa về 0.
+
+Resolved A→B chỉ khác đúng ngưỡng 600→300. Nguồn flow/RTL/SDC/floorplan
+không đổi; hai file collector/target-trace được sửa sau giờ b bắt đầu chỉ
+phục vụ thu/đối chiếu, không phải script mà flow gọi để sửa thiết kế.
+Lưu phiên bản nguồn collector theo SHA riêng từng lần thu, không giả định
+hash lúc chạy flow phải bằng hash công cụ phân tích được bổ sung sau đó.
+B được giữ làm phương án quay về có timing/signoff đạt các phần đã kiểm;
+chưa dùng nó để báo đạt T042. Đủ điều kiện chạy c theo prediction đã ghi
+trước đó; tag c vẫn chưa dùng tại mốc chấm này.
