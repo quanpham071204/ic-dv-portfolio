@@ -368,3 +368,38 @@ Two additions:
    reading is open; KLayout, with the PDK's SRAM exclusions, finds 0. The
    sign-off DRC of this layout remains KLayout's; Magic's result is
    reported as "0 outside the macros, not usable inside them".
+
+## Runs 08 (cloud) and 08L (laptop): macro floorplan (2026-11-15)
+
+Why: in runs 01 to 07 the 16 macros sat in a 4 x 4 grid over the whole
+die, so the standard cells (about 7% of the die area) lived in thin channels
+between macros (horizontal channels about 300 um high, vertical about
+97 um wide) and many nets crossed the 3.3 mm die. The antenna nets left
+after run 07 are long met3/met4 nets (worst `u_cpu.genblk1.pcpi_mul.rd[60]`,
+ratio 12.55). Slew, cap and antenna look like symptoms of long wires, which
+the antenna margin cannot fix (runs 04, 06, 07).
+
+New floorplan (both runs): CPU macros in the two bottom rows, mirrored
+(FS) so their port0 pins (bottom and left edges of the macro) face up; tensor
+macros in the two top rows, orientation N, port0 pins facing down. The
+logic sits in one band between the two groups. Rows on the 2.72 um site
+grid; 141 um between the two rows of a group. All other settings are
+run 06's (GRT antenna margin at the default 10, Magic DRC off). A probe to
+PDN generation (`probe-08b`) connected all 16 macros.
+- Run 08, cloud, `config.json`: die 3300 x 3100 um, logic band 908 um high.
+- Run 08L, laptop, `config-08L.json`: die 3300 x 2600 um, logic band 410 um
+  high; only the die height and the two tensor rows differ from 08.
+Found on the way: OpenLane 2.3.10 reports `PL_MACRO_HALO` as an unused key
+(also in run 07's log), so no halo was applied in any run. Left as it is,
+so that 08 differs from 06 only in the floorplan.
+
+Prediction (written before the runs), against run 06:
+- 08: antenna nets below 60 (run 06: 178), max slew violations at max_ss
+  below 1,200 (1,860) with the 208 addr0/wmask0 pins still there, max cap
+  below 400 (668), diodes below 2,819; hold positive, KLayout DRC 0, LVS
+  pass. Risk: the outer row of each group reaches the band only through the
+  141 um channel and the 97 um gaps between columns, so its pins get long
+  routes and may become the new worst nets.
+- 08L: shorter wires than 08, so antenna, slew and cap lower than 08;
+  risk of routing congestion in the 410 um band (GRT overflow or detailed
+  routing DRC above 0). If 08L routes cleanly it is the better floorplan.
