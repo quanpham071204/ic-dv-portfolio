@@ -103,3 +103,10 @@
 - T041b chạy hết flow 09:11:36–10:07:06 UTC, exit 2 (deferred antenna/slew/cap). So 08: antenna 174/184→137/148, diode 2125→2431, dây 2482809→2709981 µm, slew 1336→1514, cap 556→619. Setup +6,143434 ns, hold +0,083875 ns; 9 góc không vi phạm, routing/KLayout DRC 0, LVS khớp duy nhất, không OOM. Phép thử hoàn tất nhưng layout chưa sạch; chưa ủng hộ giả thuyết giảm tổng/max chiều dài dây.
 - L54 đã kiểm từ log/state/mtime thật: KLayout 1377,770s, 249 luật/0 item, LVS Done/Circuits match uniquely, supervisor exit/finished, dmesg trước/sau. Collector 0 là thu đủ báo cáo, physical_clean=false. Phân biệt vòng sửa GRT nội bộ cuối=1 với kiểm sau GRT=114 net và sau DRT=137 net.
 - File: AI/T041-BAOCAO.md, AI/T041-RASOAT.md (Codex tự kiểm, chưa có rà độc lập), config-T041/T041b, checker/collector và bộ báo cáo chọn lọc soc-T041 (gồm attempt-a hỏng). Chỉ commit T041 trên nhánh đã giao, không push, không runs/. Không chạy lại RTL/formal/UVM; Claude duyệt cuối và ghi bài học vào sổ.
+
+## 2026-11-15 — Codex thực hiện T042 theo đề đã duyệt
+
+- HEAD đầu 40dec92, nhánh claude/keen-ptolemy-87e1d3, cây sạch. Đã đọc đề và D1 giữ nguyên floorplan; bàn nhóm không có khóa khác, đã nhận khóa T042.
+- Kiểm lại bằng chứng T040: 55 hash khớp; collector chạy lại vào /tmp exit 0. Phân loại đủ 9 góc, hàng/chân/metric khớp. max_ss slew 1351 thô/1143 ngoài ngoại lệ, cap 560; 994 chân slew/267 net và 501 net cap không phải clock dài hơn 600 µm. Tổng diode DB 2437.
+- Commit mốc e7f5bfd lúc 11:08:33 UTC, trước lượt đầu bắt đầu 11:08:43 UTC. Lượt a chỉ đổi GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH 0→600 µm, giữ flow antenna T040, max 4 vòng/margin 0, 4 jobs, overlay 0.
+- Tài khoản codexB đang rà độc lập phân loại, chỉ ghi AI/T042-RASOAT.md; không gọi 9router. Chưa có kết quả cuối tại dòng nhật ký này.

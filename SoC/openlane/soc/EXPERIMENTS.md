@@ -764,3 +764,52 @@ có thể khiến (e) vẫn không đạt. Chưa có ứng viên sạch để ki
 Lệnh: `NNA_PDK_ROOT=$HOME/m6-pdk NNA_CTS_OVERLAY=0 NNA_T042_CONFIG=openlane/soc/config-T042-a.json bash SoC/openlane/soc/run_t042.sh --run-tag soc-25mhz-T042-a --condensed`.
 Supervisor `supervise_t042.py a` lưu hash, HEAD, lệnh, giờ, kernel và exit
 gốc trước collector. Một flow một thời điểm, 4 jobs, image digest và PDK như T040.
+
+Làm rõ cách chấm target theo rà độc lập, ghi **2026-11-15T11:26:02.307879+00:00**, trước RCX a:
+giữ nguyên prediction cũ. Tập gốc 267/501 net được theo qua nguồn chức năng
+và các tải gốc, xuyên qua buffer/inverter/delay; bất kỳ đoạn trên đường còn
+lỗi thì target chưa sạch (phép đếm bảo thủ). Không dùng diode làm điểm
+neo, không coi net ngắn đi là hết lỗi; mất điểm neo ghi UNMAPPED và chưa
+chấm prediction đó. Script chỉ đọc ODB: `trace_t042_targets.py`.
+
+### Dự đoán trước lượt b — 2026-11-15T11:48:31.255213+00:00
+
+Lượt a đã hoàn tất STA chín góc (stage 53); DRC/LVS và mã flow còn chờ.
+Chỉ chạy b sau khi a kết thúc, đủ bằng chứng và giữ (b)–(d) cùng KLayout.
+Kết quả STA a: slew thô/ngoài ngoại lệ max_ss 804/596, cap 377;
+setupmin+6,917584922904446 ns, holdmin+0,03506572909069734 ns.
+Diode DB sau reroute 1843; buffer 7337, tăng 738 so với T040 (đúng bằng
+881−143 buffer thêm tại bước 36). Đây là đo tại các bước đã xong,
+chưa gọi toàn flow đạt. Cả 267/501 target T040 truy được qua nguồn/tải;
+a còn 155/337 target có lỗi trên đường chức năng, không phải chỉ đếm tên net cũ.
+
+Tag mới `soc-25mhz-T042-b`; cha a; config `config-T042-b.json` chỉ đổi
+**GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH: 600→300 µm**. So T040 vẫn chỉ một
+biến 0→300; mọi cấu hình/flow/SDC/floorplan/clock giữ nguyên. A đã chứng
+minh giảm ngưỡng có tác dụng, nhưng chưa sạch. Tại max_ss của a, 529/584
+chân slew không clock ngoài ngoại lệ (196 net) và 312/368 net cap không
+clock còn có dây >300 µm. Macro output cap 56 chân có limit 0,02756 pF,
+nhiều net ngắn hơn 300 µm; không hứa biến này chữa được nhóm ấy.
+
+Dự đoán b, áp dụng cho cả 9 góc; không sửa lại prediction a:
+
+| Đại lượng | Dự đoán b |
+|---|---:|
+| Slew ngoài ngoại lệ theo tên | ≤450 chân/góc |
+| Cap | ≤250 chân/góc |
+| Target T040 còn lỗi, truy bảo thủ như a | ≤120/267 slew; ≤230/501 cap |
+| Slew ngoài ngoại lệ tệ nhất / cap tệ nhất | ≤3,10 ns / ≤0,49 pF |
+| Setupmin / holdmin | ≥+6,0 / ≥+0,010 ns; 0 path vi phạm từng góc |
+| Diode tổng DB cuối | ≤2.000 |
+| Buffer __buf_*/__clkbuf_* thêm so a 7337 | +200 đến +1.500 |
+| Antenna net/pin; routing/KLayout DRC; LVS khác biệt | 0/0; 0/0; 0 và khớp duy nhất |
+
+Giữ CTS và biên timing GRT như nền; không có dự đoán đổi latency clock.
+Biến chèn buffer ở stage 36, trước diode GRT và hold repair stage 39;
+repair timing dùng nom_tt/nom_ss/nom_ff và RC ước lượng GRT, không phải
+RCX cuối. Clock/capmacro có thể vẫn khiến (e) không đạt. Nếu b âm timing
+thì giữ riêng để phân tích, không chọn nó thay a/T040. Không có thay đổi
+hold dự phòng trong cùng lượt. B vẫn tính một trong tối đa 4 full flow.
+
+Lệnh thực tế dự kiến: `NNA_PDK_ROOT=$HOME/m6-pdk NNA_CTS_OVERLAY=0 NNA_T042_CONFIG=openlane/soc/config-T042-b.json bash SoC/openlane/soc/run_t042.sh --run-tag soc-25mhz-T042-b --condensed`;
+supervisor `python3 SoC/openlane/soc/supervise_t042.py b`.
