@@ -153,8 +153,11 @@
 
 - 2026-11-17T18:13:01.880250+00:00: Codex A rà độc lập xong (CLI0), xác nhận dừng theoD1. Đã trả lời R1–R7: bổ sung reportGRT40 và9đường hold qua target từ log sẵn có; nêu rõ đây là hậu phân tích. Giữ thiếu RCX/STA DRT41, annotation/hoạt động nội bộ/API và fullcollector chưa chứng minh. Sửa KLayout248category+total, kernelctime13–14giây. Không chạy thêm hoặc sửa nguồn lúc chạy/prediction; giữKHÔNG ĐẠT và chờClaude duyệt.
 
-## 2026-11-17T18:33:36.838805+00:00 — T043 tiếp tục theo D4, trước probe2
+## 2026-11-17 — T043 tiếp tục theo D4 và dừng sau probe2
 
-- Quân giao probe2 placement, cùng snapshot/269target/dont-touch/margin/chuỗi probe1; bỏ lời gọi GRT tường minh theo D4. Tcl probe1 giữ nguyên; configprobe2 chỉ thêm biếnT043 chọn scriptplacement. Không API nội bộ/ECO.
-- Dự đoán điểm50net thực đổi/100buffer thêm, giữ các chặn điện/timing probe1; JSON/diff/SHA ởprobe2-preflight và EXPERIMENTS. Commit riêng trước started, rồi chạy đúng một tag soc-T043-probe2. Full chỉ nếu qua toàn bộ cổng; không qua thì dừng, giữd.
-- Đúng image/binarySHA, không flow khác; RAM/swap/đĩa đủ. Query config chỉ đọc cần thêm State() và tách marker cuối khi so83step; đã sửa trước probe, không sửa thiết kế.
+- Quân giao probe2 placement, giữ snapshot/269 target/dont-touch/margin/chuỗi probe1; bỏ lời gọi GRT tường minh theo D4. Tcl probe1 giữ nguyên; config probe2 chỉ thêm biến T043 chọn script placement. Không API nội bộ/ECO.
+- Prediction điểm 50 net thực đổi/100 buffer thêm; giữ các chặn điện/timing probe1. JSON/diff/SHA ở probe2-preflight và EXPERIMENTS. Commit riêng a756924 lúc 18:34:07 UTC, trước started 9,639866 giây.
+- Probe2 chạy 18:34:16–18:36:26 UTC, flow exit 2 do DRT-0218, collector exit 1. Repair/placement xong nhưng guide không nối thiết kế. Scope: 206/221 net bảo vệ đổi master/vị trí; kết nối chân và clock không đổi tại DB đã lưu.
+- DB có 44 cell mới, 193 master đổi, buffer +46 (44 mới +2 delay→clkbuf), diode 2499; macro/khuôn giữ nguyên. Không có RCX/STA cuối nên chưa biết điện/hold sau sửa. Dừng KHÔNG ĐẠT, 2/2 probe + 0/4 full, giữ d; không push/runs/log thô>1MB.
+- Image/binary SHA đúng đề, không flow khác; RAM/swap/đĩa đủ. Query config cần State() và tách marker cuối khi so 83 step. Audit cần Python nhúng OpenROAD để có odb; warning ORD-0039 tách khỏi JSON nhưng giữ trong execution log. Git/Docker cần quyền ngoài sandbox; chỉ chạy sau commit thành công.
+- Tự kiểm hồ sơ D4 đã xong. Gọi Codex A CLI rà độc lập bị bộ duyệt tự động từ chối vì khả năng gửi source/log/report ra ngoài. Đã kiểm wrapper dùng tài khoản A/provider OpenAI mặc định, không chọn 9router; đang xin Quân quyền gửi rõ tới OpenAI. Không chạy vòng sửa/flow thêm; Claude duyệt cuối và ghi sổ.

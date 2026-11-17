@@ -1306,3 +1306,39 @@ trong image chấp nhận biến và chọn đúng Tcl; toàn bộ83 step ID tr�
 Hai lỗi tra cứu đã sửa trước chạy: constructor cần State rỗng; artifact
 cũ có marker cuối ngoài danh sách step. Không nạp/sửa thiết kế ở các query.
 Hash config/flow/Tcl/runner/target trong `probe2-preflight/intervention-sha256.json`.
+
+
+### Probe2 D4 đã kết thúc — 2026-11-17 18:36:26 UTC
+
+Prediction commit a756924 lúc 18:34:07 UTC, trước started 18:34:16.639866 UTC
+9,639866 giây; finished 18:36:26.888119 UTC, chạy 130,248253 giây. Flow exit 2
+vì DRT-0218, collector exit 1: KHÔNG ĐẠT. Đây không phải deferred slew/cap.
+RCX/STA trước sửa đủ chín góc; 54 metric và chín bảng pin/limit/actual trùng d.
+Hash nguồn lúc bắt đầu vẫn khớp sau chạy.
+
+Repair và placement hoàn tất, có DB trước/sau repair và sau placement.
+RSZ báo 44 buffer mới/208 thao tác resize. DB có 193 cell cũ đổi master,
+44 instance mới, buffer 9304→9350 (+46), diode giữ 2499. Hai cell delay
+hold1936/wire3585 thành clkbuf_2 giải thích hai buffer tăng ngoài 44 mới.
+Net gốc mục tiêu đổi 202 sau repair/205 sau placement; ngoài target 206/221
+do master hoặc vị trí. Kết nối net bảo vệ và clock không đổi tại các DB đã
+lưu; 16 macro/khuôn/nguồn cell cũ giữ nguyên. 44 cell mới chưa nối nguồn vì
+chuỗi gãy trước write_views; cả 44 net mới thiếu guide/dây. Chưa có signoff.
+
+DRT thiếu guide, gãy `DRT-0218: Guide is not connected to design`, Tcl dòng
+102; không có state_out/reroute DB/antenna/RCX/STA cuối. Không có marker GRT
+trong log; Tcl không gọi GRT tường minh. Placement ước lượng không dùng dây
+đã đi, không phải sửa dựa trên RC thật. Không sửa chuỗi hoặc route cứu lỗi.
+
+Dự đoán điểm 50 net/100 buffer không khớp quan sát trung gian 202/+46;
+khoảng net 1–150 sai, buffer 0–400 đúng tại snapshot. Chặn phạm vi 0 sai với
+206/221 net ngoài mục tiêu. Mọi prediction điện/timing/antenna/DRC cuối đều
+CHƯA KIỂM. Giữ nguyên prediction đã commit. Kernel khớp nội dung/thứ tự,
+không OOM mới. Bằng chứng trong probe2/decision.json, snapshot-audit,
+prediction-comparison, log/source/hash và AI/T043-BAOCAO.md.
+
+**Dừng T043 theo D4: chuỗi không hợp lệ, cổng full FAIL; 2/2 probe, 0/4 full.**
+Không mở a–d, không API nội bộ/ECO. Giữ T042-d, KHÔNG ĐẠT (e).
+Rà D4 độc lập bằng Codex A CLI chưa chạy: bộ duyệt tự động từ chối vì khả
+năng gửi source/log/report ra ngoài; đang xin Quân quyền gửi rõ tới OpenAI.
+Tự kiểm chỉ đọc đã xong, không gọi đó là rà độc lập. Claude duyệt cuối.

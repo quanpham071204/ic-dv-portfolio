@@ -184,3 +184,22 @@ Sandbox từ chối truy cập Docker socket; host không có OpenROAD/module `o
 Git tại thời điểm rà vẫn HEAD `730adce`, index không có staged diff; chỉ thấy một tag chạy T043 là `soc-T043-probe1`. Không có file `runs/` hoặc raw log >1 MB trong tập T043 tracked/staged. Diff không chạm RTL, firmware, SPEC, SDC nền, floorplan, cấu hình mặc định, flow NNA, T040/T042 hoặc sổ tay. Kiểm whitespace source T043 sạch; kiểm toàn bộ artifact báo khoảng trắng/CRLF trong report và CSV, không được tự chuẩn hóa làm đổi hash bằng chứng.
 
 Mốc đọc báo cáo: **2026-11-17 18:06 UTC**, SHA-256 `17709aaffc4fd4029dd692e28f352b2aa3ec146d08ee36ea5b3791df5e300b34`. Các bảng bổ sung và collector cuối được đọc sau khi chúng xuất hiện trong phần chưa commit; không coi chúng đã tồn tại trong commit prediction trước probe.
+
+## D4 — trạng thái rà probe2 (2026-11-17T18:55:11.397226+00:00)
+
+Phần R1–R7 ở trên là rà độc lập probe1 theo D1–D3, trước khi Quân cho
+probe2 bằng D4. Quyết định không dùng probe2 theo D1 không áp dụng sau D4.
+
+**Chưa có rà độc lập probe2.** Codex B đã tự kiểm hồ sơ chỉ đọc và cập nhật
+AI/T043-BAOCAO.md; không coi đó là rà của tài khoản A. Lệnh gọi Codex A CLI
+đã bị bộ duyệt tự động từ chối trước khi khởi chạy vì khả năng gửi source,
+log và report của repo tới dịch vụ ngoài, chưa có quyền gửi dữ liệu/nơi nhận
+rõ ràng. Wrapper chỉ đặt CODEX_HOME cho tài khoản A; config chọn OpenAI
+mặc định, không chọn provider9router cũ. Đã hỏi Quân quyền gửi chọn lọc tới
+OpenAI; chưa có trả lời tại mốc này, không thử đường vòng. Trạng thái máy
+đọc được: probe2/independent-review-status.json, cli_exit=null.
+
+Kết quả **người làm báo**, chưa được A rà: probe2 exit2 DRT-0218,1repair
+đã xong nhưng DRT gãy; net bảo vệ đổi master/vị trí206/221 ở các DB trung
+gian; không có RCX/STA/antenna cuối. Giữ KHÔNG ĐẠT, dừng2/2probe+0/4full,
+giữT042-d. Claude còn duyệt cuối. Không mở lượt sửa để phục vụ rà.

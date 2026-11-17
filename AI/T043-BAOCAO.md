@@ -1,13 +1,151 @@
-# T043 — báo cáo thực hiện theo D1–D3
+# T043 — báo cáo thực hiện theo D1–D4
 
-KẾT QUẢ: KHÔNG ĐẠT; dừng trước full vì probe1 không hợp lệ về chuỗi.
+KẾT QUẢ: KHÔNG ĐẠT; probe2 theo D4 gãy DRT-0218, không qua cổng full.
 Bản giữ: T042-d; không có ứng viên full T043 mới.
-Ngân sách: 0/4 full, 1/2 probe; không dùng probe2, không chạy thêm.
-(a) bản d: KLayout đạt, Magic ngoài macro chưa kiểm; (b) LVS đạt.
-(c) bản d: timing chín góc đạt; (d) antenna/routing DRC đạt.
-(e) bản d: không đạt, tối đa 351 slew ngoài ngoại lệ và 284 cap mỗi góc.
-Probe1 flow exit 2 do lỗi công cụ GRT-0232; không phải deferred slew/cap.
-Nhánh claude/keen-ptolemy-87e1d3; không push; đã rà độc lập bằng Codex A; chờ Claude duyệt.
+Ngân sách: 0/4 full, 2/2 probe; dừng toàn bộ T043, không chạy thêm.
+Probe2: repair/placement xong, nhưng net bảo vệ bị đổi master/vị trí và DRT gãy.
+Sau sửa: chưa có antenna/RCX/STA chín góc hoàn tất; không kết luận điện/hold.
+Bản d giữ (b)–(d), KLayout 0; Magic GDS d chưa kiểm, (e) không đạt 351/284.
+Prediction probe2 đã commit riêng a756924 trước started 9,639866 giây.
+Nhánh claude/keen-ptolemy-87e1d3; không push; rà D4 CLI bị chặn, chưa thực hiện.
+
+## Probe2 theo D4: kết quả hiện tại
+
+D4 thay điều kiện probe2 nội bộ/ECO của D1; Quân trực tiếp giao chạy probe2.
+Những đoạn dừng theo D1 ở phần lịch sử bên dưới không còn là quyết định
+cho probe2. Đã dùng đúng tag mới `soc-T043-probe2` một lần, từ d stage42,
+không dựng lại d, không sửa tag cũ. Không mở a–d vì probe2 không qua cổng.
+
+Commit prediction **a7569244e7cf923ae4869b548b917d340232d646**, lúc
+2026-11-17 18:34:07 UTC. Started **18:34:16.639866 UTC**, finished
+**18:36:26.888119 UTC**, cùng ngày; chạy 130,248253 giây. Invocation ghi
+đúng HEAD; nguồn config/flow/Tcl/target/RTL/firmware đã hash lúc đầu vẫn
+trùng sau chạy. Flow gốc exit **2**, collector exit **1**; giữ hai mã riêng.
+Đây là lỗi công cụ DRT, không phải exit2 chỉ do deferred slew/cap.
+
+### Đúng can thiệp D4
+
+Config probe2 trùng probe1 ngoài biến **T043 tự thêm**
+`T043_PLACEMENT_PARASITICS=true` để chọn Tcl riêng; không trình bày nó như
+biến có sẵn của OpenLane. Tcl probe1 không sửa. Diff lệnh thực thi chỉ có:
+đổi `estimate_parasitics -global_routing` thành **`-placement`** và marker
+nguồn; bỏ hai lời gọi `global_route -start_incremental/-end_incremental`
+quanh legalize để đáp ứng cấm GRT của D4. Không còn lời gọi GRT tường minh
+trong chuỗi probe. Log không có marker GRT; không dùng sự vắng marker để
+khẳng định mọi hành vi nội bộ của binary. Không API nội bộ/ECO.
+
+Giữ 269 target dữ liệu, cùng file `baseline/probe1-nets.tcl`, 34.729 net
+bảo vệ gồm 578 clock, margin 40/40 và `-max_wire_length 0`; binary vẫn báo
+ngưỡng thực 6335 µm. Đúng 1 repair điện, 1 block antenna ≤4 vòng/margin 0;
+83 step ID không đổi. Chuỗi thực tế đi qua RCX/STA đối chứng → repair →
+detailed_placement/check_placement → bắt đầu DRT rồi gãy; tới 0 block antenna.
+Không sửa source khi đang chạy, không chạy vòng điện/route cứu lỗi.
+
+**Giới hạn mô hình:** placement không dùng dây đã đi. Sửa dựa trên ước
+lượng theo vị trí; không gọi kết quả là sửa theo RC thật. Quyết định điện
+cuối phải do reroute/RCX/STA chín góc trên dây thật; probe này chưa tới đó.
+Sau đọc SPEF log còn 35.543 driver unannotated và không report annotation
+lại sau estimate, nên annotation của context resizer chưa được chứng minh.
+
+### Những phép đo đã hoàn tất
+
+RCX ba RC và STA trước sửa đủ 9 góc; 54 metric slew/cap/slack/path và các hàng
+pin/limit/actual trong cả 9 checks trùng đúng d. Đây là đối chứng cùng
+snapshot của probe, không thay cho số sau sửa. Audit chỉ đọc xác nhận
+before-repair giữ kết nối, master, vị trí, hướng, macro/khuôn của d42;
+chỉ cờ dont-touch đổi đúng như khai báo.
+
+| Phép đo từ DB đã lưu | Trước sửa | Sau repair | Sau legalize |
+|---|---:|---:|---:|
+| Net gốc mục tiêu đổi signature | 0 | 202 | 205 |
+| Net gốc ngoài mục tiêu đổi signature | 0 | 206 | 221 |
+| Net clock đổi signature | 0 | 0 | 0 |
+| Buffer tổng (`__buf_*`/`__clkbuf_*`) | 9304 | 9350 | 9350 |
+| Diode tổng | 2499 | 2499 | 2499 |
+| Instance mới / net mới | — | 44 / 44 | 44 / 44 |
+| Instance cũ đổi master / vị trí | — | 193 / 70 | 193 / 225 |
+
+Signature gồm kết nối/master/vị trí chân cell. Trong net bảo vệ, kết nối
+chân vẫn giữ nguyên, nhưng 206 net bị đổi master; 73 net bị tác động vị trí
+sau repair, 94 sau legalize. Hợp các thuộc tính này là 206/221, không cộng
+các nhóm chồng nhau. Ví dụ `_06396_` và `_06397_` bị tác động khi
+`_23460_` đổi xnor2_2→xnor2_4 và dời vị trí. Vì vậy dont-touch trên net
+không đủ giữ master/tải/vị trí của mọi cell nối tới net được bảo vệ;
+**cổng phạm vi không đạt**. 578 clock giữ signature ở hai DB đã lưu;
+16 macro/khuôn và nguồn cấp của instance cũ không đổi. Không suy các kiểm
+trên snapshot trước DRT thành signoff cuối hoặc chứng minh tương đương.
+
+Log RSZ báo 44 buffer được chèn và 208 lượt resize. DB có 44 instance mới,
+193 instance cũ đổi master; 208 là số thao tác, không phải số cell khác nhau.
+Tổng buffer tăng **46**, gồm 44 mới và 2 instance từ cell delay sang clkbuf_2:
+`hold1936`: dlygate4sd3_1→clkbuf_2; `wire3585`: dlymetal6s2s_1→clkbuf_2.
+Các thay đổi này có thể tác động hold; chưa có STA sau sửa để định lượng.
+44 cell mới còn chân nguồn chưa nối trong snapshot trung gian vì chuỗi gãy
+trước write_views; không báo đã bảo toàn nguồn cấp của kết quả cuối.
+
+Cả 44 net mới đều 0 guide và không có dây chi tiết sau repair/placement.
+Placement/check_placement đã trả về thành công, DB after-placement tồn tại.
+DRT cảnh báo pin thiếu guide, `_08989_` có 2 pin không được thăm với 3 guide,
+rồi **`DRT-0218: Guide is not connected to design`** tại Tcl dòng 102.
+Đây là bằng chứng guide hiện có không tương thích với thiết kế sau sửa;
+chưa quy mọi cảnh báo cho riêng 44 net mới hoặc khẳng định nguyên nhân gốc
+đã được cô lập. Không có after-electrical-reroute.odb/state_out của bước
+sửa, không có antenna/RCX/STA cuối. Không dùng DB trung gian làm ứng viên.
+
+### Prediction, cổng và quyết định dừng
+
+Giữ nguyên prediction đã commit trong EXPERIMENTS và
+`probe2-preflight/prediction.json`. Điểm dự đoán 50 net thực đổi/100 buffer
+thêm không khớp quan sát sau repair 202 net/+46 buffer; 202 vượt khoảng kỳ vọng
+1–150, còn +46 nằm trong 0–400 (chặn buffer 0–800). Đây là so sánh tại DB
+**trung gian**, không chấm các số sau signoff vốn chưa có. Chặn 0 thay đổi
+ngoài target sai ngay tại 206 net sau repair/221 sau placement. Điện toàn
+chip/target/ratio/timing/antenna/routing cuối đều **chưa kiểm**; không gán 0
+và không chấm từ baseline. `prediction-comparison.json` lưu cách chấm này.
+
+Chuỗi kỹ thuật **không hợp lệ**, cổng chuyển full **FAIL** do DRT gãy và
+phạm vi không giữ. D2: thực tế 1 repair bắt đầu/kết thúc, 1 DRT bắt đầu/0 kết
+thúc, 0 vòng antenna; không chạm trần rồi lặp thêm. D4 đã dùng 2/2 probe;
+**dừng toàn bộ T043**, không mở full, không resume/reroute để chữa lỗi.
+Giữ d có setup/hold dương; tiêu chí 10 vẫn không đạt, không sửa SPEC hoặc
+đề xuất ngoại lệ mới. Các kết luận D3 về 51 chân ra macro vẫn là screening, không
+có chứng minh bất khả thi.
+
+Kernel trước/sau đọc được; collector đối chiếu toàn bộ nội dung/thứ tự
+bản tin sau bỏ nhãn ctime do WSL chỉnh giờ, không có OOM mới. Có marker lỗi,
+console kết thúc và mã thoát thật. Không có phép đo KLayout/LVS/Magic của
+probe; số sạch của d chỉ áp dụng d. Không chạy lại RTL/UVM/MNIST vì nguồn
+chức năng không đổi. Không sửa sổ tay; Claude duyệt cuối và ghi bài học.
+
+Hồ sơ mới: `SoC/reports/m6-l2/soc-T043/probe2/`, có invocation, source/hash,
+input/resolved, stages/checks/exit/kernel/log nhỏ, auditDB/source đã dùng,
+decision và prediction-comparison. Không commit ODB/DEF/SPEF/GDS/runs hay
+log thô >1 MB. Lệnh chạy thêm duy nhất:
+
+```bash
+python3 SoC/openlane/soc/supervise_t043.py probe2
+python3 SoC/openlane/soc/collect_t043.py probe2   # exit1, KHÔNG ĐẠT
+# audit_t043_probe2.py chạy read-only bằng openroad -exit -python trong image ghim
+python3 SoC/openlane/soc/summarize_t043_probe2.py # exit0, xác minh hồ sơ FAIL
+```
+
+Lỗi thu hồ sơ đã xử lý: Git/Docker cần quyền ngoài sandbox; chưa commit
+trước đó nên chỉ chạy sau commit thành công. Query config cần State rỗng
+và tách marker khỏi 83 step. Audit cần Python nhúng của OpenROAD (python3
+thường không có odb); warning ORD-0039 trước JSON giữ nguyên trong execution
+log và tách khỏi JSON đã parse. Không lỗi nào được dùng để chạy thêm probe.
+
+Rà độc lập D4 bằng Codex A CLI chưa thực hiện: bộ duyệt tự động từ chối
+vì lệnh có thể gửi source/log/report của repo tới dịch vụ ngoài. Wrapper và
+config cho thấy tài khoản A dùng provider OpenAI mặc định; 9router chỉ còn
+khai báo cũ, không được chọn. Đã xin Quân quyền gửi rõ tới OpenAI; không
+thử đường vòng. Tự kiểm không được coi là rà độc lập, Claude còn duyệt cuối.
+
+## Hồ sơ probe1 theo D1–D3 (lịch sử trước D4)
+
+Phần dưới giữ nguyên nội dung báo cáo sau probe1 và phản hồi R1–R7.
+Các câu “không dùng probe2”/“không có yêu cầu chạy thêm” là quyết định theo
+D1 tại mốc đó; **D4 và kết quả probe2 ở trên thay cho quyết định ấy**.
 
 ## Kết quả và quyết định dừng
 
@@ -265,3 +403,6 @@ và 1/2 probe. Không có yêu cầu hợp lệ để chạy thêm trong T043. B
 bổ sung cho Claude: metric ở state có thể được kế thừa qua corner chưa
 đo; đếm rule phải bỏ khóa total; “chưa tới lệnh tường minh” không loại
 trừ hoạt động bên trong API. Sổ tay giữ nguyên để Claude cập nhật sau duyệt.
+
+
+Kết luận hiện tại sau D4: KHÔNG ĐẠT, giữ T042-d; 2/2 probe, 0/4 full. Không chạy thêm.

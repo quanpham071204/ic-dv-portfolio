@@ -1,0 +1,25 @@
+{
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "--pull=never",
+    "--network=none",
+    "--read-only",
+    "--user",
+    "1000:1000",
+    "-v",
+    "/home/quanpham071204/soc-teleport/SoC:/work:ro",
+    "--entrypoint",
+    "openroad",
+    "ghcr.io/efabless/openlane2:2.3.10@sha256:37c3bd4ea0534a276cb2deb88d601044857bad2807b9bc5b36efe9d02c62624e",
+    "-exit",
+    "-no_splash",
+    "-python",
+    "/work/openlane/soc/audit_t043_probe2.py"
+  ],
+  "exit": 0,
+  "mode": "read-only; no repair/place/route/design writes",
+  "stdout_prefix_warning": "ORD-0039 .openroad ignored with -python; preserved in .execution.txt; removed only from parsed JSON",
+  "setup_error_resolved": "Plain python3 has no odb; corrected to OpenROAD embedded Python before successful audit"
+}

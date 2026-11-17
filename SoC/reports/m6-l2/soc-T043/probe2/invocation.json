@@ -1,0 +1,25 @@
+{
+  "command": [
+    "bash",
+    "SoC/openlane/soc/run_t043.sh",
+    "--run-tag",
+    "soc-T043-probe2",
+    "--condensed",
+    "--with-initial-state",
+    "/work/openlane/soc/runs/soc-25mhz-T042-d/42-soc-repairantennaspostdrt/state_out.json",
+    "--from",
+    "SoC.T043BaselineRCX",
+    "--to",
+    "OpenROAD.STAPostPNR"
+  ],
+  "cwd": "/home/quanpham071204/soc-teleport",
+  "image": "ghcr.io/efabless/openlane2:2.3.10@sha256:37c3bd4ea0534a276cb2deb88d601044857bad2807b9bc5b36efe9d02c62624e",
+  "environment": {
+    "NNA_PDK_ROOT": "/home/quanpham071204/m6-pdk",
+    "NNA_CTS_OVERLAY": "0",
+    "NNA_T043_CONFIG": "openlane/soc/config-T043-probe2.json"
+  },
+  "git_head": "a7569244e7cf923ae4869b548b917d340232d646",
+  "other_containers": "",
+  "probe_not_signoff": true
+}
