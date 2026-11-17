@@ -138,3 +138,11 @@
 - Tự kiểm cuối ban đầu assert mọi góc có 208 chân ngoại lệ vi phạm nên dừng ở c/nom_ff,min_ff (thực tế 207). Collector/CSV đã đếm đúng raw210−giao207=3, không phải trừ cứng208; không có thay đổi kết quả. Đã sửa phép tự kiểm, ghi đúng pin vắng ở bảng vi phạm và exception-intersections.json.
 
 - Kiểm nhất quán bàn giao cuối qua: snapshot nguồn/collector/query đúng SHA, giao ngoại lệ theo report thực, 4×9 góc và 0 path timing vi phạm, target mapped đủ, không OOM mới, selected config/summary đúng d, thư viện macro không đổi. Raw runs không track, không log >1 MB, bộ báo cáo khoảng 38 MB gồm bốn lượt. Không Docker flow/query còn chạy. Source/tài liệu diff --check và Python compile qua; sắp commit cuối, không push.
+
+
+## 2026-11-17T17:32:54.298566+00:00 — T043 theo D1–D3, mốc trước probe
+
+- Tiếp tục phần chuẩn bị chưa commit; HEAD582d888, nhánh đã giao; chưa tag T043. Khóa bàn nhóm Codex B/T043 đã có. Docker Desktop đang tắt sau khởi động WSL; đã mở lại, image/binary SHA đúng đề, không đổi PDK.
+- Đếm lại d9góc khớp, 351 slew ngoài ngoại lệ/284cap góc xấu; cố định108/284net,269net dữ liệu probe1. D3 chỉ đọc đủ51pin, screen Cin+dây dưới limit, chưa có tuyến hợp lệ hoặc bằng chứng bất khả thi.
+- Sẽ commit riêng phân loại/script/nguồn/prediction trước started;1vòng điện,1block antenna ở probe,2block ở full (mỗi block≤4/margin0). Không push, không log thô>1MB/runs.
+- Lỗi phân tích đã sửa: môi trường Tcl standalone thiếu biến PNR nên query đầu lỗi trước mutation; đổi query chỉ đọc DB/names. SPEF manifest có khóa gds với prefix; đã chuẩn hóa. PVT CSV mang wildcard *_; đã chuẩn hóa khi join. Chỉ trích path đầu thay sao9MB min.rpt. Không tính query read-only là probe.

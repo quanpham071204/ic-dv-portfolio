@@ -1064,3 +1064,115 @@ theo tên và có đúng số 3 trước khi kiểm cuối; không sửa các s�
 Lệnh tự kiểm cuối ban đầu giả định mọi góc luôn giao 208 nên assert dừng;
 đã thay bằng so đúng tập tên thực và lưu số giao từng góc. A/B/D thực tế
 giao 208 ở cả chín góc. Cap không có ngoại lệ ở bất kỳ góc nào.
+
+
+## T043 — sửa điện sau DRT theo D1–D3 (2026-11-17T17:32:54.298566+00:00)
+
+### Mốc phân loại và prediction trước probe đầu
+
+HEAD nền `582d888a91f2c4b599e53c22b0e87ef3cb975eb0`; nhánh
+`claude/keen-ptolemy-87e1d3`. Phần này cùng script/CSV/nguồn được commit
+riêng trước started; invocation của supervisor sẽ lưu HEAD commit đó và
+giờ chạy thật. Chưa mở tag T043 ở thời điểm ghi prediction.
+
+Phân loại lại d khớp chín checks/metric, đã kiểm L54/L55: d flow2 chỉ
+slew/cap; KLayout đủ249 rule/0 item/Total elapsed, LVS unique/0 khác biệt/
+LVS Done, antenna cuối0/0, routing0, kernel trước/sau không OOM mới.
+Magic trên GDS d chưa kiểm. Snapshot STA51 SHA b153190a…fd3200, snapshot
+probe42 SHA0ff64527…64cd4, ba SPEF52 lấy đúng state_in53. Selected/config/
+GDS và raw-report SHA đã đối chiếu. Không lấy c/T040 thay d.
+
+| Góc d | Slew thô / ngoài ngoại lệ | Cap | Setup ns | Hold ns |
+|---|---:|---:|---:|---:|
+| nom_tt_025C_1v80 | 210 / 2 | 228 | 11.834249470895 | 0.223063573926 |
+| nom_ss_100C_1v60 | 455 / 247 | 229 | 5.288242882166 | 0.707657064088 |
+| nom_ff_n40C_1v95 | 208 / 0 | 226 | 14.631578140996 | 0.041751492334 |
+| min_tt_025C_1v80 | 208 / 0 | 116 | 12.119859237039 | 0.231463077478 |
+| min_ss_100C_1v60 | 382 / 174 | 118 | 5.784802134382 | 0.732031789239 |
+| min_ff_n40C_1v95 | 208 / 0 | 114 | 14.881303721612 | 0.051286532028 |
+| max_tt_025C_1v80 | 218 / 10 | 283 | 11.640466697805 | 0.207313949653 |
+| max_ss_100C_1v60 | 559 / 351 | 284 | 4.992063792529 | 0.685482356946 |
+| max_ff_n40C_1v95 | 208 / 0 | 282 | 14.402598632494 | 0.030384362553 |
+
+Mỗi góc giao208 tên ngoại lệ slew; không trừ cứng. Hợp qua chín góc:
+slew559 chân/316 net (ngoài ngoại lệ351 chân/108 net), cap284 chân/284 net.
+Ở max_ss, slew ngoài ngoại lệ: diode188, cell thường99, macro khác64;
+net khác287 chân/44 net, tới macro63/63, clock1/1. Cap: khác122, tới
+macro107, từ macro51, clock4. Dấu mang diode312 chân slew/87 net và
+248 net cap là tập trùng, không cộng nhóm. Severity và cực đại từng góc
+ở classification/CSV. Không có chênh report/metric/tên cần bù trừ.
+
+Top net đã truy nối và từng nhánh: CPU rdata[26] có15 diode, dây1208um,
+nhánh driver–load5,14–1189,52um; _16400_ có11 diode, dây1239,02um,
+nhánh1216,86–1230,46um. Không lấy tổng net thay chiều dài nhánh.
+Diode toàn thiết kế2169 sauGRT/DRT→2499 sau antenna; buffer9304.
+Bảng top-net-stages/load tách bốn snapshot, Cin và RCX dây cuối.
+Chưa có RCX riêng trước antenna, không gán ký sinh cuối cho topology cũ.
+
+D3 làm chỉ đọc, không tốn probe:51 chân, site buf_1 trống gần nhất cách
+10,5–16,32um. Cin+dây met1 theo TLEF ở9 tổ hợp nằm0,003014801248–
+0,00364100536832pF, dưới0,02756pF; chưa chứng minh pin access/via/coupling.
+Không kết luận bất khả thi, không đề xuất sửa SPEC. Có pin/obstruction/
+khoảng trống/screen từng chân, ba PVT và ba RC.
+
+### Probe1 — can thiệp và prediction trước started
+
+Tag mới `soc-T043-probe1`, cha d stage42. D1: API công khai,
+`set_dont_touch` tất cả net ngoài269 net dữ liệu cố định (kể cả clock),
+giữ/khôi phục cờ cũ. Snapshot còn5152 guide của tập mục tiêu; nguồn
+resizer là `estimate_parasitics -global_routing`, không gọi global_route
+lại toàn chip. RCX/STA chín góc đối chứng trước sửa; RCX chọn target nhưng
+resizer nội suy GRT, không tuyên bố sửa theo RCX cập nhật trực tiếp.
+Một `repair_design -max_wire_length 0 -slew_margin 40 -cap_margin 40` →
+detailed_placement/check → cập nhật net bẩn → DRT → block antenna T040 →
+RCX/STA chín góc mới. Không API sửa net nội bộ/ECO ở probe1.
+Tcl kiểm thay đổi master/kết nối/vị trí của mọi net cũ; thay ngoài tập
+mục tiêu hoặc clock làm probe không hợp lệ theo D1.
+
+D2: đúng1 vòng điện. Probe bỏ qua block antenna gốc vì đầu vào d42 đã
+sạch; chỉ1 block sau sửa, tối đa4 vòng, mỗi vòng1 repair/margin0 rồi
+DRT và đo lại. Trần5 lần reenter DRT ở probe. Full nếu được chuyển:
+2 block antenna (gốc T040 và sau điện), tối đa8 repair antenna +1 repair
+điện, tối đa9 lần reenter DRT ngoài DRT gốc. Không vòng điện thứ hai.
+Danh sách bước flow thật được lưu; toàn T040 và signoff đều giữ nguyên.
+
+Rủi ro hold: đường xấu d max_ff _39529_→_39400_ có launch CLK2,048815ns,
+capture CLK2,212334ns, arrival2,474612ns, min data delay0,425797ns,
+hold+0,030384362552664818ns. Đường này không đi qua269 target trực tiếp,
+nhưng legalize/reroute có thể đổi RC clock; không suy ra hold an toàn.
+Giữ clock và biên hold GRT0,05ns của d, query riêng input/resetn/macro
+sau RCX, xét0path âm và slack đầy đủ cả9góc.
+
+| Đại lượng (chặn áp dụng cả chín góc) | Prediction probe1 |
+|---|---:|
+| Slew ngoài ngoại lệ / cap toàn thiết kế | ≤260 / ≤220 chân mỗi góc |
+| Target cố định còn lỗi (bảo thủ xuyên buffer) | ≤85/108 slew; ≤240/284 cap |
+| Worst slew ngoài ngoại lệ / ratio | ≤1,10ns / ≤1,50 |
+| Worst cap / ratio | ≤0,285pF / ≤1,60 |
+| Setupmin / holdmin; path vi phạm | ≥4,0ns / ≥0,005ns; 0 mỗi góc |
+| Diode tổng / thêm so d2499 | ≤3000 / ≤501 |
+| Buffer tổng / thêm so d9304 | ≤10104 / từ0 đến800 |
+| Antenna net/pin; routing DRC | 0/0; 0 |
+| Net ngoài mục tiêu / clock đổi; UNMAPPED | 0 / 0; 0 |
+
+KLayout/LVS không chạy ở probe, không là ứng viên signoff; prediction cho
+full nếu đủ chặn chuyển là KLayout DRC0, LVS unique/0 khác biệt; Magic
+riêng trên chính GDS full nếu (e) đạt. Không chuyển full khi chuỗi thiếu
+bất kỳ kiểm kỹ thuật, timing âm hoặc không đạt chặn đã ghi. Chỉ xét
+probe2 API nội bộ/ECO nếu probe1 hợp lệ toàn chuỗi nhưng chưa phủ target,
+phải có lý do bằng số trước chạy; không dùng để chữa probe1 không hợp lệ.
+
+Lệnh: `python3 SoC/openlane/soc/supervise_t043.py probe1`; supervisor giữ
+HEAD/hash/input/resolved, started/finished, exit gốc trước collector,
+kernel trước/sau. Image/PDK ghim, overlay0,4jobs, tuần tự. Ngân sách lúc
+ghi:0/4 full,0/2 probe. Hash chính xác của config/flow/Tcl/runner nằm ở
+`SoC/reports/m6-l2/soc-T043/baseline/intervention-sha256.json`:
+
+```text
+config-T043-probe1.json b9cd995b58ed28432f0e186de35324d02bc927ff76c5ca2aa0e281f7c8f30c9e
+run_t043.sh 6cd7965f8e563d69a69cc6818ecf51cad6452b1613e98a6b3dc29cf0ef687939
+flow_t043.py 19eaaf2c234576d1623809377d60856b08ed725e0aa49daae789c4a7885e3cb1
+repair_electrical_t043.tcl c87dec3db349ab78a5be32e8469d40cc227611a376d69475643c3be654dfab90
+repair_antennas_post_drt.tcl d08f37e0ecc9e934405e2ab2a9e6ab059d9111915b35fedd97e3f996478c4626
+supervise_t043.py 9c30156ec947e5eb76048077074ec6b7f2ad1b2c39cc90ded84b7508e9d7dba4
+```
