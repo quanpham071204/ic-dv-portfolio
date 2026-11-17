@@ -1232,3 +1232,77 @@ Chưa tới lệnh placement/DRT tường minh saurepair không loại trừ ho�
 động nội bộ API. Collector/audit chưa là bộ kiểm full signoff thành
 công; D3 chỉscreen met1, pin thậtmet4/chưa pinA/via/route hợp lệ.
 Giữ KHÔNG ĐẠT, d không đổi, không chạy thêm, chờClaude duyệt cuối.
+
+
+### Probe2 D4 — prediction trước started (2026-11-17T18:33:36.838805+00:00)
+
+Quân giao thực hiện probe2 theo D4; D4 thay điều kiện probe2 nội bộ/ECO
+của D1. Các kết luận dừng theo D1 ở trên là lịch sử của probe1.
+Tag mới `soc-T043-probe2`, cha **d stage42**, ODB SHA
+`0ff64527cc1277c48c93b142cb137458aac6a4ccd8a25c574ec8719850e64cd4`.
+Chưa chạy tag này tại lúc ghi. Một commit riêng sẽ chứa toàn bộ prediction,
+source/hash/diff dưới `probe2-preflight/`, trước started thực tế.
+
+Giữ đúng 269 net/34.729 dont-touch, target file `baseline/probe1-nets.tcl`
+trùng byte; giữ `repair_design -max_wire_length 0 -slew_margin 40
+-cap_margin 40` đúng một lần. Duy nhất đổi mô hình trước repair thành
+`estimate_parasitics -placement`; bỏ hai lời gọi `global_route
+-start_incremental/-end_incremental` quanh legalize để tuân thủ cấm GRT
+của D4. Tcl probe1 giữ nguyên. Biến **T043 tự thêm**
+`T043_PLACEMENT_PARASITICS=true` chỉ chọn Tcl probe2, không là biến sẵn của
+OpenLane. Config còn lại trùng probe1; 83 step ID trùng trước. Giữ RCX/STA
+đối chứng cùng snapshot → repair → detailed_placement/check → DRT → block
+antenna T040 → RCX/STA chín góc. Không API nội bộ/ECO, không vòng cứu lỗi.
+
+Hạn chế: placement không dùng dây đã đi; quyết định sửa dựa trên ước lượng,
+không phải RC thật. Dây/guide bẩn phải được kiểm trên DB và reroute thực;
+không coi việc không gọi GRT là bằng chứng đã cập nhật dây đúng. Chỉ RCX/STA
+cuối trên dây thật quyết định hiệu quả. Nếu API vẫn tự GRT rồi gãy, hoặc
+thiếu bất kỳ kiểm của cổng, dừng toàn bộ T043 và giữ d.
+
+Prediction điểm: **50 net gốc mục tiêu thực đổi, 100 buffer thêm** so d
+(tổng dự kiến 9.404); khoảng kỳ vọng 1–150 net và 0–400 buffer. Đây là giả
+thuyết vì placement có thể đánh giá thấp dây đi vòng và diode; chưa có số đo
+sau sửa. Chặn chuyển full giữ nguyên probe1, không nới theo kết quả:
+
+| Đại lượng (mọi góc) | Chặn probe2 trước chạy |
+|---|---:|
+| Slew ngoài ngoại lệ / cap toàn thiết kế | ≤260 / ≤220 chân/góc |
+| Target cố định còn lỗi | ≤85/108 slew; ≤240/284 cap |
+| Worst slew ngoài ngoại lệ / ratio | ≤1,10 ns / ≤1,50 |
+| Worst cap / ratio | ≤0,285 pF / ≤1,60 |
+| Setupmin / holdmin; path vi phạm | ≥4,0 ns / ≥0,005 ns; 0/góc |
+| Diode tổng / thêm so d | ≤3000 / ≤501 |
+| Buffer tổng / thêm so d | ≤10104 / 0…800 |
+| Net mục tiêu thực đổi | ≥1 (dự đoán điểm 50) |
+| Net ngoài target / clock đổi; UNMAPPED | 0 / 0; 0 |
+| Antenna cuối net/pin; routing DRC | 0/0; 0 |
+
+Cổng còn bắt buộc chuỗi hoàn tất, DB sau sửa, kiểm neo/chức năng/hướng/
+master/parity/nguồn cấp, macro/floorplan không đổi, placement hợp lệ,
+routing/antenna sạch, RC mới phủ net đổi, STA đủ chín góc. Không lấy counters
+trung gian hoặc số trước sửa chấm prediction. KLayout/LVS không chạy ở probe;
+prediction cho full nếu mở: KLayout0, LVS unique/0 khác biệt; Magic GDS cuối
+nếu (e) đạt theo đề. Probe không là ứng viên signoff.
+
+Hold cần theo dõi: đường toàn chip d max_ff _39529_→_39400_ có data delay
+0,425797 ns, launch2,048815/capture2,212334 ns và hold+0,030384362552664818 ns.
+Bổ sung R4 đã có **trước probe2**: đường qua target CPU rdata[28],
+_41380_→_41380_, max_ff launch/capture2,387527 ns, arrival2,743631 ns,
+data delay0,356104 ns, hold+0,131250 ns; các góc khác có trong
+`post-review/target-hold-risk.json`. Chỉ là path xấu nhất trong report có
+sẵn, không phải mọi đường logic. Legalize/reroute có thể đổi data/skew,
+phải kiểm hold toàn chip và input/resetn/macro riêng khi có DB cuối.
+
+D2:1 repair điện,1 block antenna≤4 vòng/margin0,≤5 lần DRT tường minh ở
+probe. Full nếu qua cổng:2 block antenna≤8 vòng,1 repair điện,≤9 lần DRT
+reentry ngoài DRT gốc. Ngân sách trước probe2:1/2 probe và0/4 full;
+sau start sẽ2/2 probe. Không probe3. Môi trường image/binary SHA đúng đề,
+PDK~/m6-pdk read-only, overlay0,4jobs; không container OpenLane khác.
+Lệnh dự kiến: `python3 SoC/openlane/soc/supervise_t043.py probe2`.
+
+Kiểm trước chạy: Python compile/Bash syntax qua; config/step dựng chỉ đọc
+trong image chấp nhận biến và chọn đúng Tcl; toàn bộ83 step ID trùng.
+Hai lỗi tra cứu đã sửa trước chạy: constructor cần State rỗng; artifact
+cũ có marker cuối ngoài danh sách step. Không nạp/sửa thiết kế ở các query.
+Hash config/flow/Tcl/runner/target trong `probe2-preflight/intervention-sha256.json`.

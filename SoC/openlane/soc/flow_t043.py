@@ -26,6 +26,8 @@ class T043RepairElectrical(RepairDesignPostGRT):
         Variable('T043_TARGET_FILE', str, 'T043-only fixed d target net list.'),
         Variable('T043_SLEW_MARGIN', int, 'T043-only repair slew margin percent.', default=40),
         Variable('T043_CAP_MARGIN', int, 'T043-only repair cap margin percent.', default=40),
+        Variable('T043_PLACEMENT_PARASITICS', bool,
+                 'T043 D4: placement estimates and no explicit global routing.', default=False),
     ]
 
     def prepare_env(self, env, state):
@@ -38,7 +40,9 @@ class T043RepairElectrical(RepairDesignPostGRT):
         return env
 
     def get_script_path(self):
-        return str(Path(__file__).with_name('repair_electrical_t043.tcl'))
+        script = ('repair_electrical_t043_probe2.tcl' if self.config['T043_PLACEMENT_PARASITICS']
+                  else 'repair_electrical_t043.tcl')
+        return str(Path(__file__).with_name(script))
 
 
 @Step.factory.register()

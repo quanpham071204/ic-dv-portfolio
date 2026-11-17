@@ -152,3 +152,9 @@
 - Collector sau probe được chốt exit1 khi tiêu chí10 còn chưa kiểm/không đạt; bản đầu exit0 chỉ thu hồ sơ đã được ghi riêng trong lịch sử. Bản cuối kiểm9góc đối chứng và giao ngoại lệ theo tên, không lấy số trước sửa làm kết quả sau sửa; mã flow gốc vẫn2.
 
 - 2026-11-17T18:13:01.880250+00:00: Codex A rà độc lập xong (CLI0), xác nhận dừng theoD1. Đã trả lời R1–R7: bổ sung reportGRT40 và9đường hold qua target từ log sẵn có; nêu rõ đây là hậu phân tích. Giữ thiếu RCX/STA DRT41, annotation/hoạt động nội bộ/API và fullcollector chưa chứng minh. Sửa KLayout248category+total, kernelctime13–14giây. Không chạy thêm hoặc sửa nguồn lúc chạy/prediction; giữKHÔNG ĐẠT và chờClaude duyệt.
+
+## 2026-11-17T18:33:36.838805+00:00 — T043 tiếp tục theo D4, trước probe2
+
+- Quân giao probe2 placement, cùng snapshot/269target/dont-touch/margin/chuỗi probe1; bỏ lời gọi GRT tường minh theo D4. Tcl probe1 giữ nguyên; configprobe2 chỉ thêm biếnT043 chọn scriptplacement. Không API nội bộ/ECO.
+- Dự đoán điểm50net thực đổi/100buffer thêm, giữ các chặn điện/timing probe1; JSON/diff/SHA ởprobe2-preflight và EXPERIMENTS. Commit riêng trước started, rồi chạy đúng một tag soc-T043-probe2. Full chỉ nếu qua toàn bộ cổng; không qua thì dừng, giữd.
+- Đúng image/binarySHA, không flow khác; RAM/swap/đĩa đủ. Query config chỉ đọc cần thêm State() và tách marker cuối khi so83step; đã sửa trước probe, không sửa thiết kế.
