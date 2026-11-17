@@ -146,3 +146,9 @@
 - Đếm lại d9góc khớp, 351 slew ngoài ngoại lệ/284cap góc xấu; cố định108/284net,269net dữ liệu probe1. D3 chỉ đọc đủ51pin, screen Cin+dây dưới limit, chưa có tuyến hợp lệ hoặc bằng chứng bất khả thi.
 - Sẽ commit riêng phân loại/script/nguồn/prediction trước started;1vòng điện,1block antenna ở probe,2block ở full (mỗi block≤4/margin0). Không push, không log thô>1MB/runs.
 - Lỗi phân tích đã sửa: môi trường Tcl standalone thiếu biến PNR nên query đầu lỗi trước mutation; đổi query chỉ đọc DB/names. SPEF manifest có khóa gds với prefix; đã chuẩn hóa. PVT CSV mang wildcard *_; đã chuẩn hóa khi join. Chỉ trích path đầu thay sao9MB min.rpt. Không tính query read-only là probe.
+
+- 2026-11-17T17:41:02.680846+00:00: probe1 kết thúc2 do GRT0232 trong repair_design; trướcSTA9góc/54khóa trùngd, không có sauDB/RCX/STA. D1 không cho dùngprobe2 nội bộ/ECO với chuỗi chưa hợp lệ, dừng0/4full+1/2probe và giữd, KHÔNG ĐẠT. D2 chỉ1repair bắt đầu; D3screen không chứng minh bất khả thi. Kernel message bodies543dòng trùng dù nhãnctime đổi13giây; không OOM mới. Đang gửi CodexA CLI rà độc lập, chờ Claude duyệt; không push.
+
+- Collector sau probe được chốt exit1 khi tiêu chí10 còn chưa kiểm/không đạt; bản đầu exit0 chỉ thu hồ sơ đã được ghi riêng trong lịch sử. Bản cuối kiểm9góc đối chứng và giao ngoại lệ theo tên, không lấy số trước sửa làm kết quả sau sửa; mã flow gốc vẫn2.
+
+- 2026-11-17T18:13:01.880250+00:00: Codex A rà độc lập xong (CLI0), xác nhận dừng theoD1. Đã trả lời R1–R7: bổ sung reportGRT40 và9đường hold qua target từ log sẵn có; nêu rõ đây là hậu phân tích. Giữ thiếu RCX/STA DRT41, annotation/hoạt động nội bộ/API và fullcollector chưa chứng minh. Sửa KLayout248category+total, kernelctime13–14giây. Không chạy thêm hoặc sửa nguồn lúc chạy/prediction; giữKHÔNG ĐẠT và chờClaude duyệt.

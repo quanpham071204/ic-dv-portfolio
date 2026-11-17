@@ -1176,3 +1176,59 @@ repair_electrical_t043.tcl c87dec3db349ab78a5be32e8469d40cc227611a376d69475643c3
 repair_antennas_post_drt.tcl d08f37e0ecc9e934405e2ab2a9e6ab059d9111915b35fedd97e3f996478c4626
 supervise_t043.py 9c30156ec947e5eb76048077074ec6b7f2ad1b2c39cc90ded84b7508e9d7dba4
 ```
+
+
+### Probe1 kết thúc; dừng theo D1 — 2026-11-17T17:41:02.680846+00:00
+
+Commit730adce17:33:49UTC có trước started17:33:59.914343UTC; finished
+17:36:21.334431UTC. Mã flow gốc2, lỗi GRT0232 bên trong repair_design,
+không phải deferred slew/cap. RCX+STA đối chứng đủ9góc hoàn tất,54khóa
+điện/timing/path trùng đúngd. Có1REPAIR_BEGIN/0REPAIR_END,0state_out bước
+sửa, chưa tới legalize/audit/reroute/antenna/RCX/STA sau. Log tiến độ
+resized1/buffer1/nets2 không là số cuối.1000warning GRT0026 bị giới hạn in,
+annotation báo35543unannotated trước estimate. Không chứng minh scope hoặc
+clock không đổi; không coi việc đọc SPEF thành công là annotation đủ.
+
+Chấm prediction: chuỗi kỹ thuật FAIL, các chặn số sau sửa CHƯA KIỂM,
+không dùng sốd để chấm. Collector0 chỉ thu hồ sơ. Kernel543nội dung/thứ tự
+trước/sau trùng sau bỏ nhãn ctime đổi13giây do chỉnh giờWSL, không dòng
+mới/không OOM mới; lưu cả log và diagnostics. Probe1 không là signoff.
+
+Theo D1, không được probe2 nội bộ/ECO vì probe1 chưa hợp lệ về chuỗi;
+không chuyển full khi API chưa chứng minh. Dừng0/4full,1/2probe, giữd.
+D2 thực tế1repair bắt đầu/0hoàn tất,0block antenna sau/0DRT tường minh;
+không thêm vòng điện. D3 đủ51pin screening, chưa có bằng chứng bất khả
+thi. KẾT QUẢ: KHÔNG ĐẠT. Bản giữd có(b)–(d)đạt, KLayout0, thiếuMagic;
+(e)351slew ngoài ngoại lệ/284cap còn lỗi. Không sửaSPEC/không ngoại lệ.
+Báo cáoAI/T043-BAOCAO.md; chờ CodexA rà độc lập và Claude duyệt cuối.
+
+
+### Hoàn thiện collector sau probe — 2026-11-17T17:55:30.908334+00:00
+
+Bản collector đầu trả0 chỉ để thu hồ sơ, không chấm thiết kế. Đã làm rõ
+semantics: đọc9checks đối chứng, đối chiếu metric, giao208tên ngoại lệ
+slew theo corner; ghi riêng pre_repair_reference_corners và không dùng
+thay số sau sửa. Vì không có finalsignoff, criterion_10_met=false và
+collector cuối exit1, lưu collector-exit.txt; flow gốc vẫn2. Đây là
+phân tích chỉ đọc sau chạy, không tiêu probe/flow hoặc thay prediction.
+
+
+### Rà độc lập và phản hồi R1–R7 — 2026-11-17T18:13:01.880250+00:00
+
+Codex A CLI đã rà độc lập, exit0; AI/T043-RASOAT.md giữ nguyên văn. Rà
+xác nhận dừng0/4full+1/2probe tuân thủD1, không có lý do mở thêm lượt.
+Người làm nhận đủ bảy ý, phản hồi trong BAOCAO. Bổ sung chỉ đọc report
+GRT40 nom_tt:208slew thô/0ngoài ngoại lệ,0cap; ss/ff metric trong state
+là kế thừa, không đo mới. Có84hàng top42net×2check; RCX/STA DRT41 vẫn
+chưa kiểm nên không gọi đã truy nguyên mọi stage. Bổ sung9đường hold
+qua target từ rawmin.rpt; max_ff _41380_→_41380_ qua rdata[28] có
+data0,356104ns, clocklaunch/capture2,387527ns, slack+0,131250ns. Đây là
+bổ sung sauprobe, không sửa prediction hoặc nhận là đo trước chạy.
+
+Đính chính số nền: KLayout d có248 XML category/0item; JSON249khóa gồm
+total0, không phải249rule. Kernel543nội dung/thứ tự vẫn trùng, nhãn
+ctime lệch13–14giây (342dòng+13,201dòng+14), không mới/OOM mới.
+Chưa tới lệnh placement/DRT tường minh saurepair không loại trừ hoạt
+động nội bộ API. Collector/audit chưa là bộ kiểm full signoff thành
+công; D3 chỉscreen met1, pin thậtmet4/chưa pinA/via/route hợp lệ.
+Giữ KHÔNG ĐẠT, d không đổi, không chạy thêm, chờClaude duyệt cuối.
