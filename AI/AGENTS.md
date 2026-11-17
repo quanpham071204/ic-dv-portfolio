@@ -100,6 +100,14 @@ SoC PicoRV32 + bộ tăng tốc CNN cho hồ sơ thạc sĩ. Đặc tả: `SoC/S
   không dùng khóa API; hoặc `/status` trong Codex). Mức suy luận mặc định
   `high`; việc cần chọn giả thuyết thì thêm `-c model_reasoning_effort='"xhigh"'`
   sau `exec` (đã thử 2026-11-15). `codex exec` 0.168 không có `--full-auto`.
+  Antigravity CLI (`agy`): bản snap `antigravity-cli` là gói cộng đồng
+  (không phải của Google) và file `bash` trong đó thiếu quyền thực thi nên
+  công cụ shell báo `permission denied`; dùng bản cài chính thức
+  (`curl -fsSL https://antigravity.google/cli/install.sh | bash`, vào
+  `~/.local/bin/agy`). Cờ đúng: `agy --model gemini-4-carbon-high -p "..."`
+  (mức tư duy nằm trong tên model; `-p` đặt cuối, ngay trước lời nhắc).
+  Chỉ dùng trực tiếp, không qua 9router. Việc giao cho `agy` làm trong một
+  worktree git riêng (`git worktree add --detach ~/soc-teleport-G HEAD`).
 - **Phiên bản công cụ trên laptop (WSL), ghi ngày 2026-11-14:** Codex CLI
   0.168.0 (npm toàn cục `@openai/codex`, tắt kiểm cập nhật bằng
   `check_for_update_on_startup = false` trong `~/.codex/config.toml`; daemon

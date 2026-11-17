@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-15, Claude (cloud): duyệt T042 (bộ đệm theo chiều dài dây: slew 1.143 → 351, cap 560 → 284, không đạt (e) sau 4 lượt; L57, bổ sung L52); Level 2 tạm dừng tới 2026-11-17. Trước đó cùng ngày: duyệt T040 (sửa antenna sau đi dây chi tiết: 174 → 0 net, L55) và T041 (macro xếp vòng: không đạt, dây dài hơn 9%, L56); tiêu chí slew/cap của Level 2 vẫn chưa đạt. Trước đó cùng ngày, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
+Cập nhật lần cuối: 2026-11-17, Claude (cloud): duyệt T043 (sửa slew/cap trên dây chi tiết: không đạt, probe 1 gãy `GRT-0232`, 0/4 flow; D3 cho thấy 51 chân ra macro chưa có bằng chứng bất khả thi; L58). Trước đó: 2026-11-15, Claude (cloud): duyệt T042 (bộ đệm theo chiều dài dây: slew 1.143 → 351, cap 560 → 284, không đạt (e) sau 4 lượt; L57, bổ sung L52); Level 2 tạm dừng tới 2026-11-17. Trước đó cùng ngày: duyệt T040 (sửa antenna sau đi dây chi tiết: 174 → 0 net, L55) và T041 (macro xếp vòng: không đạt, dây dài hơn 9%, L56); tiêu chí slew/cap của Level 2 vẫn chưa đạt. Trước đó cùng ngày, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
 
 ## 0. Sổ này dùng thế nào
 
@@ -69,7 +69,7 @@ có một đường setup và một đường hold tính bằng số thật), 7.
 đến GDS, góc PVT), 7.22 (setup, hold, slack), 7.23 (slew, cap, antenna, DRC,
 LVS), 7.24 (mười bốn lượt chạy, đọc như một chuỗi thí nghiệm), 7.24b (các
 lượt 15–26 trên máy thứ hai: sửa fanout, rồi thử lấy lại setup), 7.25 (fanout: đếm cái gì, cái gì vượt
-thật), 7.26 (công suất), 7.27 (FPGA). Sau đó mới đọc các lỗi L32–L50 (rồi mục nhật ký "Level 2 bước 4" với L52–L57 cho layout cả SoC),
+thật), 7.26 (công suất), 7.27 (FPGA). Sau đó mới đọc các lỗi L32–L50 (rồi mục nhật ký "Level 2 bước 4" với L52–L58 cho layout cả SoC),
 làm nhóm bài 9.14 và tập Q12–Q14. Hai lỗi nên kể lại bằng lời mình trước
 tiên: L38 (ba giả thuyết, một sai) và L40 (mã thoát 0 chưa phải là đạt).
 
@@ -336,6 +336,30 @@ chưa biết nó nằm ở đâu: tách theo vùng (trong/ngoài macro) và theo
 biến 83 triệu thành "0 ở phần mình thiết kế". Và công cụ có thể sống qua
 bước khó nhất rồi chết ở bước phụ: ở đây chính bước ghi báo cáo XML của
 OpenLane tốn RAM hơn cả Magic.
+
+### Level 2 bước 4, T043: sửa slew/cap trên dây chi tiết (2026-11-17; Codex B làm, Codex A rà, Claude duyệt)
+
+Báo cáo `AI/T043-BAOCAO.md`, bằng chứng `reports/m6-l2/soc-T043/`. Kết quả:
+**không đạt**; dừng sau probe 1 (0/4 lượt flow đầy đủ, 1/2 probe). Bản giữ vẫn
+là T042-d (slew 351, cap 284 ở góc tệ nhất; (e) chưa đạt).
+
+- **Phân loại lại phần còn lại của T042-d** (commit `730adce` trước giờ chạy
+  probe 10,9 giây): slew ngoài ngoại lệ gồm 188 chân diode, 99 chân cell
+  thường, 64 chân macro khác; cap gồm 122 chân net khác, 107 net tới macro, 51
+  chân ra macro, 4 nhánh clock. 87% net vi phạm có diode.
+- **D3, đo chỉ đọc 51 chân ra macro (giới hạn 0,02756 pF):** khoảng cách hình
+  học 10,5–16,3 µm tới site trống đủ đặt bộ đệm `buf_1`; Cin cộng dây met1
+  0,0030–0,0036 pF, dưới giới hạn. Đây chỉ là sàng lọc (chưa có via, coupling,
+  pin access), nhưng **không có bằng chứng bất khả thi** cho nhóm này.
+- **Probe 1:** từ ODB sau stage 42 của lượt d, 269 net dữ liệu mục tiêu để
+  trống, 34.729 net còn lại (gồm 578 net clock) đặt `dont_touch`, gọi
+  `repair_design` công khai với ký sinh `-global_routing`. Lệnh gãy ở
+  `GRT-0232` ("Routing congestion too high") trước khi có DB sau sửa. Chưa biết
+  là nghẽn thật hay lỗi khởi tạo guide: log có 1.000 cảnh báo GRT-0026 và
+  35.543 driver chưa annotation trong tiến trình sửa, so với 1.059 ở STA riêng.
+- Claude đã kiểm: mốc commit trước giờ chạy, mọi cấu hình giữ nền, không dòng
+  ghi công AI, không `runs/`, báo cáo 9,1 MB. Chưa kiểm: không tự đọc ODB, không
+  chạy lại; mọi số "sau sửa" của T043 ghi **chưa kiểm**, không phải 0.
 
 ### Level 2 bước 4, T042: sửa slew/cap bằng bộ đệm (2026-11-15; Codex làm trên laptop, Claude cloud duyệt)
 
@@ -3161,6 +3185,33 @@ gốc sắc hơn, hết vi phạm slew ở gốc, hold +0,030 ns ở cả chín 
 biến, giá trị khác cho kết quả ngược nhau: phải đo latency gốc/lá và hold
 chín góc, không kết luận từ tên biến.
 
+### L58 — Lệnh công khai tự gọi định tuyến: lỗi của chuỗi chưa phải lỗi của ý tưởng
+
+- **Phát hiện bởi:** Codex B (T043), Codex A rà, Claude duyệt, 2026-11-17.
+  **Loại:** giới hạn của công cụ; một phần do Claude chọn API ở quyết định D1.
+
+**Hiện tượng.** Ý tưởng "sửa slew/cap trên dây thật sau đi dây chi tiết" chưa
+được thử đến nơi: `repair_design` công khai gãy ở `GRT-0232` ngay trong probe
+đầu, dù đã bảo vệ 99% net bằng `dont_touch`.
+
+**Vì sao sinh ra (chưa chứng minh).** Lệnh này tính ký sinh theo định tuyến
+tổng thể (`-global_routing`) nên tự chạy lại bước định tuyến tổng thể bên trong.
+Bước con đó dừng vì nghẽn. Đến đâu là nghẽn thật, đến đâu là khởi tạo guide
+sai (1.000 cảnh báo GRT-0026, hàng chục nghìn driver chưa annotation), báo cáo
+không phân biệt được và nói rõ như vậy.
+
+**Cách xử lý đúng của người làm.** Dừng đúng điều kiện đã ghi trước (D1),
+không sửa lén chuỗi rồi dùng lại tag, không gán số 0 cho phần chưa đo. Kiểm
+trước khi chạy (hash ODB 42 và 51, mốc commit trước giờ chạy) cho phép kết luận
+"chuỗi hỏng" mà không phải đoán.
+
+**Bài học.** (1) Một lỗi ở lệnh bao có thể đến từ bước con; đọc log tìm bước
+con trước khi kết luận về lệnh. (2) Probe gãy trước khi cho kết quả không chứng
+minh ý tưởng sai, cũng không chứng minh ý tưởng đúng: ghi "chưa kiểm". (3) Phép
+sàng lọc D3 (khoảng cách 10–16 µm, tải 0,003–0,0036 pF so giới hạn 0,0276 pF)
+cho thấy 51 chân ra macro có thể sửa được về nguyên tắc; đừng vội kết luận
+bất khả thi, cũng đừng vội kết luận sửa được khi chưa có tuyến hợp lệ.
+
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
 - [ ] Tài nguyên dùng chung: đã liệt kê mọi bên dùng, kể cả stack? (L01)
@@ -3225,6 +3276,7 @@ chín góc, không kết luận từ tên biến.
 - [ ] Một số kiểm bằng 0: log có cho thấy công cụ đã chạy xong (dòng kết thúc, báo cáo ghi sau khi kiểm, mã thoát)? (L54)
 - [ ] Một bước sửa dựa trên ước lượng (GRT): đã đo lại trên dữ liệu thật (dây chi tiết)? Hai số cùng tên có đếm cùng một thứ, cùng thời điểm? (L55)
 - [ ] Một biến sửa (ngưỡng dây, biên): đã đo cả cái được và cái mất (bộ đệm, setup) ở mỗi nấc? (L57)
+- [ ] Một probe gãy giữa chừng: đã ghi rõ phần "chưa kiểm" và không gán 0? Lệnh bao có bước con nào tự chạy lại định tuyến? (L58)
 - [ ] Sắp thử sơ đồ đặt khối mới: đã có phép đo chỉ ra net nào dài, hay vẫn đang đoán? (L56)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
 - [ ] Code của AI: đã có bên khác chạy thật? (mục 3)
