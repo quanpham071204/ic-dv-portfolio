@@ -167,3 +167,16 @@
 - Theo yêu cầu trực tiếp, đã đọc AGENTS/L54 và đối chiếu ba hash GDS với `soc-T042/selected.json`: tất cả khớp; GDS cuối `074a42300c44b12fdd857fa53f1349654d1cc2ba8408c5732583a7b10965d289`.
 - `free -g`: 25 GiB RAM, 23 GiB khả dụng; swap 16 GiB còn trống. Docker ps/image ls bị từ chối socket; chạy riêng ps exit 1. Phiên không cho nâng quyền nên chưa có container/Magic/flow nào khởi động. Số lỗi ngoài macro chưa xác định, không báo 0/đạt.
 - Ghi chi tiết lệnh, hash, mẫu RAM/swap và các phần chưa kiểm vào cuối `AI/T042-BAOCAO.md`. Không sửa GDS/config/selected, không commit/push/log lớn; giữ nguyên `soc-T043-G/` có sẵn. Bàn nhóm LOCK trống, không ghi ngoài writable roots.
+
+
+## 2026-11-18 — T044-H1 tiếp tục C1–C6, chuẩn bị Probe 1
+
+- Đọc đủ đề merged và quyết định mới; giữ nguyên báo cáo cũ, chỉ nối mục6–7.
+- Tiền kiểm chỉ đọc trên image ghim: 269 driver/1.342 tải, trạng thái ODB đúng;
+  giải thích26.659/26.356 bằng hai tập cờ, chênh303; đo hold qua target đủ9 góc,
+  max_ff +0,13125ns; đối chứng d42 khớp54metric/4.536hàng. Không gọi đây là số sau sửa.
+- Viết source/config/manifest/prediction/entry riêng trong reports H1, chuẩn bị
+  commit cục bộ. Chưa có started, chưa init/repair/place/route; 0probe mutation.
+- Mục7 merged còn cần điều phối chấp nhận entry EXPERIMENTS cô lập; đã hỏi,
+  chưa nhận trả lời ở mốc ghi. Không tự nhận đã đăng ký; supervisor chặn entry chưa chấp nhận.
+- Không Probe2/full/H2/H3/Magic/push. Các kết quả ứng viên đều CHƯA KIỂM.

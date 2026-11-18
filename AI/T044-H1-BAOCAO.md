@@ -110,3 +110,187 @@ Bài học cho sổ tay: kiểm nội dung và hash bản quyết định trư�
 lượt chạy; mô tả rằng quyết định đã nằm cuối file không thay cho việc
 đọc được chính phần đó. Không kết luận cơ chế H1 không khả thi từ việc
 dừng vì thiếu tài liệu.
+
+
+## 6. Tiếp tục sau quyết định Claude — C1, 2026-11-18T11:21:59.678638+00:00
+
+Đã đọc toàn bộ AGENTS, YEUCAU, đề merged 732 dòng (gồm phụ lục),
+file rà 267 dòng (F1–F10 và quyết định C1–C6) và báo cáo 112 dòng cũ.
+Phần 1–5 phía trên giữ nguyên, SHA-256 trước khi nối:
+`b861d256fccf07fd9562efc5c0899a0fb20afc9add18cf504d4c3c438e9e1d0a`.
+Quyết định hiện có DUYỆT CÓ ĐIỀU KIỆN duy nhất Probe 1; lỗi thiếu quyết
+định của lần trước đã hết. Không sửa trạng thái lịch sử lần trước.
+
+### 6.1. C1 — các điểm chưa trả lời và đối chiếu mâu thuẫn
+
+| Mục | Phần chưa được trả lời bằng bằng chứng thực thi / quyết định | Xử lý trước mutation |
+|---|---|---|
+| 2, 3.1; F5/F7/F8 | Binary/binding, đồ thị driver–load, phân biệt orient và pin geometry, nguồn đúng worktree, hash d42/51/SDC/Liberty/SPEF, đối chứng 54 metric/4.536 hàng | Tiền kiểm chỉ đọc; không coi JSON dẫn lại là phép đo mới |
+| 3.1 | Hold paths thực qua target đủ chín góc, min data/clock latency; phân loại và nhánh dây | Đối chiếu bằng chứng T043 và truy vấn bổ sung trước mutation nếu thiếu |
+| 4.1–5.1 | P2 no-op, annotation, phạm vi/nguồn/neo/wire/guide và khôi phục status chưa được chứng minh | Là các cổng phải kiểm, fail thì dừng; không là bảo đảm đã đạt |
+| 7; F9/F10 | Chưa có mục EXPERIMENTS T044-H1 tích hợp hoặc quyết định chấp nhận entry cô lập, chưa có sổ cấp tag/lượt toàn T044 | Đã hỏi điều phối chấp nhận entry cô lập và cấp đúng một lượt; chưa có trả lời thì chưa chạy |
+| 6–9 | Full, GDS/signoff, Magic, khả thi vật lý chưa kiểm | Ngoài phạm vi lượt này; không dùng số d làm số ứng viên |
+
+Chưa phát hiện mâu thuẫn nội tại buộc chọn hai công thức khác nhau sau
+khi áp dụng chỉ thị hiện hành: đúng 269 target, 40/40, length0,
+displacement225, một chuỗi P2; workspace/nhánh theo Quân và một container
+một lúc theo C4 thay quy tắc worktree/hai slot cũ. Tiêu đề “đề để rà” là
+trạng thái phiên soạn; quyết định mới chỉ cấp Probe 1 có điều kiện.
+C1 không xác nhận các cổng kỹ thuật đã qua. Nếu tiền kiểm phát hiện
+mâu thuẫn nguồn/phạm vi thì dừng, không tự đổi đề.
+
+
+## 7. Hồ sơ đã chuẩn bị — chưa mở Probe 1
+
+KẾT QUẢ: đã hoàn tất tiền kiểm chỉ đọc và chuẩn bị bộ Probe 1; CHƯA CHẠY PROBE.
+Thời điểm cập nhật: 2026-11-18T11:51:22.486876+00:00.
+Phạm vi: đúng nhánh claude/keen-ptolemy-87e1d3; không push, không sửa main.
+Ngân sách phiên này: 0 probe mutation, 0 full; ngân sách toàn T044 chưa xác nhận từ sổ chung.
+Giữ nguyên thiết kế d; không có ứng viên H1 để chấm (a)–(e).
+Chưa có started; committer<started CHƯA KIỂM, không nhận tiền kiểm là Probe 1.
+
+### 7.1. Điểm còn chờ từ C1/mục 7
+
+Quyền thực hiện duy nhất Probe 1 đã có trong lệnh Quân và quyết định Claude.
+Tuy nhiên mục 7 đề merged còn yêu cầu, trước chạy, có ánh xạ EXPERIMENTS đã
+đăng ký **hoặc quyết định tường minh của người điều phối chấp nhận entry cô lập**.
+File EXPERIMENTS hiện chưa có mục T044-H1. Quyết định C1–C6 chưa chấp nhận entry
+cô lập hoặc ghi sổ cấp lượt chung. Đã chuẩn bị `experiments-entry.md` trong
+reports H1 và hỏi Quân từ đầu phiên; tới mốc ghi này chưa có trả lời.
+Không tự nhận mình là người điều phối để chấp nhận hồ sơ của mình.
+`allocation.json` ghi quyền Probe 1 đã có, nhưng entry còn chờ; supervisor chặn
+khởi chạy khi trường `isolated_entry_accepted` chưa true. Chưa sửa file dùng chung.
+Đây là điểm thiếu điều phối đã ghi ở C1, không là bằng chứng cơ chế P2 thất bại.
+
+### 7.2. Đã kiểm trước mutation
+
+- Đã tự băm ODB d42/d51 và ba ODB T043-probe2; khớp các hash nguồn. Hai JSON
+  chẩn đoán được băm tại đúng worktree H1/thư mục H1-alt, không nhận là file ở cây này.
+- Binary banner/ELF khớp bản ghim. Đọc binding công khai và body Tcl thật, gồm
+  status setter, repair_design, repair_antennas, incremental GRT và displacement.
+  Quy đổi225 theo lưới là489 site X và82 row Y; vẫn phải đo delta thực khi probe.
+- ODB d42:117.957 instance =36.856 PLACED+16 FIRM+81.085 LOCKED;
+  34.998 net =34.418 SIGNAL+578 CLOCK+2 nguồn. Bảo vệ34.727 net tín hiệu/clock,
+  nguồn theo dõi riêng. Đồ thị269 driver/0 BTerm/driver∩load=0; tải1.342=
+  314 chức năng+1.028 diode. Không hardcode toàn bộ standard cell là PLACED.
+- Đã xuất danh sách từng net với bốn cờ độc lập. T043 sau placement có17.467
+  cell cũ đổi hướng. Ngoài target: hợp chữ ký master/location/orient26.659;
+  hợp master/location/pin bbox26.356; chênh303. Toàn chip là26.919/26.605,
+  không hoán đổi các tập đếm. Đã lưu CSV nén và tổng hợp; không gọi số dẫn lại là phép đo mới.
+- Đối chứng d42 T043 được tái dùng có kiểm input/state/SDC/Liberty/SPEF:
+  54 metric khớp, chín checks.rpt khớp từng byte với d cuối, CSV4.536 hàng.
+  Đây là đối chiếu bằng chứng RCX/STA đã có, không là RCX mới trong phiên này.
+- Đã chạy truy vấn STA chỉ đọc qua đủ269 chân driver ở chín góc, mỗi góc lấy
+  một worst path theo giới hạn group_count=1; lưu start/end, target đi qua,
+  slack đầy đủ, min data delay và launch/capture clock. Query còn ghi input,
+  reset và whole-chip, clock latency. Không gọi đây là mọi đường logic.
+- Top10 H1 theo số chân và theo ratio của slew/cap cho hợp24 net; đã đo riêng
+  từng nhánh/lớp tại39/41/42/51. Điểm bám là bbox pin, chưa chứng minh pin access;
+  không có RCX riêng giữa39/41/42 trong phiên này để quy nguyên nhân điện.
+- Config H1 load được trên đúng image. Giữ config cha d, chỉ rewrite đường dẫn
+  tương đương, chọn flow H1 và thêm biến tiền tố T044_H1. Warning PL_MACRO_HALO
+  unused là biến kế thừa; không đổi floorplan/halo/macro vì warning này.
+- Python compile và bash syntax qua. Tự kiểm audit trên manifest thật: bản không
+  đổi qua; lỗi cài trong dictionary về hướng, status LOCKED và guide clock đều bị
+  chặn. Đây là kiểm phần mềm audit, không phải thử init/repair/place/route.
+
+| Góc | Hold qua target, ns, query mới trên đối chứng d42 | Sau Probe 1 |
+|---|---:|---|
+| nom_tt_025C_1v80 | 0.38111499999999998 | CHƯA KIỂM |
+| nom_ss_100C_1v60 | 1.0164580000000001 | CHƯA KIỂM |
+| nom_ff_n40C_1v95 | 0.13191600000000001 | CHƯA KIỂM |
+| min_tt_025C_1v80 | 0.37574099999999999 | CHƯA KIỂM |
+| min_ss_100C_1v60 | 0.999722 | CHƯA KIỂM |
+| min_ff_n40C_1v95 | 0.13256699999999999 | CHƯA KIỂM |
+| max_tt_025C_1v80 | 0.378251 | CHƯA KIỂM |
+| max_ss_100C_1v60 | 1.016804 | CHƯA KIỂM |
+| max_ff_n40C_1v95 | 0.13125000000000001 | CHƯA KIỂM |
+
+### 7.3. Runner, tài nguyên và phần chưa kiểm
+
+Source trong `SoC/reports/m6-l2/soc-T044-H1/source/`: flow/wrapper, supervisor,
+Tcl chuỗi P2, audit, collector, script đo/query/kiểm nguồn; config cố định
+40/40,length0,225 và269 target. `prediction.md` giữ nguyên bảng số mục5.2.
+Tcl lưu/khôi phục từng status/cờ, audit sau mỗi mốc, abort trước DRT nếu sai,
+không có fallback read/write_guides, GRT toàn chip hoặc tăng displacement.
+Antenna bổ sung nằm trong cùng chuỗi, tối đa4 vòng; một DRT chính, tối đa5 DRT.
+Kế thừa T040 được giữ nguyên; supervisor giới hạn range từ baseline tới STA.
+Collector có nhánh lỗi và nhánh hoàn tất; các nhánh xử lý probe chưa chạy thực.
+
+Docker events trong khoảng đã ghi nhận tối đa1 container cùng lúc và0 ở cuối.
+Các lượt chỉ đọc có khóa ~/.openlane.lock, image ghim, none/never/8g và nguồn :ro;
+chỉ thư mục output H1 ghi được. Đo có supervisor: RAM khả dụng thấp nhất21,5054GiB,
+swap dùng cao nhất0,001477GiB, C5 không kích hoạt. Lưu free-g và số byte để không
+suy từ số đã làm tròn. Đây là telemetry tiền kiểm, chưa phải telemetry Probe 1.
+
+CHƯA KIỂM toàn bộ chuỗi mutation: P2 no-op trên d42, annotation sau estimate,
+repair_design, legalize thực225, audit trạng thái tạm/cuối trong chuỗi thật,
+wire/guide/clock/nguồn/neo sau sửa, incremental GRT, DRT, antenna sau sửa,
+RCX mới ba RC và STA chín góc trên ứng viên; slew/cap, setup/hold, buffer/diode
+cuối. Chưa chấm các dự báo của Probe 1; không điền0 vào phần chưa chạy.
+KLayout/LVS/Magic ứng viên chưa kiểm. Không chạy Probe2/full/H2/H3/Magic.
+Không kết luận H1 khả thi hoàn toàn, không khả thi, sạch hoặc đạt(e).
+
+Lỗi tiền kiểm và xử lý: binding Python getRect cần bốn int tham chiếu nhưng
+SWIG không có typemap output; chuyển sang giải mã RECT bằng các getter công khai
+chỉ đọc sau tra nguồn đúng commit. Python nhúng OpenROAD không import được
+openlane; dùng python3 của image cho validate config/STA. CLI không có --run-dir;
+dùng --design-dir /out và rewrite đường dẫn nguồn tuyệt đối tương đương. Các lỗi
+này xảy ra trước mutation; không chạy thử P2 để sửa runner và không tiêu probe.
+
+Điểm tiếp tục: người điều phối chấp nhận entry cô lập và ghi cấp đúng một lượt;
+cập nhật hồ sơ quyết định/manifest, commit mọi input thay đổi trước started mới.
+Chỉ sau đó mở một Probe1, chấm kết quả rồi dừng theo C6; không tự dùng Probe2.
+
+
+### 7.4. Bổ sung trước commit chuẩn bị
+
+Đã mở rộng phép đo hình học từ24 net top sang toàn bộ269 net H1 ở cả bốn
+snapshot. Mỗi net có tên DB thật, master/driver/pin bbox, HPWL theo tâm chân,
+nhánh driver–load và tổng từng lớp. Stage39 **chưa có dây chi tiết trên cả269
+net**, nên độ dài nhánh chi tiết ở stage39 là CHƯA KIỂM, không là0. Stage41/42/51
+đã giải mã269 net, không có nhánh không ánh xạ theo phương pháp điểm bám bbox;
+phép này vẫn không chứng minh pin access/DRC. Số đo nén `all-h1-branches-*.json.gz`
+là dữ liệu chọn lọc, không phải ODB/DEF thô. CSV nền được bổ sung ánh xạ tên DB
+1–1 và HPWL của H1; các trường ngoài nhóm giữ nhãn ngoài phạm vi.
+
+Đã truy vấn riêng tới16 macro đủ chín góc trên đối chứng d42; kết quả ở
+`preflight/macro-hold-paths.json` và report tương ứng. Đây là tiền kiểm hold H1,
+không chèn đệm hay thực hiện hướng H3. Không dùng kết quả này làm số sau sửa.
+Đã bổ sung audit sau filler trước RCX cuối, phân loại cell vật lý mới và kiểm
+nguồn đúng POWER/GROUND. Cấu hình cuối load được; Tcl parser của OpenROAD ghim
+xác nhận bốn script cân bằng cú pháp mà không thực thi thân script. Host không
+có tclsh, đã dùng interpreter của image thay vì cài thêm công cụ.
+
+C2: bộ runner/config/manifest/prediction được chuẩn bị để commit ngay sau mục
+này. C3/P2 và mọi phần mutation vẫn CHƯA KIỂM; chưa có started. Điều phối entry
+ở7.1 vẫn còn chờ, không tự chuyển allocation sang đã chấp nhận.
+
+
+Kiểm cuối trước commit: audit đếm thay đổi ngoài target gồm cả master/location/
+orient/pin bbox, không chỉ kết nối và dây. Đã cố định danh sách221 net T043 từng
+đổi, để chấm riêng221 và578 clock ở từng mốc. Docker events cập nhật đến cuối
+phiên tiền kiểm vẫn cho tối đa1 container đồng thời,0 đang chạy. Bốn selfcheck
+trên manifest thật tiếp tục qua. Chưa có Probe1/started, vẫn chờ entry mục7.
+
+
+Liberty TT đã được kiểm trực tiếp cho toàn bộ master của269 driver: không có
+nhóm ff/latch. Ba cell wire1977/wire3585/hold1936 có hàm(A), đúng là delay tổ
+hợp. Đã thêm hai selfcheck cho hợp hình học guide: bản ghi trùng/chia hộp cùng
+hình phải tương đương, có khe hở thật phải khác. Tổng6 selfcheck qua; không
+thử bằng mutation ODB. Mọi kết quả sau sửa vẫn CHƯA KIỂM.
+
+
+Đính chính mốc selfcheck vừa ghi: câu “Tổng6 selfcheck qua” ở đoạn trước được
+viết quá sớm, trước khi kiểm mã thoát của lượt mới. Lượt đó thực tế exit1 ở
+assert fixture xóa guide: fixture chỉ xóa trường guides mà giữ nguyên guide_via,
+không phải dữ liệu mà snapshot thật tạo ra. Đã sửa fixture xóa cả hai trường
+và bổ sung chặn metadata 2D/3D không nhất quán. Chưa nhận lượt lỗi là PASS;
+đang chạy lại, kết quả thực được ghi sau. Không có mutation ODB hoặc probe.
+
+
+Kết quả chạy lại selfcheck: exit0, đủ6/6 mục true tại
+`preflight/audit-selfcheck.json`; stdout thật ở `preflight/selfcheck-final.log`.
+Đã đọc lại năm marker hoàn tất của d từ log/report gốc (KLayout elapsed,
+Netgen LVS Done/unique match, antenna cuối0 và STA summary), băm file thực;
+không nâng trạng thái Magic của nền từ thư mục chưa tích hợp.
