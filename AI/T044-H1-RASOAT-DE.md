@@ -286,3 +286,27 @@ Claude chưa kiểm: nội dung Tcl và script chạy.
 `AI/T044-H1-RASOAT-CHAY.md`; chỉ khi kết luận không có lỗi chặn mới chạy. Nếu có lỗi chặn thì sửa,
 commit mới (committer time trước `started`), rà lại, rồi chạy. Sửa trước khi chạy không tính là
 probe.
+
+### Quyết định về B3 (diode trong vòng antenna), Claude, 2026-11-18 (sau commit `84ecaa2`)
+
+Căn cứ: `AI/T044-H1-BAOCAO.md` mục 9 (Codex A) và `AI/T044-H1-RASOAT-CHAY.md` B3. `repair_antennas`
+của OpenROAD đúng commit ghim chèn diode rồi tự legalize trong cùng một lời gọi; runner không có
+cơ chế công khai đã duyệt để chụp vị trí diode trước legalize, nên kiểm delta ≤225 µm cho diode
+không triển khai được. Claude chưa tự đọc lại nguồn OpenROAD; dựa vào đọc của Codex A và B.
+
+**MIỄN riêng kiểm delta 225 µm cho diode sinh trong vòng antenna của Probe 1, KHÔNG miễn các mục sau:**
+1. Mọi cell cũ giữ nguyên master, vị trí, hướng, trạng thái (audit cell cũ như đã sửa ở B2).
+2. Diode mới đặt hợp lệ theo `check_placement` sau mỗi vòng và ở cuối.
+3. Tổng diode cuối ≤ 2.587 (trần của đề) và không xóa/resize diode cũ.
+4. Ghi vị trí cuối từng diode mới mỗi vòng (không phải delta so với seed), để đo sau.
+5. Delta ≤225 µm vẫn bắt buộc cho bộ đệm do `repair_design` sinh (seed lấy được).
+
+Lý do: đường legalize của antenna là đường chạy sẵn của nền T040 (2.499 diode); H1 không đổi nó, và
+bất biến cần bảo vệ của H1 là cell cũ, không phải vị trí diode. Đây là nới lỏng một cổng, ghi để
+không bị đọc như tuân thủ nguyên văn mục 5.1: kết quả Probe 1 phải ghi "delta diode: không kiểm,
+đã miễn theo quyết định này". Nếu Probe 1 thất bại vì diode dịch bất thường thì ghi là hiện tượng,
+không dùng quyết định này để biện minh.
+
+Cần làm: Codex A sửa `h1_require_antenna_seeds` và audit để thực thi đúng các điểm 1–5 (diode không
+cần seed), cập nhật regression, tạo lại manifest, commit cục bộ; Codex B rà lại theo C7 (B1–B4, N1,
+và điểm miễn này) trước khi chạy. Quyết định này không áp dụng cho Probe 2, flow đầy đủ, H2, H3.
