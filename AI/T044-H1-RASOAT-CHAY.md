@@ -636,3 +636,187 @@ băm bản rà mới, đồng bộ trạng thái C7/allocation theo kết luận
 chạy probe thay. Các untracked có sẵn giữ nguyên; chỉ báo cáo này có diff.
 
 C7-FINAL: PASS
+
+
+## Rà Probe 2
+
+Ngày 2026-11-19 (UTC+7); commit được rà:
+`1d1d7e8a78d5f2bfd376f400dbfafacd1814e889`, cha `250394cf1a59936ae2c133e835d45ebdf785beef`.
+KẾT QUẢ: **PASS trong phạm vi rà mã và hồ sơ chuẩn bị Probe 2; không tìm thấy lỗi chặn.**
+Đã chạy nguyên regression trong RAM: **59/59 nhóm true, exit 0 (37 cũ + 22 mới)**.
+Không có kết quả thiết kế/điện/signoff Probe 2 từ phiên này. Không Docker,
+OpenLane, OpenROAD, STA hoặc Magic; tiêu 0 probe, 0 full; không commit/push.
+Chỉ nối báo cáo này; giữ nguyên 49.107 byte cũ làm tiền tố.
+
+### Phạm vi, căn cứ và thay đổi duy nhất
+
+Đã đọc `AI/AGENTS.md`, toàn bộ lịch sử bản rà chạy, bản rà đề gồm quyết định
+sau Probe 1 P2.1–P2.5, báo cáo mục 13/13.6 mới nhất và mục 12 làm đối chứng.
+Đọc thêm đề merged, README/TASKS/LOCK nhóm tại `/mnt/d/Hoc/261/AI/_nhom/`;
+LOCK không có khóa project đang giữ. Theo chỉ thị trực tiếp của Quân,
+không ghi NOTES/TASKS/LOCK hoặc file khác.
+
+Rà diff commit mới nhất và so từng file `source-probe2/` với `source/`,
+đọc các phần kế thừa cần thiết, prediction mới, allocation, entry, manifest,
+wire reference và regression. Tên source bên dưới mặc định thuộc
+`SoC/reports/m6-l2/soc-T044-H1/source-probe2/`.
+
+**Cổng đã nới:** cổng cũ yêu cầu 0 net bảo vệ đổi wire được thay bằng ghi
+nhận sau DRT chính, tiếp tục ở antenna, restored và audit cuối sau filler.
+`audit_t044_h1.py:255–266` chỉ loại trường `wire` khỏi tập lỗi cứng khi có
+`probe2=True` và đúng mốc. Pre-DRT chính, init, repair và placement vẫn
+chặn wire bảo vệ đổi. Pre-DRT của vòng antenna cho giữ phần wire đã đổi
+sau DRT, đồng thời vẫn kiểm stale wire theo snapshot ngay trước vòng đó.
+Nguồn/PDN vẫn ở nhánh riêng, wire nguồn đổi vẫn FAIL.
+
+Lý do nới được công khai theo P2.1/F3: Probe 1 đã hoàn tất DRT nhưng gãy vì
+101 net bảo vệ đổi wire. Bác tuyên bố “giữ nguyên dây ngoài target”; nguyên
+nhân DRT định tuyến lại net kề vẫn chỉ là giả thuyết. Đây là thay tiêu chí
+sau khi đã thấy kết quả Probe 1, có rủi ro dịch mục tiêu đã được quyết định
+P2.5 yêu cầu ghi rõ; PASS này không phục hồi tuyên bố giữ dây của Probe 1.
+
+**Cổng mới thay vào:** P2.3 sau antenna, audit sau filler, RCX cuối ba RC và
+STA chín góc: không chân slew/cap lỗi mới; setupmin >=4,0 ns, holdmin
+>=0,010 ns, 0 path âm từng góc; từng chân có kiểm điện của đúng năm clock
+Probe 1 phải giữ limit và actual không tăng so với d42 mới cùng lượt.
+
+Cấu hình P2 bằng từng byte P1. Tcl repair chỉ đổi đường dẫn source, cờ
+`--probe2` và chú thích quyết định; giữ 269 target, 40/40, length 0,
+displacement 225, seed 42/64 iteration, một init P2, một repair_design,
+một detailed_placement/incremental context, tối đa bốn vòng antenna/năm DRT.
+Wrapper thêm quan sát chỉ đọc vào hai bước STA sẵn có, thay lớp STA cuối ở
+cùng ID/vị trí để gọi cổng; không thêm lượt sửa/route/RCX/STA. Ngoài thay
+chính sách cổng và phần đo/đăng ký cần cho nó, không thấy biến thí nghiệm
+thứ hai so với Probe 1.
+
+### P2.2, các cổng giữ nguyên và assert
+
+| Cổng | Kết quả rà mã/fixture |
+|---|---|
+| Cell cũ/macro | Giữ kiểm master, location, origin, orient, bbox, macro, pin geometry/type, status và dont-touch. Status PLACED chỉ khóa tạm FIRM, restored khớp từng cell gốc. Ca P2 và ca phụ đổi từng trường đều FAIL. |
+| Net bảo vệ | Terms, ports, type, guide/via theo hình học, PDN và cờ vẫn là lỗi cứng; không loại trường nào ngoài wire ở mốc đã nêu. Đổi wire nguồn vẫn FAIL. |
+| Topology/nguồn | Neo chức năng qua buffer, không vòng/đa driver/logic mới không ánh xạ, nguồn và disconnected cell mới vẫn chặn. Init phải no-op; annotation và đối chứng 54 metric chính xác giữ nguyên. |
+| Seed/placement | Stale wire theo vòng và seed repair_design/delta buffer <=225 um vẫn chặn. check_placement ở các vòng, restored và sau filler vẫn giữ. |
+| B3 | Chỉ miễn delta diode sinh trong antenna và được đăng ký; giữ cấm xóa/resize diode cũ, placement hợp lệ, tổng <=2.587, vị trí cuối từng diode từng vòng và seed/delta buffer. Delta diode: không kiểm, đã miễn theo P2.2. |
+| Kết thúc vật lý | Antenna cuối 0 net/0 pin, routing DRC 0, disconnected 0; collector đòi đủ audit cố định, sau filler và các vòng antenna thực sự đã chạy. Thiếu audit cuối vẫn FAIL dù có marker hoàn tất Tcl. Các ngưỡng bảng 5.2 còn lại giữ nguyên. |
+| C4/C5/B4/P2.5 | Hàm memory và supervise_container cùng AST với P1 đã thử 11 ca vòng đời giả; flock, owner, xác nhận container dừng trước trả về, none/never/8g, 4 luồng, overlay0, mount nguồn/PDK ro và điều kiện available<1 GiB VÀ swap_used>14 GiB giữ nguyên. |
+
+Không có assert bị xóa khỏi các file P1 trong commit: source và hồ sơ P1
+được giữ nguyên; kiểm byte 27 file nguồn/đăng ký với commit cha đều khớp.
+Ở các bản P2 tương ứng, AST giữ đủ assert audit **13 -> 13**, annotation
+**3 -> 3**, collector **5 -> 6**, supervisor **15 -> 15**; chỉ chuẩn hóa tag,
+khóa quyền probe2 và đường allocation P2 khi so biểu thức. Nhánh nới wire
+là bộ lọc lỗi được chỉ rõ ở trên, không phải xóa assert để vượt cổng.
+
+Lưu ý để không diễn đạt sai số đếm: prepare P2 là bộ đăng ký/refresh mới,
+**8 assert**, trong khi prepare P1 có **18** gồm **7** ở refresh và **11**
+trong chế độ tạo baseline ban đầu. P2 không sao chép/chạy lại chế độ tạo
+baseline đó; 7 bảo vệ refresh có đối ứng (cha, quyết định, input bất biến,
+ODB cha, nhánh, started/runtime) và thêm kiểm tag/entry. Các source/kết quả
+baseline cũ được giữ nguyên và băm trong tập 1.269 input, đối chứng 54 metric
+vẫn chạy trước repair. Không thấy mất cổng thực thi do việc tách bộ đăng ký.
+Không khẳng định sai rằng file prepare P2 chứa đủ 18 assert cũ.
+Regression P1 nguyên vẹn 78 assert vẫn được thực thi qua runpy; P2 thêm 58
+assert ở file mới, không thay thế/bỏ 37 nhóm cũ bằng nhãn PASS.
+
+### P2.3 — đếm theo tên chân và chặn ở STA lẫn collector
+
+`audit_electrical_t044_h1.py:61–144` so tập **(corner, check, pin)** giữa
+report d42 mới và report cuối, đủ đúng chín góc. Không dựa vào giảm tổng
+lỗi; cell cũ đã nối sang hậu duệ target vẫn được nhận theo tên chân cũ.
+Lỗi trên cell mới cũng bị chặn. Chỉ miễn slew ở đúng 208 tên đọc từ input
+đã băm; cap không có ngoại lệ. Output ghi cả số bộ và số tên chân duy nhất.
+
+Đúng năm tên clock trong `CLOCKS` khớp hồ sơ 101 net của Probe 1. Wrapper
+Tcl dùng report_check_types theo từng net, không -violators cho clock,
+nên yêu cầu cả MET; so cùng tập (check,pin), limit không đổi và actual
+không tăng, lưu cả actual/limit/ratio trước-sau và danh sách xấu đi.
+Report toàn chip có -violators, đối chiếu số hàng với metric tương ứng.
+Parser bắt marker hoàn tất, số hữu hạn, ánh xạ tên một-một, thiếu góc/net/
+chân hoặc report không khớp metric thì dừng, không suy thiếu dữ liệu là 0.
+
+Setup/hold và actual/limit dùng Decimal, không tolerance; fixture kiểm
+chính biên và lệch 10^-24. Ca chân lỗi mới ở cell cũ/cell mới với tổng lỗi
+không tăng vẫn FAIL; ca cap cùng tên được miễn slew vẫn FAIL; mỗi clock/
+góc/check tăng actual dù còn MET vẫn FAIL. Ca phụ thêm tên chân clock
+không ánh xạ giống nhau ở cả hai report vẫn bị từ chối.
+
+`flow_t044_h1.py:35–52` gọi audit thật sau superclass STA, ghi JSON rồi ném
+lỗi nếu không qua; collector gọi audit_reports lại từ report và metric,
+không tin nhãn PASS của bước STA. SPEF phải đủ nom_*/min_*/max_*, có dữ liệu
+trong stage OpenROAD.RCX cuối của tag P2; SPEF baseline cùng tag bị chặn.
+Các ngưỡng điện/vật lý bảng 5.2 vẫn được collector xét thêm.
+
+### Dự báo, mốc commit và tính nhất quán hồ sơ
+
+- Tag thống nhất `soc-T044-H1-2` trong allocation, entry, manifest,
+  runner, flow, audit cuối và collector; cha d42 stage42, hash
+  `0ff64527cc1277c48c93b142cb137458aac6a4ccd8a25c574ec8719850e64cd4`.
+- Prediction **mới** `probe2/prediction.md` đã nằm trong HEAD, giữ nguyên
+  từng byte bảng 5.2 P1; thêm **101 = 5 clock + 96 không-clock** ở post-drt
+  và cuối, **0 chân/0 bộ lỗi mới**, **0 bộ clock xấu đi**. Giữ khoảng điện
+  H1 315–346 slew/207–226 cap. Hàng wire=0 lịch sử vẫn chấm riêng, dự kiến
+  SAI; dự báo 101 không là trần chấp nhận. Collector tách điểm dự báo khỏi
+  ngưỡng và đối chiếu cả tập tên thêm/bớt so P1.
+- Wire reference trích đúng đủ 101 tên từ post-drt-audit P1, khớp SHA-256
+  nguồn `ab66a23ffb8c71066b99d6f56d1e87410e326306303ed54f7a919a5ff5dea8d1`
+  và đúng năm clock; không tự lấy danh sách tổng hợp làm bằng chứng thật.
+- Băm trực tiếp trước nối báo cáo: **1.290/1.290 file khớp**, tổng
+  **1.009.972.123 byte**; giữ đủ **1.269/1.269 input** P1. Ba hash kế thừa
+  đổi là NOTES/BAOCAO/quyết định P2, phù hợp hồ sơ được thêm; source P1,
+  prediction P1 và manifest P1 vẫn bất biến. Hash manifest P1 cũng khớp
+  metadata P2. Refresh không bỏ bản rà khỏi manifest.
+- Chạy prepare thật trong RAM với toàn bộ 1.290 input thật, hai lần nối
+  giả liên tiếp đều qua, chỉ hash bản rà đổi; sửa tiền tố bản rà bị từ chối
+  trước ghi manifest/Git. Ca regression chặn sửa prediction P1/P2, đề,
+  cha, started/runtime; chỉ cho source sửa có đăng ký và allocation trước
+  started. Khởi tạo riêng chấp nhận báo cáo kết quả P1 theo hash ghim của
+  8045a36 vì commit đó từng thêm header; refresh sau chỉ chấp nhận nối đuôi.
+- Entry cô lập accepted; allocation còn PENDING_PROBE2_REVIEW và blocker
+  C7/P2.5 đúng chủ đích. PASS P1 không được kế thừa. Supervisor đã được thử
+  chặn trước mkdir/flock và mọi process, kể cả docker ps giả.
+- Toàn bộ source/hồ sơ P2 khớp byte trong HEAD. Committer time HEAD là
+  **2026-11-19T00:15:00+07:00**. Chưa có started hoặc runtime tag P2, nên
+  chỉ xác nhận dự báo đã commit trước lượt tương lai; **chưa thể chấm
+  committer time < started thực**. Runner giữ kiểm commit sạch, input hash,
+  byte source/hồ sơ ở HEAD, lưu manifest trước chạy và băm lại sau chạy.
+
+### Đã kiểm và chưa kiểm
+
+**Đã kiểm:** tài liệu/diff/source/hồ sơ như trên; nguyên regression bằng
+`python3 -B`/runpy với adapter open/Path/TemporaryDirectory trong RAM:
+**59/59 true, exit 0**, 27 phạm vi tạm, 544 file ảo, 593 lần mở ghi ảo,
+gồm JSON/gzip/report/SPEF tổng hợp. Audit hook từ chối ghi file thật,
+mkdir/remove/rename và process thật; Tcl chạy libtcl host với lệnh EDA/file/
+process giả, ODB/process là giả. Kiểm phụ bằng nguyên audit thật chặn thêm
+12 ca origin/bbox/macro/pin geometry cell cũ và ca clock không ánh xạ;
+refresh input thật như trên. AST parse đủ 8 Python, bash -n runner exit 0,
+info complete cả 3 Tcl qua; không thực thi lệnh EDA trong kiểm cú pháp.
+
+Lỗi của bộ kiểm phụ trong phiên: adapter RAM đầu tiên ném FileNotFoundError
+không có errno ENOENT khiến pathlib.exists không nhận trường hợp vắng file;
+đã sửa adapter rồi nguyên regression qua. Kiểm phụ refresh đầu tiên trả
+Git branch với chuỗi ký tự backslash-n thay newline nên bị assert nhánh
+chặn; sửa stub trả đúng branch rồi hai lần refresh và ca sửa tiền tố đều
+qua. Không sửa production/test/fixture P1 để xử lý hai lỗi adapter này.
+
+**Chưa kiểm:** wrapper mới và API report trên binary/image ghim; context
+router, init no-op, annotation, repair/place/check_placement, delta buffer,
+số/vị trí diode/nguồn/pin access, DRT/antenna/DRC/disconnected thật của P2;
+RCX/STA chín góc, slew/cap/setup/hold và mọi dự báo P2 thực; KLayout/LVS/
+Magic, (a)–(e) trên ứng viên; container/flock/owner/tín hiệu/tài nguyên/C5
+thật và sổ ngân sách toàn T044. N2 vẫn là giới hạn bbox/lớp của kiểm guide,
+không nhận làm bằng chứng pin access. Delta diode: không kiểm, đã miễn.
+Đã thử đọc lại corner.tcl OpenLane 2.3.10 và Search.tcl OpenSTA ghim qua
+HTTPS; cả hai trả Cache miss, nên không nhận là đã tự xác minh lại nguồn
+upstream/binary trong phiên này. Tìm file nguồn ghim cục bộ không thấy;
+một số thư mục hệ thống /tmp không đọc được, không ảnh hưởng input manifest.
+
+**Bàn giao:** PASS chỉ cho rà mã chuẩn bị theo P2.5, không phải Probe 2 đã
+PASS hay cấp quyền full/Probe 3/H2/H3/Magic. Sau chính lần nối này, hash bản
+rà trong manifest trên đĩa sẽ cũ theo thiết kế append-only. Bên thực thi cần
+refresh P2 hợp lệ, cập nhật allocation theo kết luận mới và commit trước
+started; giữ nguyên source/prediction, không refresh manifest P1 đã tiêu tag.
+Phiên này giữ nguyên allocation/manifest và không chạy lượt thiết kế.
+
+P2-FINAL: PASS
