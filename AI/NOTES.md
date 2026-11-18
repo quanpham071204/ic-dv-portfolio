@@ -223,3 +223,21 @@
   trong bản sao `/tmp/t044-h1-b3-decision-commit`, đúng nhánh được giao, không
   push/ghi công AI; giữ bộ sửa trong workspace gốc, không đưa untracked có sẵn
   T042 Magic/T043-G vào commit. Mốc hash bàn giao xem git log và phản hồi cuối.
+
+
+## 2026-11-18 — T044-H1 sửa B1-R, giữ chặn C7
+
+- Đọc AGENTS, merged mục 4/5/7, rà đề gồm C7/B3 và mục rà lại FAIL C7 do B1-R.
+  Chỉ chấp nhận bản rà chạy nối thêm khi hash tiền tố byte khớp hash cũ;
+  lưu hash toàn nội dung mới, giữ bản rà trong manifest và assert input khác.
+- Regression host exit 0, 37/37 nhóm (32 cũ + 5 B1-R); ca nối tiếp qua,
+  sửa giữa/chèn đầu/cắt ngắn và đổi input bất biến đều chặn trước ghi/process.
+  Chạy ca mới trên prepare cũ tái hiện B1-R. Fixture dùng file tạm và Git/ODB
+  giả; không EDA. Lần đầu fixture sai parents[5], đã sửa parents[4] và chạy đủ.
+- Refresh manifest 1.269 file và đối chiếu 1.269/1.269 hash; AST 16 source,
+  bash -n/diff --check qua. Nối báo cáo mục 11, refresh lại sau ghi tài liệu.
+- Allocation/bản rà không sửa, C7 vẫn chặn chờ rà độc lập. Không Docker,
+  OpenLane/OpenROAD/Probe/Magic/push; 0 probe/full, không started. Chưa kiểm
+  binary/P2/placement/route/RCX/STA/signoff/tài nguyên thực; không có số ứng viên.
+- Commit cục bộ đúng nhánh được giao, không ghi công AI; untracked T042/T043-G
+  có sẵn giữ nguyên. Hash bàn giao tra commit chứa dòng nhật ký này.

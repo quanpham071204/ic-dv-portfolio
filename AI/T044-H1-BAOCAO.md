@@ -531,3 +531,82 @@ vẫn CHƯA KIỂM vì chưa có started thật.
 
 Các untracked T042 Magic và `soc-T043-G/` có sẵn được giữ nguyên, không đưa
 vào commit. Báo cáo này và NOTES chỉ nối thêm; không viết thay bản rà C7.
+
+
+## 11. Sửa B1-R: refresh bản rà theo quy tắc chỉ nối thêm — 2026-11-18
+
+KẾT QUẢ: PASS kiểm phần mềm, regression **37/37 nhóm**; đã sửa đường refresh
+manifest và tạo lại manifest. **C7 vẫn bị chặn**, chờ bên độc lập rà commit mới.
+Không sửa allocation hoặc bản rà độc lập, không tự đổi FAIL C7 thành PASS.
+Không Docker/OpenLane/OpenROAD/Probe/Magic; 0 probe, 0 full, không có started.
+
+### 11.1. Phạm vi và cơ chế sửa
+
+Đã đọc `AI/AGENTS.md`, đề merged mục 4, 5, 7, toàn bộ bản rà đề gồm quyết
+định C7/B3 của Claude, và phần Rà lại sau sửa của bản rà chạy (FAIL do B1-R).
+Đã đọc README/TASKS/LOCK nhóm; LOCK trống trước khi nhận việc, ghi dòng việc
+và khóa riêng cho phiên B1-R. Chỉ sửa hai source được giao, manifest, nối báo
+cáo/NOTES; giữ nguyên đề, quyết định, prediction, config, entry và allocation.
+
+`refresh_manifest_only()` chỉ chấp nhận thay đổi riêng
+`AI/T044-H1-RASOAT-CHAY.md` khi SHA-256 của một tiền tố byte trong nội dung
+mới khớp hash cũ trong manifest. Manifest cũ chỉ lưu hash, không lưu độ dài:
+`has_hashed_prefix()` băm tăng dần từng byte để tìm đúng tiền tố, không dựa
+vào dòng, ký tự Unicode hoặc lịch sử Git. Sửa giữa file, chèn đầu hay cắt
+bớt phần cũ đều không thể chứng minh tiền tố và bị assert chặn. Nội dung
+không đổi vẫn qua kiểm hash đầy đủ như trước.
+
+Bản rà vẫn ở manifest với SHA-256 của toàn bộ nội dung mới. Vòng evidence
+không đọc/băm lại file đã kiểm, nên hash được lưu lấy từ chính byte đã
+xác minh. Giữ assert input bất biến, quyết định Claude ghim, ODB cha, nhánh
+và chưa có started/runtime tag. Không thêm bản rà vào tập mutable; các input
+bất biến khác vẫn phải khớp hash đầy đủ. Giữ nguyên điểm miễn B3 và năm điều
+kiện đi kèm; không thay audit thiết kế, tham số 269/40/40/0/225 hoặc chuỗi P2.
+
+### 11.2. Đã kiểm
+
+- `PYTHONDONTWRITEBYTECODE=1 python3 SoC/reports/m6-l2/soc-T044-H1/source/regression_t044_h1.py`:
+  exit 0, **37/37 nhóm true** (giữ đủ 32 nhóm cũ, thêm 5 nhóm B1-R).
+  Ca mới trích chính helper/hàm refresh bằng AST, chạy với file/manifest tạm;
+  SHA-256 bản rà và các input thường là thật, chỉ SHA ODB fixture và lệnh đọc
+  Git là giả. Không import đường chuẩn bị đầy đủ hoặc gọi công cụ EDA.
+- Không đổi bản rà và nối thêm hợp lệ đều qua; hash toàn file cập nhật đúng,
+  bản rà còn trong manifest, allocation giữ nguyên. Một lần nối tiếp theo
+  cũng qua dựa trên hash vừa cập nhật. Đổi FAIL thành PASS giữa file, đổi rồi
+  nối đuôi, chèn đầu, xóa hết, xóa một byte hoặc nửa file đều bị chặn trước
+  ghi manifest và trước mọi subprocess. Đổi đề merged, prediction, thư viện
+  dùng đường dẫn tuyệt đối hoặc ODB cha đều bị chặn dù bản rà nối hợp lệ.
+- Chạy riêng khối regression B1-R mới với hàm prepare nguyên bản từ HEAD
+  `8677b72`: tái hiện đúng `Unapproved input change` khi nối bản rà. Ca mới
+  bắt được lỗi của mã cũ, không chỉ kiểm mã đã sửa.
+- Đối chiếu manifest cũ: chỉ bản rà chạy và hai source đang sửa lệch hash;
+  bản rà cũ từ `936ef97` khớp hash manifest và giữ nguyên **27.038 byte** làm
+  tiền tố của bản hiện tại. Đây là kiểm độc lập bằng Git cho dữ liệu thật;
+  đường refresh mới tự chứng minh bằng hash tiền tố, không cần gọi Git để
+  tìm bản rà lịch sử.
+- `prepare_t044_h1.py --refresh-manifest-only`: exit 0, **1.269 file**.
+  Băm lại trực tiếp đủ **1.269/1.269 hash** khớp manifest sau tạo; allocation
+  khớp HEAD từng byte, giữ `BLOCKED_C7_REREVIEW` và blocker C7. Không có
+  `soc-T044-H1-1/started.txt` hoặc `runtime/runs/soc-T044-H1-1`.
+- Python AST parse đủ 16 source; `bash -n source/run_t044_h1.sh` và
+  `git diff --check` qua. Báo cáo/NOTES chỉ nối thêm; bản rà chạy không sửa.
+  Sau ghi báo cáo/NOTES, refresh và đối chiếu toàn bộ hash lần cuối trước commit.
+
+Lỗi gặp trong phiên: lần chạy regression đầu dùng sai chỉ số thư mục cha
+khi lấy file quyết định cho fixture (`SOURCE.parents[5]`), nên exit 1 do thiếu
+file. Đã sửa thành `parents[4]` rồi chạy lại toàn bộ; kết quả 37/37 nêu trên
+là lần chạy sau sửa, không tính lần lỗi thành PASS.
+
+### 11.3. Chưa kiểm và bàn giao
+
+CHƯA KIỂM: rà độc lập C7 trên commit sửa B1-R; binary/binding/P2, repair,
+placement/check_placement, pin access/DRT/antenna/disconnected thực; delta
+buffer và số/vị trí diode thực; RCX ba RC, STA chín góc, điện/timing và mọi
+signoff ứng viên; container/flock/tín hiệu/tài nguyên thật, ngân sách chung.
+Delta diode vẫn là **không kiểm, đã miễn theo quyết định** B3 cho Probe 1,
+không đổi thành kết quả đã đo. Không có số ứng viên mới hoặc kết luận đạt H1.
+
+Commit cục bộ trên `claude/keen-ptolemy-87e1d3`, không push, không dòng ghi
+công AI. Hash/committer time xem commit chứa mục này; quan hệ committer trước
+started còn CHƯA KIỂM vì chưa có started thật. Giữ nguyên các untracked T042
+Magic và `soc-T043-G/` có sẵn, không đưa vào commit.

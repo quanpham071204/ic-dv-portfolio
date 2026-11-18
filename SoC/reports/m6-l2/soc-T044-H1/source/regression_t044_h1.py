@@ -2,7 +2,9 @@
 import ast
 import ctypes
 from copy import deepcopy
+from datetime import datetime, timezone
 from decimal import Decimal
+import hashlib
 import importlib.util
 import io
 import json
@@ -474,5 +476,98 @@ assert tcl.index('h1_require_antenna_seeds\n        repair_antennas')>0
 assert 'write_guides' not in tcl and 'read_guides' not in tcl
 assert 'delta diode: không kiểm, đã miễn theo quyết định' in (SOURCE/'collect_t044_h1.py').read_text()
 checks['B3_antenna_seed_guard_and_parameters_unchanged']=True
+
+# Execute the production refresh function, without importing preparation's
+# top-level baseline work. Only the synthetic ODB hash and Git reads are faked;
+# review/immutable bytes use real SHA256 and manifests are real temporary files.
+prepare_tree=ast.parse((SOURCE/'prepare_t044_h1.py').read_text())
+refresh_defs=ast.Module(body=[n for n in prepare_tree.body if isinstance(n,ast.FunctionDef)
+                            and n.name in ('has_hashed_prefix','refresh_manifest_only')],type_ignores=[])
+refresh_code=compile(ast.fix_missing_locations(refresh_defs),str(SOURCE/'prepare_t044_h1.py'),'exec')
+review_name='AI/T044-H1-RASOAT-CHAY.md'
+review_old='Kết quả cũ: FAIL C7.\nGiữ nguyên các quyết định.\n'.encode()
+review_append='\nRà lại: vẫn chưa chạy Probe 1.\n'.encode()
+parent_sha='0ff64527cc1277c48c93b142cb137458aac6a4ccd8a25c574ec8719850e64cd4'
+decision_bytes=(SOURCE.parents[4]/'AI/T044-H1-RASOAT-DE.md').read_bytes()
+
+
+def refresh_case(review_new,change_other=None,accepted=True):
+    with tempfile.TemporaryDirectory(prefix='t044-h1-refresh-') as tmp:
+        root=Path(tmp);base=root/'SoC/reports/m6-l2/soc-T044-H1'
+        base_name=str(base.relative_to(root))
+        parent_name='SoC/fixture/42-soc-repairantennaspostdrt/soc_top.odb'
+        absolute_input=str(root/'external/immutable.lib')
+        inputs={review_name:review_old,'AI/T044-H1-RASOAT-DE.md':decision_bytes,
+                'AI/T044-H1-DE-merged.md':b'immutable proposal',
+                'AI/T044-H1-BAOCAO.md':b'report','AI/NOTES.md':b'notes',
+                parent_name:b'synthetic physical parent',absolute_input:b'immutable library',
+                base_name+'/prediction.md':b'immutable prediction',
+                base_name+'/source/prepare_t044_h1.py':b'mutable corrective source',
+                base_name+'/allocation.json':json.dumps(allocation).encode(),
+                base_name+'/preparation-commit.json':b'{}',
+                base_name+'/preflight/regression-b3-decision.json':b'{}'}
+        def path_for(name):return Path(name) if name.startswith('/') else root/name
+        for name,data in inputs.items():
+            p=path_for(name);p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
+        old={'branch':'claude/keen-ptolemy-87e1d3','parent_sha256':parent_sha,
+             'files':{name:(parent_sha if name==parent_name else hashlib.sha256(data).hexdigest())
+                      for name,data in inputs.items()}}
+        manifest=base/'manifest.json';manifest.write_text(json.dumps(old))
+        original_manifest=manifest.read_bytes()
+        (root/review_name).write_bytes(review_new)
+        if change_other:
+            name={'proposal':'AI/T044-H1-DE-merged.md','prediction':base_name+'/prediction.md',
+                  'absolute':absolute_input,'parent':parent_name}[change_other]
+            path_for(name).write_bytes(inputs[name]+b' changed')
+        calls=[]
+        def fake_git(command,**kwargs):
+            assert kwargs=={'cwd':root,'text':True},kwargs
+            calls.append(command)
+            if command==['git','rev-parse','HEAD']:return 'fixture-head\n'
+            assert command==['git','branch','--show-current'],command
+            return 'claude/keen-ptolemy-87e1d3\n'
+        def fixture_sha256(data=b''):
+            if data==inputs[parent_name]:
+                return types.SimpleNamespace(hexdigest=lambda:parent_sha)
+            return hashlib.sha256(data)
+        ns={'ROOT':root,'BASE':base,'Path':Path,'json':json,'datetime':datetime,'timezone':timezone,
+            'hashlib':types.SimpleNamespace(sha256=fixture_sha256),
+            'subprocess':types.SimpleNamespace(check_output=fake_git)}
+        exec(refresh_code,ns)
+        with patch('builtins.print'):
+            try:ns['refresh_manifest_only']()
+            except AssertionError as exc:
+                assert not accepted,exc
+                assert exc.args[0]==('Unapproved input change',name if change_other else review_name),exc
+                assert manifest.read_bytes()==original_manifest and not calls
+            else:
+                assert accepted,'Invalid refresh accepted'
+                new=json.loads(manifest.read_text())
+                assert new['files'][review_name]==hashlib.sha256(review_new).hexdigest()
+                assert set(new['files'])==set(old['files'])
+                assert all(new['files'][n]==h for n,h in old['files'].items() if n!=review_name)
+                assert new['execution_state']==allocation['state']
+                assert json.loads((base/'allocation.json').read_text())==allocation
+                # A second append must use the just-refreshed review as prefix.
+                next_review=review_new+b'\nAnother appended review.\n'
+                (root/review_name).write_bytes(next_review)
+                ns['refresh_manifest_only']()
+                assert json.loads(manifest.read_text())['files'][review_name]==hashlib.sha256(next_review).hexdigest()
+
+
+refresh_case(review_old)
+checks['B1_R_refresh_unchanged_review_and_next_append_pass']=True
+refresh_case(review_old+review_append)
+checks['B1_R_refresh_append_pass_rehash_keep_review_and_C7_block']=True
+edited=review_old.replace(b'FAIL',b'PASS')
+for data in (edited,edited+review_append,review_append+review_old):
+    refresh_case(data,accepted=False)
+checks['B1_R_refresh_middle_edit_or_prepend_even_with_append_rejected']=True
+for data in (b'',review_old[:-1],review_old[:len(review_old)//2]):
+    refresh_case(data,accepted=False)
+checks['B1_R_refresh_truncated_review_rejected']=True
+for kind in ('proposal','prediction','absolute','parent'):
+    refresh_case(review_old+review_append,change_other=kind,accepted=False)
+checks['B1_R_refresh_other_immutable_input_change_rejected']=True
 print(json.dumps({'method':'Host synthetic fixtures and Tcl control flow; actual audit CLI/prepare_env/supervisor; ODB/EDA/process adapters mocked',
                   'checks':checks,'passed':len(checks)},indent=2))

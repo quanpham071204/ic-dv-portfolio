@@ -15,6 +15,16 @@ SOC=ROOT/'SoC'
 BASE=SOC/'reports/m6-l2/soc-T044-H1'
 
 
+def has_hashed_prefix(content,wanted):
+ """Prove the old bytes are a prefix; legacy manifests store only SHA256."""
+ prefix=hashlib.sha256()
+ if prefix.hexdigest()==wanted:return True
+ for offset in range(len(content)):
+  prefix.update(content[offset:offset+1])
+  if prefix.hexdigest()==wanted:return True
+ return False
+
+
 def refresh_manifest_only():
  """Rehash prepared evidence without rewriting baseline or invoking EDA tools."""
  old=json.loads((BASE/'manifest.json').read_text())
@@ -25,20 +35,24 @@ def refresh_manifest_only():
  decision='AI/T044-H1-RASOAT-DE.md'
  assert hashlib.sha256((ROOT/decision).read_bytes()).hexdigest()=='674c64065c34e9c5b79d0aecc082fb21e275301b5d777b609fa2881cdc07fd57', 'Unexpected coordinator decision'
  mutable.add(decision)
+ review='AI/T044-H1-RASOAT-CHAY.md'
  refreshed={}
  for name,wanted in old['files'].items():
   p=Path(name) if name.startswith('/') else ROOT/name
-  actual=hashlib.sha256(p.read_bytes()).hexdigest()
-  assert name in mutable or actual==wanted, ('Unapproved input change',name)
+  content=p.read_bytes()
+  actual=hashlib.sha256(content).hexdigest()
+  assert (name in mutable or actual==wanted
+          or (name==review and has_hashed_prefix(content,wanted))), ('Unapproved input change',name)
   refreshed[name]=actual
- evidence=mutable|{'AI/T044-H1-RASOAT-CHAY.md','AI/T044-H1-BAOCAO.md','AI/NOTES.md'}
+ evidence=mutable|{review,'AI/T044-H1-BAOCAO.md','AI/NOTES.md'}
  for name in sorted(evidence):
-  refreshed[name]=hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
+  if name not in refreshed:
+   refreshed[name]=hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
  parent=next(v for k,v in refreshed.items() if k.endswith('/42-soc-repairantennaspostdrt/soc_top.odb'))
  assert parent==old['parent_sha256'], 'Physical parent changed'
  new={**old,'generated':datetime.now(timezone.utc).isoformat(),
       'preparation_parent_head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-      'refresh_method':'Rehash all existing inputs; reject changes outside corrective scope; no EDA tools',
+      'refresh_method':'Rehash all existing inputs; review append-only verified by prefix SHA256; reject other changes outside corrective scope; no EDA tools',
       'execution_state':json.loads((BASE/'allocation.json').read_text())['state'],
       'files':dict(sorted(refreshed.items()))}
  assert subprocess.check_output(['git','branch','--show-current'],cwd=ROOT,text=True).strip()==old['branch']=='claude/keen-ptolemy-87e1d3'
