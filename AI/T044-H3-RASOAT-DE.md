@@ -20,7 +20,7 @@ báo cáo/rà T042–T043, L52–L59, SPEC tiêu chí 10, Tcl antenna T040,
 
 Đã đọc bàn nhóm tại `/mnt/d/Hoc/261/AI/_nhom/`; LOCK không có khóa project.
 Chỉ thị trực tiếp chỉ cho ghi hai file của phiên này được giữ nguyên; không
-ghi NOTES/TASKS/LOCK hay EXPERIMENTS. HEAD cây hiện tại là
+ghi NOTES/TASKS/LOCK hay EXPERIMENTS. HEAD đầu phiên là
 `29c67c589a27a0e15c209b10bed37779957362a0`. Ba worktree H1/H2/H3 cùng ở
 `d791c9a85c3d9f2bd494635cb919c9f74ee545e1`, đang detached, chưa phải nhánh
 thực thi. Không sửa chúng.
