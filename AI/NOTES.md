@@ -288,3 +288,15 @@
   Khởi tạo manifest chỉ chấp nhận báo cáo kết quả P1 có hash ghim8045a36
   (bản đó từng thêm header đầu file), refresh sau chỉ nối byte. Đã sửa
   khóaSPEF thành nom_*/min_*/max_* theo state thực, test bám schema đó.
+
+
+### T044-H1 Probe 2 — tiếp tục theo P2-FINAL: PASS, 2026-11-19
+
+- Đọc AGENTS, rà đề P2.1–P2.5, rà chạy tới P2-FINAL: PASS và báo cáo.
+- Refresh riêng manifest P2 bằng prepare source-probe2 đã sửa:1290 file;
+  chỉ gỡ một quyết định logic ở allocation: chặn rà độc lập C7/P2.5,
+  đồng bộ state/execution_blockers/c7_review theo bản rà commit1d1d7e8.
+- Giữ nguyên source/config/prediction và mọi hồ sơ P1; không bỏ input/assert.
+  Commit cục bộ trước started, rồi docker ps/free -g và đúng một runner P2
+  tại gốc repo; supervisor giữ flock/C5/một container. Chưa chạy tại mốc này.
+- Không Probe3/full/H2/H3/Magic; kết quả thật sẽ nối BAOCAO sau kết thúc.
