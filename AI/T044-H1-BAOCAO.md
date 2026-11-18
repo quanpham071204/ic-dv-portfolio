@@ -313,3 +313,135 @@ trước: mục7 merged yêu cầu quyết định tường minh chấp nhận e
 để Quân/điều phối xem và chấp nhận. Không tự viết quyết định thay người điều phối.
 Sau khi được chấp nhận, cập nhật allocation/manifest và commit mọi input thay
 đổi trước started, rồi chỉ chạy một Probe1; không tự dùng_probe2 để sửa lỗi.
+
+## 9. Sửa mã sau FAIL C7 — 2026-11-18
+
+KẾT QUẢ: đã sửa B1/B2/B4/N1 trên mã và kiểm giả; B3 còn phần chưa triển khai,
+được ghi rõ và chặn trước chạy. CHƯA ĐỦ ĐIỀU KIỆN CHẠY PROBE 1.
+Không Docker (kể cả ps/inspect thật), OpenLane, OpenROAD, Probe hoặc Magic.
+Phiên này tiêu 0 probe, 0 full; chưa có started; giữ nguyên d và mọi số ứng viên
+là CHƯA KIỂM. C7 cũ vẫn FAIL; bên viết không tự ghi kết luận rà độc lập mới.
+
+### 9.1. Căn cứ và phạm vi
+
+Đã đọc AGENTS, đề merged mục 4/5/7, quyết định C1–C7 và toàn bộ bản rà chạy
+của Codex B. Đã đọc quy tắc nhóm/LOCK tại `/mnt/d/Hoc/261/AI/_nhom/`: LOCK trống.
+Không ghi sổ nhóm ngoài writable roots; ghi nhật ký trong `AI/NOTES.md`.
+Chỉ sửa source/hồ sơ H1 và nối báo cáo/NOTES. Các untracked T042 Magic và
+`soc-T043-G/` có sẵn được giữ nguyên, không đưa vào commit.
+
+Giữ nguyên `prediction.md`, đề merged, hai bản rà, config và entry cô lập;
+giữ 269 target, margin 40/40, length 0, displacement 225, một chuỗi P2.
+Không bỏ kiểm hash/assert, không thêm vòng repair/route hay dùng API nội bộ.
+
+### 9.2. Từng lỗi và cách xử lý
+
+| Mục | Thay đổi và cách kiểm | Trạng thái |
+|---|---|---|
+| B1 | `allocation.json` ghi `isolated_entry_accepted=true` theo quyết định Claude đã có, không xin lại. Tách quyền Probe 1 khỏi chặn kỹ thuật B3 và yêu cầu rà lại C7. Supervisor kiểm các chặn trước cả Docker ps/tạo started. Tạo lại manifest với hash quyết định hiện tại, toàn bộ source và hồ sơ mới; không bỏ vòng so hash. | Hồ sơ entry đã đồng bộ; quyền thực thi vẫn bị chặn đúng lý do B3/C7. |
+| B2 | Thêm snapshot `before-repair` và `antenna-before-$round`, truyền `--round-before` tới cổng pre-DRT. D42 tiếp tục là chuẩn cell/phạm vi/nguồn/clock/neo; chỉ mốc topology và wire đổi theo từng vòng. Audit lưu SHA mốc vòng và hash wire trước/hiện tại khi phát hiện stale. Không xóa wire để chiều audit. | Fixture qua trường hợp tách A/B, route xong, antenna chỉ sửa A: B giữ wire mới hợp lệ. Wire chưa bỏ ở A của vòng hiện tại hoặc ở DRT chính vẫn FAIL; thiếu mốc vòng cũng FAIL. |
+| B3 | Mọi cell tín hiệu mới, gồm diode, phải có seed trước legalize ở mọi audit sau legalize. Lưu seed/location/delta từng trục và SHA seed; đọc DBU/µm công khai, kiểm units và trần 225 µm. Truyền seed buffer qua các audit antenna/cuối; kiểm cell mới đã FIRM không trôi ở vòng sau. Thiếu seed không còn bị bỏ qua. | Cổng thiếu seed đã sửa; phần lấy seed diode thật trước legalizer antenna CHƯA TRIỂN KHAI, chi tiết dưới. |
+| B4 | Tách vòng đời container vào `supervise_container`, dùng try/finally và handler SIGTERM/SIGINT. Tên/label owner duy nhất; chỉ stop/rm ID xác nhận đúng owner. Giữ khóa trong caller đến khi xác nhận container đã dừng hoặc chưa từng tạo; đợi cả docker client kết thúc, không nhầm trạng thái created với đã kết thúc. Inspect/stop lỗi thì giữ khóa và thử xác nhận lại, không coi lỗi inspect là container đã mất. Lưu cause/exit gốc, exit supervisor, finished, inspect và lỗi cleanup. | Các nhánh được kiểm bằng subprocess/signal/file giả trong RAM; chưa thử container thật. |
+| N1 | Đọc reference bằng `parse_float=Decimal`; chuẩn hóa hai phía bằng Decimal từ biểu diễn thập phân rồi so chính xác đủ 54 khóa. Không tolerance/làm tròn. Thiếu khóa, bool, chuỗi, None, NaN/Infinity đều FAIL. | Thân `prepare_env` thật qua fixture float và Decimal; thay đổi nhỏ 10^-24 ở từng khóa đều bị chặn (54 × 2 = 108 ca). |
+
+B3 — điểm đề chưa triển khai được: body Tcl công khai đã lưu trong
+`preflight/bindings.json` chỉ gọi một hàm repair antenna trọn vẹn, không có
+callback/đối số xuất seed trước legalize. Đã đọc lại thành công source đúng
+[OpenROAD edf00dff, RepairAntennas.cpp](https://github.com/The-OpenROAD-Project/OpenROAD/blob/edf00dff99f6c40d67a30c0e22a8191c5d2ed9d6/src/grt/src/RepairAntennas.cpp#L495):
+chèn diode rồi gọi `legalizePlacedCells()` trong cùng lời gọi; hàm đó dùng
+`detailedPlacement(0, 0, "")`. Đây là đọc source ghim, chưa kiểm lại ELF/image.
+Không có cơ chế công khai đã duyệt trong runner hiện tại để chụp mốc ở giữa;
+không khẳng định mọi API công khai khả dĩ đều bất khả thi.
+
+Vì vậy không lấy vị trí trả về sau repair làm seed, không miễn diode và không
+thêm repair để đo. `h1_require_antenna_seeds` trả lỗi trước repair antenna bổ
+sung; allocation còn chặn toàn lượt từ trước container/mutation. Không được
+xóa chặn để chạy nhánh sạch rồi coi B3 đã giải quyết. Cần điều phối xử lý phần
+API/đề chưa triển khai và rà lại C7 trước bất kỳ chạy thật nào. Hồ sơ seed diode
+của từng vòng thực, delta trước/sau legalize của diode: CHƯA CÓ, CHƯA KIỂM.
+
+N1 — đã đọc parser đúng tag, thay cho suy đoán từ main:
+[OpenLane 2.3.10, MultiCornerSTA.run_corner](https://github.com/chipfoundry/openlane2/blob/2.3.10/openlane/steps/openroad.py#L554)
+lấy `generated_metrics`; [DefaultOutputProcessor](https://github.com/chipfoundry/openlane2/blob/2.3.10/openlane/steps/step.py#L172)
+đọc `%OL_METRIC_F` thành Decimal, `_I` thành int. Đường OpenROADStep cũng đọc
+JSON với Decimal. Chưa nạp State thực bằng OpenLane trong phiên này.
+
+B4 — nếu Docker mất khả năng xác nhận trạng thái, supervisor giữ khóa và ghi
+cleanup-pending; không nhận hoàn tất. SIGKILL/mất máy nằm ngoài khả năng handler
+Python; chưa kiểm cơ chế sống sót qua các trường hợp đó. Lỗi ghi telemetry trong
+cleanup không được làm bỏ dừng container. Cổng hash sau chạy cũng trả FAIL nếu
+input thay đổi, giữ mã thoát công cụ gốc riêng để không lẫn nguyên nhân.
+
+### 9.3. N2 — giới hạn đã biết, không là bằng chứng pin access
+
+Giữ nguyên giới hạn audit guide hiện có: bbox hợp và tập lớp toàn pin không
+biểu diễn từng rectangle đã transform theo lớp; có thể chạm phần rỗng hoặc
+nhầm vùng/lớp. Nhánh component bỏ qua diode, nên diode chỉ còn kiểm chạm bbox
+2D. Fixture diode chỉ met5/guide met1 vẫn được audit nhận PASS đã được tái hiện
+trong RAM; ca kiểm mang tên rõ là giới hạn, không là PASS pin access.
+
+Không nhận bbox/guide audit là bằng chứng đã loại hết DRT-0218 hoặc diode có
+pin access hợp lệ. Shape/lớp thật và quy tắc pin access trên DRT ghim, gồm diode,
+còn CHƯA KIỂM; không nâng trạng thái signoff hay tự miễn các cổng cuối.
+
+### 9.4. Đã kiểm trong phiên sửa
+
+- `PYTHONDONTWRITEBYTECODE=1 python3 SoC/reports/m6-l2/soc-T044-H1/source/regression_t044_h1.py`:
+  exit 0, 26/26 nhóm true. Dữ liệu thiết kế là 269 root giả trong RAM; không đọc
+  ODB, không khởi chạy subprocess thật. Thực thi hàm audit, thân prepare_env
+  trích AST và supervisor thật; chỉ thay adapter OpenLane/odb/process/signal/file.
+- B2: wire mới của net không đổi vòng này qua; stale của vòng hiện tại/DRT chính,
+  thiếu mốc vòng, cell cũ đổi hướng và wire clock ngoài target bị chặn.
+- B3: thiếu seed buffer/diode bị chặn ở các mốc sau legalize; kiểm ±225000 DBU
+  và ±225001 DBU ở cả hai trục với units giả 1000; thiếu units và cell FIRM trôi
+  bị chặn. Seed diode giả chỉ phục vụ ca audit, không tạo bằng chứng API thật.
+- B4: 11 tình huống giả gồm bình thường, exception monitor, SIGTERM, SIGINT,
+  C5, inspect lỗi, đang tạo, chờ start, nhầm owner, stop timeout và Popen lỗi.
+  Không stop/rm ID ngoại lai; lỗi/tín hiệu trả exit supervisor khác 0, vẫn lưu
+  exit gốc/finished/inspect. Không có phép đo flock/container thật từ các ca này.
+- N1: float/Decimal cùng chữ số đều qua; 108 thay đổi nhỏ, giá trị không hợp lệ
+  và thiếu khóa bị chặn. N2 tái hiện đúng giới hạn nêu trên.
+- Python AST parse đủ 16 file source; `bash -n source/run_t044_h1.sh` exit 0;
+  `git diff --check` sạch. Host không có tclsh: chưa kiểm cú pháp/thân Tcl bằng
+  interpreter, không mở image để bù. Các kiểm Python không chứng minh P2 chạy.
+
+### 9.5. Manifest, commit và phần chưa kiểm
+
+Dùng chế độ mới `prepare_t044_h1.py --refresh-manifest-only`: băm lại toàn bộ
+input cũ; chỉ cho đổi source/hồ sơ sửa được giao và hash quyết định đã biết.
+Mọi input bất biến phải còn khớp hash cũ, gồm ODB cha, prediction, config, PDK,
+RTL, SDC, SPEF và đề; thêm bản rà chạy, báo cáo/NOTES và mốc chuẩn bị vào manifest.
+Không chạy chế độ chuẩn bị đầy đủ, không tái viết baseline hoặc gọi công cụ EDA.
+Sau tạo manifest sẽ so lại mọi hash trước commit; commit chỉ cục bộ trên
+`claude/keen-ptolemy-87e1d3`, không push, không dòng ghi công AI trong message.
+Hash commit sửa và committer time tra bằng git log của commit chứa mục 9 này.
+`preparation-commit.json` giữ hash commit chuẩn bị lịch sử, cập nhật lý do chặn;
+không giả gán hash commit tương lai vào chính file sẽ được commit.
+
+Chưa có `soc-T044-H1-1/started.txt` hoặc runtime/runs tag đó. Không tạo started;
+quan hệ committer < started chỉ được kiểm khi một started tương lai thật tồn tại,
+hiện CHƯA KIỂM, không lùi giờ commit hay điền PASS trước.
+
+CHƯA KIỂM: rà độc lập C7 trên commit sửa; seed/delta diode antenna thật và phần
+B3 chưa triển khai; Docker/khóa/tín hiệu/tài nguyên thực; load/annotation/repair/
+placement/router context P2 trên binary ghim; DRT/pin access/antenna/disconnected;
+RCX ba RC và STA chín góc sau sửa, điện/timing/diode/buffer; mọi checker signoff.
+Không có số ứng viên mới và không đổi ngân sách/giá trị đã chốt.
+
+### 9.6. Kiểm manifest và giới hạn commit của môi trường
+
+Đã tạo manifest mới và đối chiếu trực tiếp đủ 1.268/1.268 hash khớp; ODB cha,
+prediction/đề/bản rà/config/entry không đổi. Đã kiểm báo cáo và NOTES chỉ nối
+thêm. Chưa có started hoặc runtime/runs của tag, không nhận quan hệ thời gian
+committer<started là PASS khi chưa chạy.
+
+Lệnh `git add` bộ sửa bị lỗi 128: không tạo được `.git/index.lock`, filesystem
+của `.git` chỉ đọc. Không có staging/commit trong repo gốc từ lệnh lỗi này.
+Không thể cập nhật ref của repo gốc trong phiên có quyền hiện tại.
+
+Cách bàn giao: tạo bản sao Git độc lập tại `/tmp/t044-h1-c7-local-commit`, cùng
+nhánh `claude/keen-ptolemy-87e1d3`, chép đúng các file sửa và commit ở bản sao.
+Không sửa quyền/mount hay ghi metadata vào `.git` của repo gốc, không push.
+Hash/committer time của commit bàn giao xem git log ở bản sao và phản hồi cuối;
+repo gốc vẫn giữ bộ sửa chưa commit để người dùng đối chiếu. Bản sao chỉ phục vụ
+commit, không chạy công cụ thiết kế. Băm lại manifest sau bổ sung ghi chú này.

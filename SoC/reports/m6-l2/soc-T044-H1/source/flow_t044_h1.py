@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 import json
+from decimal import Decimal
 from openlane.config import Variable
 from openlane.flows import Flow
 from openlane.steps import Step
@@ -37,11 +38,21 @@ class T044H1Repair(RepairDesignPostGRT):
                            ('T044_H1_CAP_MARGIN',40),('T044_H1_MAX_WIRE_LENGTH',0)]:
             if self.config[key]!=wanted:
                 raise ValueError(f'Unapproved H1 setting: {key}')
-        reference=json.loads(Path('/work/reports/m6-l2/soc-T043/baseline/metrics.json').read_text())
+        reference=json.loads(Path('/work/reports/m6-l2/soc-T043/baseline/metrics.json').read_text(),
+                             parse_float=Decimal)
         prefixes=('design__max_slew_violation__count','design__max_cap_violation__count',
                   'timing__setup__ws','timing__hold__ws','timing__setup_vio__count','timing__hold_vio__count')
         keys=[k for k in reference if '__corner:' in k and k.split('__corner:')[0] in prefixes]
-        if len(keys)!=54 or any(state.metrics[k]!=reference[k] for k in keys):
+        # Compare exact decimal text, never the binary expansion of a float.
+        # Missing, non-numeric and non-finite metrics must fail the same gate.
+        def number(value):
+            if isinstance(value,bool) or not isinstance(value,(int,float,Decimal)):
+                raise ValueError(f'Invalid baseline metric: {value!r}')
+            result=Decimal(str(value))
+            if not result.is_finite():
+                raise ValueError(f'Non-finite baseline metric: {value!r}')
+            return result
+        if len(keys)!=54 or any(k not in state.metrics or number(state.metrics[k])!=number(reference[k]) for k in keys):
             raise ValueError('Fresh d42 baseline does not match all 54 reference metrics')
         return super().prepare_env(env,state)
 

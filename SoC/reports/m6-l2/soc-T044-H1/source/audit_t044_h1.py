@@ -132,6 +132,7 @@ def snapshot(path):
         }
     counts = Counter(v['master'] for v in insts.values())
     out = {'source_sha256': hashlib.sha256(Path(path).read_bytes()).hexdigest(),
+           'dbu_per_micron': block.getDbUnitsPerMicron(),
            'instances': insts, 'nets': nets, 'die': box(block.getDieArea()),
            'counts': {'instances': len(insts), 'nets': len(nets),
                       'diodes': sum(c for m, c in counts.items() if '__diode_' in m),
@@ -158,11 +159,11 @@ def graph(before, targets):
     return anchors, drivers, loads
 
 
-def audit(before, after, targets, mode, seeds=None):
+def audit(before, after, targets, mode, seeds=None, round_before=None):
     anchors, drivers, _ = graph(before, targets)
     ai, bi = before['instances'], after['instances']
     an, bn = before['nets'], after['nets']
-    errors, changes = [], {}
+    errors, changes, displacements = [], {}, {}
     init = mode == 'init'
     restored = mode == 'restored'
     for name, old in ai.items():
@@ -275,15 +276,40 @@ def audit(before, after, targets, mode, seeds=None):
                 errors.append(['new_power_missing', name, p])
             elif v['type'] in ('POWER','GROUND') and an[v['net']]['type']!=v['type']:
                 errors.append(['new_power_polarity_wrong',name,p])
-        if seeds and name in seeds['instances']:
-            seed = seeds['instances'][name]['location']
-            if any(abs(a-b) > 225000 for a,b in zip(seed,bi[name]['location'])):
-                errors.append(['new_displacement_exceeded', name])
+        # Every new signal cell, including antenna diodes, needs a seed taken
+        # BEFORE its own legalizer. A post-legalize diode position is no seed.
+        if signal_pins and mode not in ('init','repair'):
+            if seeds is None or name not in seeds['instances']:
+                errors.append(['missing_prelegalize_seed',name])
+            elif (not isinstance(seeds.get('dbu_per_micron'),int)
+                  or seeds['dbu_per_micron']<=0
+                  or seeds['dbu_per_micron']!=after.get('dbu_per_micron')):
+                errors.append(['missing_or_mismatched_seed_units',name])
+            else:
+                seed=seeds['instances'][name]['location']
+                delta=[a-b for a,b in zip(bi[name]['location'],seed)]
+                displacements[name]={'seed_dbu':seed,'location_dbu':bi[name]['location'],
+                                     'delta_dbu':delta,'seed_source_sha256':seeds['source_sha256']}
+                if len(delta)!=2 or any(abs(d)>225*seeds['dbu_per_micron'] for d in delta):
+                    errors.append(['new_displacement_exceeded',name])
+        if round_before and name in round_before['instances']:
+            prior=round_before['instances'][name]
+            if prior['status'] in ('FIRM','LOCKED'):
+                for key in ('master','location','origin','orient','bbox','pins'):
+                    if prior[key]!=bi[name][key]:
+                        errors.append(['previous_new_fixed_cell_changed',name,key])
     if mode == 'pre-drt':
+        if round_before is None:
+            errors.append(['missing_round_before'])
+        # d42 remains the scope/placement reference. The topology and wire
+        # reference is the snapshot immediately before THIS mutation only.
+        rn=round_before['nets'] if round_before else {}
         for name in allowed:
-            if name in an and bn[name]['terms'] != an[name]['terms'] and bn[name]['wire'] is not None:
-                errors.append(['stale_split_wire', name])
-            if len(bn[name]['terms']) > 1 and (name not in an or bn[name]['terms'] != an[name]['terms']):
+            topology_changed=(name not in rn or any(bn[name][k]!=rn[name][k] for k in ('terms','ports')))
+            if name in rn and topology_changed and bn[name]['wire'] is not None:
+                errors.append(['stale_split_wire',name,{'round_before_wire':rn[name]['wire'],
+                                                     'current_wire':bn[name]['wire']}])
+            if len(bn[name]['terms']) > 1 and topology_changed:
                 if not bn[name]['guides']:
                     errors.append(['missing_new_guides', name])
                 for i,p in bn[name]['terms']:
@@ -318,6 +344,8 @@ def audit(before, after, targets, mode, seeds=None):
     result = {'mode':mode, 'passed':not errors, 'errors':errors,
               'counts':after['counts'], 'changed_nets':changes,
               'new_instances':sorted(added), 'allowed_target_descendants':sorted(allowed),
+              'new_signal_displacements':displacements,
+              'round_before_sha256':round_before['source_sha256'] if round_before else None,
               'outside_target_changed':sum(n not in targets and an[n]['type'] not in ('POWER','GROUND') for n in changes),
               'clock_changed':sum(an[n]['type']=='CLOCK' for n in changes)}
     return result
@@ -333,6 +361,7 @@ def main():
     p.add_argument('odb',type=Path);p.add_argument('output',type=Path)
     p.add_argument('--before',type=Path);p.add_argument('--mode',default='init')
     p.add_argument('--seeds',type=Path)
+    p.add_argument('--round-before',type=Path)
     args=p.parse_args()
     data=snapshot(args.odb)
     with gzip.open(str(args.output)+'.json.gz','wt') as f:
@@ -342,7 +371,8 @@ def main():
     assert len(mapped)==len(data['nets']), 'Non-bijective name normalization'
     targets={mapped[n] for n in targets0}
     if args.before:
-        result=audit(read(args.before),data,targets,args.mode,read(args.seeds) if args.seeds else None)
+        result=audit(read(args.before),data,targets,args.mode,read(args.seeds) if args.seeds else None,
+                     read(args.round_before) if args.round_before else None)
         legacy=json.loads((Path(__file__).resolve().parents[1]/'preflight/legacy221.json').read_text())
         assert len(legacy)==221 and not (set(legacy)&targets)
         result['legacy221_total']=len(legacy)

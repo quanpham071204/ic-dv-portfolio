@@ -36,17 +36,24 @@ proc h1_restore {} {
         }
     }
 }
-proc h1_audit {label mode {seeds {}}} {
+proc h1_audit {label mode {seeds {}} {round_before {}}} {
     global h1_source h1_before
     set path $::env(STEP_DIR)/$label
     write_db $path.odb
     set args [list openroad -exit -python $h1_source/audit_t044_h1.py $path.odb $path --before $h1_before --mode $mode]
     if {$seeds ne {}} {lappend args --seeds $seeds}
+    if {$round_before ne {}} {lappend args --round-before $round_before}
     set log [open $path-audit.log w]
     set code [catch {exec {*}$args >@ $log 2>@ $log} why]
     close $log
     if {$code} {error "H1_GATE_FAIL $label: $why"}
     puts "H1_GATE_PASS $label"
+}
+proc h1_require_antenna_seeds {} {
+    # The pinned public repair_antennas call inserts AND legalizes internally.
+    # There is no approved pre-legalize seed callback in this implementation.
+    # Do not run it and then mislabel the returned position as a seed.
+    error "H1_B3_UNIMPLEMENTED: antenna diode pre-legalize seeds unavailable through the approved public API; coordinator resolution and C7 re-review required"
 }
 proc h1_check_antenna {label} {
     puts "%OL_CREATE_REPORT antenna-$label.rpt"
@@ -116,6 +123,7 @@ set result [catch {
     set annotation $::env(STEP_DIR)/annotation-after-estimate.rpt
     report_parasitic_annotation -report_unannotated > $annotation
     exec python3 $h1_source/check_annotation_t044_h1.py $annotation
+    h1_audit before-repair repair
     puts "H1_REPAIR_BEGIN ONE_CALL MARGINS_40_40 LENGTH_0"
     repair_design -max_wire_length 0 -slew_margin 40 -cap_margin 40 -verbose
     puts "H1_REPAIR_END"
@@ -126,7 +134,7 @@ set result [catch {
     h1_audit placement placement $::env(STEP_DIR)/repair.json.gz
     global_route -end_incremental -allow_congestion -verbose
     set_global_connections
-    h1_audit pre-drt pre-drt $::env(STEP_DIR)/repair.json.gz
+    h1_audit pre-drt pre-drt $::env(STEP_DIR)/repair.json.gz $::env(STEP_DIR)/before-repair.json.gz
     h1_route primary
     set_global_connections
     h1_audit post-drt post-drt $::env(STEP_DIR)/repair.json.gz
@@ -136,21 +144,23 @@ set result [catch {
         foreach i [[ord::get_db_block] getInsts] {
             if {![dict exists $h1_status [$i getName]] && [$i getPlacementStatus] eq {PLACED}} {$i setPlacementStatus FIRM}
         }
+        h1_audit antenna-before-$round antenna $::env(STEP_DIR)/repair.json.gz
+        h1_require_antenna_seeds
         repair_antennas $diode -iterations 1 -ratio_margin 0
         check_placement -verbose
         set_global_connections
-        h1_audit antenna-pre-drt-$round pre-drt
+        h1_audit antenna-pre-drt-$round pre-drt $::env(STEP_DIR)/repair.json.gz $::env(STEP_DIR)/antenna-before-$round.json.gz
         h1_route antenna-$round
         set_global_connections
-        h1_audit antenna-$round antenna
+        h1_audit antenna-$round antenna $::env(STEP_DIR)/repair.json.gz
         set remaining [h1_check_antenna after-$round]
     }
     if {$remaining != 0} {error "H1 antenna budget exhausted: $remaining"}
-    h1_audit antenna-final antenna
+    h1_audit antenna-final antenna $::env(STEP_DIR)/repair.json.gz
     h1_restore
     check_placement -verbose
     set_global_connections
-    h1_audit restored restored
+    h1_audit restored restored $::env(STEP_DIR)/repair.json.gz
     puts "H1_TECHNICAL_SEQUENCE_COMPLETE"
     write_views
 } reason options]

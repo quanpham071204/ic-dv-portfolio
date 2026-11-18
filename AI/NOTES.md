@@ -182,3 +182,22 @@
 - Không Probe2/full/H2/H3/Magic/push. Các kết quả ứng viên đều CHƯA KIỂM.
 
 - Bộ chuẩn bị T044-H1 đã commit `8c3ee55edf87` (2026-11-18T19:26:32+07:00); không push. Chưa có started hoặc probe mutation vì entry EXPERIMENTS cô lập mục7 còn chờ quyết định tường minh. Sáu selfcheck chạy lại exit0; đã ghi đính chính một câu PASS viết quá sớm khi fixture lỗi. Báo cáo chỉ nối thêm và giữ nguyên112 dòng cũ.
+
+## 2026-11-18 — T044-H1 sửa sau FAIL C7, không chạy thiết kế
+
+- Đồng bộ B1 theo quyết định chấp nhận entry đã có; sửa B2 bằng mốc topology/wire
+  riêng mỗi vòng, giữ d42 làm chuẩn bất biến. N1 so Decimal chính xác đủ54 khóa.
+- B4 thêm cleanup/tín hiệu/xác nhận đúng owner, giữ khóa tới khi container dừng;
+  chỉ kiểm bằng process/signal/file giả trong RAM, không gọi Docker thật.
+- B3 chặn thiếu seed cho mọi cell tín hiệu mới, gồm diode; kiểm units/delta225
+  qua các mốc. API đã duyệt chưa có chụp seed diode trước legalizer nội bộ:
+  ghi CHƯA TRIỂN KHAI và chặn toàn lượt, không miễn diode hoặc tự nhận C7 qua.
+- Regression RAM exit0,26/26 nhóm; AST16file và bash-n qua. N2 tái hiện và ghi
+  rõ giới hạn bbox/lớp/diode, chưa chứng minh pin access. Chi tiết mục9 BAOCAO.
+- Tạo lại manifest, đóng bằng commit cục bộ nhánh đã giao; không push, không
+  started,0probe/0full. Giữ prediction/đề/bản rà/config và269/40/40/0/225/P2.
+  Chưa rà lại C7/chạy binary/RCX/STA/signoff; committer<started còn CHƯA KIỂM.
+- Đính chính nơi commit phiên sửa C7: `git add` ở repo gốc lỗi128 vì `.git`
+  chỉ đọc; không staging/commit được tại đây. Chuẩn bị commit trong bản sao
+  Git độc lập `/tmp/t044-h1-c7-local-commit`, cùng tên nhánh; không sửa metadata
+  repo gốc/không push. Bộ sửa trong repo gốc vẫn chưa commit; xem mục9.6 báo cáo.

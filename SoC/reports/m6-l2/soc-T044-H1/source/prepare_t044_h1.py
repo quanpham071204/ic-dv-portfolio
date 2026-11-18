@@ -8,10 +8,50 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 ROOT=Path(__file__).resolve().parents[5]
 SOC=ROOT/'SoC'
 BASE=SOC/'reports/m6-l2/soc-T044-H1'
+
+
+def refresh_manifest_only():
+ """Rehash prepared evidence without rewriting baseline or invoking EDA tools."""
+ old=json.loads((BASE/'manifest.json').read_text())
+ assert old['parent_sha256']=='0ff64527cc1277c48c93b142cb137458aac6a4ccd8a25c574ec8719850e64cd4'
+ mutable={str(p.relative_to(ROOT)) for p in (BASE/'source').glob('*') if p.is_file()}
+ mutable.update(str((BASE/p).relative_to(ROOT)) for p in ('allocation.json','preparation-commit.json'))
+ mutable.update({'AI/T044-H1-BAOCAO.md','AI/NOTES.md'})
+ decision='AI/T044-H1-RASOAT-DE.md'
+ assert hashlib.sha256((ROOT/decision).read_bytes()).hexdigest()=='91b08b9911c428ea4007fe866b4c00540644bfe565e6d943a5aa45740ef2bc3d', 'Unexpected coordinator decision'
+ mutable.add(decision)
+ refreshed={}
+ for name,wanted in old['files'].items():
+  p=Path(name) if name.startswith('/') else ROOT/name
+  actual=hashlib.sha256(p.read_bytes()).hexdigest()
+  assert name in mutable or actual==wanted, ('Unapproved input change',name)
+  refreshed[name]=actual
+ evidence=mutable|{'AI/T044-H1-RASOAT-CHAY.md','AI/T044-H1-BAOCAO.md','AI/NOTES.md'}
+ for name in sorted(evidence):
+  refreshed[name]=hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
+ parent=next(v for k,v in refreshed.items() if k.endswith('/42-soc-repairantennaspostdrt/soc_top.odb'))
+ assert parent==old['parent_sha256'], 'Physical parent changed'
+ new={**old,'generated':datetime.now(timezone.utc).isoformat(),
+      'preparation_parent_head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+      'refresh_method':'Rehash all existing inputs; reject changes outside corrective scope; no EDA tools',
+      'execution_state':json.loads((BASE/'allocation.json').read_text())['state'],
+      'files':dict(sorted(refreshed.items()))}
+ assert subprocess.check_output(['git','branch','--show-current'],cwd=ROOT,text=True).strip()==old['branch']=='claude/keen-ptolemy-87e1d3'
+ assert not (BASE/'soc-T044-H1-1/started.txt').exists()
+ assert not (BASE/'runtime/runs/soc-T044-H1-1').exists()
+ (BASE/'manifest.json').write_text(json.dumps(new,indent=2)+'\n')
+ print('MANIFEST_REFRESHED',len(refreshed),'files; all old immutable inputs matched; no started')
+
+
+if '--refresh-manifest-only' in sys.argv:
+ refresh_manifest_only()
+ raise SystemExit(0)
+
 REF=SOC/'reports/m6-l2/soc-T043'
 RUN=SOC/'openlane/soc/runs'
 OUT=BASE/'baseline'
@@ -27,7 +67,7 @@ def map_path(s):
  if s.startswith('/work/'):return SOC/s[6:]
  if s.startswith('/pdk/'):return Path.home()/'m6-pdk'/s[5:]
  return None
-for name in ('AGENTS.md','T044-YEUCAU.md','T044-H1-DE-merged.md','T044-H1-RASOAT-DE.md','T044-H1-DE.md','T044-H1-DE-alt.md'):
+for name in ('AGENTS.md','T044-YEUCAU.md','T044-H1-DE-merged.md','T044-H1-RASOAT-DE.md','T044-H1-RASOAT-CHAY.md','T044-H1-DE.md','T044-H1-DE-alt.md','T044-H1-BAOCAO.md','NOTES.md'):
  record(ROOT/'AI'/name)
 for p in (BASE/'source').glob('*'):
  if p.is_file():record(p)
@@ -39,7 +79,7 @@ for p in (REF/'baseline').rglob('*'):
  if p.is_file():record(p)
 for p in (BASE/'preflight').rglob('*'):
  if p.is_file():record(p)
-for name in ('prediction.md','experiments-entry.md','allocation.json','.gitignore','.gitattributes'):
+for name in ('prediction.md','experiments-entry.md','allocation.json','preparation-commit.json','.gitignore','.gitattributes'):
  record(BASE/name)
 record(BASE/'runtime/d42-manifest.json.gz')
 for external,wanted in [
