@@ -161,3 +161,9 @@
 - DB có 44 cell mới, 193 master đổi, buffer +46 (44 mới +2 delay→clkbuf), diode 2499; macro/khuôn giữ nguyên. Không có RCX/STA cuối nên chưa biết điện/hold sau sửa. Dừng KHÔNG ĐẠT, 2/2 probe + 0/4 full, giữ d; không push/runs/log thô>1MB.
 - Image/binary SHA đúng đề, không flow khác; RAM/swap/đĩa đủ. Query config cần State() và tách marker cuối khi so 83 step. Audit cần Python nhúng OpenROAD để có odb; warning ORD-0039 tách khỏi JSON nhưng giữ trong execution log. Git/Docker cần quyền ngoài sandbox; chỉ chạy sau commit thành công.
 - Tự kiểm hồ sơ D4 đã xong. Gọi Codex A CLI rà độc lập bị bộ duyệt tự động từ chối vì khả năng gửi source/log/report ra ngoài. Đã kiểm wrapper dùng tài khoản A/provider OpenAI mặc định, không chọn 9router; đang xin Quân quyền gửi rõ tới OpenAI. Không chạy vòng sửa/flow thêm; Claude duyệt cuối và ghi sổ.
+
+## 2026-11-18 — Tiền kiểm Magic DRC trên GDS T042-d
+
+- Theo yêu cầu trực tiếp, đã đọc AGENTS/L54 và đối chiếu ba hash GDS với `soc-T042/selected.json`: tất cả khớp; GDS cuối `074a42300c44b12fdd857fa53f1349654d1cc2ba8408c5732583a7b10965d289`.
+- `free -g`: 25 GiB RAM, 23 GiB khả dụng; swap 16 GiB còn trống. Docker ps/image ls bị từ chối socket; chạy riêng ps exit 1. Phiên không cho nâng quyền nên chưa có container/Magic/flow nào khởi động. Số lỗi ngoài macro chưa xác định, không báo 0/đạt.
+- Ghi chi tiết lệnh, hash, mẫu RAM/swap và các phần chưa kiểm vào cuối `AI/T042-BAOCAO.md`. Không sửa GDS/config/selected, không commit/push/log lớn; giữ nguyên `soc-T043-G/` có sẵn. Bàn nhóm LOCK trống, không ghi ngoài writable roots.
