@@ -1,0 +1,345 @@
+# T044-H1 — rà độc lập mã chạy theo C7, 2026-11-18
+
+KẾT QUẢ: FAIL C7 — CÓ LỖI CHẶN, CHƯA ĐỦ ĐIỀU KIỆN CHẠY PROBE 1.
+Đối tượng: HEAD `9e7eeba5cfa1f44f24ea78276cb471834935a5a9`, bản source đã commit.
+Chuỗi gọi P2 và bộ tham số chính đúng trên mã; audit vòng antenna và quản lý vòng đời container còn lỗi.
+Allocation/manifest cũng chưa theo quyết định chấp nhận entry và C7 mới nhất.
+Đã kiểm tĩnh và dùng fixture Python trong RAM; không chạy Docker/OpenLane/OpenROAD/STA/Magic.
+Chỉ tạo báo cáo này; không sửa source, allocation, manifest, NOTES, sổ nhóm; không commit/push.
+Không có kết quả điện, placement, route hoặc signoff mới từ phiên rà này.
+
+## 1. Phạm vi và căn cứ
+
+Đã đọc `AI/AGENTS.md`, toàn bộ `AI/T044-H1-DE-merged.md`, đặc biệt mục 4, 5, 7;
+`AI/T044-H1-RASOAT-DE.md`, gồm phần Quyết định của Claude và C7 cuối file.
+Chỉ thị trực tiếp của Quân giới hạn file ghi vào báo cáo này, nên không ghi NOTES/TASKS/LOCK.
+Đã đọc quy tắc nhóm và LOCK hiện trống tại `/mnt/d/Hoc/261/AI/_nhom/`.
+
+Đọc đầy đủ năm file C7, `prepare_t044_h1.py`, cả ba `validate_*.py`.
+Đọc thêm các phụ thuộc audit/annotation/final-audit/collector và hồ sơ có sẵn để
+không kết luận chỉ từ tên hàm: manifest, allocation, bindings, resolved, steps,
+CLI help, preflight validation, target anchors, cha T040 và đối chứng T043/d42.
+Không gọi các script tiền kiểm vì chúng cũng ghi file và/hoặc mở công cụ thiết kế.
+
+Trong phần dưới, tên file nguồn không có tiền tố đều nằm tại
+`SoC/reports/m6-l2/soc-T044-H1/source/`. Số dòng theo bản đã rà.
+“Đúng trên mã” không đồng nghĩa binary đã chạy qua cổng.
+
+## 2. Nguồn đã tra và giới hạn nguồn
+
+| Nguồn | Đã dùng để đối chiếu | Giới hạn |
+|---|---|---|
+| Đề merged mục 4.1–4.3, 5.1, 7; quyết định C1–C7 | Chuỗi, phạm vi, khôi phục, tài nguyên và quyền Probe 1 | Đây là chuẩn yêu cầu, không phải bằng chứng thực thi |
+| `preflight/bindings.json`, `preflight/source-notes.md` | Body Tcl đã lưu của `repair_antennas`, `global_route`, `repair_design`, `detailed_placement`, annotation và check antenna; binding status công khai | Hồ sơ do bên viết tạo; phiên này không tái lấy từ image |
+| `AI/T044-H1-RASOAT-DE.md` mục 2 | Nguồn ghim OpenROAD `edf00dff…`: db.h, DPL, resizer, GRT; phân biệt khóa driver và tải | Đã đọc bản rà trước; không nhận là đã tự tải lại thành công source ghim |
+| [GRT chính thức](https://openroad.readthedocs.io/en/latest/main/src/grt/README.html), [DPL chính thức](https://openroad.readthedocs.io/en/latest/main/src/dpl/README.html) | Giao diện incremental và placement công khai | Bản hiện hành; không dùng engine/cờ mới để suy hành vi binary ghim |
+| [OpenLane openroad.py](https://raw.githubusercontent.com/chipfoundry/openlane2/main/openlane/steps/openroad.py) | Tra đường xử lý metric; có dùng Decimal; phân biệt STA nhiều góc với OpenROADStep | Nhánh main, không chứng minh riêng kiểu metric của 2.3.10; xem nghi vấn N1 |
+| [flock(2)](https://man7.org/linux/man-pages/man2/flock.2.html), [Python fcntl](https://docs.python.org/3/library/fcntl.html), [subprocess](https://docs.python.org/3/library/subprocess.html) | Khóa theo file descriptor, đóng descriptor thì nhả khóa; quản lý tiến trình con phải tường minh | Đối chiếu mã supervisor; không thử giết container thật |
+
+Đã thử tải source OpenROAD đúng commit qua GitHub/raw và OpenLane 2.3.10:
+web trả Cache miss/không truy cập được. Một lần urllib chỉ đọc trong shell lỗi
+DNS `Temporary failure in name resolution`. Không suy “đã đọc source ghim” từ
+link tồn tại hoặc từ ghi chú người viết. Các lỗi Python/điều phối dưới đây được
+xác định trực tiếp từ source cục bộ, yêu cầu và fixture, không phụ thuộc việc
+đoán nhánh C++ chưa đọc lại được.
+
+## 3. Lỗi chặn cần xử lý trước chạy
+
+### B1 — Hồ sơ thực thi chưa theo quyết định mới: runner chắc chắn dừng trước start
+
+Vị trí: `supervise_t044_h1.py:56–62`; `prepare_t044_h1.py:30–31,42–43,138–143`.
+
+`allocation.json` hiện vẫn có `isolated_entry_accepted: false` và trạng thái
+`WAITING_FOR_COORDINATOR_ENTRY_ACCEPTANCE`. Supervisor đòi trường này true ở
+dòng 58, nên không tới `docker run`. Trong khi đó quyết định cuối bản rà đề
+đã CHẤP NHẬN entry cô lập cho đúng `soc-T044-H1-1`. Đây là hồ sơ chưa đồng bộ,
+không phải thiếu một quyết định cần xin lại.
+
+Ngay cả khi chỉ đổi allocation, kiểm hash dòng 60–62 vẫn dừng: manifest được
+tạo `2026-11-18T12:25:09.637500+00:00`, trước bản quyết định/C7 mới.
+
+| File | SHA-256 trong manifest | SHA-256 hiện tại |
+|---|---|---|
+| `AI/T044-H1-RASOAT-DE.md` | `fd782f2452adb7ed3371803d73f5520c0a6b99c52be6e9dbc85698cd87d59355` | `91b08b9911c428ea4007fe866b4c00540644bfe565e6d943a5aa45740ef2bc3d` |
+
+Sửa cần có: bên thực thi cập nhật allocation theo quyết định đã có, tái lập
+manifest sau sửa source/hồ sơ, commit mới trước started và rà lại theo C7.
+Không gỡ kiểm hash/assert để chạy vượt qua. Bản rà này không sửa các file đó.
+
+### B2 — Cổng `stale_split_wire` dùng sai mốc khi vào vòng antenna tiếp theo
+
+Vị trí: `repair_electrical_t044_h1.tcl:39–44,129–145`;
+`audit_t044_h1.py:282–285`.
+
+Mọi `h1_audit`, kể cả `antenna-pre-drt-$round`, đều so với d42 nguyên gốc.
+Điều kiện báo stale là: net gốc thuộc allowed, tập terminal khác d42 và hiện
+còn wire. Điều kiện này hợp lý ở DRT chính, nhưng sau DRT chính, wire trên
+net đã tách là **wire mới vừa route**, không còn là wire của trước khi tách.
+
+Ví dụ Probe 1 tách hai net A/B, DRT chính route xong cả hai; antenna chỉ sửa
+A. B vẫn giữ wire mới hợp lệ, nhưng khác kết nối d42, nên audit trước DRT
+antenna báo `stale_split_wire B` và abort. Tức một vòng antenna cần thiết có
+thể bị chặn bởi net hoàn toàn không bị sửa trong vòng ấy.
+
+Đã chạy đúng thân hàm `audit()` bằng fixture dictionary trong RAM, stub riêng
+hàm lấy đồ thị baseline để thu fixture còn một root (không import odb):
+
+```text
+buffered root after completed primary DRT; post-drt passed=True errors=[]
+same root, fresh wire retained before next antenna DRT;
+pre-drt passed=False errors=[['stale_split_wire', 't']]
+```
+
+Sửa cần có: giữ d42 làm chuẩn bất biến cell/phạm vi; tách chuẩn topology/wire
+ngay trước mutation từng vòng để xác định đúng net vừa đổi kết nối và wire
+cũ của vòng đó. Không xóa toàn bộ wire của các net khác d42 để chiều audit,
+không bỏ cổng stale, không thêm fallback hoặc lượt sửa ngoài đề.
+
+### B3 — Chưa có cổng displacement 225 cho cell sinh trong antenna
+
+Vị trí: `repair_electrical_t044_h1.tcl:123–129,139–153`;
+`audit_t044_h1.py:278–281`; `audit_final_t044_h1.tcl:8–14`.
+
+Seed chỉ được lấy từ `repair.json.gz` sau repair điện. Hai audit placement và
+pre-DRT chính nhận seed này. Các audit trong/sau antenna không truyền seeds;
+audit cuối sau filler lại chỉ dùng `repair.json.gz`. Trong Python, khoảng
+dịch chỉ được kiểm nếu `seeds` tồn tại **và tên cell có trong snapshot đó**.
+Vì thế diode được sinh ở các vòng antenna không bao giờ có seed/kiểm delta
+225; legalizer nội bộ của `repair_antennas` không được đối chiếu bằng audit
+độc lập này. `check_placement` kiểm legal không chứng minh trần displacement.
+
+Mục 5.1 yêu cầu cell mới legal, mỗi trục ≤225; mục 4.1 yêu cầu giữ khóa qua
+mọi legalize và khai trạng thái cell mới. Chưa đủ cổng để nhận tuân thủ ở
+nhánh có diode mới. Đây là thiếu kiểm, **không phải đã đo diode dịch quá225**.
+
+Sửa cần có: hồ sơ seed/delta theo từng cell mới của mỗi vòng, kiểm trước/sau
+legalize tương ứng bằng giao diện công khai. Nếu API đã duyệt không cho lấy
+mốc đó thì báo rõ điểm đề chưa triển khai được để điều phối xử lý trước chạy;
+không tự miễn diode, tăng displacement hay gọi thêm repair để đo.
+
+### B4 — Khóa container không được giữ đúng vòng đời khi supervisor lỗi/bị dừng
+
+Vị trí: `supervise_t044_h1.py:41–42,94–112`.
+
+Nhánh bình thường giữ `fcntl.flock` đúng file chung, tương đương khóa flock
+trên Linux. Tuy nhiên từ `Popen` đến `wait/inspect/rm` không có `try/finally`
+hoặc handler SIGTERM/SIGINT bảo đảm dừng và xác nhận container của chính lượt.
+Nếu chỉ tiến trình supervisor nhận SIGTERM, hoặc có exception trong vòng theo
+dõi, nó thoát và đóng descriptor khóa. Tiến trình docker/daemon không tự bị
+chấm dứt chỉ vì Python cha thoát. Container có thể tiếp tục trong lúc khóa
+đã nhả và theo dõi RAM đã mất; vi phạm C4 “giữ khóa suốt đời container”.
+
+`docker ps` trước start không sửa được trường hợp này. Nó giúp lần supervisor
+khác từ chối, nhưng không bảo vệ một lượt Magic chỉ dựa vào cùng khóa.
+Chưa chạy thử tình huống này bằng container; kết luận dựa mã và cơ chế
+descriptor/process của nguồn đã tra.
+
+Sửa cần có: đường thoát lỗi/tín hiệu giữ khóa đến khi container của mình đã
+dừng và được xác nhận; lưu exit nguyên nhân/finished/inspect dù thất bại.
+Không dừng container của hướng khác, không mở container phụ để kiểm.
+
+## 4. Nghi vấn có thể làm gãy sớm, chưa xác minh đủ trên bản ghim
+
+### N1 — Cổng 54 metric so trực tiếp số có thể khác kiểu Decimal/float
+
+Vị trí: `flow_t044_h1.py:40–45`.
+
+Reference được đọc bằng `json.loads()` mặc định thành float; metric trong
+`state.metrics` được so bằng `!=`, không chuẩn hóa kiểu. Tra nguồn OpenLane
+hiện hành thấy có đường dùng Decimal cho metric; STA nhiều góc có đường
+thu metric riêng, nên **chưa kết luận kiểu thực tế của baseline STA 2.3.10**
+từ riêng OpenROADStep/main.
+
+Đã tái hiện rủi ro bằng đúng dữ liệu reference hiện tại: đọc cùng một JSON
+bằng `parse_float=Decimal` và mặc định thì 18/54 khóa khác nhau, dù chuỗi in
+ra giống nhau. Ví dụ `Decimal('0.22306357392570098')` khác float cùng chữ số.
+Chạy đúng thân `prepare_env()` trích từ AST với state giả Decimal cho kết quả:
+
+```text
+ValueError: Fresh d42 baseline does not match all 54 reference metrics
+```
+
+Đây là fixture Python, không phải đã chạy OpenLane/baseline mới. Cần kiểm
+nguồn parser đúng 2.3.10 hoặc kiểm kiểu từ State đã nạp trong phép đọc đã
+được phép trước mutation; dùng cùng biểu diễn số chính xác ở hai phía,
+không chữa bằng tolerance tùy tiện hay nới ngưỡng. Các `validate_*` hiện
+không gọi `T044H1Repair.prepare_env()` nên không loại được nghi vấn này.
+
+### N2 — Guide-to-pin chỉ là kiểm bbox/lớp gộp, không chứng minh pin access thật
+
+Vị trí: `audit_t044_h1.py:107–118,289–317`.
+
+Snapshot lưu bbox hợp của pin và tập lớp toàn pin, không lưu từng rectangle
+đã transform theo lớp. Guide có thể chạm phần rỗng của bbox, hoặc chạm bbox
+ở một lớp chỉ xuất hiện tại phần geometry khác. Ngoài ra vòng kiểm component
+theo lớp bỏ qua diode ở dòng309–310; diode chỉ còn phép chạm bbox 2D trước đó.
+
+Fixture Python với diode khai chỉ có lớp met5 nhưng guide chỉ met1 vẫn được
+hàm audit nhận PASS nếu bbox chồng nhau. Điều này chứng minh diode không
+được kiểm theo lớp/component ở hàm này; **không chứng minh DRT ghim chắc chắn
+không tạo được đường pin-access/via cho một thiết kế thật như vậy**.
+
+Để đáp ứng câu “guide nối được tới đúng pin” ở mục 5.1, cần đối chiếu từng
+shape/lớp thật cùng quy tắc pin-access của DRT ghim, gồm diode. Chưa tái đọc
+được nguồn DRT ghim nên không gọi đây là một DRT-0218 đã xảy ra, và không
+nhận phép bbox là bằng chứng đã loại hết nguyên nhân DRT-0218 của T043.
+
+## 5. Đối chiếu tuần tự mục 4.3
+
+| Bước yêu cầu | Mã/hồ sơ đã kiểm | Kết luận trong phạm vi chỉ đọc |
+|---|---|---|
+| 1. Nạp mới d42, cấu hình nền, manifest đầy đủ trước sửa | Supervisor70; Tcl2–21,71–104; prepare44–91; audit99–158 | Chọn đúng state stage42, nguồn mount ro. ODB42 băm lại khớp `0ff64527…e64cd4`. Chưa chạy load thực của lượt mới |
+| Khóa PLACED→FIRM, giữ FIRM/LOCKED, lưu từng instance | Tcl73–79,95–98; restore24–37; audit168–189 | Đúng trên mã. Không lấy số hardcode làm tập khóa, không đổi getOrigin/getLocation, không trả hàng loạt về PLACED. Status bất ngờ sẽ dừng |
+| Dont-touch đúng 269 driver và các net ngoài target | Tcl80–103; audit143–158,175–202 | Đúng tập theo manifest hiện có:269 driver, driver∩load=0,0 BTerm;34.727 net ngoài target gồm578 clock. Không khóa cả tải; cờ gốc được lưu/khôi phục riêng |
+| 2. Antenna nền sạch, một call init P2, audit ngay | Tcl104–110; bindings body check/repair | Có check số net=0 và đúng `repair_antennas <diode> -iterations 1 -ratio_margin 0` một lần ngoài loop. Audit init cấm thêm/xóa cell/net và đổi target/protected ngoài status/cờ tạm. 0 pin suy từ checker net sạch, chưa có lần chạy mới |
+| 3. Start incremental, placement RC/estimate, annotation | Tcl8,112–118; check_annotation8–18 | Đúng thứ tự, report redirect đồng bộ rồi kiểm. Không estimate global-routing. Chưa chứng minh annotation thật phủ269 driver |
+| 4. Đúng một repair 40/40 length0, audit trước DPL | Tcl119–123; flow30–39; config197–200 | Có đúng một call, không vòng điện phụ. Snapshot repair lưu seed; verbose giữ log RSZ. Xem N1 trước khi coi flow vào được Tcl |
+| 5. DPL displacement225, check/audit | Tcl124–126; audit278–281; bindings Tcl | Đúng scalar225. Body Tcl đã lưu chia theo site/row bằng số nguyên; seed trước DPL. Audit delta buffer chính có; nhánh antenna thiếu ở B3 |
+| 6. End incremental khi cell cũ còn khóa, cổng trước DRT | Tcl127–130; audit161–323 | Cùng Tcl process/router context; child audit chỉ đọc snapshot không thay context cha. Có cổng lỗi cứng. Stale wire/guide kiểm trước DRT chính; giới hạn N2 và lỗi tái dùng ở B2 |
+| 7a. DRT chính, nguồn/audit, checker | Tcl59–69,130–133 | Một call DRT, seed42; DRT_OPT_ITERS trong resolved=64; lớp min/max kế thừa. Nguồn được nối trước audit. Physical disconnected/TrDRC checker nằm trong flow sau toàn bộ H1, chưa có checker riêng giữa DRT chính và antenna |
+| 7b. Block antenna ≤4 vòng, mỗi vòng một repair/DRT | Tcl134–148 | Đúng trần4 và margin0; chỉ chạy khi remaining>0. Khóa PLACED cell mới trước vòng; check placement và audit trước/sau DRT mỗi vòng. B2/B3 chặn nhánh này; status side effect nội bộ chưa tái xác minh trên binary |
+| 7c. Audit cuối, phục hồi từng instance/cờ, placement/nguồn/neo | Tcl149–155; audit mode restored; final audit | Có audit trước và sau restore; cell cũ phải về đúng status/cờ gốc. Có thêm audit sau filler trước RCX. Không nuốt lỗi để xuất state thành công |
+| 7d. RCX mới ba RC rồi STA mới chín góc | flow60–70; supervisor67–72; preflight steps | Range chỉ từ baseline RCX tới STAPostPNR, có final RCX/STA. Collector còn kiểm đường dẫn SPEF cuối. Chưa chạy RCX/STA ứng viên |
+
+Tái đếm từ **JSON manifest có sẵn**, không tái đo ODB:117.957 instance,
+36.856 PLACED/16 FIRM/81.085 LOCKED;34.998 net gồm34.418 SIGNAL/578 CLOCK/
+1 POWER/1 GROUND;2.499 diode/9.304 buffer. Có đúng269 driver riêng,0 giao
+driver–load,0 BTerm,0 tải có dont-touch gốc; manifest ghi0 dont-touch gốc
+trên mọi instance/net. Đây là kiểm tính nhất quán của hồ sơ, không xác thực
+lại mọi binding/geometry từ DB.
+
+Input config H1 so với input config d chỉ khác flow, bốn biến H1 và rewrite
+đường dẫn RTL/blackbox tương đương. So resolved sau chuẩn hóa tiền tố Volare
+chỉ còn DESIGN_DIR, PDK_ROOT, flow/meta và bốn biến H1. Symlink PDK hiện trỏ
+đúng phiên bản `0fe599b2…54af`. Không thấy đổi macro/clock/margin nền, GRT
+length300/CTS1000. Không kết luận SPEF d42 và stage52 giống nhau: băm ba cặp
+SPEF thực tế khác; prepare ghi riêng cả hai tập và so report/metric, không
+trộn SPEF52 vào ODB42 trong chuỗi P2.
+
+## 6. Tài nguyên, điều cấm và lỗi nhẹ
+
+### Những điều đúng trên đường chạy thông thường
+
+- RAM: `memory()` dòng25–30 dùng MemAvailable và SwapTotal−SwapFree theo
+  byte; điều kiện đúng là **available<1 GiB VÀ swap_used>14 GiB**, không OR.
+  Kiểm trước container, lặp mỗi3 giây; khi chạm ngưỡng gọi stop container
+  chính với grace10 giây và ghi memory_stop. Chưa kiểm thực tế ngưỡng dừng.
+- Supervisor lấy `LOCK_EX|LOCK_NB` trên `~/.openlane.lock` trước kiểm Docker/
+  Magic, giữ object lock tới cuối nhánh thường. Không chỉ tạo file khóa.
+  Từ chối khi docker ps có container hoặc `pgrep -x magic` thấy Magic.
+  Chưa xác minh các runner khác trên máy đều dùng khóa này. Lỗi vòng đời B4
+  vẫn còn; khóa advisory không ngăn tiến trình khác bỏ qua quy ước.
+- Có đúng một câu `docker run` theo invocation chính; các audit chạy process
+  OpenROAD con **trong cùng container**, không phải container thứ hai.
+  Không có `--dockerized` để OpenLane tự tạo container lồng.
+- Có nguyên cờ `--network=none --pull=never --memory=8g`, image ghim digest,
+  `NNA_CTS_OVERLAY=0`, jobs4 và Tcl thread4. SoC mount `/work:ro`, PDK
+  `/pdk:ro`; runtime `/out` ghi. Preflight H1 có mount con rw riêng: đó là
+  output tiền kiểm, nhưng phải ghi nhận ngoại lệ này, không nói mọi mount ro.
+- Tag/range/initial-state cố định Probe1; không có đường Probe2/full trong
+  invocation chính. Không thấy fallback read_guides/write_guides/GRT toàn
+  chip/set_nets_to_route, helper C++ nội bộ, dbWire_destroy, sweep, tăng margin/
+  displacement, vòng sửa hold, sửa RTL/SDC/SPEC hoặc bỏ checker cuối.
+- Lỗi trong Tcl: ghi failure snapshot trước restore chẩn đoán, trả lại lỗi;
+  write_views thành công chỉ nằm sau tất cả audit. Lỗi trong audit con làm
+  exec/catch trả lỗi trước DRT. Khôi phục chỉ các cờ gốc từng object.
+
+### Lỗi nhẹ và thiếu bằng chứng phụ
+
+1. `validate_final_t044_h1.py:7–19` chỉ dùng `info complete`, nghĩa là kiểm
+   Tcl cân bằng/đủ câu về cú pháp ngoài; không kiểm lệnh tồn tại, arity,
+   biến env, namespace hoặc thân lệnh chạy được. Tên thông báo “PARSE_VALID”
+   dễ bị đọc quá mức. Chính JSON có `bodies_executed:false`, nên không lấy
+   kết quả này làm chứng minh P2 hoặc cổng metric đã chạy.
+2. `validate_config_t044_h1.py` chỉ dựng class graph/config và kiểm vị trí
+   step; `validate_t044_h1.py` có query STA chỉ đọc nhưng không thử
+   `T044H1Repair.prepare_env`. Cần ghi đúng giới hạn này trong bàn giao.
+3. `prepare_t044_h1.py:74–85` so từng checks tìm được nhưng không assert tập
+   corner chính xác đủ9; số4536 lấy từ CSV tham chiếu, không tự parse lại
+   mọi checks mới. Dữ liệu hiện có đủ9 theo hồ sơ, nên chưa là lỗi làm lượt
+   hiện tại sai, nhưng tiền kiểm thiếu chặn khi thiếu report về sau.
+4. Khóa displacement trong audit dùng `225000` DBU, chưa lưu/kiểm units trong
+   snapshot. Với Sky130 đang dùng1000 DBU/µm thì đúng; nên khai/kiểm units
+   thay vì coi constant là kiểm độc lập trên mọi DB.
+5. Supervisor kiểm hash sau chạy nhưng chỉ ghi `unchanged:false`, không
+   nâng exit lên FAIL (`supervise:117–125`); collector chưa gắn trường này
+   vào cổng. Đường thường dùng nguồn ro trong container, nhưng thay đổi từ
+   host vẫn cần được phản ánh ở kết luận, không chỉ ở file telemetry.
+6. `collect_t044_h1.py:115–116` có thể ghi technical_sequence_complete khi
+   chỉ thấy marker và chưa có failed gate, không kiểm đủ tập gate bắt buộc;
+   cũng không tự chạy từ wrapper. Collector kiểm rc/STA riêng khi chấm cuối,
+   nên không gọi marker này là PASS cổng toàn probe. Bên chạy phải gọi
+   collector sau khi đã lưu mã thoát gốc, kể cả khi flow fail.
+7. Sau primary DRT, audit Python kiểm đồ thị logic/kết nối nguồn, không thay
+   checker disconnected vật lý hoặc DRC. Flow có TrDRC/disconnected sau
+   toàn H1, còn mục4.3 bước7 mô tả checker trước block antenna. Cần làm rõ
+   mốc kiểm giữa vòng, không suy DRT không throw là DRC0/disconnected0.
+
+## 7. Đã kiểm và chưa kiểm
+
+### Đã kiểm trực tiếp trong phiên
+
+- Đọc mã và đối chiếu từng bước, status từng instance, dont-touch,
+  restoration, nguồn, anchors, guide/wire, cổng trước DRT/sau antenna,
+  số call, tham số và giới hạn runtime như trên.
+- Python AST parse đủ15 file `.py` trong source; `bash -n run_t044_h1.sh`
+  qua. Không import/chạy module flow/supervisor/prepare/validate/selfcheck.
+- Fixture Python thuần trong RAM tái hiện B2, rủi ro N1 và giới hạn N2;
+  không sửa ODB, không gọi init/repair/place/route, không ghi fixture ra file.
+  Đây là kiểm phần mềm audit, không tính probe thiết kế.
+- Băm ODB42 hiện có khớp hash cha; băm source đối chiếu manifest: đủ21 file
+  nguồn thường khớp. Manifest có1263 mục; phiên này không tái băm hết1263.
+  Xác nhận hash bản quyết định lệch, allocation còn false; lúc rà chưa có
+  `soc-T044-H1-1/started.txt` hoặc runtime/runs tag đó.
+- Đối chiếu config input/resolved và symlink PDK; tái đếm JSON manifest như
+  mục5. Không nhận số từ manifest là phép đo OpenROAD mới.
+- Tra nguồn công khai, nêu rõ nguồn main/latest và source ghim không tải
+  lại được. Không gọi Docker, kể cả docker ps/info/inspect, trong phiên này.
+
+### Chưa kiểm
+
+- Kiểu metric/parser thực tế của OpenLane2.3.10 (N1); body/check return của
+  mọi helper trong image; side effect status của antenna nội bộ trên đúng
+  binary. ELF/bindings mới chưa tái xác minh; chỉ đọc hồ sơ trước.
+- Toàn chuỗi P2 no-op trên d42, router giữ context/dirty nets thực, đủ
+  annotation, repair thực, seed/legalize đồng thời trong225, nguồn/pin
+  access/wire/via/guide/parity/clock trên DB sau sửa, DRT hoàn tất.
+- Đường antenna có diode mới; RCX ba RC/STA chín góc mới, slew/cap/ratio,
+  setup/hold, số buffer/diode ứng viên và mọi dự đoán mục5.2.
+- Tài nguyên/container/lock thực của lượt mới, dừng C5, cleanup tín hiệu,
+  lịch toàn máy/không chồng Magic, OOM hoặc ngân sách toàn T044.
+- KLayout/LVS/Magic trên ứng viên. Không có trạng thái signoff H1 nào
+  được nâng từ báo cáo này; các phần sau điểm gãy tương lai phải CHƯA KIỂM.
+
+## 8. Dấu vết và bàn giao
+
+| Đầu vào | SHA-256 lúc rà |
+|---|---|
+| `AI/AGENTS.md` | `f603de7c92368f5d61af43c25d7b0b5aebf3e15ce7558a2e247858e6fa6f6bd7` |
+| `AI/T044-H1-DE-merged.md` | `51545a34efdae38e1ae81f7be92e06b1cc5d83a15153545e8ed5d3495f80c405` |
+| `AI/T044-H1-RASOAT-DE.md` | `91b08b9911c428ea4007fe866b4c00540644bfe565e6d943a5aa45740ef2bc3d` |
+| `repair_electrical_t044_h1.tcl` | `d538a3069699792c195e8b69592772513ec0c5d4b0b4e76e5fe79c4b5987d563` |
+| `supervise_t044_h1.py` | `c3e2391646150e1bb540758196cc58611dfeeaa40cfbbb848a881664df47b5e2` |
+| `run_t044_h1.sh` | `4def7c7e98e978826b75d67b0d4366a10f5fc06be9fe6bc6aa44af6172f67762` |
+| `flow_t044_h1.py` | `a8bb7680ba9f349c61fd94f6f0b1455ff12b83e0a6018c1470c32de86098a093` |
+| `config-T044-H1-1.json` | `7c9d0fd59835502b21c8bd83bc2804b0161d48cc392bd28af9bb25cd50ea5de2` |
+| `prepare_t044_h1.py` | `23ef63e4ab9427ce490de409c6baa6b2babaec069ab05552b2acc9cb9aaf82ed` |
+| `validate_t044_h1.py` | `fb1c6760092ab22f0ae06d234e548591ef0f1e2a3bca4be9d77f8510073c1187` |
+| `validate_config_t044_h1.py` | `3a5362b9f28cf85a654ef6f72c94b9cad0e37275566e0ab2d43268ffe52fcbdc` |
+| `validate_final_t044_h1.py` | `db4e62863ee449d1d272795d19869e7ef7e90c6795b843f030f41477d7ccc0a5` |
+| `audit_t044_h1.py` | `41cf0785a8708472402a35215003e2cd92cc61b69e85861cd714354df7c78ebc` |
+| runtime/d42-manifest.json.gz | `3237b51676e076aac6541cdc1179d8abf29aa72792b5fc0fdde7df577a6c2920` |
+| ODB42 cha | `0ff64527cc1277c48c93b142cb137458aac6a4ccd8a25c574ec8719850e64cd4` |
+
+Đầu phiên git không có thay đổi tracked; đã có các untracked của T042 Magic
+và `soc-T043-G/`. Không đụng các file đó. File mới của phiên này chỉ là
+`AI/T044-H1-RASOAT-CHAY.md`; kiểm lại phạm vi/hash sau khi ghi.
+
+Kiểm cuối sau ghi: `git diff --check` sạch; không có diff tracked/staged,
+HEAD giữ nguyên. Đủ21 file source thường vẫn khớp hash manifest; status chỉ
+thêm báo cáo này so với danh sách untracked đầu phiên. Báo cáo không có
+trailing whitespace hoặc dấu xung đột merge.
+
+Theo C7, bên thực thi phải sửa các chặn, xử lý/xác minh các nghi vấn nêu
+riêng, commit mới trước started và được rà lại. Không chạy thử để “xem có
+gãy không” khi C7 chưa qua; không dùng Probe2/full để bù lỗi chuẩn bị.
