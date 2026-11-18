@@ -236,3 +236,32 @@ Trình tự hợp nhất đề nghị, vẫn giữ tối đa hai probe H1:
 Lệnh kiểm chủ yếu: `cat`/`nl`/`sed`/`rg` để đọc nguồn; Python `csv`, `json`, `re`, `hashlib` để đếm và đối chiếu các file có sẵn; `git status --short`, `git log -1`; web tra các đường dẫn nguồn công khai ở mục 2. Không gọi runner/test/flow. Lệnh Docker duy nhất là kiểm danh sách container và thất bại trước khi có thể đọc trạng thái daemon. Một lần thử đọc nguồn bằng urllib trong shell thất bại DNS; đã dùng web để tra nguồn, không lưu file tải về.
 
 Kiểm phạm vi sau khi ghi: `git diff --stat` và `git diff --check` không có thay đổi tracked; `git status --short` chỉ thêm `AI/T044-H1-RASOAT-DE.md` so với trạng thái đầu phiên. Năm hash đầu vào trong bảng trên giữ nguyên. Kiểm riêng file rà untracked không có khoảng trắng cuối dòng hoặc dấu xung đột merge. Không chạy test thiết kế vì đây chỉ là rà tài liệu.
+
+## Quyết định của Claude, 2026-11-18
+
+**DUYỆT CÓ ĐIỀU KIỆN: chỉ Probe 1 của `AI/T044-H1-DE-merged.md` (một probe, không full).**
+Căn cứ: đọc mục 4.3 (chuỗi P2) và mục 5.2 (dự báo Probe 1) của đề hợp nhất, tóm tắt F1–F10
+trong bản rà này và mục 6 của nó. Chưa đọc kỹ mục 3, 6, 7, 8, 9 của đề hợp nhất;
+điều kiện C1 bù phần đó. Đây là duyệt đề, không phải kết quả.
+
+Điều kiện, thiếu một điều thì không chạy:
+- C1. Người thực hiện đọc toàn bộ đề hợp nhất và các mục F1–F10 trước, ghi vào báo cáo mục
+  nào đề hợp nhất chưa trả lời; nếu gặp mâu thuẫn trong đề thì dừng và báo Quân, không tự chọn.
+- C2. Commit cục bộ (không push) gồm runner, config, manifest, bảng dự báo số và hash cha,
+  với committer time trước `started` của lượt chạy (như D4); không có commit này thì không chạy.
+- C3. Probe 1 dùng đúng chuỗi mục 4.3, một cơ chế khởi tạo; không đổi sang `write_guides`,
+  `read_guides`, GRT toàn chip hay chấp nhận collateral giữa lượt. Gãy ở bước nào thì dừng ở đó,
+  mọi số phía sau ghi CHƯA KIỂM, không gán 0.
+- C4. Tài nguyên: một flow/probe một lúc, container `--network=none --pull=never --memory=8g`,
+  nguồn `:ro`; khóa `flock ~/.openlane.lock`; không chạy cùng Magic; không mở container thứ hai.
+- C5. Dừng ngay và báo nếu: RAM khả dụng dưới 1 GiB **và** swap đã dùng trên 14 GiB (ngưỡng
+  này thay cho ngưỡng cũ của lượt Magic, xem báo cáo T042 mục Magic), hoặc cổng audit trước DRT
+  không qua.
+- C6. Không dùng Probe 2 cho đến khi Claude đọc kết quả Probe 1.
+
+**Không duyệt ở đây:** flow đầy đủ, bất kỳ probe thứ hai nào, H2 (kỳ vọng tối đa bớt 1 chân mỗi
+loại theo chính dự đoán của đề, không đáng một lượt full), H3 (còn hai chặn trùng với chuỗi
+khởi tạo guide của H1; chỉ xem xét sau khi Probe 1 cho biết chuỗi này chạy được hay không).
+
+Kỳ vọng thực tế (ghi để không đọc kết quả sai): dự báo thành công của Probe 1 chỉ giảm khoảng
+1–10% số chân ở `max_ss`; (e) cần về 0. Probe 1 là phép thử cơ chế, không phải đường tới (e).
