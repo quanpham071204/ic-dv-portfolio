@@ -343,3 +343,179 @@ trailing whitespace hoặc dấu xung đột merge.
 Theo C7, bên thực thi phải sửa các chặn, xử lý/xác minh các nghi vấn nêu
 riêng, commit mới trước started và được rà lại. Không chạy thử để “xem có
 gãy không” khi C7 chưa qua; không dùng Probe2/full để bù lỗi chuẩn bị.
+
+## Rà lại sau sửa
+
+Ngày 2026-11-18; HEAD được rà: `936ef97` (sau `84ecaa2` và quyết định B3).
+KẾT QUẢ: **FAIL C7 — còn một lỗi chặn mới ở quy trình refresh manifest (B1-R).**
+B2/B3/B4 và N1 đã xử lý được các ca phần mềm đã nêu trong bản rà trước.
+Regression chạy lại trong RAM: **32/32 nhóm qua**, exit 0; không ghi file tạm thật.
+Chưa chạy Probe 1; không Docker/OpenLane/OpenROAD/Magic, không commit/push.
+Phần cũ phía trên giữ nguyên từng byte; phiên này chỉ nối thêm mục này.
+
+### Phạm vi và chuẩn quyết định
+
+Đã đọc `AI/AGENTS.md`, đề merged mục 4, 5, 7, toàn bộ bản rà đề gồm C7 và
+Quyết định về B3 cuối file, bản rà chạy cũ và báo cáo mục 9–10. Đã đọc quy tắc
+nhóm/TASKS/LOCK tại `/mnt/d/Hoc/261/AI/_nhom/`; LOCK trống. Chỉ thị trực tiếp
+của Quân chỉ cho ghi báo cáo này, nên không ghi NOTES, TASKS, LOCK hoặc file khác.
+
+Đối chiếu diff `git diff 690a8a6 936ef97 -- SoC/reports/m6-l2/soc-T044-H1 AI`,
+tập trung source sửa ở hai commit `84ecaa2`, `936ef97` và allocation/manifest.
+Đọc ngữ cảnh gọi để kiểm các nhánh đã sửa; không mở một lượt rà thiết kế mới.
+`run_t044_h1.sh`, config và prediction không đổi trong diff này. Không tra lại
+source online hoặc nhận hồ sơ source/binding cũ là phép xác minh binary mới.
+
+### B1 — allocation đã đồng bộ; B1-R là lỗi chặn mới khi cập nhật bản rà
+
+Trước khi nối mục này, đã băm lại **1.269/1.269** mục trong manifest hiện tại:
+không thiếu file, không lệch hash (tổng byte đầu vào 1.009.483.157).
+Hash quyết định đã đúng bản B3 hiện tại; hash ODB cha vẫn là
+`0ff64527cc1277c48c93b142cb137458aac6a4ccd8a25c574ec8719850e64cd4`.
+`isolated_entry_accepted=true`, quyền chỉ Probe 1 đúng quyết định đã có.
+Allocation còn chặn rà độc lập C7; đây là chặn có chủ đích của bên viết, không
+phải một lần thiếu quyền entry nữa. Không được tự gỡ chặn đó khi kết luận này FAIL.
+
+**B1-R (mới): `prepare_t044_h1.py:22–36` không cho refresh sau bản rà bắt buộc.**
+`AI/T044-H1-RASOAT-CHAY.md` đã nằm trong `old['files']`, nhưng không nằm trong
+`mutable` ở dòng 22–27. Nó chỉ được đưa vào `evidence` ở dòng 34, sau vòng
+kiểm bất biến. Vì vậy, ngay khi Codex B nối kết luận C7 theo đúng yêu cầu,
+`--refresh-manifest-only` dừng ở dòng 32, chưa tới phần băm lại evidence.
+
+Đã trích **nguyên hàm thật** bằng AST, dùng manifest/file hiện tại, chỉ thay
+byte đọc của bản rà bằng bản cũ cộng một đoạn nối thêm trong RAM. Cấm mọi
+ghi manifest và gọi subprocess. Kết quả tái hiện:
+
+```text
+REFRESH_AFTER_REQUIRED_REVIEW_APPEND:
+AssertionError(('Unapproved input change', 'AI/T044-H1-RASOAT-CHAY.md'))
+NO_MANIFEST_WRITE_OR_SUBPROCESS
+```
+
+Đây là lỗi của đường refresh mới thêm trong `84ecaa2`, không nằm trong 32
+nhóm regression hiện có. Sau khi báo cáo này được nối thật, hash báo cáo
+trong manifest sẽ cũ; ngay cả khi một bản rà sau kết luận PASS và allocation
+được cập nhật đúng, đường refresh hiện tại vẫn từ chối. Supervisor giữ kiểm
+hash ở `supervise_t044_h1.py:186–189`, nên không được chạy với manifest cũ.
+Không kết luận rằng không thể tạo manifest đúng bằng bất kỳ cách nào; lỗi
+chặn nằm ở đường cập nhật chỉ băm lại, không tái viết baseline đã bàn giao.
+
+**Cần sửa trước chạy:** hỗ trợ cập nhật phần nối thêm của bản rà độc lập đúng
+phạm vi trong đường refresh; giữ kiểm các input bất biến khác, không bỏ hash
+bản rà khỏi manifest và không bỏ assert để vượt cổng. Sau đó tạo lại manifest,
+commit bộ sửa/hồ sơ, rà lại C7. Phiên này không sửa source hoặc manifest hộ.
+Việc manifest lệch sau chính lần nối báo cáo này được ghi rõ, không gọi nó là
+một hash đã lệch từ trước phiên rà.
+
+### B2 — mốc topology/wire theo vòng: qua kiểm phần mềm
+
+`repair_electrical_t044_h1.tcl:129,140,150,155` chụp `before-repair` cho lần
+repair điện và `antenna-before-$round` cho từng vòng antenna, rồi truyền đúng
+`--round-before` vào pre-DRT. `audit_t044_h1.py:334–376` dùng mốc vòng cho
+terminal/port và wire; d42 vẫn là chuẩn bất biến cell/phạm vi/clock/nguồn/neo.
+Không có lệnh xóa wire để làm đẹp kết quả audit.
+
+Đã chạy lại hàm `audit()` thật, không thay `graph()`, bằng fixture 269 root
+trong RAM của regression: A=`t0`, B=`t1` đều đã tách qua buffer, DRT chính
+đã cho wire mới trên cả root và leaf. Vòng antenna chỉ thêm diode trên A,
+bỏ wire của A; B giữ `fresh-primary-wire-t1`. Pre-DRT **PASS**. Giữ wire ở
+A vừa đổi topology thì bị `stale_split_wire`; stale ở repair chính vẫn bị
+chặn; thiếu mốc vòng bị `missing_round_before`. Đổi hướng cell cũ hoặc wire
+clock ngoài target vẫn bị chặn theo d42. Lỗi B2 cũ không còn tái hiện ở ca này.
+
+### B3 — miễn riêng diode antenna và giữ năm điểm: qua kiểm phần mềm
+
+Điểm miễn chỉ cấp cho diode được quan sát sinh giữa hai snapshot của chính
+vòng antenna; sổ lưu tên/round/master, chỉ ghi đăng ký khi audit PASS.
+Diode mới không đăng ký hoặc xuất hiện trong seed repair điện vẫn FAIL.
+Không lấy vị trí sau legalize làm seed giả. Tcl yêu cầu seed buffer và sổ diode
+còn tồn tại; audit cuối sau filler cũng yêu cầu duy nhất hai hồ sơ này.
+
+| Điểm phải giữ | Mã và kết quả đã kiểm |
+|---|---|
+| 1. Cell cũ bất biến | Audit d42 vẫn kiểm master/location/origin/orient/bbox/pin/status/cờ. Fixture đổi riêng master, location, orient, status ở pre-DRT, antenna và restored đều bị chặn, kể cả diode cũ và cell vốn FIRM/LOCKED. Khôi phục status theo từng instance vẫn giữ. |
+| 2. Placement hợp lệ mỗi vòng và cuối | `check_placement` sau repair antenna, sau DRT từng vòng, sau restore và sau filler. Chạy thân Tcl thật bằng libtcl host với lệnh EDA giả: hai vòng đi qua đủ sáu mốc trong repair; lỗi từng mốc đều ngăn marker hoàn tất. Audit cuối sau filler cũng dừng khi stub placement báo lỗi. Chưa chứng minh placement thật. |
+| 3. Tổng diode ≤2.587; không xóa/resize diode cũ | Đếm lại từ master từng instance, không tin `counts` cũ. Fixture 2.587 qua, 2.588 FAIL; xóa/resize diode d42 hoặc diode đã đăng ký từ vòng trước đều FAIL. |
+| 4. Vị trí cuối từng diode mới mỗi vòng | `antenna-$round.json` chứa tên, round sinh, master, `location_dbu`, orient/status, kèm DBU/µm và hash sổ. Fixture hai vòng giữ đủ cả diode vòng trước lẫn diode mới vòng sau, đúng vị trí/round. CLI thật với ODB reader giả lưu/đọc sổ đúng; thiếu sổ hoặc gate FAIL không được đăng ký thành công. |
+| 5. Buffer repair_design vẫn delta ≤225 µm | Seed `repair.json.gz` được truyền qua placement, các audit antenna, restored và final sau filler. Thiếu seed/units FAIL. ±225000 DBU qua, ±225001 DBU FAIL trên cả hai trục với fixture 1000 DBU/µm. Mã dùng `225 * dbu_per_micron`, không còn hằng DBU ngầm. Cell mới đã FIRM bị đổi hình học ở vòng kế cũng bị chặn. |
+
+Audit và collector đều ghi **“delta diode: không kiểm, đã miễn theo quyết định”**.
+B3 không còn bị coi là thiếu triển khai seed diode sau quyết định miễn của
+Claude. Phạm vi chỉ `soc-T044-H1-1`; không suy điểm miễn sang Probe 2/full/H2/H3.
+Chưa có diode thực để nhận xét dịch bất thường; nếu probe gặp hiện tượng đó
+phải ghi nguyên trạng, không dùng quyết định miễn để biện minh.
+
+### B4 — vòng đời container: qua kiểm mã và tình huống giả
+
+`supervise_t044_h1.py:35–152` có try/finally, handler SIGTERM/SIGINT và owner
+UUID trên cả tên/label. Cleanup chỉ stop/rm ID sau kiểm owner; không suy lỗi
+inspect là container đã mất. Nhánh đang create/chờ start đợi docker client,
+không coi `Running=false, Status=created` là đã kết thúc. Inspect/stop lỗi thì
+giữ vòng xác nhận, chưa trả về caller. `main():168–169,221` còn giữ descriptor
+flock trong suốt lời gọi; không có đường unlock trước khi hàm xác nhận dừng.
+
+Đã chạy lại 11 ca giả: bình thường, monitor lỗi, SIGTERM, SIGINT, C5 memory,
+inspect lỗi, đua create, chờ start, nhầm owner tạm thời, stop timeout và Popen
+lỗi. Tất cả xác nhận dừng/không tồn tại trước khi trả về; chỉ stop/rm OWNED_ID;
+lỗi/tín hiệu cho exit supervisor khác 0 và còn exit gốc/finished/inspect.
+Đây là kiểm code với process/signal/file giả, chưa là phép thử flock/container
+thật. SIGKILL hoặc mất máy vẫn ngoài khả năng handler Python như đã khai.
+
+### N1 và giới hạn cũ N2
+
+`flow_t044_h1.py:41–56` đọc reference bằng Decimal và chuẩn hóa số hai phía
+qua `Decimal(str(value))`, so chính xác đủ 54 khóa, không tolerance.
+Thân `prepare_env()` thật (trích AST, superclass/Path giả) qua cả input float
+và Decimal; 108 ca thay đổi 10^-24 ở từng khóa đều bị chặn. Thiếu khóa,
+None/bool/chuỗi/NaN/Infinity đều bị chặn. Rủi ro Decimal/float N1 cũ đã xử lý
+ở phạm vi này; chưa nạp State thực bằng OpenLane ghim.
+
+N2 vẫn giữ nguyên: pin là bbox hợp/tập lớp; diode bị bỏ qua khi xét component
+theo lớp. Ca diode chỉ met5, guide met1 vẫn PASS trong regression. Đây là giới
+hạn kiểm guide đã nêu trước, chưa là bằng chứng pin access đúng hoặc sai trên
+DRT thực. Quyết định B3 chỉ miễn delta diode, không miễn pin access. Không nâng
+N2 thành lỗi DRT đã xảy ra, cũng không dùng regression để nhận đã giải quyết nó.
+
+### Đã kiểm và chưa kiểm
+
+**Đã kiểm:**
+
+- Đọc tài liệu/quyết định/diff nêu trên; kiểm đủ B1–B4/N1 và từng điểm giữ lại
+  của B3. Không còn tái hiện các lỗi chặn cũ B2/B3/B4 trong các ca đã kiểm;
+  B1 cũ đã đồng bộ entry/hash đầu phiên nhưng phát sinh B1-R ở bước refresh.
+- `python3 -B` thực thi nguyên source `regression_t044_h1.py` bằng `exec(compile(...))`,
+  với adapter `TemporaryDirectory/open/Path` chuyển khối CLI sang 13 file ảo
+  trong RAM (kể cả gzip). Không sửa source test, không bỏ khối test. Audit hook
+  từ chối ghi file thật, mkdir/remove/rename và khởi chạy subprocess thật.
+  **Exit 0, 32/32 nhóm true**; không chạy trực tiếp chế độ mặc định vì khối
+  TemporaryDirectory của nó vốn ghi file tạm, trái giới hạn phiên này.
+- Fixture riêng của nguyên hàm refresh bằng AST tái hiện B1-R trước mọi ghi
+  manifest/subprocess. Regression 32 nhóm chưa bao phủ chuyển tiếp này.
+- Băm đủ manifest trước khi nối báo cáo; AST parse 6 file Python được sửa;
+  `bash -n run_t044_h1.sh` exit 0. Cấu hình vẫn 269 target, margin 40/40,
+  length 0, displacement 225, một chuỗi P2 và trần bốn vòng antenna bổ sung.
+- HEAD vẫn `936ef97`; không có started hoặc runtime/runs tag Probe 1.
+  Committer time `84ecaa2` là `2026-11-18T21:36:02+07:00`, `936ef97` là
+  `2026-11-18T22:26:31+07:00`. Chưa có started để chấm quan hệ thời gian thật.
+
+**Chưa kiểm:**
+
+- Binary/ELF/binding ghim, router context/P2 no-op, annotation và repair thật;
+  placement/check_placement thực, delta buffer thực, số/vị trí diode thực,
+  nguồn/pin access/DRT/antenna/disconnected/DRC trên ứng viên.
+- RCX ba RC, STA chín góc, slew/cap/ratio/setup/hold, mọi dự báo điện và
+  KLayout/LVS/Magic ứng viên. Không có số signoff hoặc số ứng viên mới.
+- Container/flock/tín hiệu/tài nguyên/không chồng Magic thật; lịch ngân sách
+  toàn T044. Phiên rà tiêu 0 probe, 0 full. Delta diode là KHÔNG KIỂM ĐÃ MIỄN,
+  không phải một cổng seed còn chờ triển khai.
+
+**Bàn giao:** giữ FAIL C7 do B1-R, sửa và commit trước khi rà lại; không chạy
+probe để vượt lỗi chuẩn bị. Chỉ nối `AI/T044-H1-RASOAT-CHAY.md`, không sửa file
+khác, không commit. Các untracked T042 Magic, `soc-T043-G/` và
+`preflight/regression-b3-decision.json` có sẵn được giữ nguyên. Sau lần nối này,
+manifest cần cập nhật hash bản rà theo cách hợp lệ; phiên rà không tự tạo lại nó.
+
+Kiểm cuối: `git diff --check` sạch; diff tracked chỉ báo cáo này. So trực tiếp
+với `git show 936ef97:AI/T044-H1-RASOAT-CHAY.md`, đủ **27.038 byte** phần cũ
+giữ nguyên làm tiền tố. Source và các hồ sơ khác vừa kiểm vẫn khớp hash cũ;
+HEAD không đổi, danh sách untracked giữ nguyên so với đầu phiên.
