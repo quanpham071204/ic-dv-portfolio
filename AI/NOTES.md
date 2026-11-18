@@ -248,3 +248,14 @@
 - Đã đọc AGENTS, toàn bộ merged/hai bản rà/báo cáo; C7-FINAL: PASS tại cuối rà chạy, rà commit 2b070ed. LOCK nhóm trống trước nhận việc.
 - Allocation chỉ đổi một quyết định logic: gỡ chặn C7 theo C7-FINAL: PASS, đồng bộ state/blockers/c7_review. Giữ quyền và điểm miễn B3; không đổi source, config, prediction hoặc entry.
 - Dùng đúng --refresh-manifest-only đã sửa, băm toàn bộ input; sau commit cục bộ mới kiểm docker ps/free -g và gọi đúng runner từ gốc repo một lần. Chưa chạy probe ở mốc ghi này; không lùi giờ commit, không push hoặc ghi công AI.
+
+
+## 2026-11-18 — T044-H1 Probe 1 đã chạy, FAIL post-drt
+
+- Refresh 1.269/1.269 hash; gỡ đúng một chặn logic C7 theo C7-FINAL: PASS; source/config/prediction nguyên vẹn. Commit a0f0ffc trước started 12,647696 giây, không push/ghi công AI.
+- Docker trống/free-g available24 trước chạy; gọi đúng runner một lần. started15:53:32.647696Z, finished16:28:12.614890Z; flow/supervisor/collector1/1/1. Tiêu1 probe,0 full; giữ d.
+- RCX/STA đối chứng54/54 metric khớp; locked/init/before-repair/repair/placement/pre-drt PASS. 38 target tách,46 buffer mới; max delta X/Y8,470/22,290µm. Số giữa chuỗi không thay số cuối.
+- DRT chính hoàn tất, DRC0 tại mốc này; post-drt FAIL101 protected wire đổi, gồm5clock và7/221. Cell cũ0 đổi vật lý; khóa tạm đúng. Dừng ngay, không cứu/chạy lại.
+- 692 mẫu: RAMmin16,753204GiB, swapmax0,001476GiB; C5 không kích hoạt. Kernel đọc được,0 OOM mới, OOMKilledfalse, container dừng/xóa, Docker trống; input hashes cuối unchangedtrue.
+- Báo cáo mục12 chấm đủ15 hàng:1 ĐÚNG(khoảng tách net),2 SAI,12 CHƯA KIỂM. Mọi số sau điểm gãy CHƯA KIỂM; delta diode không kiểm, đã miễn theo B3. Không Probe2/full/H2/H3/Magic.
+- Bằng chứng nhỏ tại reports H1/soc-T044-H1-1; raw/snapshot lớn giữ runtime ignored. Không refresh manifest sau started; lưu bản manifest trước chạy. Không nâng(a)–(e), không tích hợp file dùng chung.

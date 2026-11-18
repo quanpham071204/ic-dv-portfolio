@@ -1,3 +1,17 @@
+# T044-H1 — kết quả Probe 1, 2026-11-18
+
+KẾT QUẢ: FAIL phạm vi tại audit post-drt: 101 net bảo vệ đổi wire, gồm 5 clock.
+Đã chạy đúng một Probe 1; init P2, repair, placement, pre-drt PASS; DRT chính hoàn tất.
+Ngân sách H1 phiên này: 1 probe đã tiêu, 0 full; ngân sách toàn T044 CHƯA KIỂM.
+Giữ thiết kế d; không có ứng viên H1 hợp lệ. Không chạy Probe 2/full/H2/H3/Magic.
+(a)–(e) trên ứng viên H1: CHƯA KIỂM đầy đủ; mọi số sau điểm gãy là CHƯA KIỂM.
+Commit trước started: a0f0ffc; nguồn/dự báo giữ nguyên, không push/ghi công AI.
+Kết quả chi tiết và đủ 15 hàng dự báo ở mục 12 cuối file; các mục cũ là lịch sử.
+
+---
+
+Lịch sử báo cáo trước Probe 1 được giữ nguyên dưới đây.
+
 # T044-H1 — báo cáo kiểm tra C1 trước Probe 1
 
 KẾT QUẢ: FAIL cổng tài liệu C1; DỪNG trước chuẩn bị/chạy Probe 1.
@@ -610,3 +624,226 @@ Commit cục bộ trên `claude/keen-ptolemy-87e1d3`, không push, không dòng 
 công AI. Hash/committer time xem commit chứa mục này; quan hệ committer trước
 started còn CHƯA KIỂM vì chưa có started thật. Giữ nguyên các untracked T042
 Magic và `soc-T043-G/` có sẵn, không đưa vào commit.
+
+
+## 12. Probe 1 thực tế sau C7-FINAL: PASS — 2026-11-18
+
+### 12.1. Refresh, một thay đổi allocation và commit trước started
+
+Đã đọc toàn bộ AGENTS, merged (732 dòng), rà đề gồm F1–F10/C1–C7/B3,
+rá chạy tới đúng `C7-FINAL: PASS` cuối file và báo cáo cũ (612 dòng).
+Đã đọc README/TASKS/LOCK nhóm; LOCK trống trước khi ghi khóa phiên này.
+Không phát hiện mâu thuẫn mới trước chạy. Chỉ thị trực tiếp về nhánh/gốc repo,
+một container và điểm miễn B3 tiếp tục thay các quy tắc cũ tương ứng trong đề.
+
+Allocation chỉ đổi **một quyết định logic: gỡ chặn C7**. Đồng bộ ba trường
+`state`, `execution_blockers`, `c7_review` trong một lần ghi; căn cứ nguyên văn
+**C7-FINAL: PASS**, mục “Rà lại B1-R”, rà commit
+`2b070ed956666fc01ba2dfe9d3c5fe3e6bc632e7`. Không đổi quyền Probe 1,
+entry, ngân sách hoặc điểm miễn B3; không tự nhận một cuộc rà độc lập mới.
+Không sửa source, config, đề, bản rà, prediction hoặc entry.
+
+Dùng đúng `prepare_t044_h1.py --refresh-manifest-only` đã sửa: exit 0,
+1.269 file. Băm lại trực tiếp đủ **1.269/1.269 hash khớp**; không chạy đường
+chuẩn bị đầy đủ, không tái viết baseline, không bỏ assert/input. Bản rà chỉ
+nối thêm được xác minh bằng hash tiền tố và lưu hash toàn file mới.
+
+Commit cục bộ trước chạy: `a0f0ffca321b1cbd27f5c48ec00ce88ef4b010df`,
+nhánh `claude/keen-ptolemy-87e1d3`, committer
+`2026-11-18T22:53:20+07:00` = `2026-11-18T15:53:20Z`.
+Commit chỉ chứa allocation, manifest và nhật ký NOTES; bộ runner/config/
+prediction/hash cha đã nằm trong lịch sử commit và còn nguyên tại HEAD này.
+Thông điệp không có dòng ghi công AI; không push. Không đặt/lùi giờ commit.
+
+Sau commit, `docker ps` exit 0 và chỉ có header (0 container); `free -g`
+báo RAM total 25, available 24 GiB; swap total 16, used 0 theo số làm tròn.
+Không lấy số làm tròn này thay điều kiện C5 tính bằng byte của supervisor.
+Tracked tree sạch, tag chưa dùng. Gọi **đúng một lần**, từ gốc repo:
+
+```bash
+bash SoC/reports/m6-l2/soc-T044-H1/source/run_t044_h1.sh
+```
+
+| Mốc | Bằng chứng thực tế |
+|---|---|
+| HEAD trong invocation | `a0f0ffca321b1cbd27f5c48ec00ce88ef4b010df` |
+| started UTC | `2026-11-18T15:53:32.647696+00:00` |
+| finished UTC | `2026-11-18T16:28:12.614890+00:00` |
+| Committer trước started | **12,647696 giây**, đã kiểm bằng epoch thật |
+| Thời gian supervisor | 2.079,967194 giây (34 phút 39,967194 giây) |
+| Exit flow gốc / supervisor / collector | **1 / 1 / 1** |
+| Init / repair_design / DRT chính | **1 / 1 / 1**, theo marker log |
+| Antenna bổ sung / RCX-STA cuối | CHƯA KIỂM, không đi tiếp sau lỗi |
+
+### 12.2. Đã kiểm — từ đối chứng tới điểm gãy
+
+RCX đối chứng mới đủ ba RC và STA đối chứng mới đủ chín góc hoàn tất trên d42.
+Đọc `state_out.json` thật bằng Decimal: **54/54 metric khớp chính xác**
+reference, không tolerance. Cổng N1 đã qua trên lượt thật. Đây là số của
+**d42 trước mutation**, không phải kết quả H1 sau sửa.
+
+| Mốc audit | Kết quả | Instance / net tại mốc | Ngoài target / clock / tập 221 đổi |
+|---|---|---|---|
+| locked | PASS | 117.957 / 34.998 | 0 / 0 / 0 |
+| init P2 | PASS | 117.957 / 34.998 | 0 / 0 / 0 |
+| before-repair | PASS | 117.957 / 34.998 | 0 / 0 / 0 |
+| repair | PASS | 118.003 / 35.044 | 0 / 0 / 0 |
+| placement | PASS | 118.003 / 35.044 | 0 / 0 / 0 |
+| pre-drt | PASS | 118.003 / 35.044 | 0 / 0 / 0 |
+| post-drt | **FAIL** | 118.003 / 35.044 | **101 / 5 / 7** |
+
+Antenna d42 trước init được kiểm thật: **0 net / 0 pin**. P2 một call
+không thêm instance/net/diode, không đổi vật lý ngoài status/cờ tạm;
+wire/guide canonical bất biến tại init. Chuỗi giữ cùng router context tới
+incremental GRT. Annotation sau placement estimate qua cổng trước repair.
+Giữ đúng 269 target, margin 40/40, length 0; log RSZ-0058 ghi ngưỡng thực
+**6.335 µm**, không hiểu length 0 là vô hiệu hóa mọi xử lý dây.
+
+Sau một repair: **38/269 target gốc tách**, **46 buffer mới**;
+9.350 buffer/clkbuf (không inverter), 2.499 diode. Đây là số tại các mốc
+repair/pre-drt/post-drt, **chưa phải số DB cuối sau antenna/filler**.
+Placement/check_placement và audit độc lập qua: 46 buffer có seed,
+DBU/µm = 1.000; max |delta X| **8,470 µm**, max |delta Y| **22,290 µm**,
+cả hai ≤225. Không tăng displacement hoặc rerun placement.
+Incremental GRT ghi total overflow **0 / 0 / 0**; không suy số “routed nets”
+tổng của router là danh sách dirty net thực của H1.
+
+DRT chính có `DRT-0198 Complete detail routing` và `H1_DRT_END primary`;
+log/metric báo routing DRC **0 tại DRT chính**, dây 2.572.765 µm,
+252.697 via. `primary.drc` rỗng, khớp metric DRC0 tại mốc này.
+Số này không thay routing/checker cuối sau antenna; không nhận toàn probe PASS.
+
+**Điểm gãy:** `post-drt.json` ghi 101 lỗi, tất cả là
+`protected_net_changed`, chỉ cờ `wire=true`; `terms/ports/guides/guide_via/
+pdn/type/master/location/orient/pin_geometry` của các net lỗi đều false.
+101 net ngoài 269 target đổi hash wire canonical so với d42; vẫn có wire
+trước/sau, nên đây là **đổi wire**, không chỉ mất con trỏ wire.
+Có **5/578 clock** và **7/221 net** của tập T043 cũ trong 101 net đó.
+Tổng net gốc đổi wire (kể cả target) là 149; không gọi cả 149 là collateral.
+Guide đổi ở 38 target, không có protected guide đổi tại mốc này.
+
+Năm clock bị đổi wire:
+`clknet_leaf_69_clk`, `clknet_leaf_459_clk`, `clknet_leaf_461_clk`,
+`clknet_3_4_0_clk`, `clknet_6_33__leaf_clk`.
+Ví dụ net bảo vệ khác: `_00033_`, `_16474_`, `_16511_`, `_16782_`;
+danh sách đủ 101 tên và cờ thay đổi nằm trong bằng chứng chọn lọc.
+
+Đối chiếu thêm hai snapshot JSON có sẵn bằng Python chỉ đọc, không mở EDA:
+**0 cell cũ** đổi master/location/origin/orient/bbox/macro/pin geometry/type,
+không xóa instance cũ; 16 macro bất biến. Trạng thái tại post-drt đúng khóa
+tạm: 36.856 PLACED→FIRM, 16 FIRM→FIRM, 81.085 LOCKED→LOCKED.
+Không gọi đó là khôi phục status cuối đã đạt. Các cổng nguồn/neo/parity/
+seed-buffer không báo lỗi tại post-drt; phạm vi wire vẫn FAIL độc lập.
+
+Runner dừng đúng sau audit lỗi, ghi `H1_TERMINAL_FAILURE H1_GATE_FAIL post-drt`.
+Có `failure.odb` và `failure-status-restored.odb` phục vụ chẩn đoán;
+**chưa có audit restored thành công hoặc state_out thành công của bước H1**.
+Không đổi sang read/write_guides, GRT toàn chip hay chấp nhận collateral để
+đi tiếp. Không chứng minh H1 bất khả thi vật lý từ một công thức đã thử FAIL.
+
+### 12.3. Tài nguyên và tính toàn vẹn
+
+Supervisor giữ `flock ~/.openlane.lock`, một container tên owner duy nhất;
+invocation/inspect ghi image digest đã ghim, `--pull=never`, network none,
+memory 8.589.934.592 byte (8 GiB), nguồn SoC/PDK :ro, overlay 0.
+Mount preflight rw là output đã khai của runner; không mô tả mọi mount là ro.
+Invocation chỉ có Probe 1, range baseline RCX tới STAPostPNR; không full.
+Sau kết thúc Docker trống, khóa lấy lại được bằng LOCK_EX|LOCK_NB;
+supervisor ghi `container_shutdown_confirmed=true`, không lỗi cleanup/telemetry.
+Không chạy thử tín hiệu/giết tiến trình để kiểm B4 trong phiên này.
+
+692 mẫu mỗi khoảng 3 giây: RAM khả dụng thấp nhất **17.988.616.192 byte
+(16,753204 GiB)**; swap dùng cao nhất **1.585.152 byte (0,001476 GiB)**.
+C5 **không kích hoạt**; `memory_stop=false`. Cơ chế dừng khi thực sự chạm
+ngưỡng C5 chưa được kích hoạt/kiểm thực nghiệm trong lượt này.
+Kernel trước/sau đều đọc được (exit 0), không có dòng OOM mới;
+inspect `OOMKilled=false`. Không quy lỗi post-drt thành OOM hoặc lỗi DRT.
+`source-hashes-unchanged.json` ghi true: toàn bộ **1.269 input hash** giữ
+nguyên đến lúc supervisor kết thúc, trước khi nối báo cáo/NOTES sau chạy.
+
+### 12.4. Chấm nguyên từng hàng prediction.md
+
+Giữ nguyên prediction.md đã commit. Chấm dự báo tách khỏi cổng PASS/FAIL;
+hàng cần số cuối thì không lấy số giữa chuỗi để chấm thay.
+
+| Hàng dự báo đã đăng ký | Kết quả thật / giới hạn bằng chứng | Chấm |
+|---|---|---|
+| DRT/GRT/RCX/STA sau sửa: chuỗi hoàn tất, 0 lỗi | Chuỗi gãy audit post-drt, exit 1; DRT chính hoàn tất nhưng chưa RCX/STA cuối | **SAI** |
+| Cell cũ/phạm vi/clock/wire/guide: 0 từng loại | Cell cũ bất biến tới điểm gãy; wire 101 net bảo vệ đổi, gồm 5 clock | **SAI** |
+| H1 slew max/SS: 315–346 | CHƯA KIỂM — chưa RCX/STA cuối | **CHƯA KIỂM** |
+| H1 cap max/SS: 207–226 | CHƯA KIỂM — chưa RCX/STA cuối | **CHƯA KIỂM** |
+| Toàn chip max/SS: 316–347 slew, 262–281 cap | CHƯA KIỂM — chưa RCX/STA cuối | **CHƯA KIỂM** |
+| Các góc khác không vượt nền | CHƯA KIỂM — chưa STA cuối và so tên chân | **CHƯA KIỂM** |
+| Target tách: điểm 36, khoảng 18–72/269 | 38 net đã tách trước điểm gãy: trong khoảng, lệch điểm 36 là +2; chấm theo khoảng đã đăng ký | **ĐÚNG** (khoảng) |
+| Buffer mới/tổng DB cuối: +22..88 / 9.326..9.392 | Cuối CHƯA KIỂM; giữa chuỗi +46 / 9.350, không dùng thay số cuối | **CHƯA KIỂM** |
+| Diode cuối: 2.499–2.587 / tăng 0–88 | Cuối CHƯA KIỂM; tại post-drt 2.499, chưa checker/antenna sau route | **CHƯA KIỂM** |
+| Setupmin chín góc: 4,0–5,5 ns | CHƯA KIỂM — số đối chứng d42 không là số H1 | **CHƯA KIỂM** |
+| Holdmin chín góc: 0,010–0,060 ns | CHƯA KIỂM — chưa STA cuối | **CHƯA KIỂM** |
+| Worst ratio H1 slew/cap ≤1,66282 / ≤1,43098 | CHƯA KIỂM — chưa RCX/STA cuối | **CHƯA KIỂM** |
+| Worst ratio cap chip ≤1,5837808417997097 | CHƯA KIỂM — chưa RCX/STA cuối | **CHƯA KIỂM** |
+| Antenna/routing/disconnected cuối: 0/0; 0; 0 | CHƯA KIỂM trên dây cuối; DRC0 của DRT chính chỉ là kết quả trung gian | **CHƯA KIỂM** |
+| KLayout/LVS/Magic ứng viên: 0/khớp/0 ngoài macro | Không chạy, ngoài phạm vi Probe 1 | **CHƯA KIỂM** |
+
+Kết quả cổng toàn probe **FAIL**, không mở full. Có 1 hàng ĐÚNG theo khoảng,
+2 hàng SAI, 12 hàng CHƯA KIỂM. Không đổi dự báo lịch sử để khớp số thực.
+
+### 12.5. Chưa kiểm — mọi kết quả sau điểm gãy
+
+| Góc | Slew/cap H1 và chip sau RCX cuối | Setup/hold/negative paths sau RCX cuối | Hold path target/input/reset/macro sau sửa |
+|---|---|---|---|
+| nom/TT | CHƯA KIỂM | CHƯA KIỂM | CHƯA KIỂM |
+| nom/SS | CHƯA KIỂM | CHƯA KIỂM | CHƯA KIỂM |
+| nom/FF | CHƯA KIỂM | CHƯA KIỂM | CHƯA KIỂM |
+| min/TT | CHƯA KIỂM | CHƯA KIỂM | CHƯA KIỂM |
+| min/SS | CHƯA KIỂM | CHƯA KIỂM | CHƯA KIỂM |
+| min/FF | CHƯA KIỂM | CHƯA KIỂM | CHƯA KIỂM |
+| max/TT | CHƯA KIỂM | CHƯA KIỂM | CHƯA KIỂM |
+| max/SS | CHƯA KIỂM | CHƯA KIỂM | CHƯA KIỂM |
+| max/FF | CHƯA KIỂM | CHƯA KIỂM | CHƯA KIỂM |
+
+CHƯA KIỂM: antenna sau DRT và mọi vòng bổ sung, vị trí diode mới từng vòng,
+checker disconnected vật lý, audit sau antenna/restored/filler, số diode/buffer
+DB cuối, RCX ba RC/STA chín góc cuối, slew/cap/actual/limit/ratio/setup/hold
+cuối, clock latency/path data sau sửa, KLayout/LVS/Magic và (a)–(e) trên H1.
+Metric antenna 0 kế thừa từ kiểm nền không là antenna sau DRT đã sạch.
+**delta diode: không kiểm, đã miễn theo quyết định** B3 cho riêng Probe 1;
+điểm miễn không thay bất kỳ cổng nguồn/phạm vi/placement cuối nào.
+Pin-access chính xác theo từng shape/lớp (giới hạn N2) chưa được audit độc lập;
+DRT hoàn tất không loại yêu cầu này hoặc biến cả probe thành PASS.
+Ngân sách toàn T044 chưa kiểm từ sổ chung; phiên này đã tiêu đúng **1 probe**
+vì call init có khả năng sửa đã chạy, **0 full**. Không tự cấp lượt tiếp.
+
+### 12.6. Bằng chứng, lỗi và bàn giao
+
+Bằng chứng chọn lọc trong
+`SoC/reports/m6-l2/soc-T044-H1/soc-T044-H1-1/`: invocation, started/finished,
+exit gốc/supervisor/collector riêng, collection/result-summary, đủ bảy audit
+JSON/log, log repair, metric DRT chính, annotation, kernel/memory/free,
+container inspect, hash input trước/sau và 54 metric đối chứng mới.
+`input-manifest-before-run.json` lưu bản manifest thực dùng. Manifest gốc
+không refresh sau probe (đường refresh cấm started); hash báo cáo/NOTES trong
+đó là **phiên bản trước chạy**, khác bản đã ghi kết quả sau chạy có chủ ý.
+Không trình manifest lịch sử như hash của báo cáo hiện tại.
+
+Raw ODB/DEF/SPEF và snapshot lớn giữ trong runtime ignored, không commit;
+không đưa log thô >1 MB vào Git. Có hash các ODB lỗi và nguồn đo trong
+result-summary để truy lại tại máy. Không chạm untracked T042 Magic/T043-G.
+Allocation là đăng ký **trước chạy**, không sửa lần hai để ghi lượt tiêu;
+trạng thái thực/budget sau chạy nằm ở báo cáo và invocation/collection.
+Entry EXPERIMENTS cô lập vẫn là hồ sơ được Claude chấp nhận; chưa tích hợp
+file dùng chung trong phiên này.
+
+Lỗi chính là vi phạm phạm vi wire xuất hiện ở DRT dù pre-drt sạch.
+Đã giữ snapshot, mã thoát và dừng theo cổng; **không sửa/cứu hoặc chạy lại**.
+Một truy vấn phụ ban đầu đọc nhầm khóa `changed_instances` không có trong
+schema audit, gặp KeyError; đã đối chiếu trực tiếp snapshot có sẵn để xác
+nhận cell cũ, không sửa source hoặc diễn giải lỗi truy vấn thành lỗi thiết kế.
+Lần đọc file tổng hợp trước khi tiến trình ghi xong gặp FileNotFoundError;
+đã chờ tiến trình hoàn tất, chỉ dùng file kết quả sau khi có marker lưu xong.
+
+Bài học chuyển Claude ghi sổ: bất biến trước DRT và dont-touch không bảo đảm
+DRT giữ nguyên wire ngoài target; cần audit canonical **sau** DRT để phát hiện
+collateral. Trong lượt này cổng post-drt đã bắt lỗi thật dù cell cũ và
+pre-drt đều sạch. Không cộng số DRC0 trung gian với số timing nền để gọi một
+ứng viên chưa hoàn tất là đạt. Giữ d, bàn giao để Claude đọc Probe 1 theo C6;
+không Probe 2, flow đầy đủ, H2, H3 hay Magic.
