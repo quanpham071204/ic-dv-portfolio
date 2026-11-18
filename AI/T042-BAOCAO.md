@@ -507,3 +507,84 @@ Bộ báo cáo hiện khoảng 38 MB theo du (gồm đủ bốn lượt), không
 >1 MB; đã bỏ 191.059.081 byte log cũ, không viết lại lịch sử Git.
 Chỉ commit trên claude/keen-ptolemy-87e1d3, không ghi công AI, không push.
 Rà độc lập kết quả cuối vẫn để tài khoản kia làm; không tự đóng Level 2.
+
+## Kiểm bổ sung Magic DRC GDS lượt d — 2026-11-18, 10:32 +07:00
+
+**KẾT QUẢ: CHƯA KIỂM DRC.** Đã xác nhận hash đầu vào đúng lượt d;
+không khởi động được Docker nên Magic chưa chạy. **Số lỗi ngoài macro:
+chưa xác định (`null`), không phải 0.** Tiêu chí (a) vẫn chưa kiểm đủ.
+
+Đã đọc `AI/AGENTS.md`, L54 và phần bổ sung 06L trong `SoC/SO-TAY-HOC.md`.
+L54 yêu cầu kiểm dấu kết thúc, thời điểm ghi báo cáo, mã thoát và OOM trước
+khi tin số lỗi. 06L từng dùng 24,5 GB RAM và 8,4 GB swap; bước đổi báo cáo
+sang XML sau đó lại làm swap lên 96–99%. Không lấy kết quả 06L thay lượt d.
+
+**Đã kiểm:** `selected_attempt=d`, `selected_tag=soc-25mhz-T042-d`;
+SHA-256 tính trực tiếp từ cả ba file khớp từng mục `final_gds_sha256`
+trong `SoC/reports/m6-l2/soc-T042/selected.json` (Python assert, exit 0):
+
+| File dưới `SoC/openlane/soc/runs/soc-25mhz-T042-d/` | SHA-256 |
+|---|---|
+| `56-klayout-streamout/soc_top.gds` (đầu vào dự kiến) | `074a42300c44b12fdd857fa53f1349654d1cc2ba8408c5732583a7b10965d289` |
+| `56-klayout-streamout/soc_top.klayout.gds` | `074a42300c44b12fdd857fa53f1349654d1cc2ba8408c5732583a7b10965d289` |
+| `55-magic-streamout/soc_top.magic.gds` | `3349a6b0e99203509cb7b008acc2af526861e0e2be2f5beb35d287933d4051f5` |
+
+Các lệnh tiền kiểm đã chạy từ gốc repo:
+
+```bash
+sha256sum SoC/openlane/soc/runs/soc-25mhz-T042-d/56-klayout-streamout/soc_top.gds SoC/openlane/soc/runs/soc-25mhz-T042-d/56-klayout-streamout/soc_top.klayout.gds SoC/openlane/soc/runs/soc-25mhz-T042-d/55-magic-streamout/soc_top.magic.gds
+free -g
+cat /proc/meminfo
+df -h . /tmp
+docker ps --no-trunc
+docker image ls --digests --no-trunc
+```
+
+Đối chiếu tự động ngoài `sha256sum` cũng đã chạy bằng lệnh sau, exit 0:
+
+```bash
+python3 - <<'PY'
+import hashlib, json
+from pathlib import Path
+s=json.loads(Path('SoC/reports/m6-l2/soc-T042/selected.json').read_text())
+assert s['selected_attempt']=='d'
+for key,expected in s['final_gds_sha256'].items():
+    path=Path('SoC')/key.split(':/work/',1)[1]
+    h=hashlib.file_digest(path.open('rb'),'sha256').hexdigest()
+    print(json.dumps({'path':str(path),'sha256':h,'expected':expected,'matches_selected':h==expected},ensure_ascii=False))
+    assert h==expected
+PY
+```
+
+Hai lần `free -g` đều cho RAM tổng 25 GiB, khả dụng 23 GiB; swap tổng
+16 GiB, dùng 0 GiB, còn 16 GiB. Mẫu `/proc/meminfo` đầu:
+`MemAvailable=24989488 kB`, `SwapTotal=16777216 kB`,
+`SwapFree=16777216 kB`. Đĩa còn 848 GiB. Chưa chạm ngưỡng dừng RAM khả
+dụng dưới 1 GB hoặc swap đầy; đây chỉ là mẫu tiền kiểm, chưa có theo dõi
+trong lúc DRC vì DRC chưa khởi động.
+
+**Lỗi gặp và cách xử lý:** cả hai lệnh Docker bị từ chối truy cập socket:
+
+```text
+permission denied while trying to connect to the docker API at unix:///var/run/docker.sock
+```
+
+Chạy riêng lại `docker ps --no-trunc` xác nhận exit 1. Phiên có chính sách
+`approval_policy=never`, không thể xin nâng quyền chạy ngoài sandbox;
+dừng phần chạy tại đây, không tìm cách vượt giới hạn. Không có lệnh
+`docker run` hoặc Magic nào được thực thi. Do không liệt kê được container,
+chưa xác nhận được Docker đang rảnh hoặc trạng thái các container khác.
+
+**Chưa kiểm:** image ghim có sẵn/đúng digest tại thời điểm chạy, chế độ
+`--network=none`, mount nguồn `:ro`, chỉ một container hoạt động; Magic DRC
+và phân loại lỗi trong/ngoài 16 macro; dấu `DRC Checking DONE`, báo cáo sau
+khi kiểm, exit của Magic, OOM và RAM/swap trong khi chạy. Image yêu cầu theo
+đề T042 là
+`ghcr.io/efabless/openlane2:2.3.10@sha256:37c3bd4ea0534a276cb2deb88d601044857bad2807b9bc5b36efe9d02c62624e`;
+chưa xác minh image qua daemon được.
+
+Không chạy flow OpenLane, không sửa GDS/cấu hình/selected.json, không tạo
+log DRC lớn, không commit/push. Trước khi làm, `git status --short` chỉ có
+`?? SoC/reports/m6-l2/soc-T043-G/`; giữ nguyên thư mục này. Đã đọc bàn nhóm
+ở `/mnt/d/Hoc/261/AI/_nhom/` và thấy LOCK trống; không ghi TASKS/LOCK ngoài
+repo vì đường dẫn đó ngoài phạm vi được phép ghi của phiên.
