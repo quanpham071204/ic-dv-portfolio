@@ -1,5 +1,6 @@
 """Host-only regressions: synthetic RAM data and mocked processes, never EDA/Docker."""
 import ast
+import ctypes
 from copy import deepcopy
 from decimal import Decimal
 import importlib.util
@@ -8,12 +9,14 @@ import json
 from pathlib import Path
 import signal
 import sys
+import tempfile
 import types
 from unittest.mock import patch
 
 SOURCE=Path(__file__).resolve().parent
 sys.modules.setdefault('odb',types.ModuleType('odb'))
 from audit_t044_h1 import audit
+import audit_t044_h1 as audit_module
 import supervise_t044_h1 as supervisor
 
 checks={}
@@ -42,11 +45,17 @@ def fixtures():
         before['instances'][d]=inst('driver',{'X':pin('OUTPUT',t)})
         before['instances'][l]=inst('load',{'A':pin('INPUT',t)})
         before['nets'][t]=net([[d,'X'],[l,'A']])
+    before['instances']['old-diode']=inst('sky130_fd_sc_hd__diode_2',{'DIODE':pin('INPUT','t2')})
+    before['nets']['t2']['terms'].append(['old-diode','DIODE'])
+    before['nets']['t2']['terms'].sort()
+    before['instances']['d2']['status']='FIRM'
+    before['instances']['l2']['status']='LOCKED'
     before['nets']['protected-clock']=net([])
     before['nets']['protected-clock']['type']='CLOCK'
     locked=deepcopy(before)
     for name,i in locked['instances'].items():
-        i['status']='FIRM';i['dont_touch']=name.startswith('d')
+        if i['status']=='PLACED':i['status']='FIRM'
+        i['dont_touch']=name.startswith('d')
     locked['nets']['protected-clock']['dont_touch']=True
     repaired=deepcopy(locked)
     repaired['source_sha256']='synthetic-prelegalize-repair'
@@ -74,54 +83,235 @@ antenna['instances']['ANTENNA_TEST']=inst('sky130_fd_sc_hd__diode_2',{'DIODE':pi
 antenna['nets']['t0']['terms']=sorted(antenna['nets']['t0']['terms']+[['ANTENNA_TEST','DIODE']])
 antenna['nets']['t0']['wire']=None
 seeds=deepcopy(repaired)
-# Synthetic pre-legalize diode seed ONLY for exercising the audit. The real
-# public antenna API cannot supply it; no production seed is fabricated.
-seeds['instances']['ANTENNA_TEST']=deepcopy(antenna['instances']['ANTENNA_TEST'])
-r=audit(before,antenna,targets,'pre-drt',seeds,round_before)
+# Record an observed antenna birth, without inventing a diode seed.
+birth=audit(before,antenna,targets,'pre-drt',seeds,round_before,antenna_round=1)
+assert birth['passed'],birth['errors']
+diodes=birth['antenna_diodes']
+r=audit(before,antenna,targets,'pre-drt',seeds,round_before,diodes)
 assert r['passed'],r['errors']
 assert antenna['nets']['t1']['wire']=='fresh-primary-wire-t1'
 checks['B2_unchanged_split_net_retains_fresh_wire']=True
 bad=deepcopy(antenna);bad['nets']['t0']['wire']='fresh-primary-wire-t0'
-r=audit(before,bad,targets,'pre-drt',seeds,round_before)
+r=audit(before,bad,targets,'pre-drt',seeds,round_before,diodes)
 assert any(e[0]=='stale_split_wire' and e[1]=='t0' for e in r['errors'])
 checks['B2_current_round_stale_wire_rejected']=True
 bad=deepcopy(repaired);bad['nets']['t0']['wire']='baseline-wire'
 assert any(e[0]=='stale_split_wire' for e in audit(before,bad,targets,'pre-drt',repaired,locked)['errors'])
 checks['B2_primary_stale_wire_still_rejected']=True
-assert any(e[0]=='missing_round_before' for e in audit(before,antenna,targets,'pre-drt',seeds)['errors'])
+assert any(e[0]=='missing_round_before' for e in audit(before,antenna,targets,'pre-drt',seeds,antenna_diodes=diodes)['errors'])
 checks['B2_missing_round_reference_rejected']=True
 for mode in ('placement','pre-drt','post-drt','antenna','restored'):
-    r=audit(before,antenna,targets,mode,repaired,round_before)
-    assert ['missing_prelegalize_seed','ANTENNA_TEST'] in r['errors']
-checks['B3_diode_missing_seed_rejected_at_every_legalized_gate']=True
-assert any(e[0]=='missing_prelegalize_seed' and e[1]=='b0'
-           for e in audit(before,primary,targets,'post-drt')['errors'])
-checks['B3_buffer_missing_seed_rejected']=True
-for name in ('b0','ANTENNA_TEST'):
-    for delta in (225000,225001,-225000,-225001):
-        for axis in (0,1):
-            moved=deepcopy(antenna);moved['instances'][name]['location'][axis]=delta
-            r=audit(before,moved,targets,'antenna',seeds)
-            exceeded=any(e[0]=='new_displacement_exceeded' and e[1]==name for e in r['errors'])
-            assert exceeded==(abs(delta)>225000)
-checks['B3_buffer_and_diode_225_boundary_both_axes_signs']=True
+    current=deepcopy(antenna)
+    if mode=='restored':
+        for n in before['instances']:
+            current['instances'][n]['status']=before['instances'][n]['status']
+            current['instances'][n]['dont_touch']=before['instances'][n]['dont_touch']
+        current['nets']['protected-clock']['dont_touch']=False
+    # Even a deliberately distant diode has no displacement check. Its real
+    # legality belongs to check_placement, exercised separately below.
+    current['instances']['ANTENNA_TEST']['location']=[999999,-999999]
+    r=audit(before,current,targets,mode,seeds,round_before,diodes)
+    assert r['passed'],r['errors']
+    assert 'ANTENNA_TEST' not in r['new_signal_displacements']
+    assert r['new_antenna_diode_positions']['ANTENNA_TEST']['location_dbu']==[999999,-999999]
+    assert r['diode_delta_status']=='delta diode: không kiểm, đã miễn theo quyết định'
+checks['B3_exemption_only_registered_antenna_diode_no_seed_or_delta']=True
+unknown=audit(before,antenna,targets,'antenna',seeds)
+assert ['unregistered_new_diode','ANTENNA_TEST'] in unknown['errors']
+checks['B3_diode_outside_antenna_birth_not_exempt']=True
+for mode in ('placement','pre-drt','post-drt','antenna','restored'):
+    r=audit(before,antenna,targets,mode,None,round_before,diodes)
+    assert ['missing_prelegalize_seed','b0'] in r['errors']
+checks['B3_point5_buffer_missing_seed_rejected_every_gate']=True
+for delta in (225000,225001,-225000,-225001):
+    for axis in (0,1):
+        moved=deepcopy(antenna);moved['instances']['b0']['location'][axis]=delta
+        r=audit(before,moved,targets,'antenna',seeds,antenna_diodes=diodes)
+        exceeded=['new_displacement_exceeded','b0'] in r['errors']
+        assert exceeded==(abs(delta)>225000)
+checks['B3_point5_buffer_225_boundary_both_axes_signs']=True
 badseeds=deepcopy(seeds);badseeds.pop('dbu_per_micron')
-assert any(e[0]=='missing_or_mismatched_seed_units' for e in audit(before,antenna,targets,'antenna',badseeds)['errors'])
+assert any(e[0]=='missing_or_mismatched_seed_units' for e in audit(before,antenna,targets,'antenna',badseeds,antenna_diodes=diodes)['errors'])
 checks['B3_missing_units_rejected']=True
 bad=deepcopy(antenna);bad['instances']['b1']['location'][0]+=1
-assert any(e[0]=='previous_new_fixed_cell_changed' for e in audit(before,bad,targets,'antenna',seeds,round_before)['errors'])
+assert any(e[0]=='previous_new_fixed_cell_changed' for e in audit(before,bad,targets,'antenna',seeds,round_before,diodes)['errors'])
 checks['B3_previous_new_fixed_cell_cannot_drift']=True
 bad=deepcopy(antenna);bad['instances']['l1']['orient']='INVALID'
-assert any(e[0]=='old_instance_orient' for e in audit(before,bad,targets,'antenna',seeds,round_before)['errors'])
+assert any(e[0]=='old_instance_orient' for e in audit(before,bad,targets,'antenna',seeds,round_before,diodes)['errors'])
 checks['B2_d42_old_cell_invariant_retained']=True
 bad=deepcopy(antenna);bad['nets']['protected-clock']['wire']='changed-protected-wire'
-r=audit(before,bad,targets,'antenna',seeds,round_before)
+r=audit(before,bad,targets,'antenna',seeds,round_before,diodes)
 assert r['clock_changed']==1 and any(e[0]=='protected_net_changed' for e in r['errors'])
 checks['B2_d42_protected_wire_invariant_retained']=True
 limited=deepcopy(antenna)
 limited['instances']['ANTENNA_TEST']['pins']['DIODE']['layers']=['met5']
-assert audit(before,limited,targets,'pre-drt',seeds,round_before)['passed']
+assert audit(before,limited,targets,'pre-drt',seeds,round_before,diodes)['passed']
 checks['N2_known_bbox_layer_diode_limitation_reproduced_NOT_pin_access_proof']=True
+
+# Point 1: every old-cell attribute and temporary/final status are protected.
+for mode in ('pre-drt','antenna','restored'):
+    good=deepcopy(antenna)
+    if mode=='restored':
+        for n,old in before['instances'].items():
+            good['instances'][n]['status']=old['status']
+            good['instances'][n]['dont_touch']=old['dont_touch']
+        good['nets']['protected-clock']['dont_touch']=False
+    assert audit(before,good,targets,mode,seeds,round_before,diodes)['passed']
+    for name in ('d0','d2','l2','old-diode'):
+        for key,value in (('master','changed'),('location',[1,0]),('orient','MX'),('status','UNPLACED')):
+            bad=deepcopy(good);bad['instances'][name][key]=value
+            result=audit(before,bad,targets,mode,seeds,round_before,diodes)
+            assert any(e[:2]==['old_instance_'+key,name] for e in result['errors']),(mode,name,key,result['errors'])
+checks['B3_point1_old_master_location_orient_status_all_gates']=True
+
+# Point 3: count actual masters, reject overflow even with stale count metadata.
+full=deepcopy(antenna);records=deepcopy(diodes)
+for k in range(2585):
+    name=f'extra-diode-{k}'
+    full['instances'][name]=deepcopy(antenna['instances']['ANTENNA_TEST'])
+    full['nets']['t0']['terms'].append([name,'DIODE'])
+    records[name]={'round':1,'master':full['instances'][name]['master']}
+full['nets']['t0']['terms'].sort()
+assert audit(before,full,targets,'antenna',seeds,antenna_diodes=records)['passed']
+assert sum('__diode_' in i['master'] for i in full['instances'].values())==2587
+full['instances']['overflow-diode']=deepcopy(full['instances']['ANTENNA_TEST'])
+assert ['diode_total_exceeded',2588] in audit(before,full,targets,'antenna',seeds,antenna_diodes=records)['errors']
+for name in ('old-diode','ANTENNA_TEST'):
+    for action in ('remove','resize'):
+        bad=deepcopy(antenna)
+        if action=='remove':
+            del bad['instances'][name]
+            for n in bad['nets'].values():n['terms']=[p for p in n['terms'] if p[0]!=name]
+        else:bad['instances'][name]['master']='sky130_fd_sc_hd__diode_4'
+        errors=audit(before,bad,targets,'antenna',seeds,antenna_diodes=diodes)['errors']
+        expected=(('removed_instance' if action=='remove' else 'old_instance_master')
+                  if name=='old-diode' else ('removed_antenna_diode' if action=='remove' else 'resized_antenna_diode'))
+        assert [expected,name] in errors
+checks['B3_point3_2587_pass_2588_fail_no_old_or_prior_diode_remove_resize']=True
+
+# Point 4: output carries final positions of every new diode in each round.
+end1=audit(before,antenna,targets,'antenna',seeds,antenna_diodes=diodes)
+prior=deepcopy(antenna);prior['instances']['ANTENNA_TEST']['status']='FIRM'
+second=deepcopy(prior)
+second['instances']['ANTENNA_TWO']=inst('sky130_fd_sc_hd__diode_2',{'DIODE':pin('INPUT','t1')})
+second['instances']['ANTENNA_TWO']['location']=[12345,67890]
+second['nets']['t1']['terms'].append(['ANTENNA_TWO','DIODE']);second['nets']['t1']['terms'].sort()
+second['nets']['t1']['wire']=None
+birth2=audit(before,second,targets,'pre-drt',seeds,prior,diodes,2)
+assert birth2['passed'],birth2['errors']
+end2=audit(before,second,targets,'antenna',seeds,antenna_diodes=birth2['antenna_diodes'])
+assert end1['new_antenna_diode_positions']=={'ANTENNA_TEST':{
+    'round':1,'master':'sky130_fd_sc_hd__diode_2','location_dbu':[0,0],'orient':'R0','status':'PLACED'}}
+assert set(end2['new_antenna_diode_positions'])=={'ANTENNA_TEST','ANTENNA_TWO'}
+assert end2['new_antenna_diode_positions']['ANTENNA_TWO']['location_dbu']==[12345,67890]
+assert end2['new_antenna_diode_positions']['ANTENNA_TWO']['round']==2
+bad=deepcopy(second);bad['instances']['ANTENNA_TEST']['location'][0]=1
+assert ['previous_new_fixed_cell_changed','ANTENNA_TEST','location'] in audit(
+    before,bad,targets,'pre-drt',seeds,prior,birth2['antenna_diodes'])['errors']
+checks['B3_point4_each_round_final_positions_no_seed_or_delta']=True
+
+# Point 2: execute production Tcl control flow with EDA/file/process commands
+# stubbed in a host Tcl interpreter. No OpenROAD or other EDA binary is loaded.
+lib=ctypes.CDLL('libtcl8.6.so')
+lib.Tcl_CreateInterp.restype=ctypes.c_void_p
+lib.Tcl_Eval.argtypes=[ctypes.c_void_p,ctypes.c_char_p];lib.Tcl_Eval.restype=ctypes.c_int
+lib.Tcl_GetStringResult.argtypes=[ctypes.c_void_p];lib.Tcl_GetStringResult.restype=ctypes.c_char_p
+lib.Tcl_DeleteInterp.argtypes=[ctypes.c_void_p]
+def tcl_eval(script):
+    interp=lib.Tcl_CreateInterp()
+    try:
+        code=lib.Tcl_Eval(interp,script.encode())
+        result=lib.Tcl_GetStringResult(interp).decode()
+        assert code==0,result
+        return result
+    finally:lib.Tcl_DeleteInterp(interp)
+tcl=(SOURCE/'repair_electrical_t044_h1.tcl').read_text()
+body=tcl.split('set result [catch {\n',1)[1].split('} reason options]',1)[0]
+require=tcl.split('proc h1_require_antenna_seeds {} {',1)[1].split('\n}',1)[0]
+stubs="""
+set ::env(STEP_DIR) /mock
+set ::env(DIODE_CELL) fake-diode
+set ::env(SCRIPTS_DIR) /mock
+set h1_source /mock
+set diode fake-diode
+set h1_status [dict create]
+set driver_set [dict create]
+set h1_target [dict create]
+set placement_calls 0
+set events {}
+proc block {method args} {return {}}
+namespace eval ord {proc get_db_block {} {return block}}
+proc puts {args} {lappend ::events [lindex $args end]}
+proc file {args} {return 1}
+proc h1_audit {args} {lappend ::events [lindex $args 0]}
+proc h1_restore {} {lappend ::events restore}
+proc h1_check_antenna {label} {
+    if {$label eq {baseline} || $label eq {after-2}} {return 0}
+    return 1
+}
+proc h1_route {label} {lappend ::events route-$label}
+proc check_placement {args} {
+    incr ::placement_calls
+    if {$::placement_calls == $::fail_at} {error ILLEGAL_PLACEMENT}
+    lappend ::events legal-$::placement_calls
+}
+foreach cmd {source read_current_odb write_db close repair_antennas global_route estimate_parasitics report_parasitic_annotation exec repair_design detailed_placement set_global_connections write_views} {
+    proc $cmd {args} {}
+}
+"""
+for fail_at in range(7):
+    script=stubs+'\nset fail_at '+str(fail_at)+'\nproc h1_require_antenna_seeds {} {'+require+'}\n'
+    script+='set code [catch {'+body+'} why]\nlist $code $placement_calls [expr {[lsearch -exact $events H1_TECHNICAL_SEQUENCE_COMPLETE]>=0}]'
+    code,calls,complete=map(int,tcl_eval(script).split())
+    assert (code,calls,complete)==((0,6,1) if fail_at==0 else (1,fail_at,0)),(fail_at,code,calls,complete)
+final=(SOURCE/'audit_final_t044_h1.tcl').read_text()
+final_stubs='\n'.join('proc '+cmd+' {args} {}' for cmd in ('source','read_current_odb','write_db','close'))
+final_stubs+='\nproc glob {args} {return /mock/unique}\nproc open {args} {return fake-log}\n'
+for fail_at in (0,1):
+    result=tcl_eval(stubs+final_stubs+'\nset fail_at '+str(fail_at)+'\nset code [catch {'+final+'} why]\nlist $code $placement_calls')
+    assert result==('0 1' if fail_at==0 else '1 1'),result
+checks['B3_point2_actual_Tcl_every_round_and_final_placement_failure_is_terminal']=True
+
+# Exercise the real CLI adapter, ledger persistence and serialized positions.
+# Only the ODB reader and the container-specific target-list path are adapted.
+with tempfile.TemporaryDirectory(prefix='t044-h1-b3-') as temporary:
+    root=Path(temporary)
+    target_path=root/'targets.json'
+    target_path.write_text(json.dumps({'probe1_data_nets':sorted(targets)}))
+    for name,data in (('before',before),('seeds',seeds),('round',round_before)):
+        with audit_module.gzip.open(root/(name+'.json.gz'),'wt') as stream:json.dump(data,stream)
+    ledger=root/'antenna-diodes.json'
+    def cli_path(value):
+        if str(value)=='/work/reports/m6-l2/soc-T043/baseline/target-nets.json':return target_path
+        return Path(value)
+    def cli(data,label,extra):
+        argv=['audit','mock.odb',str(root/label),'--before',str(root/'before.json.gz'),
+              '--antenna-diodes',str(ledger),*extra]
+        with patch.object(audit_module,'snapshot',return_value=data),patch.object(audit_module,'Path',cli_path),patch.object(sys,'argv',argv),patch('builtins.print'):
+            audit_module.main()
+        return json.loads((root/(label+'.json')).read_text())
+    cli(locked,'locked',['--initialize-antenna-diodes'])
+    assert json.loads(ledger.read_text())=={}
+    common=['--seeds',str(root/'seeds.json.gz')]
+    birth=cli(antenna,'antenna-pre-drt-1',['--mode','pre-drt','--round-before',str(root/'round.json.gz'),
+              '--record-antenna-round','1',*common])
+    assert json.loads(ledger.read_text())==diodes==birth['antenna_diodes']
+    output=cli(antenna,'antenna-1',['--mode','antenna',*common])
+    assert output['passed'] and output['new_antenna_diode_positions']==end1['new_antenna_diode_positions']
+    assert output['dbu_per_micron']==1000
+    # A failed gate must not register a birth in the persistent ledger.
+    ledger.write_text('{}')
+    stale=deepcopy(antenna);stale['nets']['t0']['wire']='stale'
+    try:cli(stale,'failed',['--mode','pre-drt','--round-before',str(root/'round.json.gz'),
+                           '--record-antenna-round','1',*common])
+    except SystemExit as exc:assert exc.code==3
+    else:raise AssertionError('Failed antenna gate accepted')
+    assert json.loads(ledger.read_text())=={}
+    ledger.unlink()
+    try:cli(antenna,'missing-ledger',['--mode','antenna',*common])
+    except FileNotFoundError:pass
+    else:raise AssertionError('Missing antenna ledger accepted')
+checks['B3_real_CLI_records_birth_and_positions_persists_only_PASS_fails_missing_ledger']=True
 
 # Execute the actual prepare_env body with a fake superclass and fake Path;
 # importing the OpenLane flow is deliberately unnecessary.
@@ -267,19 +457,22 @@ for case in ('normal','monitor_error','sigterm','sigint','memory','inspect_error
 allocation=json.loads((SOURCE.parent/'allocation.json').read_text())
 assert allocation['isolated_entry_accepted'] and allocation['probe1_authorized']
 assert allocation['execution_blockers'] and not allocation['antenna_prelegalize_seed_capture_implemented']
+assert allocation['antenna_diode_delta_exemption']['implemented']
+assert not any(x.startswith('B3:') for x in allocation['execution_blockers'])
 assert allocation['c7_review']['result']!='PASS_NO_BLOCKERS'
 RamPath.files={'base/allocation.json':json.dumps(allocation)}
 def ram_read_text(self):return self.files[self.name]
 with patch.object(RamPath,'read_text',ram_read_text,create=True),patch.object(supervisor,'BASE',RamPath('base')),patch.object(sys,'argv',['supervise']),patch.object(supervisor.subprocess,'run',side_effect=AssertionError('Forbidden process call')),patch.object(supervisor.subprocess,'check_output',side_effect=AssertionError('Forbidden process call')):
     try:supervisor.main()
-    except AssertionError as exc:assert 'B3' in str(exc) and 'C7' in str(exc)
+    except AssertionError as exc:assert 'C7' in str(exc)
     else:raise AssertionError('Blocked allocation started a run')
-checks['B1_entry_accepted_but_B3_C7_still_block_run']=True
+checks['B1_B3_resolved_but_independent_C7_still_blocks_run']=True
 tcl=(SOURCE/'repair_electrical_t044_h1.tcl').read_text()
 assert tcl.count('repair_design -max_wire_length 0 -slew_margin 40 -cap_margin 40 -verbose')==1
 assert tcl.count('detailed_placement -max_displacement 225')==1
 assert tcl.index('h1_require_antenna_seeds\n        repair_antennas')>0
 assert 'write_guides' not in tcl and 'read_guides' not in tcl
-checks['B3_no_unobserved_antenna_legalize_and_parameters_unchanged']=True
-print(json.dumps({'method':'Synthetic RAM fixtures, actual audit/prepare_env/supervisor bodies; all processes and output files mocked',
+assert 'delta diode: không kiểm, đã miễn theo quyết định' in (SOURCE/'collect_t044_h1.py').read_text()
+checks['B3_antenna_seed_guard_and_parameters_unchanged']=True
+print(json.dumps({'method':'Host synthetic fixtures and Tcl control flow; actual audit CLI/prepare_env/supervisor; ODB/EDA/process adapters mocked',
                   'checks':checks,'passed':len(checks)},indent=2))

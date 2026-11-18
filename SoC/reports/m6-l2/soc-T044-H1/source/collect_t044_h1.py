@@ -116,6 +116,7 @@ def main():
  # The original return code is retained independently from collection status.
  result={'started':(OUT/'started.txt').read_text().strip(),'finished':(OUT/'finished.txt').read_text().strip(),
   'original_flow_exit':rc,'technical_sequence_complete':completed,'gates':gates,
+  'diode_delta_status':'delta diode: không kiểm, đã miễn theo quyết định',
   'first_failed_gate':next(iter(failures),None),'after_repair_signoff':'CHUA_KIEM',
   'final_electrical':None,'full_flow':'CHUA_KIEM','KLayout':'CHUA_KIEM','LVS':'CHUA_KIEM','Magic':'CHUA_KIEM',
   'prediction_rows':{'chain_complete':'SAI' if not completed else 'CHUA_KIEM',

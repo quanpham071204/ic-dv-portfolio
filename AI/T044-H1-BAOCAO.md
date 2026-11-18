@@ -445,3 +445,89 @@ Không sửa quyền/mount hay ghi metadata vào `.git` của repo gốc, không
 Hash/committer time của commit bàn giao xem git log ở bản sao và phản hồi cuối;
 repo gốc vẫn giữ bộ sửa chưa commit để người dùng đối chiếu. Bản sao chỉ phục vụ
 commit, không chạy công cụ thiết kế. Băm lại manifest sau bổ sung ghi chú này.
+
+## 10. Thực thi quyết định B3 về diode antenna — 2026-11-18
+
+KẾT QUẢ: PASS kiểm phần mềm, regression 32/32 nhóm; đã triển khai điểm miễn
+và giữ đủ năm điểm 1–5 của quyết định B3. CHƯA CHẠY PROBE 1; C7 vẫn chờ
+bên độc lập rà lại commit mới, không tự đổi kết luận FAIL C7 cũ thành PASS.
+Không Docker, OpenLane, OpenROAD, Probe hoặc Magic, kể cả lệnh chỉ đọc các
+công cụ đó. Phiên này tiêu 0 probe, 0 full; không tạo started hoặc số ứng viên.
+
+### 10.1. Phạm vi và cách thực thi
+
+Đã đọc `AI/AGENTS.md`, đề merged (nhất là mục 4, 5, 7), toàn bộ hai bản rà,
+kể cả Quyết định về B3 cuối bản rà đề, và mục 9 báo cáo này. Đã đọc quy tắc
+nhóm/TASKS/LOCK ở `/mnt/d/Hoc/261/AI/_nhom/`; LOCK trống. Thư mục nhóm ngoài
+writable roots nên chỉ đọc; ghi nhật ký trong `AI/NOTES.md`.
+
+Chỉ miễn seed/delta cho diode được quan sát sinh giữa snapshot trước vòng
+antenna và snapshot sau `repair_antennas` của chính vòng đó. Audit đăng ký
+round/master trong `antenna-diodes.json`, chỉ cập nhật sổ khi cổng qua; diode
+mới không có đăng ký hoặc có trong seed repair điện vẫn bị chặn. Không lấy
+vị trí trả về sau legalize làm seed. Sổ phải còn tồn tại cho các audit tiếp
+và audit cuối sau filler; thiếu sổ là lỗi, không mặc định tiếp tục với sổ rỗng.
+Phạm vi vẫn chỉ Probe 1 `soc-T044-H1-1`; không mở Probe 2/full/H2/H3.
+
+| Điểm quyết định | Mã giữ/thêm và bằng chứng regression |
+|---|---|
+| 1. Cell cũ giữ master/vị trí/hướng/trạng thái | Giữ nguyên vòng audit d42, kể cả diode cũ. Trạng thái tạm chỉ PLACED→FIRM; FIRM/LOCKED giữ nguyên, restored phải khớp từng instance. Fixture đổi riêng master/location/orient/status ở pre-DRT, antenna và restored đều bị chặn. Không gỡ kiểm origin/bbox/pin/cờ/kết nối/clock/wire/guide/neo/nguồn. |
+| 2. Placement hợp lệ sau mỗi vòng và ở cuối | Giữ `check_placement` ngay sau antenna repair, thêm kiểm sau DRT của mỗi vòng và ở audit cuối sau filler; giữ kiểm sau restore. Thực thi thân Tcl thật bằng libtcl host với lệnh EDA giả: nhánh hai vòng đi qua đủ sáu mốc, lỗi ở bất kỳ mốc nào đều chặn marker hoàn tất; audit sau filler cũng chặn lỗi placement. Đây chưa là placement thật. |
+| 3. Tổng diode ≤2.587; không xóa/resize diode cũ | Đếm master thực từ snapshot tại mọi audit, không dựa counter antenna hoặc counts có thể cũ. Fixture tổng 2.587 qua, 2.588 bị chặn; xóa/resize diode d42 bị chặn. Sổ còn chặn xóa/resize diode sinh từ vòng trước. |
+| 4. Vị trí cuối từng diode mới mỗi vòng | `antenna-$round.json` ghi `new_antenna_diode_positions` cho toàn bộ diode antenna mới đến vòng đó: tên DB, round sinh, master, location DBU, orient/status; kết quả có DBU/µm và hash nội dung sổ. Fixture hai vòng kiểm đúng tên/vị trí/round; CLI thật (ODB reader giả) ghi và đọc lại sổ/JSON. Không ghi seed/delta giả cho diode. |
+| 5. Buffer repair_design vẫn delta ≤225 µm | Tiếp tục truyền seed repair gốc qua mọi audit sau legalize và cuối sau filler. Thiếu seed buffer bị chặn ở mọi mốc; ±225000 DBU qua, ±225001 DBU bị chặn trên cả hai trục với units giả 1000. Giữ kiểm units và cell mới đã FIRM không trôi trong vòng kế. |
+
+`h1_require_antenna_seeds` yêu cầu còn seed buffer và sổ diode, bỏ lỗi
+B3_UNIMPLEMENTED đã được quyết định giải quyết. Allocation bỏ riêng chặn B3,
+giữ quyền Probe 1/entry đã có, giữ chặn rà độc lập C7. Cờ capture seed diode
+vẫn false, kèm hồ sơ điểm miễn; không giả báo đã triển khai capture.
+`preparation-commit.json` giữ mốc commit chuẩn bị lịch sử và ghi chặn C7 hiện tại.
+
+Kết quả Probe 1 sẽ phải ghi đúng: **delta diode: không kiểm, đã miễn theo quyết định**.
+Audit JSON và collector đã có trường `diode_delta_status` với nguyên văn này,
+kể cả khi probe gãy; không trình bày điểm miễn như đã kiểm delta đạt. Nếu thấy
+diode dịch bất thường trong Probe 1 phải ghi hiện tượng, không dùng điểm miễn
+để biện minh. Phiên này chưa có diode/vị trí thực của ứng viên để nhận xét.
+
+### 10.2. Đã kiểm
+
+- `PYTHONDONTWRITEBYTECODE=1 python3 SoC/reports/m6-l2/soc-T044-H1/source/regression_t044_h1.py`:
+  exit 0, **32/32 nhóm true**. Stdout lưu tại `preflight/regression-b3-decision.json`.
+  Dữ liệu thiết kế là fixture tổng hợp trong RAM; CLI dùng file JSON/gzip tạm
+  trên host và ODB reader giả, không đọc/ghi ODB thật, không gọi công cụ EDA.
+- Bao phủ riêng điểm miễn và từng điểm 1–5 như bảng; giữ regression B1/B2/B4/N1
+  và ca N2 minh họa giới hạn bbox/lớp. N1 vẫn kiểm đủ 108 thay đổi số chính xác;
+  B4 vẫn đủ 11 tình huống vòng đời giả, không tạo container/subprocess thật.
+- Python AST parse đủ 16 file; `bash -n source/run_t044_h1.sh` exit 0.
+  Host có `libtcl8.6.so` dù không có tclsh: `info complete` đủ 4 Tcl, thêm
+  kiểm thân điều khiển repair/final-audit với các lệnh EDA/file/process giả.
+  Không suy parser hoặc stub thành kết quả OpenROAD ghim.
+- Đối chiếu byte với HEAD: `prediction.md`, đề merged, hai bản rà, config,
+  entry cô lập giữ nguyên. Giữ 269 target, 40/40, length 0, displacement 225,
+  một chuỗi P2 và trần vòng đã chốt. Không gỡ hash/assert khác.
+- Tái tạo manifest bằng `prepare_t044_h1.py --refresh-manifest-only`, giữ kiểm
+  toàn bộ input bất biến và cập nhật SHA quyết định B3 đúng bản hiện tại;
+  thêm hash regression mới. Không sửa chính bản quyết định để chiều hash.
+  Đối chiếu toàn bộ manifest sau tạo và `git diff --check` trước commit.
+
+### 10.3. Chưa kiểm và bàn giao commit
+
+CHƯA KIỂM: C7 độc lập trên commit mới; load/binding/side effect của binary ghim;
+P2, repair, placement và `check_placement` thực từng vòng/cuối; số/vị trí diode,
+trần diode và delta buffer thực; nguồn/pin access/DRT/antenna/disconnected;
+RCX ba RC/STA chín góc, điện/timing, KLayout/LVS/Magic ứng viên; container,
+khóa/tín hiệu/tài nguyên thật. N2 vẫn là giới hạn đã biết, không nâng thành
+bằng chứng pin access. Không có signoff hoặc số ứng viên mới. Delta diode
+là KHÔNG KIỂM ĐÃ MIỄN theo quyết định, không phải cổng còn chờ seed.
+
+`git add` tại repo gốc lỗi 128 vì `.git/index.lock` không tạo được (read-only
+filesystem). Không staging/commit tại repo gốc, không thay quyền hoặc mount.
+Tạo bản sao Git độc lập `/tmp/t044-h1-b3-decision-commit`, trên đúng nhánh
+`claude/keen-ptolemy-87e1d3`, chép bộ sửa để commit cục bộ, không push, không
+có dòng ghi công AI trong message. Workspace gốc giữ bộ sửa chưa commit để
+đối chiếu. Hash commit bàn giao xem git log bản sao và phản hồi cuối; không
+chèn hash tương lai vào chính file sẽ được commit. Quan hệ committer<started
+vẫn CHƯA KIỂM vì chưa có started thật.
+
+Các untracked T042 Magic và `soc-T043-G/` có sẵn được giữ nguyên, không đưa
+vào commit. Báo cáo này và NOTES chỉ nối thêm; không viết thay bản rà C7.

@@ -159,11 +159,41 @@ def graph(before, targets):
     return anchors, drivers, loads
 
 
-def audit(before, after, targets, mode, seeds=None, round_before=None):
+def audit(before, after, targets, mode, seeds=None, round_before=None,
+          antenna_diodes=None, antenna_round=None):
     anchors, drivers, _ = graph(before, targets)
     ai, bi = before['instances'], after['instances']
     an, bn = before['nets'], after['nets']
     errors, changes, displacements = [], {}, {}
+    # Only diodes observed being born in an antenna round of Probe 1 qualify.
+    # Never manufacture a seed from the position returned by repair_antennas.
+    diode_records = {n: dict(v) for n, v in (antenna_diodes or {}).items()}
+    if antenna_round is not None:
+        assert type(antenna_round) is int and 1 <= antenna_round <= 4
+        assert mode == 'pre-drt' and round_before is not None
+        for name in set(bi) - set(round_before['instances']):
+            if '__diode_' in bi[name]['master'] and name not in ai:
+                if name in diode_records or (seeds and name in seeds['instances']):
+                    errors.append(['antenna_diode_birth_conflict', name])
+                else:
+                    diode_records[name] = {'round': antenna_round, 'master': bi[name]['master']}
+    diode_total = sum('__diode_' in v['master'] for v in bi.values())
+    if diode_total > 2587:
+        errors.append(['diode_total_exceeded', diode_total])
+    diode_positions = {}
+    for name, record in sorted(diode_records.items()):
+        new = bi.get(name)
+        if (name in ai or '__diode_' not in record['master']
+                or type(record['round']) is not int or not 1 <= record['round'] <= 4
+                or (seeds and name in seeds['instances'])):
+            errors.append(['invalid_antenna_diode_record', name])
+        if new is None:
+            errors.append(['removed_antenna_diode', name])
+        elif new['master'] != record['master']:
+            errors.append(['resized_antenna_diode', name])
+        else:
+            diode_positions[name] = {**record, 'location_dbu': new['location'],
+                'orient': new['orient'], 'status': new['status']}
     init = mode == 'init'
     restored = mode == 'restored'
     for name, old in ai.items():
@@ -276,9 +306,12 @@ def audit(before, after, targets, mode, seeds=None, round_before=None):
                 errors.append(['new_power_missing', name, p])
             elif v['type'] in ('POWER','GROUND') and an[v['net']]['type']!=v['type']:
                 errors.append(['new_power_polarity_wrong',name,p])
-        # Every new signal cell, including antenna diodes, needs a seed taken
-        # BEFORE its own legalizer. A post-legalize diode position is no seed.
-        if signal_pins and mode not in ('init','repair'):
+        antenna_diode = name in diode_records and '__diode_' in master
+        if '__diode_' in master and not antenna_diode:
+            errors.append(['unregistered_new_diode', name])
+        # The coordinator waived only antenna-diode delta. Buffers still need
+        # their real pre-legalize repair_design seeds at every legalized gate.
+        if signal_pins and not antenna_diode and mode not in ('init','repair'):
             if seeds is None or name not in seeds['instances']:
                 errors.append(['missing_prelegalize_seed',name])
             elif (not isinstance(seeds.get('dbu_per_micron'),int)
@@ -345,6 +378,11 @@ def audit(before, after, targets, mode, seeds=None, round_before=None):
               'counts':after['counts'], 'changed_nets':changes,
               'new_instances':sorted(added), 'allowed_target_descendants':sorted(allowed),
               'new_signal_displacements':displacements,
+              'antenna_diodes':diode_records,
+              'new_antenna_diode_positions':diode_positions,
+              'diode_total':diode_total, 'dbu_per_micron':after.get('dbu_per_micron'),
+              'antenna_diodes_sha256':digest(diode_records),
+              'diode_delta_status':'delta diode: không kiểm, đã miễn theo quyết định',
               'round_before_sha256':round_before['source_sha256'] if round_before else None,
               'outside_target_changed':sum(n not in targets and an[n]['type'] not in ('POWER','GROUND') for n in changes),
               'clock_changed':sum(an[n]['type']=='CLOCK' for n in changes)}
@@ -362,6 +400,9 @@ def main():
     p.add_argument('--before',type=Path);p.add_argument('--mode',default='init')
     p.add_argument('--seeds',type=Path)
     p.add_argument('--round-before',type=Path)
+    p.add_argument('--antenna-diodes',type=Path)
+    p.add_argument('--initialize-antenna-diodes',action='store_true')
+    p.add_argument('--record-antenna-round',type=int)
     args=p.parse_args()
     data=snapshot(args.odb)
     with gzip.open(str(args.output)+'.json.gz','wt') as f:
@@ -371,12 +412,21 @@ def main():
     assert len(mapped)==len(data['nets']), 'Non-bijective name normalization'
     targets={mapped[n] for n in targets0}
     if args.before:
+        if args.initialize_antenna_diodes:
+            assert args.mode == 'init' and args.antenna_diodes is not None
+            assert not args.antenna_diodes.exists(), 'Antenna ledger already exists'
+            args.antenna_diodes.write_text('{}\n')
+        diode_records = json.loads(args.antenna_diodes.read_text()) if args.antenna_diodes else {}
         result=audit(read(args.before),data,targets,args.mode,read(args.seeds) if args.seeds else None,
-                     read(args.round_before) if args.round_before else None)
+                     read(args.round_before) if args.round_before else None,
+                     diode_records,args.record_antenna_round)
         legacy=json.loads((Path(__file__).resolve().parents[1]/'preflight/legacy221.json').read_text())
         assert len(legacy)==221 and not (set(legacy)&targets)
         result['legacy221_total']=len(legacy)
         result['legacy221_changed']=len(set(legacy)&set(result['changed_nets']))
+        if result['passed'] and args.record_antenna_round is not None:
+            assert args.antenna_diodes is not None, 'Missing antenna ledger path'
+            args.antenna_diodes.write_text(json.dumps(result['antenna_diodes'],indent=2)+'\n')
     else:
         anchors,drivers,loads=graph(data,targets)
         result={'passed':True,'counts':data['counts'],'anchors':anchors,

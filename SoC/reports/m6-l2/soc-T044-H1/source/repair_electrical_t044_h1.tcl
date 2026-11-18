@@ -36,13 +36,16 @@ proc h1_restore {} {
         }
     }
 }
-proc h1_audit {label mode {seeds {}} {round_before {}}} {
+proc h1_audit {label mode {seeds {}} {round_before {}} {antenna_round {}}} {
     global h1_source h1_before
     set path $::env(STEP_DIR)/$label
     write_db $path.odb
     set args [list openroad -exit -python $h1_source/audit_t044_h1.py $path.odb $path --before $h1_before --mode $mode]
     if {$seeds ne {}} {lappend args --seeds $seeds}
     if {$round_before ne {}} {lappend args --round-before $round_before}
+    lappend args --antenna-diodes $::env(STEP_DIR)/antenna-diodes.json
+    if {$label eq {locked}} {lappend args --initialize-antenna-diodes}
+    if {$antenna_round ne {}} {lappend args --record-antenna-round $antenna_round}
     set log [open $path-audit.log w]
     set code [catch {exec {*}$args >@ $log 2>@ $log} why]
     close $log
@@ -50,10 +53,10 @@ proc h1_audit {label mode {seeds {}} {round_before {}}} {
     puts "H1_GATE_PASS $label"
 }
 proc h1_require_antenna_seeds {} {
-    # The pinned public repair_antennas call inserts AND legalizes internally.
-    # There is no approved pre-legalize seed callback in this implementation.
-    # Do not run it and then mislabel the returned position as a seed.
-    error "H1_B3_UNIMPLEMENTED: antenna diode pre-legalize seeds unavailable through the approved public API; coordinator resolution and C7 re-review required"
+    # Probe 1 decision: antenna diodes need no seed; buffer seeds stay required.
+    if {![file isfile $::env(STEP_DIR)/repair.json.gz]} {error "Missing repair_design buffer seeds"}
+    if {![file isfile $::env(STEP_DIR)/antenna-diodes.json]} {error "Missing antenna diode ledger"}
+    puts "delta diode: không kiểm, đã miễn theo quyết định"
 }
 proc h1_check_antenna {label} {
     puts "%OL_CREATE_REPORT antenna-$label.rpt"
@@ -149,8 +152,9 @@ set result [catch {
         repair_antennas $diode -iterations 1 -ratio_margin 0
         check_placement -verbose
         set_global_connections
-        h1_audit antenna-pre-drt-$round pre-drt $::env(STEP_DIR)/repair.json.gz $::env(STEP_DIR)/antenna-before-$round.json.gz
+        h1_audit antenna-pre-drt-$round pre-drt $::env(STEP_DIR)/repair.json.gz $::env(STEP_DIR)/antenna-before-$round.json.gz $round
         h1_route antenna-$round
+        check_placement -verbose
         set_global_connections
         h1_audit antenna-$round antenna $::env(STEP_DIR)/repair.json.gz
         set remaining [h1_check_antenna after-$round]

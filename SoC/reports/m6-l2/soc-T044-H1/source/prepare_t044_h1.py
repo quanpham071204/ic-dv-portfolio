@@ -20,10 +20,10 @@ def refresh_manifest_only():
  old=json.loads((BASE/'manifest.json').read_text())
  assert old['parent_sha256']=='0ff64527cc1277c48c93b142cb137458aac6a4ccd8a25c574ec8719850e64cd4'
  mutable={str(p.relative_to(ROOT)) for p in (BASE/'source').glob('*') if p.is_file()}
- mutable.update(str((BASE/p).relative_to(ROOT)) for p in ('allocation.json','preparation-commit.json'))
+ mutable.update(str((BASE/p).relative_to(ROOT)) for p in ('allocation.json','preparation-commit.json','preflight/regression-b3-decision.json'))
  mutable.update({'AI/T044-H1-BAOCAO.md','AI/NOTES.md'})
  decision='AI/T044-H1-RASOAT-DE.md'
- assert hashlib.sha256((ROOT/decision).read_bytes()).hexdigest()=='91b08b9911c428ea4007fe866b4c00540644bfe565e6d943a5aa45740ef2bc3d', 'Unexpected coordinator decision'
+ assert hashlib.sha256((ROOT/decision).read_bytes()).hexdigest()=='674c64065c34e9c5b79d0aecc082fb21e275301b5d777b609fa2881cdc07fd57', 'Unexpected coordinator decision'
  mutable.add(decision)
  refreshed={}
  for name,wanted in old['files'].items():

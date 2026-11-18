@@ -201,3 +201,25 @@
   chỉ đọc; không staging/commit được tại đây. Chuẩn bị commit trong bản sao
   Git độc lập `/tmp/t044-h1-c7-local-commit`, cùng tên nhánh; không sửa metadata
   repo gốc/không push. Bộ sửa trong repo gốc vẫn chưa commit; xem mục9.6 báo cáo.
+
+## 2026-11-18 — T044 H1: thực thi quyết định B3 cho diode antenna
+
+- Đọc AGENTS, merged mục 4/5/7, hai bản rà (gồm quyết định B3) và báo cáo mục 9.
+  LOCK nhóm trống; thư mục nhóm chỉ đọc theo writable roots.
+- Source H1 chỉ miễn seed/delta cho diode sinh có đăng ký trong vòng antenna;
+  giữ đủ năm điểm 1–5, thêm sổ round/master và vị trí cuối từng diode mỗi vòng,
+  trần 2.587 ở mọi audit, check_placement sau từng vòng và cuối sau filler.
+  Buffer vẫn phải có seed/delta ≤225 µm; không gỡ hash/assert khác.
+- Regression host exit 0, 32/32 nhóm; AST 16 Python, bash -n, info complete 4 Tcl
+  qua. Thân Tcl được kiểm với lệnh EDA giả, CLI audit với ODB reader giả và
+  file JSON/gzip tạm; không phải phép đo placement/diode của thiết kế thật.
+  Đã giữ B1/B2/B4/N1/N2; C7 vẫn chờ rà độc lập, không tự ghi PASS.
+- Tái tạo manifest, giữ nguyên prediction/đề/bản rà/config/entry và mọi giá trị
+  chốt. Báo cáo chi tiết nối ở `AI/T044-H1-BAOCAO.md` mục 10. Kết quả Probe 1
+  phải ghi: "delta diode: không kiểm, đã miễn theo quyết định".
+- Không Docker/OpenLane/OpenROAD/Probe/Magic; 0 probe/full, không started hoặc
+  số ứng viên mới. Chưa kiểm binary, placement/route/RCX/STA/signoff thực.
+- Git repo gốc không tạo được index.lock vì metadata chỉ đọc. Commit cục bộ
+  trong bản sao `/tmp/t044-h1-b3-decision-commit`, đúng nhánh được giao, không
+  push/ghi công AI; giữ bộ sửa trong workspace gốc, không đưa untracked có sẵn
+  T042 Magic/T043-G vào commit. Mốc hash bàn giao xem git log và phản hồi cuối.
