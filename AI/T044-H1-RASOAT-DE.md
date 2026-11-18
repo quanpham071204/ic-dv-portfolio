@@ -265,3 +265,24 @@ khởi tạo guide của H1; chỉ xem xét sau khi Probe 1 cho biết chuỗi n
 
 Kỳ vọng thực tế (ghi để không đọc kết quả sai): dự báo thành công của Probe 1 chỉ giảm khoảng
 1–10% số chân ở `max_ss`; (e) cần về 0. Probe 1 là phép thử cơ chế, không phải đường tới (e).
+
+### Chấp nhận entry cô lập và điều kiện C7, Claude, 2026-11-18 (sau commit `56d3071`)
+
+**CHẤP NHẬN** `SoC/reports/m6-l2/soc-T044-H1/experiments-entry.md` làm đăng ký cô lập cho đúng
+một lượt: tag `soc-T044-H1-1`, Probe 1, cha T042-d stage42. Đây là quyết định điều phối theo mục 7
+của đề hợp nhất; entry chưa cần tích hợp vào `EXPERIMENTS.md` trước chạy, tích hợp sau khi có kết quả.
+Ngân sách toàn T044 vẫn chưa kiểm từ sổ điều phối; Probe 1 tính một lượt của H1 khi bắt đầu
+init/repair/place/route.
+
+Claude đã kiểm: thông điệp hai commit không có dòng ghi công AI; committer time `8c3ee55` là
+2026-11-18T19:26:32+07:00 và `started` còn null; `prediction.md` sao đúng bảng 5.2; entry và
+supervisor khai đúng các giới hạn tài nguyên và dừng; các commit chỉ chạm thư mục
+`soc-T044-H1/`, `AI/NOTES.md`, `AI/T044-H1-BAOCAO.md`; file mới lớn nhất 409 KB, không `runs/`.
+Claude chưa kiểm: nội dung Tcl và script chạy.
+
+**C7 (thêm):** trước khi chạy Probe 1, Codex B (không phải bên viết) rà chỉ đọc
+`source/repair_electrical_t044_h1.tcl`, `supervise_t044_h1.py`, `run_t044_h1.sh`,
+`flow_t044_h1.py` và `config-T044-H1-1.json` so với mục 4 của đề hợp nhất, ghi vào
+`AI/T044-H1-RASOAT-CHAY.md`; chỉ khi kết luận không có lỗi chặn mới chạy. Nếu có lỗi chặn thì sửa,
+commit mới (committer time trước `started`), rà lại, rồi chạy. Sửa trước khi chạy không tính là
+probe.
