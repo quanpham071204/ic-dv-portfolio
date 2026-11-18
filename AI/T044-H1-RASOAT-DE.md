@@ -310,3 +310,38 @@ không dùng quyết định này để biện minh.
 Cần làm: Codex A sửa `h1_require_antenna_seeds` và audit để thực thi đúng các điểm 1–5 (diode không
 cần seed), cập nhật regression, tạo lại manifest, commit cục bộ; Codex B rà lại theo C7 (B1–B4, N1,
 và điểm miễn này) trước khi chạy. Quyết định này không áp dụng cho Probe 2, flow đầy đủ, H2, H3.
+
+### Quyết định sau Probe 1, Claude, 2026-11-18 (sau commit `8045a36`): cho phép Probe 2 với phạm vi trình lại
+
+Căn cứ: `AI/T044-H1-BAOCAO.md` mục 12 (Codex A). Claude chưa kiểm lại ODB hay log gốc.
+Kết quả Probe 1 theo báo cáo: đã đi qua init P2, repair (38/269 target tách, 46 buffer mới, delta tối đa
+8,47 µm theo X và 22,29 µm theo Y, đều ≤225), placement, incremental GRT (overflow 0/0/0) và DRT chính
+(routing DRC 0, DRT-0198 hoàn tất); gãy ở cổng post-drt vì 101 net ngoài target đổi wire (5 trong 578
+clock, 7 trong tập 221 của T043). Cell cũ: 0 đổi master/vị trí/hướng; guide, terms, PDN của net bảo vệ
+không đổi. Các dự báo trước DRT (net tách 18–72, buffer +22..88, delta ≤225) nằm trong khoảng.
+Đây là lần đầu chuỗi đi tới hết DRT, khác hai probe T043.
+
+Nguyên nhân phổ biến (giả thuyết, chưa chứng minh): DRT chính định tuyến lại wire của một số net kề
+vùng sửa dù guide của chúng không đổi, nên cổng "0 net bảo vệ đổi wire" không thể giữ khi dùng DRT.
+Theo mục F3 của bản rà đề: khi không giữ được wire ngoài target thì ghi đúng số và thời điểm, bác
+phiên bản "giữ nguyên dây", trình lại phạm vi; không chấp nhận collateral giữa lượt. Nay trình lại.
+
+**CHO PHÉP Probe 2 (lượt thứ hai và cuối của H1), tag `soc-T044-H1-2`, cha T042-d stage42, với phạm vi mới:**
+- P2.1 Bác phiên bản "giữ nguyên dây ngoài target". Cổng post-drt không còn abort vì `wire` của net bảo vệ đổi;
+  thay bằng đo: ghi tên, số lượng và clock/không-clock của mọi net bảo vệ đổi wire, đối chiếu với 101 của Probe 1.
+- P2.2 Giữ nguyên mọi cổng cứng khác: cell cũ (master, vị trí, hướng, trạng thái), terms/ports/guide/PDN của net
+  bảo vệ, 0 net/pin antenna cuối, routing DRC 0, đủ audit sau antenna, miễn B3 chỉ cho delta diode.
+- P2.3 Cổng điện cuối (sau antenna, RCX ba RC, STA chín góc) thay cho cổng wire: không có chân vi phạm slew/cap
+  mới ngoài tập của d42 trên net bảo vệ hoặc cell cũ (đếm theo tên chân, chín góc); setupmin ≥4,0 ns và holdmin
+  ≥0,010 ns, 0 path âm mỗi góc; slew/cap trên 5 net clock bị đổi wire không xấu hơn d42 (từng chân). Vi phạm bất kỳ
+  điều nào là FAIL, kể cả khi số tổng giảm.
+- P2.4 Dự báo mới, ghi số trước giờ chạy, gồm: số net bảo vệ đổi wire (dự báo hợp lý nhất: đúng 101 vì DRT seed 42
+  cố định; ghi cả dự báo "khác 101" nếu bên thực hiện có lý do), số chân vi phạm mới (dự báo), và các hàng 5.2 cũ.
+  Commit trước `started` như D4. Giữ nguyên cấu hình/chuỗi của Probe 1 ngoài cổng wire; không đổi tham số điện.
+- P2.5 Mọi quy tắc tài nguyên, C5, flock, một container, không Magic, không Probe 3, không flow đầy đủ giữ nguyên.
+  Cần rà độc lập (Codex B) mã đổi cổng trước chạy; đổi cổng sau khi thấy kết quả Probe 1 là rủi ro dịch mục tiêu,
+  nên bản rà phải ghi rõ cổng nào đã nới, vì sao, và cổng nào mới thay vào.
+Không duyệt: Probe 3, flow đầy đủ, H2, H3, Magic. Nếu Probe 2 qua mọi cổng thì mới xin Claude duyệt một flow đầy đủ.
+
+Kỳ vọng thực tế: dự báo cũ chỉ giảm 1–10% số chân ở max_ss; (e) cần về 0. Probe 2 kiểm xem cơ chế có cho kết quả
+điện thật hay không, không phải đường tới (e).
