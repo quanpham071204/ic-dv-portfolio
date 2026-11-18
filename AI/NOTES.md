@@ -241,3 +241,10 @@
   binary/P2/placement/route/RCX/STA/signoff/tài nguyên thực; không có số ứng viên.
 - Commit cục bộ đúng nhánh được giao, không ghi công AI; untracked T042/T043-G
   có sẵn giữ nguyên. Hash bàn giao tra commit chứa dòng nhật ký này.
+
+
+## 2026-11-18T15:53:02.524100+00:00 — T044-H1 mở riêng chặn C7 trước Probe 1
+
+- Đã đọc AGENTS, toàn bộ merged/hai bản rà/báo cáo; C7-FINAL: PASS tại cuối rà chạy, rà commit 2b070ed. LOCK nhóm trống trước nhận việc.
+- Allocation chỉ đổi một quyết định logic: gỡ chặn C7 theo C7-FINAL: PASS, đồng bộ state/blockers/c7_review. Giữ quyền và điểm miễn B3; không đổi source, config, prediction hoặc entry.
+- Dùng đúng --refresh-manifest-only đã sửa, băm toàn bộ input; sau commit cục bộ mới kiểm docker ps/free -g và gọi đúng runner từ gốc repo một lần. Chưa chạy probe ở mốc ghi này; không lùi giờ commit, không push hoặc ghi công AI.
