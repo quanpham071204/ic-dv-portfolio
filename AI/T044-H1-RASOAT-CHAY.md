@@ -519,3 +519,120 @@ Kiểm cuối: `git diff --check` sạch; diff tracked chỉ báo cáo này. So 
 với `git show 936ef97:AI/T044-H1-RASOAT-CHAY.md`, đủ **27.038 byte** phần cũ
 giữ nguyên làm tiền tố. Source và các hồ sơ khác vừa kiểm vẫn khớp hash cũ;
 HEAD không đổi, danh sách untracked giữ nguyên so với đầu phiên.
+
+## Rà lại B1-R
+
+Ngày 2026-11-18; commit được rà: `2b070ed956666fc01ba2dfe9d3c5fe3e6bc632e7`,
+cha `8677b72`. KẾT QUẢ: **PASS C7 trong phạm vi rà mã trước Probe 1.**
+B1-R đã sửa; không tìm thấy lỗi chặn mới do chính sửa này gây ra. Kế thừa
+kết quả B1–B4/N1 của mục “Rà lại sau sửa” và chạy lại đủ regression:
+**37/37 nhóm true, exit 0**. Chưa chạy Probe 1; không có kết quả H1/signoff mới.
+Phiên này chỉ nối báo cáo này; không Docker/OpenLane/OpenROAD/Magic, không commit.
+
+### Phạm vi và căn cứ
+
+Đã đọc `AI/AGENTS.md`, quyết định C7 và B3 trong `AI/T044-H1-RASOAT-DE.md`,
+toàn bộ mục “Rà lại sau sửa” phía trên và mục 11 mới nhất của
+`AI/T044-H1-BAOCAO.md`. Đã đọc README/TASKS/LOCK nhóm tại
+`/mnt/d/Hoc/261/AI/_nhom/`; LOCK trống. Theo chỉ thị trực tiếp chỉ được sửa
+bản rà này, không ghi NOTES/TASKS/LOCK hay file khác.
+
+Rà đúng diff commit mới nhất trên `source/prepare_t044_h1.py`,
+`source/regression_t044_h1.py` và `manifest.json`; đọc ngữ cảnh hàm refresh
+và các ca regression liên quan. Không mở lại một lượt rà toàn bộ thiết kế.
+Các mã audit/flow/supervisor/Tcl, allocation, config, prediction và entry
+không đổi trong commit này, nên kết quả B2/B3/B4/N1 trước đó vẫn áp dụng;
+regression cũ cũng được chạy lại nguyên vẹn trong phiên này.
+
+### B1-R — kiểm tiền tố đúng và giữ các cổng còn lại
+
+- `has_hashed_prefix()` băm tăng dần đúng từng **byte**, bắt đầu từ tiền tố
+  rỗng rồi từng độ dài đến hết file; chỉ chấp nhận nếu SHA-256 một tiền tố
+  khớp hash đã có trong manifest. Không dựa vào dòng, số ký tự Unicode hoặc
+  chỉ tìm lại một đoạn cũ ở giữa file. Không đổi vẫn qua so hash toàn file.
+  Kiểm riêng đủ 12 ranh giới byte của fixture có NUL, byte không phải UTF-8,
+  chữ Việt và CRLF đều qua đúng; bỏ byte đầu bị chặn.
+- Nhánh nới chỉ áp dụng khi tên input đúng `AI/T044-H1-RASOAT-CHAY.md`;
+  bản rà không bị thêm vào `mutable`. Sửa FAIL thành PASS giữa file, sửa rồi
+  nối đuôi, chèn đầu, xóa hết hoặc cắt bớt đều bị chặn. Bản rà vẫn có trong
+  manifest với hash **toàn bộ nội dung mới**; evidence không đọc/băm lần hai
+  đối với input vừa kiểm, nên hash lưu lấy từ chính byte đã xác minh.
+- Không gỡ assert: AST của prepare có **18 → 18** assert; đúng một biểu thức
+  kiểm input được mở thêm nhánh tiền tố nêu trên, giữ nguyên hai điều kiện
+  mutable/hash cũ. Các assert còn lại giữ nguyên, gồm hash quyết định ghim,
+  ODB cha, nhánh và không có started/runtime. Regression **66 → 78** assert,
+  giữ đủ mọi assert và thứ tự thân cũ, thêm 12 assert cho B1-R.
+- Input bất biến khác vẫn phải khớp hash toàn file. Regression chặn đổi đề,
+  prediction, thư viện có đường dẫn tuyệt đối và ODB cha ngay cả khi bản rà
+  nối hợp lệ. Kiểm độc lập với manifest thật cũng chặn sửa bản rà, entry,
+  prediction và quyết định Claude, trước mọi ghi manifest hoặc gọi Git.
+- Đối chiếu dữ liệu thật: bản rà tại `936ef97` dài **27.038 byte**, khớp hash
+  bản rà trong manifest cha và là tiền tố nguyên vẹn của bản đầu phiên
+  **40.570 byte**. Hàm mới tự chứng minh tiền tố bằng hash, không cần Git để
+  tìm nội dung cũ. Trích hàm từ `8677b72` và cho cùng bản rà nối thêm trong
+  RAM vẫn tái hiện `Unapproved input change` trước mọi ghi/Git; ca kiểm bắt
+  đúng lỗi B1-R cũ.
+
+### Manifest và trạng thái các lỗi chặn
+
+Trước khi nối mục này, băm lại trực tiếp **1.269/1.269** input, tổng
+**1.009.510.040 byte**: không thiếu file, không lệch hash. So với manifest
+cha, không thêm/bớt khóa input; chỉ đổi hash của hai source, bản rà chạy,
+báo cáo và NOTES. Metadata refresh/HEAD được cập nhật; hash quyết định và
+ODB cha vẫn giữ đúng. Không bỏ input để vượt kiểm.
+
+Chạy nguyên hàm refresh mới bằng AST với toàn bộ input/manifest thật, SHA-256
+thật; chỉ thay nội dung bản rà nối thêm, manifest đầu ra và hai lệnh đọc Git
+bằng adapter trong RAM. **Hai lần nối liên tiếp đều qua**, đủ 1.269 input;
+hash bản rà là hash toàn file mới, mọi hash khác giữ nguyên, lần sau dùng
+hash vừa cập nhật làm mốc. Allocation giữ nguyên. Không chạy chế độ chuẩn
+bị đầy đủ, không ghi manifest trên đĩa hoặc tái viết baseline.
+
+| Mục | Trạng thái sau rà giới hạn này |
+|---|---|
+| B1 | Entry/quyền đã đồng bộ ở lần rà trước; manifest đầu phiên khớp đủ. Allocation vẫn giữ chặn C7 có chủ đích, regression xác nhận không tự chạy. |
+| B2 | Mã không đổi; các ca wire/topology theo vòng và bất biến d42 tiếp tục qua. |
+| B3 | Mã/điểm miễn không đổi; đủ ca cho năm điểm bắt buộc tiếp tục qua. Delta diode: không kiểm, đã miễn theo quyết định cho riêng Probe 1. |
+| B4 | Mã không đổi; đủ 11 tình huống vòng đời giả tiếp tục qua. |
+| N1 | Mã không đổi; so chính xác 54 metric với hai kiểu số và 108 ca biến đổi tiếp tục qua. |
+| B1-R | Nối hợp lệ và refresh liên tiếp qua; sửa phần cũ/input bất biến bị chặn; không còn lỗi chặn tái hiện. |
+
+N2 vẫn là giới hạn bbox/lớp đã ghi ở lần rà trước; ca minh họa còn trong
+regression, không coi là bằng chứng pin access thực hoặc lỗi chặn mới do B1-R.
+Kết luận PASS C7 ở đây dựa trên B1–B4, N1, B1-R không còn lỗi chặn trong phạm
+vi đã rà; không chuyển các phần chưa kiểm bên dưới thành kết quả đạt.
+
+### Đã kiểm và chưa kiểm
+
+**Đã kiểm:**
+
+- `python3 -B` thực thi nguyên source regression bằng `exec(compile(...))`,
+  giữ nguyên tất cả ca: **37/37 nhóm true**, gồm 32 nhóm cũ và 5 nhóm B1-R.
+  Adapter open/Path/TemporaryDirectory giữ **169 file ảo, 13 phạm vi tạm**
+  trong RAM, kể cả JSON/gzip/manifest. Audit hook cấm ghi file thật,
+  mkdir/remove/rename và tạo subprocess thật. Tcl dùng libtcl host với lệnh
+  EDA/file/process giả; ODB reader và vòng đời process vẫn là giả.
+- Diff/AST, tiền tố byte, hash manifest và refresh với input thật trong RAM
+  như trên. Một kiểm phụ của phiên rà ban đầu trỏ nhầm config ở gốc BASE,
+  nên gặp FileNotFoundError sau hai ca refresh đã qua; đã sửa fixture sang
+  entry/prediction bất biến và chạy lại phần kiểm phụ, exit 0. Đây là lỗi
+  đường dẫn của kiểm phụ, không phải lỗi production hoặc regression.
+- Không có `soc-T044-H1-1/started.txt` hoặc `runtime/runs/soc-T044-H1-1`.
+  Không có số ứng viên mới; 0 probe, 0 full. Phần cũ 40.570 byte được giữ
+  nguyên làm tiền tố; kiểm cuối diff/phạm vi và dòng kết luận bên dưới.
+
+**Chưa kiểm:** binary/binding ghim và P2/router context thật; repair,
+placement/check_placement, delta buffer, số/vị trí diode, nguồn/pin access,
+DRT/antenna/disconnected/DRC thực; RCX ba RC/STA chín góc, điện/timing,
+KLayout/LVS/Magic ứng viên; container/flock/tín hiệu/tài nguyên thật và sổ
+ngân sách toàn T044. Quan hệ committer trước started chưa kiểm vì chưa có
+started thật. Không dùng regression/adapters để nhận các mục này đã đạt.
+
+**Bàn giao:** sau chính lần nối này, hash bản rà trong manifest trên đĩa sẽ
+cũ; đây là hệ quả đã biết của báo cáo append-only, không phải lỗi mới của
+hàm refresh. Trước chạy, bên thực thi cần dùng đường refresh vừa kiểm để
+băm bản rà mới, đồng bộ trạng thái C7/allocation theo kết luận này và giữ
+điều kiện commit trước started. Phiên rà không sửa manifest/allocation hoặc
+chạy probe thay. Các untracked có sẵn giữ nguyên; chỉ báo cáo này có diff.
+
+C7-FINAL: PASS
