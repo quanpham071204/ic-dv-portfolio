@@ -294,3 +294,22 @@ Kết quả chạy lại selfcheck: exit0, đủ6/6 mục true tại
 Đã đọc lại năm marker hoàn tất của d từ log/report gốc (KLayout elapsed,
 Netgen LVS Done/unique match, antenna cuối0 và STA summary), băm file thực;
 không nâng trạng thái Magic của nền từ thư mục chưa tích hợp.
+
+
+## 8. Mốc commit và trạng thái bàn giao của phiên tiếp tục
+
+KẾT QUẢ: CHƯA CHẠY PROBE 1; dừng trước mutation vì entry mục7 chưa được chấp nhận.
+Commit bộ chuẩn bị: `8c3ee55edf876a36f483e06e8c94444a36f84ddf`.
+Committer time: `2026-11-18T19:26:32+07:00`.
+Nhánh: `claude/keen-ptolemy-87e1d3`; không push; không dòng ghi công trong message.
+Chưa có started, nên quan hệ committer<started CHƯA KIỂM, không điền PASS.
+Đã commit runner/config/manifest/forecast/hash cha và dữ liệu tiền kiểm chọn lọc.
+Ngân sách phiên:0 probe mutation,0 full; giữ d; không ứng viên H1 để chấm(a)–(e).
+Không Probe2/full/H2/H3/Magic. Mọi kết quả sau sửa CHƯA KIỂM.
+
+Quyết định C1–C6 hiện đã có và quyền Probe1 đã có. Điểm chờ còn lại khác lần
+trước: mục7 merged yêu cầu quyết định tường minh chấp nhận entry cô lập hoặc
+ánh xạ EXPERIMENTS đã tích hợp; chưa có cả hai. `experiments-entry.md` đã sẵn
+để Quân/điều phối xem và chấp nhận. Không tự viết quyết định thay người điều phối.
+Sau khi được chấp nhận, cập nhật allocation/manifest và commit mọi input thay
+đổi trước started, rồi chỉ chạy một Probe1; không tự dùng_probe2 để sửa lỗi.

@@ -180,3 +180,5 @@
 - Mục7 merged còn cần điều phối chấp nhận entry EXPERIMENTS cô lập; đã hỏi,
   chưa nhận trả lời ở mốc ghi. Không tự nhận đã đăng ký; supervisor chặn entry chưa chấp nhận.
 - Không Probe2/full/H2/H3/Magic/push. Các kết quả ứng viên đều CHƯA KIỂM.
+
+- Bộ chuẩn bị T044-H1 đã commit `8c3ee55edf87` (2026-11-18T19:26:32+07:00); không push. Chưa có started hoặc probe mutation vì entry EXPERIMENTS cô lập mục7 còn chờ quyết định tường minh. Sáu selfcheck chạy lại exit0; đã ghi đính chính một câu PASS viết quá sớm khi fixture lỗi. Báo cáo chỉ nối thêm và giữ nguyên112 dòng cũ.
