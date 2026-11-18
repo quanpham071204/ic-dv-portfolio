@@ -259,3 +259,32 @@
 - 692 mẫu: RAMmin16,753204GiB, swapmax0,001476GiB; C5 không kích hoạt. Kernel đọc được,0 OOM mới, OOMKilledfalse, container dừng/xóa, Docker trống; input hashes cuối unchangedtrue.
 - Báo cáo mục12 chấm đủ15 hàng:1 ĐÚNG(khoảng tách net),2 SAI,12 CHƯA KIỂM. Mọi số sau điểm gãy CHƯA KIỂM; delta diode không kiểm, đã miễn theo B3. Không Probe2/full/H2/H3/Magic.
 - Bằng chứng nhỏ tại reports H1/soc-T044-H1-1; raw/snapshot lớn giữ runtime ignored. Không refresh manifest sau started; lưu bản manifest trước chạy. Không nâng(a)–(e), không tích hợp file dùng chung.
+
+## 2026-11-19 — T044-H1 chuẩn bị Probe 2, không EDA
+
+- Đọc AGENTS/merged/rà đề (P2.1–P2.5, C1–C7/B3), rà chạy và BAOCAO mục12.
+  Bộ P2 riêng source-probe2/ và probe2/, tag soc-T044-H1-2, cha d42; giữ
+  nguyên source/prediction/manifest và hồ sơ Probe 1, config P2 bằng byte P1.
+- Nới riêng wire bảo vệ sau DRT sang ghi tên/count/clock/hash và so101 của
+  P1; cổng điện cuối thay vào: không chân lỗi mới từng góc/check, setup≥4ns,
+  hold≥0,010ns,0path âm, cả chân MET trên5clock actual không tăng/limit cùng.
+  Giữ mọi cổng cứng khác, B2/B3/B4/N1 và giới hạn N2; B3 chỉ miễn delta diode.
+- Báo cáo chỉ đọc nối vào2 bước STA sẵn có, không đổi chuỗi sửa hoặc điện
+  269/40/40/0/225/seed42/64iteration. Audit điện dùng chung trong STA cuối
+  và collector; collector kiểm lại, thiếu audit cuối/SPEF RCX cuối vẫn chặn.
+- Dự báo mới giữ bảng5.2 nguyên vẹn, thêm101net=5clock+96không-clock,
+  0chân lỗi mới,0chân clock xấu đi. Entry cô lập accepted; allocation vẫn
+  PENDING_PROBE2_REVIEW/C7-P2.5, không kế thừa PASS P1, không tự rà độc lập.
+- Regression host chạy37nhóm cũ với fixture lịch sử, thêm ca P2 dùng DB/
+  report/EDA/process giả; audit hook cấm process thật. Chi tiết kết quả
+  probe2/regression.json và BAOCAO mục13. AST/bash/Tcl cú pháp kiểm riêng.
+- Tạo manifest mới, giữ đủ input kế thừa, kiểm hash/tiền tố byte; không
+  refresh manifest P1 đã started. Commit đúng nhánh, không push/ghi công AI.
+- Không Docker/OpenLane/OpenROAD/Probe/Magic,0probe/0full trong phiên này.
+  Chưa kiểm rà độc lập P2/binary/điện/route/signoff/tài nguyên thực;
+  chưa started nên committer<started chưa kiểm. Không nâng(a)–(e).
+- Kết quả regression cuối:59/59nhóm (37cũ+22P2), exit0. Manifest mới1290
+  input, giữ1269input kế thừa; source/hồ sơ P1 26file giữ hash nguyên.
+  Khởi tạo manifest chỉ chấp nhận báo cáo kết quả P1 có hash ghim8045a36
+  (bản đó từng thêm header đầu file), refresh sau chỉ nối byte. Đã sửa
+  khóaSPEF thành nom_*/min_*/max_* theo state thực, test bám schema đó.
