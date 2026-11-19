@@ -1,0 +1,385 @@
+# T045 — rà độc lập đề và dữ liệu đã lưu, 2026-11-19
+
+KẾT QUẢ: **FAIL cho việc cho phép chuyển đề hiện tại sang chuẩn bị thực thi.**
+Đề chưa cập nhật cha trước FillInsertion, số nền và ngân sách chỉ ECO 1 theo yêu cầu cuối của Claude.
+Đã tìm đúng ODB cha mới ở stage **07**, tồn tại và băm được; sàng lọc DEF/LEF có **90.461 khoảng vừa hình chữ nhật buf_1**.
+Đếm độc lập khớp **357 bộ/99 chân**, gồm **214 bộ/74 chân cell cũ** và **143 bộ/25 chân cell mới**; đúng **10 chân mới vi phạm cap**.
+Phép kiểm chỉ dùng Python/thao tác đọc trên host; **0 Docker, 0 OpenLane/OpenROAD, 0 ECO, 0 full**.
+Chỉ tạo file rà này; không sửa đề, dữ liệu, NOTES/TASKS/LOCK; không commit/push.
+
+## 1. Phạm vi và căn cứ
+
+Đã đọc `AI/AGENTS.md`, toàn bộ `AI/T045-YEUCAU.md` gồm **Cập nhật yêu cầu** cuối file,
+toàn bộ `AI/T045-DE.md`, mục 12–15 của `AI/T044-H1-BAOCAO.md`, L60–L62 trong
+`SoC/SO-TAY-HOC.md`. Đọc thêm state/log/snapshot/report/SPEF và mã phân tích có liên quan
+để kiểm bằng dữ liệu thật, không chỉ tin bảng tổng hợp của người soạn.
+Đã đọc README/TASKS/LOCK tại `/mnt/d/Hoc/261/AI/_nhom/`; LOCK trống.
+Chỉ thị trực tiếp của Quân giới hạn đầu ra ở file rà này, nên không ghi nhật ký hay khóa nhóm.
+
+Bản rà gắn với HEAD `67f418a851e4a60455631e2187b4b2bf14ee839c`, nhánh
+`claude/keen-ptolemy-87e1d3`, và hai hash SHA-256 sau:
+
+| Tài liệu | SHA-256 |
+|---|---|
+| `AI/T045-DE.md` | `eecb07416475e36f6629844e1e3795d648abdf8e47d42f57399f360192118d23` |
+| `AI/T045-YEUCAU.md` | `5e72327a316ef940d255305f9d5a675958812098b6a58bd2922bc82814420b83` |
+
+Số dòng dẫn dưới đây là của đúng bản đề 676 dòng này. Yêu cầu cuối file YEUCAU,
+dòng 63–74, thay các quy định gốc về cha và ngân sách. FAIL này là kết quả rà đề;
+không kết luận ECO bất khả thi và không đổi trạng thái lịch sử **Probe 2 FAIL do sập cổng**.
+
+## 2. Xác định đúng cha trước FillInsertion và kiểm tính toàn vẹn
+
+Đặt `R = SoC/reports/m6-l2/soc-T044-H1/runtime/runs/soc-T044-H1-2/`.
+Chuỗi view trong các state đã lưu là:
+
+```text
+03-soc-t044h1repair: DRT chính → antenna vòng 1 → restored → write_views
+  ...
+07-odb-reportdisconnectedpins: xuất soc_top.odb và soc_top.def
+09-odb-reportwirelength: chuyển tiếp view stage 07
+10-checker-wirelength: chuyển tiếp view stage 07, không có ODB riêng
+11-openroad-fillinsertion/state_in.json: đọc đúng view stage 07
+```
+
+**Cha chính xác:** `R/07-odb-reportdisconnectedpins/soc_top.odb`.
+Không chọn `10-checker-wirelength/soc_top.odb` vì file đó không tồn tại; cũng không chọn
+đầu ra stage 11 hoặc 13. Cả `10-checker-wirelength/state_out.json` và
+`11-openroad-fillinsertion/state_in.json` trỏ `odb`/`def` vào stage 07;
+SDC trỏ `03-soc-t044h1repair/soc_top.sdc`.
+Log `11-openroad-fillinsertion/openroad-fillinsertion.log` xác nhận đã đọc đúng ODB stage 07
+trong lượt gốc rồi mới chèn **432.618** instance hoàn thiện.
+
+| File dưới R | Byte | SHA-256 tính trực tiếp trong phiên rà |
+|---|---:|---|
+| `07-odb-reportdisconnectedpins/soc_top.odb` | 73.680.956 | `88777821912b86c65e7b8db3897f50a8a66b0ab1985dd5f2c7edb49448090835` |
+| `07-odb-reportdisconnectedpins/soc_top.def` | 44.063.334 | `3692926a736e2160ccdc397bb2806bf2c2980a35f1e3f70a4517ed719818d9e1` |
+| `03-soc-t044h1repair/soc_top.odb` | 73.680.956 | `88777821912b86c65e7b8db3897f50a8a66b0ab1985dd5f2c7edb49448090835` |
+| `03-soc-t044h1repair/soc_top.def` | 44.063.334 | `3692926a736e2160ccdc397bb2806bf2c2980a35f1e3f70a4517ed719818d9e1` |
+| `03-soc-t044h1repair/restored.odb` | 73.680.842 | `a1e9cb97848689290bed57555412e36a6b4a06336ac8ea02cd040b10ad17e502` |
+
+Đã xác nhận:
+
+- Các file cha mới đọc/băm toàn bộ được; ODB và DEF stage 07 có hash và kích thước
+  giống hệt hai view tương ứng stage 03. Không thấy bằng chứng mất/cắt cụt/sai bản sao.
+- Hash `restored.odb` khớp chính xác `source_sha256` trong `restored.json.gz` đã lưu.
+  Hash `antenna-final.odb` cũng khớp snapshot tương ứng:
+  `bc310f25922239ecd9eb1eeb5154ce9f6248b412b7d15e8a454655cb47811851`.
+- DEF stage 07 có **118.009 component**, đúng toàn bộ tên instance snapshot restored;
+  so đủ master, tọa độ placement và hướng của 118.009 instance: **0 chênh**.
+  Ánh xạ hướng DEF N/FS/FN/S sang OpenDB R0/MX/MY/R180; không lẫn `origin` với `location`.
+- Snapshot restored có **35.044 net, 9.350 buffer/clkbuf, 2.505 diode**.
+  So dictionary instance restored với snapshot final sau filler: không mất instance cha,
+  **0 instance cha khác nội dung snapshot**. Điều này cho phép dùng snapshot restored
+  cho phân tích thành phần/đồ thị trước filler.
+
+**Giới hạn tính toàn vẹn:** không tìm thấy hash lịch sử riêng của chính
+`07-.../soc_top.odb` trong hồ sơ hash đã đối chiếu. Hash `8877…0835` là mốc băm của lần rà này;
+hai view trùng hash là kiểm nhất quán bản sao hiện có, chưa phải chứng minh độc lập rằng
+chính file stage 07 bất biến từng byte từ ngày chạy. `restored.odb` có hash lịch sử,
+nhưng khác view `soc_top.odb` 114 byte; không gọi hai ODB này tương đương nhị phân.
+Chưa nạp ODB bằng OpenDB hoặc xác minh mọi wire/guide của stage 07 từ nhị phân.
+Kết quả là **đã xác nhận tồn tại, bản sao khớp và các đối chiếu đã lưu nêu trên**;
+kiểm nội dung ODB bằng công cụ thiết kế vẫn là tiền kiểm khi được giao thực thi.
+Không có căn cứ dựng lại cha bằng flow đầy đủ.
+
+## 3. Sàng lọc hình chữ nhật DEF/LEF: cha mới có khoảng trống
+
+Dùng Python độc lập, không chạy script T045 có tác dụng ghi reports. Parse DEF,
+kiểm DBU = **1.000/µm**, tất cả 3.707 đoạn row là `unithd`, bước site **460 DBU**,
+chiều cao hàng **2.720 DBU**. Parse SIZE và ORIGIN từ ba LEF PDK ghim dưới
+`~/m6-pdk/volare/sky130/versions/0fe599b2afb6708d281543108caf8310912f54af/sky130A/libs.ref/`:
+
+| LEF | SHA-256 đã tính lại |
+|---|---|
+| `sky130_fd_sc_hd/lef/sky130_fd_sc_hd.lef` | `3a3ea4e9d0973402702764d897659e52fe3d413eb48c306cd811de40a75264fa` |
+| `sky130_fd_sc_hd/lef/sky130_ef_sc_hd.lef` | `99e7fec7196b063ef5fdd485802bf4c819561bf71eb94598720eb2635e63c992` |
+| `sky130_sram_macros/lef/sky130_sram_2kbyte_1rw1r_32x512_8.lef` | `e35072ac14a991285619477f13c80fd3837e76ef7ed354ae6ab80d9232ce7a2e` |
+
+Mọi component đều có master/placement/hướng được nhận diện; các ORIGIN LEF đã dùng
+đều bằng 0, các hướng N/S/FN/FS không hoán đổi rộng/cao. Chiếu bbox mọi component,
+kể cả macro/tap/decap, lên từng row có giao phần trong hình chữ nhật; hợp các đoạn chiếm
+chỗ rồi lấy phần bù trong đoạn row. Chỉ đếm một khoảng vừa `buf_1` nếu có điểm bắt đầu
+trên lưới site của row sao cho chứa đủ **1.380 × 2.720 DBU** (ba site ngang).
+Đây là đếm **khoảng**, không phải số cell có thể chèn hợp lệ.
+
+| Đại lượng | Cha mới: stage 07 | Đối chứng sau filler: stage 13 |
+|---|---:|---:|
+| Component | 118.009 | 550.627 |
+| Đoạn row | 3.707 | 3.707 |
+| Khoảng trống hình chữ nhật | 95.764 | 0 |
+| Tổng chiều rộng trống, cộng trên các row | 1.746.057,420 µm | 0 µm |
+| Chiều rộng khoảng lớn nhất | 25,300 µm | 0 µm |
+| Khoảng vừa `buf_1` sau căn lưới site | **90.461** | **0** |
+
+Một vị trí ứng viên cụ thể là `ROW_0`, DEF `(6900,10880)`, hướng N, tức
+`(6,900; 10,880) µm`. Chỉ nhận đây là vị trí vừa hình chữ nhật trong phép sàng lọc.
+DEF cuối stage 13 có SHA-256
+`af53199d293ce01f9bba43ed879927714f98e99b881921098c58d994b89eb628`;
+phép tính độc lập tái xác nhận kết quả 0 của đề cũ trên **đúng cha cũ**.
+
+**Điểm phải giữ:** cha mới không có master `__fill_*`, nhưng vẫn có **7.414
+`sky130_fd_sc_hd__decap_3` cũ**. Không diễn giải “trước filler” thành không còn bất kỳ
+decap nào; không cần và không được tự tháo các decap đã tồn tại này.
+Filler/decap *sinh sau ECO* là phần hoàn thiện theo cập nhật của Claude, không đưa chúng
+vào tập cell cha rồi đòi phải tồn tại trước khi chèn. Chức năng, tap/endcap và các cell
+đã có của cha tiếp tục phải được bảo vệ đúng phạm vi.
+
+**Chưa được chứng minh bởi phép sàng lọc:** khả năng legalize; pin access theo shape/lớp;
+spacing/padding/well/rail/nguồn; va chạm routing/PDN; vị trí seed và giới hạn dịch chuyển
+225 µm quanh từng buffer cần sửa; khả năng đặt mọi master buffer lớn hơn `buf_1`.
+Không có các section BLOCKAGES/REGIONS/GROUPS trong hai DEF đã xét, nhưng không suy
+rằng mọi ràng buộc trong ODB hoặc cấu hình đều đã được xét. Các khoảng trên toàn chip
+chỉ bác chặn toàn cục “không có chỗ chứa hình chữ nhật buf_1”; không bảo đảm ECO chạy được.
+
+## 4. Đếm độc lập 357 bộ lỗi và kiểm lựa chọn 46 net con
+
+### 4.1. Nguồn và phương pháp
+
+Parse độc lập **18** `h1-p2-checks.rpt` của stage 02 và 15, đủ chín góc mỗi phía.
+Kiểm marker `H1_P2_CHECKS_COMPLETE`, tính duy nhất `(check,pin)`, số Decimal hữu hạn,
+quan hệ actual/limit với MET/VIOLATED và ánh xạ tên chân vào snapshot. Chỉ loại slew
+bằng đúng tập **208 tên** trong `soc-T043/baseline/exceptions.json`; cap không loại.
+Chuẩn hóa escape theo map đầy đủ, kiểm không trùng tên sau chuẩn hóa.
+Phân cell cũ/mới từ snapshot d42 và final, không suy từ tiền tố instance.
+Tập mới tính trực tiếp khớp toàn bộ danh sách trong
+`soc-T044-H1/offline-probe2/electrical-audit.json` và `soc-T045/new-violation-trace.json`.
+
+| Phép đếm lịch sử d42 → Probe 2 cuối | Kết quả |
+|---|---:|
+| Bộ `(corner,check,pin)` trước / sau | 2.664 / 2.563 |
+| Giữ / hết / mới | 2.206 / 458 / **357** |
+| Bộ mới slew / cap | 238 / 119 |
+| Cell cũ: bộ / tên chân | **214 / 74** |
+| Cell mới: bộ / tên chân | **143 / 25** |
+| Hợp tên chân mới | **99**, hai lớp cũ/mới rời nhau |
+
+Tổng giảm 101 nhưng tập sau không là tập con. Max/FF cap cùng tổng 282 ở hai phía
+vẫn có **13 bộ mới**. Các số này là kết quả **sau filler lịch sử**, hợp lệ để truy nguyên
+Probe 2 và làm fixture; chưa phải V0 đo trên cha mới trước filler.
+
+### 4.2. Đúng 25 chân cell mới, chỉ 10 chân có cap
+
+| Lớp chân mới | Tên chân duy nhất | Bộ slew mới | Bộ cap mới |
+|---|---:|---:|---:|
+| A của buffer/clkbuf | 13 | 33 | 0 |
+| X của buffer/clkbuf | 11 | 32 | 75 |
+| `ANTENNA_2505/DIODE` | 1 | 3 | 0 |
+| Tổng | **25** | **68** | **75** |
+
+Danh sách và số góc vi phạm cap của 11 đầu ra X:
+
+| Chân | Số bộ cap mới |
+|---|---:|
+| `fanout53/X` | 9 |
+| `fanout57/X` | 9 |
+| `fanout58/X` | 9 |
+| `fanout59/X` | 6 |
+| `fanout65/X` | **0** |
+| `fanout66/X` | 9 |
+| `fanout78/X` | 6 |
+| `fanout80/X` | 3 |
+| `fanout87/X` | 9 |
+| `fanout90/X` | 9 |
+| `fanout92/X` | 6 |
+
+13 chân A còn lại là `fanout100/A`, `fanout107/A`, `fanout42/A`, `fanout55/A`,
+`fanout56/A`, `fanout77/A`, `fanout78/A`, `fanout80/A`, `fanout86/A`, `fanout90/A`,
+`fanout91/A`, `fanout95/A`, `max_cap102/A`. Cùng diode và 11 chân X, đây là đủ 25 tên.
+Cả 25 có slew mới ở ít nhất một góc; tập cap 10 tên nằm trong tập 25 này.
+Do đó cách sửa diễn giải trong đề mục 3.1 là **đúng dữ liệu**. Câu gốc YEUCAU
+“25 chân là buffer mới tự vi phạm cap” không đúng nghĩa đen: có một diode và chỉ 10 chân cap.
+
+Ví dụ `fanout57/X`: actual/limit cap max/SS là
+`0.25458803772926331 / 0.20000000298023224 pF`, ở **`net10857`**.
+Đã đọc lại SPEF max: điện dung net `0.247322 pF` đã vượt limit 0,2 pF,
+chưa cộng cap chân Liberty (`PIN_CAP NONE`). Fanout thấp không đủ bảo đảm tải nhỏ.
+
+### 4.3. Đếm đúng 74 chân cell cũ và bốn lớp rời nhau
+
+Phân lớp từ net gắn với chân, terminal và hash wire trong snapshot d42/final,
+theo thứ tự ưu tiên trong bảng để tránh đếm trùng:
+
+| Lớp | Chân | Bộ mới | Phân bố |
+|---|---:|---:|---|
+| Đổi sang net khác | 54 | 162 | 162 slew |
+| Giữ net, terminal đổi | 4 | 15 | 15 cap |
+| Giữ net/terminal, wire đổi | 1 | 3 | 3 cap |
+| Giữ net/terminal/wire | 15 | 34 | 8 slew + 26 cap |
+| Tổng | **74** | **214** | **170 slew + 44 cap** |
+
+Bốn tên lớp terminal đổi là `_37241_/X`, `_37253_/X`, `_37259_/X`, `wire430/X`.
+Tên lớp chỉ đổi wire là `wire4744/X`.
+15 tên giữ topology/wire gồm `ANTENNA_698/DIODE`, `wire3444/X`, `wire3485/X`,
+`wire35/X`, `wire4869/X`, `wire4878/X`, `wire4884/X`, `wire5209/A`, `wire5285/X`,
+`wire611/X` và năm chân macro:
+
+```text
+g_cpu_sram.u_cpu_ram.g_bank[5].u_macro/din0[27]
+g_cpu_sram.u_cpu_ram.g_bank[6].u_macro/din0[10]
+g_tensor_sram.u_tensor_ram.g_bank[6].u_macro/din0[11]
+g_tensor_sram.u_tensor_ram.g_bank[6].u_macro/din0[14]
+g_tensor_sram.u_tensor_ram.g_bank[6].u_macro/din0[20]
+```
+
+Đọc lại và băm **sáu SPEF** stage 01/14, đủ nom/min/max; các cap net trích độc lập
+khớp `spef-trace.json` (31 net trước, 42 net sau mỗi RC), sáu hash cũng khớp.
+**34/34 bộ trên 15 chân lớp cuối** có cap SPEF thay đổi. Ví dụ net3485 max
+`0.190543 → 0.204629 pF`; không đổi terminal/hash wire không có nghĩa cap không đổi.
+Chưa chứng minh riêng đóng góp coupling hoặc từng đoạn dây; không chấp nhận diễn giải
+“74 chân đều được nối lại”.
+
+### 4.4. Một can thiệp selector có căn cứ
+
+Kiểm trên **snapshot restored trước filler**: 269 root H1 + đúng **46 net
+`net10849`…`net10894`** = **315 net**, 315 instance driver; giao driver–load là **46**.
+Mỗi net có đúng một driver; lần ngược X→A của buffer/clkbuf trên 46 net con đều tới
+một root trong 269 root, không vòng. Cả 10 chân cap mới/75 bộ cap nằm trên 46 net con.
+Không cần thay số 315 khi đổi từ cha sau filler sang cha trước filler.
+
+Mục 4 của đề chọn **chỉ đổi selector**, giữ margin 40/40, length 0, displacement 225,
+placement parasitics, seed 42/64 và số repair: phù hợp yêu cầu một biến mỗi lượt.
+Việc đổi cha là chỉ thị mới, cần ghi tách khỏi can thiệp selector. Không được thêm resize
+cell cũ, tăng margin hoặc đổi ký sinh sửa trong cùng lượt. Các buffer/diode Probe 2
+đều trở thành cell cũ của T045. Phép kiểm trên đây xác nhận thành phần và đường về root;
+chưa thay audit neo/parity/khóa và khả năng resizer chèn tầng khi driver cũ bị khóa.
+
+## 5. Những chỗ đề còn dùng cha/số nền cũ phải đổi
+
+Không yêu cầu xóa kết quả lịch sử đúng; cần tách nhãn **Probe 2 sau filler lịch sử**
+với **cha T045 trước filler** và không dùng số cũ làm oracle của cha mới.
+
+| Vị trí trong `AI/T045-DE.md` | Nội dung cần sửa |
+|---|---|
+| Dòng 1, 25; mục 8, dòng 526–567 | Bỏ ngân sách mặc định hai vòng; hiện chỉ cấp ECO 1. Mọi ECO 2 cần duyệt mới và điều kiện co tập/không lỗi mới trên cell cũ. |
+| Dòng 5–9; mục 1 dòng 27–50; tiêu đề mục 2 dòng 53 | Đổi “cha ODB cuối” thành view stage 07 tại đầu ra Checker.WireLength. V0 phải là kết quả RCX/STA mới của view này; 357 bộ kế thừa hiện chỉ là số lịch sử đã phân tích. |
+| Mục 2.1, dòng 60–78 | Hai ODB stage 13 không còn là cha. Ghi đường dẫn/hash stage 07, DEF/SDC tương ứng và giới hạn hash lịch sử ở mục 2 của bản rà. Các hash stage 13 chỉ giữ làm truy vết lịch sử. |
+| Mục 2.2, dòng 92–123 | Bảng chín góc, 296/285, setupmin 4,585189…/holdmin 0,030370… và tập 2.563 phải gắn nhãn sau filler. Cha trước filler **chưa đo điện**. Đổi count instance cha từ 550.627 sang 118.009; 35.044 net/9.350 buffer/2.505 diode giữ được theo snapshot đã kiểm. |
+| Toàn bộ mục 2.3, dòng 125–146; mục 4.1 dòng 270–273 | Chặn “0 site trên cha có filler”, cấm dùng cha trước filler và yêu cầu xin đổi phạm vi đã lỗi thời. Thay bằng sàng lọc cha mới có khoảng trống, giữ rõ giới hạn vật lý; không cấp ngoại lệ tháo cell. |
+| Mục 4.2, dòng 277–289 | Gắn phép đếm/forest với restored/cha stage 07 thay snapshot sau filler; xác nhận lại neo/khóa đúng tập 118.009 instance. Không sao chép assert 269/disjoint. |
+| Mục 4.3 bước 1, dòng 293–297 | Không bắt RCX/STA cha mới khớp chính xác 54 metric **của cha sau filler** rồi dừng vì khác. Đo baseline mới, ghi chênh lệch thật với số lịch sử; baseline tái lập trên cùng view mới vẫn cần kiểm nhất quán. |
+| Mục 4.3 bước 7, dòng 315–318; mục 5.1 dòng 329–353 | Ghi tường minh chuỗi kết thúc bằng **FillInsertion chuẩn**, rồi audit/RCX/STA trên view hoàn thiện. Định danh cell cha chức năng/tap/endcap và cell vật lý đã có; filler/decap mới là phần hoàn thiện, không so như cell đã có trong cha. Giữ 7.414 decap cũ; kiểm nguồn/placement/các audit sau filler. |
+| Mục 4.3 dòng 320–323 | Không chuẩn bị mặc định ECO 2 từ ODB cuối ECO 1 đã có filler: sẽ tái tạo đúng chặn chỗ đặt cũ. Hiện ECO 2 chưa được cấp; cha và giao thức vòng sau phải nằm trong duyệt mới. |
+| Mục 5.2 dòng 391–405, nhất là “cha2.563” dòng 395 | Khoảng dự báo là giả thuyết, phải ghi cha điện chưa đo; không cố định V0 = 2.563. Các count buffer/diode đã đối chiếu trước filler có thể giữ. Không dùng 105 làm trần wire mới. |
+| Mục 6 ca 2 dòng 439–440 | Probe 2 tự so 2.563 chỉ là fixture lịch sử. Thêm ca đúng cha mới tự so sau khi có baseline mới; không gọi fixture cũ là kiểm mốc điện cha mới. |
+| Mục 6 ca 5 dòng 448–451 | Tách hai fixture: DEF **sau filler** phải cho 0/chặn; DEF **cha mới trước filler** phải có khoảng trống theo sàng lọc. Không bắt cha mới thất bại với expected 0. |
+| Mục 10 dòng 632–640, 656–661, 672–676 | Bổ sung kiểm cha mới, chuyển hash/site cũ thành lịch sử; bỏ “giải quyết chặn filler” như việc chưa có quyết định. Cập nhật phần chưa kiểm điện/gate/runner theo cha mới, không tuyên bố đã đo. |
+
+`soc-T045/parent-integrity.json`, `parent-site-screen.json`, script `screen_parent_sites.py`
+và các phân tích hiện trỏ stage 13. Không được dùng chúng nguyên trạng làm manifest/
+tiền kiểm cha mới. Có thể giữ nguyên làm bằng chứng lịch sử rồi tạo hồ sơ cha mới khi
+được giao chuẩn bị; phiên rà này không sửa chúng. `analysis-summary.json`/trace357/SPEF
+cũng phải giữ nhãn lịch sử, không tự đổi chúng thành RCX/STA của stage 07.
+
+## 6. Đối chiếu từng yêu cầu bắt buộc
+
+“Có trong đề” dưới đây chỉ chấm quy định viết ra; không đồng nghĩa mã T045 đã được thử.
+
+| YEUCAU | Đối chiếu đề / dữ liệu | Kết quả rà |
+|---|---|---|
+| Gốc 1: câu hỏi co tập theo tên chân/từng góc; đo mới và dự báo rộng | Mục 1, 5.2 có tập `(corner,check,pin)`, retained/removed/added và thừa nhận chưa biết. Phải đổi V0 sang baseline cha mới. | Đạt cách đo; chưa đạt mốc cha. |
+| Gốc 2: phân tích 357 bộ trước khi chọn thay đổi | Mục 3 phân đủ 143/25 và 214/74, giải thích cap mới/tải/dây. Đếm độc lập xác nhận; sửa diễn giải “25 cap” là đúng. | **Đạt phân tích dữ liệu lịch sử.** |
+| Gốc 2: một thay đổi cô lập | Mục 4 mở duy nhất 46 net con, closure315, giữ tham số; forest đếm lại trên restored khớp. | **Đạt ở mức đề**; chưa chạy cơ chế sửa. |
+| Gốc 3: P2.2 cell cũ/terms/ports/guide/PDN/antenna0/DRC0/đủ audit | Mục 5.1 giữ các cổng, stale wire theo từng vòng và nguồn cứng. Phải đổi tập cell cha và cách kiểm filler như cập nhật. | Đạt nguyên tắc; chưa đạt cập nhật cha. |
+| Gốc 3: P2.3 timing và không lỗi tên chân mới | Ngưỡng 4,0 ns / 0,010 ns, 0 path âm từng góc, 0 bộ mới kể cả cell vừa sinh, Decimal không tolerance, đúng 208 ngoại lệ slew. | **Đạt quy định**; số nền mới chưa đo. |
+| Gốc 3/L61: clock không sập khi khác tập | Mục 5.1 ghi không so được, đủ tập chênh, không biến UNKNOWN thành PASS. Parse độc lập 90 report clock xác nhận 15/45 cặp khác phủ; 30 cặp còn lại có 105 bộ so/56 xấu đi như hồ sơ. | **Đạt cách xử lý**; chưa có gate T045 để chứng nhận thực thi. |
+| Gốc 4/L60: không giữ wire ngoài vùng = 0 sau DRT | Mục 5.1 nới đúng sau DRT, trước DRT chính/PDN vẫn cứng, ghi tên/hash/clock. | **Đạt.** |
+| Gốc 4/L61: thử mọi gate mới trên dữ liệu đã lưu trước lượt thật | Mục 6 yêu cầu chính gate/collector sắp dùng, report thật Probe 2, expected/actual, hash/exit, ca lỗi dữ liệu và không chỉ AST. Replay E3 đã lưu không được gọi là gate T045. Ca site/mốc cha phải sửa. | Đủ yêu cầu thử; **chưa kiểm gate T045 thật**, không lấy 59/59 fixture cũ thay thế. |
+| Gốc 4/L62: supervisor tách phiên, PID, khóa theo container, quota | Mục 7 có setsid/nohup, stdin đóng, PID/PGID/SID/start-time/owner, guard giữ fd khóa thừa kế, heartbeat/C5/cleanup/reconcile và kiểm quota trước start. Ca host giả được yêu cầu trước EDA. | **Đạt thiết kế bằng văn bản**; chưa có mã/đầu ra lifecycle T045 để xác nhận. |
+| Gốc 5 và cập nhật 4: ngân sách/điều kiện ECO 2 | Mục 8 còn cấp tối đa hai vòng, cho xét vòng 2 khi điện FAIL/tổng giảm dù thêm bộ mới. Không tương đương “co tập và không mới trên cell cũ; DUYỆT mới”. | **FAIL, lỗi chặn B3.** |
+| Gốc 6: điều cấm | Mục 4, 9 giữ cấm RTL/firmware/SPEC/SDC/config mặc định/floorplan/macro, giới hạn thư viện/checker/API nội bộ, dữ liệu lớn/khóa/dòng ghi công. | **Đạt quy định.** |
+| Gốc 7: signoff đúng ứng viên đạt (e) | Mục 9 có Magic ngoài macro đúng GDS, KLayout/LVS, swap_used >14 GiB, marker/exit/OOM và soc-test nếu ngoài vật lý. | **Đạt quy định**, chưa chạy signoff. |
+| Gốc 8: tài nguyên | Mục 7 có image digest/PDK ghim, WSL, nhánh đúng, overlay0, flock, none/never/8g, nguồn ro, một container; Magic riêng. | **Đạt quy định**, không kiểm trạng thái live. |
+| Gốc 9: đầu ra | Mục 9 có reports T045, EXPERIMENTS, BAOCAO/RASOAT; không mặc nhiên kế thừa entry cô lập T044. | **Đạt quy định nộp**; chưa phải hồ sơ thực thi. |
+| Cập nhật 1: cha trước FillInsertion, kết thúc bằng FillInsertion | Đề vẫn phủ định cha trước filler. Đúng cha stage07 đã xác định ở bản rà này, nhưng chưa được đưa vào đề. | **FAIL, B1.** |
+| Cập nhật 2: tập cell cha, filler/decap mới chỉ hoàn thiện | Đề còn dùng mọi cell của cha stage13 và blocker tháo filler. Cần bảo vệ cell cha mới, giữ decap cũ, kiểm phần mới đúng vai trò. | **FAIL, thuộc B1.** |
+| Cập nhật 3: RCX/STA đối chứng cha mới, ghi chênh lệch | Mục 4.3 có đối chứng nhưng vẫn đòi khớp 54 metric cha cuối; mục 2.2/5.2/6 dùng điện cuối làm nền. | **FAIL, B2.** |
+| Cập nhật 5: chưa biết hội tụ, ngưỡng 150, dự báo thấp nhất không tới thì báo mua thông tin | Có “chưa biết”, có ngưỡng cùng <150; khoảng max/SS thấp nhất là **180/180**, hoàn toàn chưa chạm ngưỡng. Thiếu câu kết luận trực tiếp về giá trị thông tin. | Cần bổ sung N2; không được trình khoảng này như hứa đạt ngưỡng. |
+
+## 7. Lỗi chặn, lỗi nhẹ và điều kiện rà lại
+
+**B1 — Cha và phạm vi cell chưa cập nhật.** Đề vẫn chọn stage13 sau filler, dùng
+550.627 cell và giữ blocker/cấm cha trước filler, trái quyết định cuối của Claude.
+Cần dùng đúng stage07/hash ở mục 2, đưa sàng lọc cha mới vào đề, định danh cell cha và
+FillInsertion cuối chuỗi. Đây là lỗi đồng bộ đề sau cập nhật, không quy lỗi cho việc
+người soạn đã làm đúng theo cha cuối trong yêu cầu gốc.
+
+**B2 — Chưa tách baseline cha mới khỏi số cuối lịch sử.** Không được dùng
+296/285, V0=2.563 hay 54 metric cuối sau filler làm kết quả điện cha trước filler.
+Đề cần yêu cầu đo RCX ba RC/STA chín góc đối chứng đúng cha stage07 khi được duyệt
+thực thi và ghi chênh lệch; xử lý metric/SPEF kế thừa trong state.
+State vào FillInsertion còn mang metric từ STA nền d42, nên đọc state này cũng
+không tạo ra baseline điện mới. Không thể lấp thiếu phép đo bằng phiên rà chỉ đọc.
+Không bắt kết quả đo view mới bằng số view cũ rồi coi mọi delta là hỏng đối chứng.
+
+**B3 — Quyền ECO 2 rộng hơn cập nhật cuối.** Dòng 535–548 cho xét vòng 2 với dữ liệu
+hợp lệ, điện FAIL và tổng giảm dù có lỗi mới trên cell cũ. Ví dụ tập giảm từ 2.563
+xuống 2.500 nhưng thêm một bộ lỗi trên cell cũ không đáp ứng cập nhật 4.
+Phải ghi ngân sách hiện tại **chỉ ECO 1**; ECO 2 chỉ trình xin duyệt mới sau khi
+ECO 1 có tập lỗi co lại theo từng tên/góc và không thêm vi phạm trên cell cũ.
+Giữ báo cáo quan hệ tập con cùng tổng giảm; không dùng tổng giảm thay co tập.
+Giữ cổng P2.3 không lỗi mới trên cả cell cũ và cell mới; không tự mở vòng tiếp hoặc full.
+
+**N1 — Tên net trong văn bản sai dạng tên DB.** Dòng 172, 250 và một số ví dụ viết
+`net 10849`/`net 10857` có khoảng trắng; tên thực là **`net10849`/`net10857`**.
+Sửa cách ghi và yêu cầu selector tra trúng đủ từng net. Hiện đây là lỗi văn bản vì
+chưa có runner T045; nếu chép nguyên tên sai vào selector sẽ thành lỗi chặn thực thi.
+
+**N2 — Nói rõ lượt mua thông tin.** Khoảng dự báo max/SS 180–340 slew và 180–310 cap
+có cả hai cận dưới 180 >150. Câu “không bảo đảm dưới 150” chưa nói hết: **ngay kết quả
+tốt nhất trong khoảng dự báo cũng chưa đạt ngưỡng**. Cần ghi rõ ECO 1 chủ yếu mua
+thông tin về co tập/hội tụ, chưa biết có hội tụ và ngưỡng <150 không phải đạt (e).
+
+**N3 — Fixture/nhãn bằng chứng chưa theo cha mới.** Sửa ca site0/mốc cha ở mục 6,
+phân biệt hồ sơ sau filler lịch sử với manifest mới. Chưa có mã gate/runner ở giai đoạn
+viết đề không tự nó là lỗi của đề; **sau khi được giao chuẩn bị**, chính mã đó phải
+được replay trên dữ liệu thật, rà mã/đầu ra và thử supervisor host trước lượt EDA.
+Không cấp PASS thực thi chỉ từ bảng yêu cầu hoặc replay audit E3 cũ.
+
+Để rà lại đề, cần xử lý B1–B3 và đồng bộ các vị trí ở mục 5, bổ sung N1–N3.
+Không cần và không được chạy EDA để sửa các mâu thuẫn văn bản trong phiên này.
+Việc đưa hash vào chính `AI/T045-DE.md` thuộc bên sửa đề; người rà chỉ ghi hash ở đây
+theo giới hạn một file Quân giao.
+
+## 8. Đã kiểm, chưa kiểm và lỗi trong phiên rà
+
+**Đã kiểm trực tiếp:** đọc các tài liệu chỉ định; state chain stage03→07→10→11;
+băm toàn bộ ODB/DEF nêu ở mục 2 và ba LEF; khớp hash lịch sử của restored/antenna-final;
+118.009 component khớp master/location/orient snapshot; phép sàng lọc hai DEF;
+18 report điện/90 report clock; các tập lỗi và lớp cũ/mới; 315 net/315 driver/giao46
+và đường về root trên snapshot restored; sáu SPEF/hash và 34 bộ đổi cap khi wire giữ;
+đối chiếu từng yêu cầu và rà toàn bộ các chỗ cha/ngân sách trong đề.
+
+Các lệnh dùng `cat`, `sed`, `nl`, `rg`, `ls`, `sha256sum`, `git status/rev-parse/branch`
+và `python3 -B` với chương trình truyền qua stdin. Chương trình tự viết chỉ đọc
+`Path.open/read_text`, gzip/JSON/report/LEF/DEF/SPEF; tính SHA-256 bằng hashlib,
+tập hợp và Decimal trong RAM; kết quả phép tính in ra terminal rồi ghi chọn lọc vào
+file rà này. Không chạy các script `analyze_saved_probe2.py`, `trace_saved_spef.py`,
+`screen_parent_sites.py` vì chúng sẽ ghi thêm file ngoài phạm vi được giao.
+
+Lệnh băm cha có thể tái lập từ gốc repo:
+
+```bash
+sha256sum SoC/reports/m6-l2/soc-T044-H1/runtime/runs/soc-T044-H1-2/07-odb-reportdisconnectedpins/soc_top.odb
+sha256sum SoC/reports/m6-l2/soc-T044-H1/runtime/runs/soc-T044-H1-2/07-odb-reportdisconnectedpins/soc_top.def
+```
+
+**Chưa kiểm:** nạp ODB bằng OpenDB, bất biến lịch sử từng byte của riêng stage07 nếu
+không có hash cũ độc lập; wire/guide nhị phân so snapshot; RCX/STA baseline cha mới,
+delta điện trước/sau filler, mọi số dự báo ECO1; pin access/DPL/DRT/antenna/PDN mới;
+gate/collector T045 thực thi; runner/guard/khóa/C5/quota/container live; signoff
+KLayout/LVS/Magic hoặc chức năng trên ứng viên T045. Không tái chạy EDA, không bù
+khoảng thiếu giám sát lịch sử của Probe 2. Không tuyên bố đạt (a)–(e).
+
+Lỗi thao tác trong phiên: truy vấn `AI/_nhom` không có tại repo, đã tìm đúng bản nhóm
+ở `/mnt/d/Hoc/261/AI/_nhom`; file rà chưa tồn tại trước phiên. Helper DEF ban đầu
+chỉ nhận dòng bắt đầu `-`, bỏ khoảng thụt đầu dòng nên assert số component thất bại;
+đã sửa nhận whitespace và tính lại đủ cả hai DEF. Helper kiểm forest ban đầu dùng
+tên `net 10849` có khoảng trắng theo đề, assert thất bại; đã sửa tên DB thật và kiểm
+lại đạt315/315/giao46/không vòng. Một helper chẩn đoán có nhánh có thể in thừa nhiều
+instance được dừng bằng TERM vào đúng PID Python, sau đó chạy lại bản gọn thành công.
+Không sửa dữ liệu nguồn để vượt assert, không coi các lệnh lỗi là phép kiểm đạt.
+
+Trước rà tracked tree sạch; các untracked T042 Magic/T043-G/T044 có sẵn không thuộc
+phiên này. Đầu ra duy nhất là `AI/T045-RASOAT-DE.md`; không cập nhật file dùng chung,
+không commit. Kết luận hiện tại giữ **FAIL** cho phép chuẩn bị thực thi từ bản đề này.
