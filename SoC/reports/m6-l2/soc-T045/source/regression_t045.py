@@ -87,6 +87,20 @@ def main():
     assert len(f['anchors'])==len(f['drivers'])==315 and f['driver_load_overlap']==46
     expect_error(lambda:forest(restored,selector['roots'],selector['children'][:-1]))
     checks['real_stage07_restored_forest_315_and_missing_child_rejected']=True
+    # Mutation B: a preexisting load outside the driver set must stop before locks.
+    load='ANTENNA_1175'
+    assert load in set(f['loads'])-set(f['drivers'])
+    changed={**restored,'instances':dict(restored['instances'])}
+    changed['instances'][load]={**restored['instances'][load],'dont_touch':True}
+    for gate in (lambda:forest(changed,selector['roots'],selector['children']),
+                 lambda:physical.graph(changed,set(f['anchors'])),
+                 lambda:physical.audit(changed,changed,set(f['anchors']),'init',probe2=True)):
+        try:gate()
+        except AssertionError as error:
+            assert 'Preexisting load dont-touch' in str(error) and load in str(error),str(error)
+        else:raise AssertionError('Preexisting load dont-touch mutation accepted')
+    assert restored['instances'][load]['dont_touch'] is False
+    checks['mutation_B_preexisting_nondriver_load_dont_touch_FAIL_names_ANTENNA_1175']=True
     # Same-size malicious graph mutations; the exact production forest rejects.
     child=f['net_to_root'];netname=next(n for n in child if n.replace('\\','') in selector['children'])
     changed={**restored,'nets':dict(restored['nets'])}

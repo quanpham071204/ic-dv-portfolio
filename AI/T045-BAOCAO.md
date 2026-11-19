@@ -157,3 +157,106 @@ có started, không tạo mốc giả để tuyên bố đã đối chiếu lư�
 Kiểm staged lần đầu còn bắt một dòng trắng dư cuối prediction.md. Đã bỏ đúng một newline,
 không đổi bảng/giá trị; manifest ghi rõ hash trước/sau trong precommit_format_correction,
 băm lại đủ1.333 file trước commit. Không dùng refresh-review để nhận thay đổi dự báo.
+
+
+## 7. Sửa riêng E1/E2 theo Cập nhật yêu cầu lần 2 — 2026-11-19
+
+KẾT QUẢ: **PASS tự kiểm hai bản sửa; CHƯA RÀ ĐỘC LẬP LẠI, CHƯA CHO CHẠY EDA.**
+Bản rà độc lập hiện vẫn kết thúc `T045-FINAL: FAIL`; không sửa lịch sử rà,
+không tự gỡ ba blocker trong allocation. Chỉ sửa E1/E2 theo yêu cầu mới của Quân.
+
+### 7.1. E1 — tài liệu không đóng băng, ghi dấu vết lúc bắt đầu chạy
+
+Loại cả năm tài liệu `AI/T045-RASOAT-DE.md`, `AI/T045-RASOAT.md`,
+`AI/T045-YEUCAU.md`, `AI/T045-DE.md`, `AI/T045-BAOCAO.md` khỏi `manifest.files`.
+Hash tài liệu không còn là cổng; bỏ kiểm tiền tố/hash riêng của tài liệu theo chính
+sách mới. Giữ nguyên cổng hash của mọi nguồn/config/dự báo/đầu vào vật lý khác.
+`REVIEW` trong manifest và `independent_review.report` trong allocation cùng trỏ
+`AI/T045-RASOAT-DE.md`; đây là thay đổi duy nhất trong allocation.
+
+Controller ghi `invocation.json` trước `started.txt` và trước khi mở guardian:
+HEAD, tag, giờ bắt đầu, committer epoch và hash hiện tại của đủ năm tài liệu.
+Không dùng những hash này để chấm cổng. Phiên này chỉ kiểm chính hàm ghi trên
+thư mục tạm; **chưa tạo invocation hay started của lượt thật**.
+
+Regression mới dùng chính registration/refresh/verifier/writer, giữ nguyên các
+đường tương đối thật `AI/T045-…`, không đổi REVIEW thành `review.md`.
+Nối kết luận vào đúng đường rà-DE và sửa cả năm tài liệu đều refresh được;
+đổi source, config, prediction.md, nội dung ODB cha, hồ sơ cha hoặc hash ODB cha
+trong manifest đều bị chặn. Ca đã-started/đã-dùng-tag/ECO2/gỡ chặn thiếu duyệt/
+sai đường rà vẫn bị chặn. Writer ghi đúng hash tài liệu hiện tại sau thay đổi.
+Toàn bộ thao tác fixture nằm dưới gốc tạm; tài liệu rà thật và dữ liệu T044 chỉ đọc.
+
+Tạo lại manifest **1.330 file**, không xóa manifest và không dùng refresh để
+chấp nhận source đổi. Trước khi thay bản đăng ký, băm lại **1.317 input giữ nguyên**;
+chỉ nhận **12 input thay đổi được liệt kê tường minh** cho E1/E2 và kết quả kiểm.
+Bốn tài liệu đã có trong manifest cũ được bỏ; báo cáo BAOCAO vốn chưa có và nay
+cũng bị loại theo cùng danh sách năm tài liệu. Không bỏ input cố định nào khác.
+Hash manifest cũ, từng hash trước/sau được lưu trong
+`offline-gates/e1-e2-verification.json`; giữ ghi chú sửa newline lịch sử của prediction.
+Không thêm đường tự động nhận mọi hash mới; CLI create vẫn từ chối ghi đè manifest.
+
+### 7.2. E2 — phục hồi kiểm load dont-touch trên snapshot cha
+
+Forest kiểm tương đương `assert not any(insts[n]['dont_touch'] for n in loads)`
+trên snapshot cha trước khóa; thông báo `Preexisting load dont-touch` kèm danh sách
+load có cờ. Không xóa hoặc đổi cờ cũ. Cổng này cũng được gọi từ graph/audit thực tế;
+không kiểm nhầm cờ net hay chỉ kiểm tập driver đã khóa.
+
+Mutation B giữ nguyên snapshot restored đã đối chiếu DEF cha stage07, chỉ đặt
+`instances['ANTENNA_1175']['dont_touch']=True` trong RAM. Đã xác nhận load này
+không thuộc tập driver; cả forest, graph và audit init đều ném lỗi có đúng tên
+`ANTENNA_1175`. Snapshot gốc vẫn có cờ False. Ca khóa hợp lệ vẫn PASS với
+315 driver/giao46; ca gỡ khóa trái phép vẫn bị chặn.
+
+### 7.3. Đã kiểm bằng lệnh thật
+
+Từ gốc repo, chỉ host; tất cả lệnh sau kết thúc exit0:
+
+```bash
+python3 -B SoC/reports/m6-l2/soc-T045/source/prepare_t045.py
+python3 -B SoC/reports/m6-l2/soc-T045/source/regression_t045.py
+python3 -B SoC/reports/m6-l2/soc-T045/source/regression_lifecycle_t045.py
+python3 -B SoC/reports/m6-l2/soc-T045/source/regression_manifest_t045.py
+bash -n SoC/reports/m6-l2/soc-T045/source/run_t045.sh
+```
+
+- Regression chính **26/26**, gồm ca collector thật với symlink/thư mục tạm,
+  thân STA cuối, mutation B, replay báo cáo đã lưu và invariant vật lý.
+- Manifest **18/18**; lifecycle **13/13**, process host thật với container giả;
+  bổ sung hàm C5 thật trên năm fixture biên RAM/swap: **5/5**.
+- AST đủ **16 file Python**, cú pháp Bash/Tcl và `git diff --check` qua.
+  Băm lại **133 input tiêu thụ**; inventory **1.047 file T044** giữ size/mtime.
+- Chuẩn bị cha stage07 qua, 315 target, 90.461 khoảng trống hình chữ nhật;
+  đối chứng stage13 có0. Không thay đây cho kiểm placement bằng EDA.
+- Prediction.md/JSON, config, selector/neo, hồ sơ cha/initial state, Tcl sửa điện
+  và flow giữ nguyên từng byte so HEAD đầu phiên. Giữ46 net con thuộc315,
+  margin40/40, length0, displacement225µm, placement parasitics, seed42/64,
+  cha stage07/hash `88777821912b86c65e7b8db3897f50a8a66b0ab1985dd5f2c7edb49448090835`.
+  Ngân sách vẫn chỉ1 ECO/0 full, đã tiêu0; không sửa dự báo hoặc mở ECO2.
+
+Lỗi thao tác đã xử lý: lệnh prepare tái sinh đường dẫn source tuyệt đối trong
+wire-reference.json; đã hoàn trả đúng byte HEAD, không để thay đổi này trong diff.
+Không sửa dữ liệu T044 hoặc hạ cổng để vượt regression. Các kết quả host không
+được dùng để đổi trạng thái FAIL lịch sử của Probe2.
+
+### 7.4. Chưa kiểm
+
+Chưa rà độc lập lại E1/E2 hoặc có DUYỆT thực thi; chưa quota chính chủ hiện tại,
+Docker daemon/container/khóa/cleanup/C5 thật, resolve flow trong image ghim,
+nạp ODB/OpenDB, đo RCX/STA mới của cha stage07 và54 delta điện thực.
+Chưa chạy init/repair/DPL/GRT/DRT/antenna/FillInsertion/RCX/STA ECO1,
+chưa kiểm pin access/nguồn/timing/hold path ứng viên, mọi dự báo, KLayout/LVS/Magic
+hay chức năng trên ứng viên T045; không kết luận đạt(a)–(e).
+Chưa có started thật để kiểm quan hệ committer time với lượt chạy thực tế.
+**0 Docker/OpenLane/OpenROAD/Probe/Magic/ECO/full trong phiên này.**
+Commit cục bộ trên `claude/keen-ptolemy-87e1d3`, không push, không dòng ghi công AI;
+không đặt/lùi giờ commit. Các untracked T042/T043-G/T044 có sẵn được giữ nguyên.
+
+
+### 7.5. Kiểm manifest sau khi nối báo cáo
+
+Đã chạy thật `python3 -B SoC/reports/m6-l2/soc-T045/source/manifest_t045.py --refresh-review`
+sau khi nối báo cáo: exit0, không thực thi ECO. Băm lại **1.330/1.330 file khớp**;
+đường rà nhất quán, đủ năm tài liệu nằm ngoài tập đóng băng, blocker còn nguyên.
+Bằng chứng tại `offline-gates/manifest-verification.json`; prefix báo cáo cũ giữ nguyên.

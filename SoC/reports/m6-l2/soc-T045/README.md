@@ -14,9 +14,11 @@ python3 -B SoC/reports/m6-l2/soc-T045/source/regression_lifecycle_t045.py
 
 `prepare` chỉ ghi hồ sơ stage07/selector/site/initial state riêng, cấm sau started;
 không tạo baseline điện giả. `manifest_t045.py` tạo manifest một lần; không tự
-lấy băm mới để chấp nhận input đổi. `--refresh-review` chỉ cho rà nối đuôi và
-allocation có quyết định mới, giữ mọi input khác; không tự gỡ chặn.
-Nếu sửa source/đề sau đăng ký, cần một phiên đăng ký mới được rà rõ, không dùng
+lấy băm mới để chấp nhận input đổi. `--refresh-review` chỉ cập nhật allocation
+có quyết định mới, giữ mọi input đóng băng khác; không tự gỡ chặn. Theo cập nhật
+yêu cầu lần 2, năm tài liệu rà/quyết định không đóng băng; hash được ghi vào
+invocation.json lúc bắt đầu chạy. Đường rà độc lập là AI/T045-RASOAT-DE.md.
+Nếu sửa source sau đăng ký, cần một phiên đăng ký mới được rà rõ, không dùng
 refresh-review để hợp thức hóa source đổi.
 
 Khi được rà/DUYỆT mới, bên điều phối lưu quota chính chủ vào

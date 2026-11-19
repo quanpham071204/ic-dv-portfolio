@@ -28,6 +28,8 @@ def forest(snapshot, roots, children):
                 edges[name].append(output[0])
         anchors[name]={'driver':driver,'loads':sorted(leaves)}
     assert len(drivers)==315 and len(drivers&loads)==46, 'Cascade driver/load mismatch'
+    assert not any(insts[n]['dont_touch'] for n in loads), ('Preexisting load dont-touch',
+        sorted(n for n in loads if insts[n]['dont_touch']))
     assignment={}
     def visit(n,root,path):
         assert n not in path, ('Forest cycle',n,path)

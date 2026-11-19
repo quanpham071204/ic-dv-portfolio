@@ -12,6 +12,7 @@ import sys
 import time
 import uuid
 from lifecycle_t045 import identity, alive, write, now, memory, Docker
+from manifest_t045 import decision_document_hashes, verify_frozen
 
 ROOT=Path(__file__).resolve().parents[5]
 BASE=ROOT/'SoC/reports/m6-l2/soc-T045'
@@ -40,10 +41,7 @@ def preflight():
     assert not (BASE/'runtime'/TAG/'started.txt').exists(), 'Consumed tag'
     assert not (BASE/'runtime/runs'/TAG).exists(), 'Consumed raw tag'
     manifest=json.loads((BASE/'manifest.json').read_text())
-    for n,wanted in manifest['files'].items():
-        p=Path(n) if n.startswith('/') else ROOT/n
-        with p.open('rb') as f:h=hashlib.file_digest(f,'sha256').hexdigest()
-        assert h==wanted, ('Input changed',n)
+    verify_frozen(manifest)
     head=git('rev-parse','HEAD')
     for p in [*BASE.joinpath('source').glob('*'),BASE/'allocation.json',BASE/'manifest.json',
               BASE/'prediction.md',BASE/'selector.json',BASE/'initial-state.json',BASE/'config-soc-T045-1.json']:
@@ -76,6 +74,12 @@ def command(owner,raw):
         '-v',f'{raw}:/out:rw','-w','/work',IMAGE,*argv]
 
 
+def record_invocation(out,plan):
+    write(Path(out)/'invocation.json',{'tag':TAG,'head':plan['head'],
+        'started':plan['started'],'committer_epoch':plan['committer_epoch'],
+        'decision_document_hashes':decision_document_hashes(ROOT)})
+
+
 def controller(out,lock_path,active_path,plan_info,host=False,controls=None):
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
     lock=open(lock_path,'a')
@@ -96,6 +100,7 @@ def controller(out,lock_path,active_path,plan_info,host=False,controls=None):
     write(out/'plan.json',plan)
     if host:write(out/'controls.json',controls or {})
     else:
+        record_invocation(out,plan)
         (out/'started.txt').write_text(plan['started']+'\n')
         write(out/'input-manifest-before-run.json',plan_info['manifest'])
         with (out/'kernel-before.txt').open('w') as f:
