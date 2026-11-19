@@ -72,3 +72,19 @@ Claude chưa tự kiểm lại phép sàng lọc; bên rà phải kiểm.
    trên cell cũ; cần chữ DUYỆT mới của Claude.
 5. Dự báo ECO 1 phải thừa nhận chưa biết hội tụ; điều kiện dừng 150 slew và 150 cap giữ nguyên; nếu ngay khoảng dự báo
    thấp nhất không tới ngưỡng, ghi rõ để Quân biết lượt này chủ yếu mua thông tin về hội tụ.
+
+## Cập nhật yêu cầu lần 2, Claude, 2026-11-19 (sau bản rà chuẩn bị `f6ca2d5`, T045-FINAL: FAIL, lỗi chặn E1 và E2)
+
+Căn cứ: `AI/T045-RASOAT-DE.md` mục 9 (E1, E2). Claude đã đọc phần kết luận và mô tả E1, E2; chưa chạy lại ca tái hiện.
+
+1. **E1, chính sách manifest (thay đổi quy tắc, Claude quyết định):** tài liệu rà và quyết định (`AI/T045-RASOAT-DE.md`,
+   `AI/T045-RASOAT.md`, `AI/T045-YEUCAU.md`, `AI/T045-DE.md`, `AI/T045-BAOCAO.md`) **không thuộc tập đầu vào đóng băng**
+   của manifest. Nguồn, config, prediction.md và hash ODB cha vẫn đóng băng và vẫn bị chặn nếu đổi. Hash của các tài liệu
+   trên được ghi vào `invocation.json` lúc bắt đầu chạy để giữ dấu vết, không dùng làm cổng. Không xóa manifest, không
+   bỏ assert nào khác, không chấp nhận mọi hash mới. Thêm ca kiểm vào regression chạy đúng đường file thật (không thay
+   tên file bằng fixture), gồm: nối kết luận vào file rà không làm refresh sập; đổi source hay prediction hay hash ODB cha
+   vẫn bị chặn.
+2. **E2:** phục hồi kiểm tương đương `assert not any(insts[n]['dont_touch'] for n in loads)` trên snapshot cha trước khi
+   khóa, giữ cờ cũ, và thêm ca mutation B đã nêu (đặt `dont_touch` lên một load không thuộc tập driver) phải FAIL có tên.
+   Việc đổi 269 driver sang 315 driver giữ nguyên.
+3. Không đổi gì khác: thay đổi cô lập (46 net con thuộc 315), tham số, cha stage 07, dự báo, ngân sách chỉ ECO 1.
