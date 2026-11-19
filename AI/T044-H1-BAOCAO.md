@@ -1043,3 +1043,768 @@ input P2 bổ sung. Bản rà độc lập chưa đổi; bộ P1 26 file nguồn
 đầu/cuối giữ nguyên hash, BAOCAO/NOTES chỉ nối thêm so HEAD đầu phiên.
 Đã kiểm AST **8 Python**, `bash -n` một runner, `info complete` **3 Tcl**
 trên libtcl host và `git diff --check`; không thực thi thân lệnh EDA.
+
+
+## 14. Probe 2 — E2 chẩn đoán trước đọc số điện, 2026-11-19T08:37:45.261918+00:00
+
+KẾT QUẢ: xác định điểm sập mã cổng mới sau Probe 1; **chưa kết luận điện**.
+Probe 2 chính thức vẫn **FAIL do sập cổng**, không được đổi bởi đánh giá sau chạy.
+Đã đọc AGENTS, toàn bộ rà đề/quyết định E1–E6, báo cáo lịch sử, prediction P2
+và mã audit/collector/report. Hai thư mục runtime và soc-T044-H1-2 chỉ đọc.
+Khóa Codex P2 cũ được tiếp quản theo sự cố supervisor đã ghi trong quyết định.
+
+### 14.1. Cơ chế sập và giới hạn kết luận
+
+`audit_electrical_t044_h1.py` so tập khóa `(check, pin)` của hai báo cáo
+clock tại mỗi góc/net, rồi `raise ValueError("Clock constrained pin coverage changed")`
+ngay khi hai tập khác nhau. Khác độ phủ ở **15/45 cặp góc/net**; vòng lặp
+sắp xếp dừng đầu tiên tại `max_ff_n40C_1v95`, `clknet_leaf_459_clk`: thêm
+khóa `(slew, _41356_/CLK)` ở báo cáo đo mới. Đây là lỗi xử lý dữ liệu của
+cổng điện **mới viết sau Probe 1**: giả định độ phủ tên giống nhau làm sập
+trước khi xuất kết quả, không phải chứng cứ thiết kế vi phạm điện.
+Không suy từ tên chân vắng trong báo cáo thành chân bị xóa khỏi netlist.
+Chưa kiểm nguyên nhân bên trong OpenSTA khiến tập dòng được xuất khác nhau.
+
+Ở E2 chỉ đọc tên cột đầu và nhãn section của các dòng MET/VIOLATED; không
+parse/hiển thị actual, limit, slack, slew/cap/setup/hold. Không gọi parser
+`tables`, `audit_reports`, collector hay flow trước commit E3. Dưới đây in
+**nguyên văn tên chân** của hai tập cùng hiệu đối xứng; gộp các góc có tập
+giống hệt, vẫn bao phủ đủ 9 góc × 5 net. JSON E2 lưu riêng đủ 45 cặp.
+
+### 14.2. Hai tập chân và hiệu đối xứng
+
+Net `clknet_leaf_69_clk`; góc: `max_ff_n40C_1v95`, `max_ss_100C_1v60`, `max_tt_025C_1v80`, `min_ff_n40C_1v95`, `min_tt_025C_1v80`, `nom_ff_n40C_1v95`, `nom_ss_100C_1v60`, `nom_tt_025C_1v80`.
+
+```json
+{
+  "d42_pins": [
+    "_40323_/CLK",
+    "_40324_/CLK",
+    "_41014_/CLK",
+    "clkbuf_leaf_69_clk/X",
+    "clkload132/A"
+  ],
+  "measured_pins": [
+    "_40323_/CLK",
+    "_40324_/CLK",
+    "_41014_/CLK",
+    "clkbuf_leaf_69_clk/X",
+    "clkload132/A"
+  ],
+  "pin_symmetric_difference": [],
+  "d42_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_69_clk/X"
+    ],
+    [
+      "slew",
+      "_40323_/CLK"
+    ],
+    [
+      "slew",
+      "_40324_/CLK"
+    ],
+    [
+      "slew",
+      "_41014_/CLK"
+    ],
+    [
+      "slew",
+      "clkload132/A"
+    ]
+  ],
+  "measured_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_69_clk/X"
+    ],
+    [
+      "slew",
+      "_40323_/CLK"
+    ],
+    [
+      "slew",
+      "_40324_/CLK"
+    ],
+    [
+      "slew",
+      "_41014_/CLK"
+    ],
+    [
+      "slew",
+      "clkload132/A"
+    ]
+  ],
+  "check_pin_symmetric_difference": []
+}
+```
+
+Net `clknet_leaf_459_clk`; góc: `max_ff_n40C_1v95`, `max_ss_100C_1v60`, `max_tt_025C_1v80`, `nom_ff_n40C_1v95`, `nom_ss_100C_1v60`, `nom_tt_025C_1v80`.
+
+```json
+{
+  "d42_pins": [
+    "clkbuf_leaf_459_clk/X",
+    "clkload239/A"
+  ],
+  "measured_pins": [
+    "_41356_/CLK",
+    "clkbuf_leaf_459_clk/X",
+    "clkload239/A"
+  ],
+  "pin_symmetric_difference": [
+    "_41356_/CLK"
+  ],
+  "d42_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_459_clk/X"
+    ],
+    [
+      "slew",
+      "clkload239/A"
+    ]
+  ],
+  "measured_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_459_clk/X"
+    ],
+    [
+      "slew",
+      "_41356_/CLK"
+    ],
+    [
+      "slew",
+      "clkload239/A"
+    ]
+  ],
+  "check_pin_symmetric_difference": [
+    [
+      "slew",
+      "_41356_/CLK"
+    ]
+  ]
+}
+```
+
+Net `clknet_leaf_461_clk`; góc: `max_ff_n40C_1v95`, `max_ss_100C_1v60`, `max_tt_025C_1v80`.
+
+```json
+{
+  "d42_pins": [
+    "_41370_/CLK",
+    "_41378_/CLK",
+    "_41383_/CLK",
+    "clkbuf_leaf_461_clk/X",
+    "clkload241/A"
+  ],
+  "measured_pins": [
+    "_41362_/CLK",
+    "clkbuf_leaf_461_clk/X",
+    "clkload241/A"
+  ],
+  "pin_symmetric_difference": [
+    "_41362_/CLK",
+    "_41370_/CLK",
+    "_41378_/CLK",
+    "_41383_/CLK"
+  ],
+  "d42_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_461_clk/X"
+    ],
+    [
+      "slew",
+      "_41370_/CLK"
+    ],
+    [
+      "slew",
+      "_41378_/CLK"
+    ],
+    [
+      "slew",
+      "_41383_/CLK"
+    ],
+    [
+      "slew",
+      "clkload241/A"
+    ]
+  ],
+  "measured_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_461_clk/X"
+    ],
+    [
+      "slew",
+      "_41362_/CLK"
+    ],
+    [
+      "slew",
+      "clkload241/A"
+    ]
+  ],
+  "check_pin_symmetric_difference": [
+    [
+      "slew",
+      "_41362_/CLK"
+    ],
+    [
+      "slew",
+      "_41370_/CLK"
+    ],
+    [
+      "slew",
+      "_41378_/CLK"
+    ],
+    [
+      "slew",
+      "_41383_/CLK"
+    ]
+  ]
+}
+```
+
+Net `clknet_3_4_0_clk`; góc: `max_ff_n40C_1v95`, `max_ss_100C_1v60`, `max_tt_025C_1v80`, `min_ff_n40C_1v95`, `min_ss_100C_1v60`, `min_tt_025C_1v80`, `nom_ff_n40C_1v95`, `nom_ss_100C_1v60`, `nom_tt_025C_1v80`.
+
+```json
+{
+  "d42_pins": [
+    "clkbuf_3_4_0_clk/X",
+    "clkbuf_4_8_0_clk/A",
+    "clkbuf_4_9_0_clk/A"
+  ],
+  "measured_pins": [
+    "clkbuf_3_4_0_clk/X",
+    "clkbuf_4_8_0_clk/A",
+    "clkbuf_4_9_0_clk/A"
+  ],
+  "pin_symmetric_difference": [],
+  "d42_check_pin": [
+    [
+      "cap",
+      "clkbuf_3_4_0_clk/X"
+    ],
+    [
+      "slew",
+      "clkbuf_4_8_0_clk/A"
+    ],
+    [
+      "slew",
+      "clkbuf_4_9_0_clk/A"
+    ]
+  ],
+  "measured_check_pin": [
+    [
+      "cap",
+      "clkbuf_3_4_0_clk/X"
+    ],
+    [
+      "slew",
+      "clkbuf_4_8_0_clk/A"
+    ],
+    [
+      "slew",
+      "clkbuf_4_9_0_clk/A"
+    ]
+  ],
+  "check_pin_symmetric_difference": []
+}
+```
+
+Net `clknet_6_33__leaf_clk`; góc: `max_ff_n40C_1v95`, `max_ss_100C_1v60`, `max_tt_025C_1v80`, `min_ff_n40C_1v95`, `min_ss_100C_1v60`, `min_tt_025C_1v80`, `nom_ff_n40C_1v95`, `nom_ss_100C_1v60`, `nom_tt_025C_1v80`.
+
+```json
+{
+  "d42_pins": [
+    "clkbuf_6_33__f_clk/X",
+    "clkbuf_leaf_462_clk/A",
+    "clkload15/A"
+  ],
+  "measured_pins": [
+    "clkbuf_6_33__f_clk/X",
+    "clkbuf_leaf_462_clk/A",
+    "clkload15/A"
+  ],
+  "pin_symmetric_difference": [],
+  "d42_check_pin": [
+    [
+      "cap",
+      "clkbuf_6_33__f_clk/X"
+    ],
+    [
+      "slew",
+      "clkbuf_leaf_462_clk/A"
+    ],
+    [
+      "slew",
+      "clkload15/A"
+    ]
+  ],
+  "measured_check_pin": [
+    [
+      "cap",
+      "clkbuf_6_33__f_clk/X"
+    ],
+    [
+      "slew",
+      "clkbuf_leaf_462_clk/A"
+    ],
+    [
+      "slew",
+      "clkload15/A"
+    ]
+  ],
+  "check_pin_symmetric_difference": []
+}
+```
+
+Net `clknet_leaf_459_clk`; góc: `min_ff_n40C_1v95`.
+
+```json
+{
+  "d42_pins": [
+    "_41356_/CLK",
+    "clkbuf_leaf_459_clk/X",
+    "clkload239/A"
+  ],
+  "measured_pins": [
+    "_41356_/CLK",
+    "_41384_/CLK",
+    "clkbuf_leaf_459_clk/X",
+    "clkload239/A"
+  ],
+  "pin_symmetric_difference": [
+    "_41384_/CLK"
+  ],
+  "d42_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_459_clk/X"
+    ],
+    [
+      "slew",
+      "_41356_/CLK"
+    ],
+    [
+      "slew",
+      "clkload239/A"
+    ]
+  ],
+  "measured_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_459_clk/X"
+    ],
+    [
+      "slew",
+      "_41356_/CLK"
+    ],
+    [
+      "slew",
+      "_41384_/CLK"
+    ],
+    [
+      "slew",
+      "clkload239/A"
+    ]
+  ],
+  "check_pin_symmetric_difference": [
+    [
+      "slew",
+      "_41384_/CLK"
+    ]
+  ]
+}
+```
+
+Net `clknet_leaf_461_clk`; góc: `min_ff_n40C_1v95`.
+
+```json
+{
+  "d42_pins": [
+    "_41370_/CLK",
+    "_41378_/CLK",
+    "clkbuf_leaf_461_clk/X",
+    "clkload241/A"
+  ],
+  "measured_pins": [
+    "_41362_/CLK",
+    "_41370_/CLK",
+    "_41378_/CLK",
+    "clkbuf_leaf_461_clk/X",
+    "clkload241/A"
+  ],
+  "pin_symmetric_difference": [
+    "_41362_/CLK"
+  ],
+  "d42_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_461_clk/X"
+    ],
+    [
+      "slew",
+      "_41370_/CLK"
+    ],
+    [
+      "slew",
+      "_41378_/CLK"
+    ],
+    [
+      "slew",
+      "clkload241/A"
+    ]
+  ],
+  "measured_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_461_clk/X"
+    ],
+    [
+      "slew",
+      "_41362_/CLK"
+    ],
+    [
+      "slew",
+      "_41370_/CLK"
+    ],
+    [
+      "slew",
+      "_41378_/CLK"
+    ],
+    [
+      "slew",
+      "clkload241/A"
+    ]
+  ],
+  "check_pin_symmetric_difference": [
+    [
+      "slew",
+      "_41362_/CLK"
+    ]
+  ]
+}
+```
+
+Net `clknet_leaf_69_clk`; góc: `min_ss_100C_1v60`.
+
+```json
+{
+  "d42_pins": [
+    "_40323_/CLK",
+    "_40324_/CLK",
+    "clkbuf_leaf_69_clk/X",
+    "clkload132/A"
+  ],
+  "measured_pins": [
+    "_40323_/CLK",
+    "_40324_/CLK",
+    "clkbuf_leaf_69_clk/X",
+    "clkload132/A"
+  ],
+  "pin_symmetric_difference": [],
+  "d42_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_69_clk/X"
+    ],
+    [
+      "slew",
+      "_40323_/CLK"
+    ],
+    [
+      "slew",
+      "_40324_/CLK"
+    ],
+    [
+      "slew",
+      "clkload132/A"
+    ]
+  ],
+  "measured_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_69_clk/X"
+    ],
+    [
+      "slew",
+      "_40323_/CLK"
+    ],
+    [
+      "slew",
+      "_40324_/CLK"
+    ],
+    [
+      "slew",
+      "clkload132/A"
+    ]
+  ],
+  "check_pin_symmetric_difference": []
+}
+```
+
+Net `clknet_leaf_459_clk`; góc: `min_ss_100C_1v60`.
+
+```json
+{
+  "d42_pins": [
+    "clkbuf_leaf_459_clk/X",
+    "clkload239/A"
+  ],
+  "measured_pins": [
+    "clkbuf_leaf_459_clk/X",
+    "clkload239/A"
+  ],
+  "pin_symmetric_difference": [],
+  "d42_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_459_clk/X"
+    ],
+    [
+      "slew",
+      "clkload239/A"
+    ]
+  ],
+  "measured_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_459_clk/X"
+    ],
+    [
+      "slew",
+      "clkload239/A"
+    ]
+  ],
+  "check_pin_symmetric_difference": []
+}
+```
+
+Net `clknet_leaf_461_clk`; góc: `min_ss_100C_1v60`.
+
+```json
+{
+  "d42_pins": [
+    "clkbuf_leaf_461_clk/X",
+    "clkload241/A"
+  ],
+  "measured_pins": [
+    "clkbuf_leaf_461_clk/X",
+    "clkload241/A"
+  ],
+  "pin_symmetric_difference": [],
+  "d42_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_461_clk/X"
+    ],
+    [
+      "slew",
+      "clkload241/A"
+    ]
+  ],
+  "measured_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_461_clk/X"
+    ],
+    [
+      "slew",
+      "clkload241/A"
+    ]
+  ],
+  "check_pin_symmetric_difference": []
+}
+```
+
+Net `clknet_leaf_459_clk`; góc: `min_tt_025C_1v80`.
+
+```json
+{
+  "d42_pins": [
+    "_41356_/CLK",
+    "_41482_/CLK",
+    "clkbuf_leaf_459_clk/X",
+    "clkload239/A"
+  ],
+  "measured_pins": [
+    "_41356_/CLK",
+    "clkbuf_leaf_459_clk/X",
+    "clkload239/A"
+  ],
+  "pin_symmetric_difference": [
+    "_41482_/CLK"
+  ],
+  "d42_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_459_clk/X"
+    ],
+    [
+      "slew",
+      "_41356_/CLK"
+    ],
+    [
+      "slew",
+      "_41482_/CLK"
+    ],
+    [
+      "slew",
+      "clkload239/A"
+    ]
+  ],
+  "measured_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_459_clk/X"
+    ],
+    [
+      "slew",
+      "_41356_/CLK"
+    ],
+    [
+      "slew",
+      "clkload239/A"
+    ]
+  ],
+  "check_pin_symmetric_difference": [
+    [
+      "slew",
+      "_41482_/CLK"
+    ]
+  ]
+}
+```
+
+Net `clknet_leaf_461_clk`; góc: `min_tt_025C_1v80`.
+
+```json
+{
+  "d42_pins": [
+    "_41370_/CLK",
+    "clkbuf_leaf_461_clk/X",
+    "clkload241/A"
+  ],
+  "measured_pins": [
+    "_41370_/CLK",
+    "clkbuf_leaf_461_clk/X",
+    "clkload241/A"
+  ],
+  "pin_symmetric_difference": [],
+  "d42_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_461_clk/X"
+    ],
+    [
+      "slew",
+      "_41370_/CLK"
+    ],
+    [
+      "slew",
+      "clkload241/A"
+    ]
+  ],
+  "measured_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_461_clk/X"
+    ],
+    [
+      "slew",
+      "_41370_/CLK"
+    ],
+    [
+      "slew",
+      "clkload241/A"
+    ]
+  ],
+  "check_pin_symmetric_difference": []
+}
+```
+
+Net `clknet_leaf_461_clk`; góc: `nom_ff_n40C_1v95`, `nom_ss_100C_1v60`, `nom_tt_025C_1v80`.
+
+```json
+{
+  "d42_pins": [
+    "_41370_/CLK",
+    "_41378_/CLK",
+    "clkbuf_leaf_461_clk/X",
+    "clkload241/A"
+  ],
+  "measured_pins": [
+    "_41362_/CLK",
+    "_41370_/CLK",
+    "clkbuf_leaf_461_clk/X",
+    "clkload241/A"
+  ],
+  "pin_symmetric_difference": [
+    "_41362_/CLK",
+    "_41378_/CLK"
+  ],
+  "d42_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_461_clk/X"
+    ],
+    [
+      "slew",
+      "_41370_/CLK"
+    ],
+    [
+      "slew",
+      "_41378_/CLK"
+    ],
+    [
+      "slew",
+      "clkload241/A"
+    ]
+  ],
+  "measured_check_pin": [
+    [
+      "cap",
+      "clkbuf_leaf_461_clk/X"
+    ],
+    [
+      "slew",
+      "_41362_/CLK"
+    ],
+    [
+      "slew",
+      "_41370_/CLK"
+    ],
+    [
+      "slew",
+      "clkload241/A"
+    ]
+  ],
+  "check_pin_symmetric_difference": [
+    [
+      "slew",
+      "_41362_/CLK"
+    ],
+    [
+      "slew",
+      "_41378_/CLK"
+    ]
+  ]
+}
+```
+
+### 14.3. Đăng ký sửa E3 trước đánh giá
+
+Chỉ thay nhánh sập độ phủ bằng lưu danh sách khóa/chân chênh từng góc/net,
+`clock_coverage_changed`, rồi bỏ so số cho cặp góc/net thiếu cùng độ phủ.
+Kết quả phần clock khi đổi độ phủ là **“độ phủ thay đổi: không so sánh được từng chân”**,
+không tự quy PASS/FAIL. Phần khác của P2.3 vẫn chấm nguyên ngưỡng: setupmin
+≥4,0 ns, holdmin ≥0,010 ns, 0 path âm mỗi góc, không chân lỗi mới theo tên
+(208 ngoại lệ slew, cap không miễn), actual clock không tăng/limit không đổi
+ở cặp đủ độ phủ. Không đổi config, prediction, manifest hoặc dữ liệu nguồn.
+Script và mục chẩn đoán này phải commit cục bộ **trước** lần đánh giá đầu tiên;
+không push/ghi công AI. Hash commit được ghi ở phần E4 sau commit, không
+điền hash tương lai vào chính commit. Chưa chạy đánh giá điện tại mốc này.

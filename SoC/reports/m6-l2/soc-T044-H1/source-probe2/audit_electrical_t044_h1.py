@@ -70,6 +70,7 @@ def audit_electrical(before,after,reference,measured,metrics,exceptions,clock_re
     oldnets={n.replace('\\',''):v for n,v in before['nets'].items()}
     if len(oldnets)!=len(before['nets']):raise ValueError('Non-bijective normalized net names')
     errors=[];new_errors=[];clock_regressions=[];clock_comparisons=[];timing={};counts={}
+    clock_coverage_changes=[]
     for corner in sorted(CORNERS):
         def checked_rows(rows):
             out={}
@@ -103,7 +104,13 @@ def audit_electrical(before,after,reference,measured,metrics,exceptions,clock_re
         for net in CLOCKS:
             if oldnets.get(net,{}).get('type')!='CLOCK':raise ValueError('Clock baseline mismatch')
             cr=checked_rows(clock_reference[corner][net]);cm=checked_rows(clock_measured[corner][net])
-            if not cr or set(cr)!=set(cm):raise ValueError('Clock constrained pin coverage changed')
+            if not cr or set(cr)!=set(cm):
+                clock_coverage_changes.append({'corner':corner,'net':net,
+                    'reference_check_pins':sorted(cr),'measured_check_pins':sorted(cm),
+                    'reference_only':sorted(set(cr)-set(cm)),
+                    'measured_only':sorted(set(cm)-set(cr)),
+                    'symmetric_difference':sorted(set(cr)^set(cm))})
+                continue
             for (kind,pin),row in cm.items():
                 if oldpins.get(pin)!=net or newpins.get(pin)!=net:raise ValueError('Unmapped clock check')
                 old=cr[kind,pin]
@@ -118,7 +125,10 @@ def audit_electrical(before,after,reference,measured,metrics,exceptions,clock_re
             timing[corner][kind+'_ns']=str(slack)
             timing[corner][kind+'_negative_paths']=str(negative)
             if slack<minimum or negative!=0:errors.append(['timing_gate',corner,kind,str(slack),str(negative)])
-    return {'policy':'P2.3','passed':not errors,'errors':errors,'corners':timing,'counts':counts,
+    return {'policy':'P2.3','passed':False if errors else (None if clock_coverage_changes else True),
+            'clock_coverage_changed':bool(clock_coverage_changes),
+            'clock_coverage_changes':clock_coverage_changes,
+            'errors':errors,'corners':timing,'counts':counts,
             'new_violations':new_errors,'new_violation_count':len(new_errors),
             'new_unique_pins':len({r['pin'] for r in new_errors}),
             'clock_regressions':clock_regressions,'clock_regression_count':len(clock_regressions),

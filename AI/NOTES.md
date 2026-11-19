@@ -300,3 +300,9 @@
   Commit cục bộ trước started, rồi docker ps/free -g và đúng một runner P2
   tại gốc repo; supervisor giữ flock/C5/một container. Chưa chạy tại mốc này.
 - Không Probe3/full/H2/H3/Magic; kết quả thật sẽ nối BAOCAO sau kết thúc.
+
+
+## 2026-11-19T08:37:45.272455+00:00 — T044-H1 Probe 2 offline E2/E3
+
+- Đọc giao thức E1–E6; không EDA/Docker/Magic/runtime write. Chỉ tên/check clock:15/45 cặp khác độ phủ; đủ hai tập và hiệu đối xứng ở BAOCAO mục14/JSON E2. Chưa đọc số điện.
+- Lỗi nhánh ValueError trong cổng mới sau P1; sửa ghi nhận không sập, không đổi ngưỡng. Commit bản sửa/chẩn đoán trước đánh giá E4; Probe2 chính thức vẫn FAIL do sập cổng.
