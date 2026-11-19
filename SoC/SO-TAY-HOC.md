@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-18, Claude (cloud): duyệt T043 (sửa slew/cap trên dây chi tiết: không đạt, probe 1 gãy `GRT-0232`, 0/4 flow; D3 cho thấy 51 chân ra macro chưa có bằng chứng bất khả thi; L58). Trước đó: 2026-11-15, Claude (cloud): duyệt T042 (bộ đệm theo chiều dài dây: slew 1.143 → 351, cap 560 → 284, không đạt (e) sau 4 lượt; L57, bổ sung L52); Level 2 tạm dừng tới 2026-11-17. Trước đó cùng ngày: duyệt T040 (sửa antenna sau đi dây chi tiết: 174 → 0 net, L55) và T041 (macro xếp vòng: không đạt, dây dài hơn 9%, L56); tiêu chí slew/cap của Level 2 vẫn chưa đạt. Trước đó cùng ngày, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
+Cập nhật lần cuối: 2026-11-19, Claude (cloud): T044 H1 (Probe 1 gãy cổng wire, Probe 2 sập cổng điện, đánh giá offline: slew max_ss 351 xuống 296, cap 285, 357 bộ vi phạm mới; L60–L62); trước đó: duyệt T043 (sửa slew/cap trên dây chi tiết: không đạt, probe 1 gãy `GRT-0232`, 0/4 flow; D3 cho thấy 51 chân ra macro chưa có bằng chứng bất khả thi; L58). Trước đó: 2026-11-15, Claude (cloud): duyệt T042 (bộ đệm theo chiều dài dây: slew 1.143 → 351, cap 560 → 284, không đạt (e) sau 4 lượt; L57, bổ sung L52); Level 2 tạm dừng tới 2026-11-17. Trước đó cùng ngày: duyệt T040 (sửa antenna sau đi dây chi tiết: 174 → 0 net, L55) và T041 (macro xếp vòng: không đạt, dây dài hơn 9%, L56); tiêu chí slew/cap của Level 2 vẫn chưa đạt. Trước đó cùng ngày, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
 
 ## 0. Sổ này dùng thế nào
 
@@ -371,6 +371,32 @@ là T042-d (slew 351, cap 284 ở góc tệ nhất; (e) chưa đạt).
   ghi công AI, không `runs/`, báo cáo 9,1 MB (probe 1); với probe 2 chỉ đọc
   báo cáo, bản rà của Codex B và CI lượt 101 (xanh), không đọc ODB hay chạy lại. Chưa kiểm: không tự đọc ODB, không
   chạy lại; mọi số "sau sửa" của T043 ghi **chưa kiểm**, không phải 0.
+
+### Level 2 bước 4, T044: sửa slew/cap trên dây thật, H1 (2026-11-18/19; Codex A và B làm chéo, Claude duyệt)
+
+Báo cáo `AI/T044-H1-BAOCAO.md` mục 12–15, bằng chứng `reports/m6-l2/soc-T044-H1/`. Kết quả: **không đạt (e)**;
+H1 dùng hết 2/2 probe, 0 lượt flow đầy đủ; bản giữ vẫn là T042-d. Ba hướng H1, H2, H3 được viết đề song song,
+nhưng chỉ H1 được chạy: H2 (giảm margin antenna GRT 10 xuống 0) có dự báo chỉ bớt tối đa 1 chân mỗi loại, H3 còn
+hai chặn trùng với chuỗi khởi tạo guide của H1. Giả thuyết "riêng 12 đến 20 diode đã vượt giới hạn chân macro"
+bị bác bằng số từ Liberty.
+
+- **Trước khi chạy:** hai bản đề H1 viết độc lập (do hai phiên nhầm lệnh) được Codex A rà (F1–F10) rồi hợp nhất.
+  Codex B rà mã chạy theo C7 và bắt 4 lỗi chặn (hồ sơ chưa đồng bộ, cổng stale-wire dùng sai mốc, thiếu kiểm
+  displacement cho diode, supervisor không giữ khóa đúng vòng đời). Sửa trước khi chạy không tốn probe.
+- **Probe 1** (35 phút): đi hết init P2, repair (38/269 net tách, 46 buffer, dịch tối đa 8,47 và 22,29 µm),
+  incremental GRT overflow 0 và DRT chính DRC 0 (hai probe T043 gãy trước DRT). Gãy ở cổng: 101 net ngoài target
+  đổi wire (5 clock, 7 trong 221 của T043) dù cell, guide, PDN không đổi.
+- **Probe 2** (77 phút, cổng wire đổi từ chặn sang ghi nhận, thay bằng cổng điện): chạy tới STA cuối rồi sập cổng
+  điện mới (`ValueError`, độ phủ tên chân clock khác ở 15/45 cặp góc và net). Đánh giá offline theo giao thức ghi
+  trước khi đọc số: 20 hàng dự báo, 8 đúng, 10 sai, 2 chưa kiểm. Điện cuối ở `max_ss`: slew ngoài ngoại lệ
+  351 xuống 296, cap 284 lên 285; setup tối thiểu 4,585 ns, hold tối thiểu 0,030 ns, 0 path âm. Nhưng 357 bộ
+  (góc, loại, chân) vi phạm mới trên 99 chân (74 chân cell cũ, 25 chân cell mới); ở `max_tt` slew 10 lên 23.
+  Chưa kiểm: so từng chân cho 5 net clock, KLayout, LVS và Magic của ứng viên.
+- **Sự cố:** supervisor chết cùng phiên Codex A khi hết hạn mức (18:02 UTC); container vẫn chạy mồ côi, watcher
+  tạm canh C5 từ 18:20; đầu ra sau chạy được tái tạo thủ công và ghi rõ.
+- Claude đã kiểm: mốc commit trước giờ chạy (12,6 giây ở Probe 1), không dòng ghi công AI, thứ tự giao thức
+  (chẩn đoán commit trước khi đọc số điện, 205 giây), tóm tắt bảng chấm và bảng điện của báo cáo. Chưa kiểm:
+  không tự đọc ODB hay `sta.log`, không chạy lại công cụ; 15.4 và phần vật lý là lời báo cáo của Codex A.
 
 ### Level 2 bước 4, T042: sửa slew/cap bằng bộ đệm (2026-11-15; Codex làm trên laptop, Claude cloud duyệt)
 
@@ -3241,6 +3267,41 @@ không chỉ danh sách chân. (2) Hai lỗi độc lập (DRT-0218 và net bả
 bỏ được lỗi GRT của probe 1 nhưng không làm chuỗi hợp lệ: nguyên nhân gốc của
 DRT-0218 vẫn chưa xác định. Mọi con số sau sửa giữ "chưa kiểm".
 
+### L60 — Định tuyến chi tiết (DRT) viết lại dây của các net kề: không thể giữ nguyên dây ngoài vùng sửa
+
+- **Phát hiện bởi:** Codex A (T044 Probe 1), Claude duyệt, 2026-11-18. **Loại:** giới hạn của công cụ (giả thuyết chưa chứng minh).
+
+**Hiện tượng.** Probe 1 giữ nguyên cell và guide của 34.727 net bảo vệ, DRT chính hoàn tất DRC 0, nhưng 101 net ngoài
+target (5 clock) vẫn đổi wire; tập tên trùng nhau qua hai lượt. Cuối Probe 2 còn 105 net.
+
+**Nguyên nhân (giả thuyết).** DRT xử lý lại các net kề vùng có thay đổi dù guide của chúng không đổi, nên không có
+"sửa tăng dần trên dây". Cổng "0 net bảo vệ đổi wire" vì thế không giữ được.
+
+**Bài học.** (1) Một cổng bảo vệ phải thử trên dữ liệu thật trước khi đặt làm điều kiện cứng, nếu không lượt đầu chỉ
+đo cổng. (2) Khi không giữ được, đo hiệu quả điện thật thay vì kết luận bất khả thi. (3) Đổi cổng sau khi thấy kết quả
+là rủi ro dịch mục tiêu: ghi rõ cổng nào nới, thay bằng gì, và rà độc lập.
+
+### L61 — Cổng mới viết sau lượt trước chưa từng thử trên dữ liệu thật dễ sập, và sập sau khi đã tốn cả lượt
+
+- **Phát hiện bởi:** Codex B và Claude, 2026-11-19. **Loại:** lỗi quy trình.
+
+**Hiện tượng.** Cổng điện cuối của Probe 2 giả định tập tên chân clock trong hai báo cáo STA giống nhau, thật ra
+khác ở 15/45 cặp (OpenSTA xuất tập dòng khác nhau). Mã ném `ValueError` ở bước STA cuối, sau 77 phút chạy.
+
+**Bài học.** (1) Chạy cổng mới trên một bộ dữ liệu đã lưu (ví dụ báo cáo d42) trước khi chạy lượt thật. (2) Cổng
+nên ghi kết quả "không so sánh được" thay vì sập. (3) Đánh giá offline trên dữ liệu đã lưu vẫn cứu được lượt, miễn là
+giao thức ghi trước khi đọc số và chấm đúng dự báo đã đăng ký.
+
+### L62 — Tiến trình giám sát chạy dưới phiên công cụ chết cùng phiên; chuỗi tự động cần canh C5 độc lập
+
+- **Phát hiện bởi:** Quân và Claude, 2026-11-18. **Loại:** lỗi quy trình.
+
+**Hiện tượng.** Codex A hết hạn mức giữa chừng; supervisor chạy dưới nó chết, khóa `flock` nhả, container mồ côi,
+không ai canh ngưỡng bộ nhớ trong 18 phút.
+
+**Bài học.** (1) Chạy giám sát tách khỏi phiên công cụ (`setsid` hoặc `nohup`), có thể dò lại bằng PID. (2) Khóa chung
+phải gắn với container, không chỉ với tiến trình cha. (3) Chuỗi tự động dài nên đặt ngưỡng hạn mức trước khi bắt đầu.
+
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
 - [ ] Tài nguyên dùng chung: đã liệt kê mọi bên dùng, kể cả stack? (L01)
@@ -3305,6 +3366,7 @@ DRT-0218 vẫn chưa xác định. Mọi con số sau sửa giữ "chưa kiểm"
 - [ ] Một số kiểm bằng 0: log có cho thấy công cụ đã chạy xong (dòng kết thúc, báo cáo ghi sau khi kiểm, mã thoát)? (L54)
 - [ ] Một bước sửa dựa trên ước lượng (GRT): đã đo lại trên dữ liệu thật (dây chi tiết)? Hai số cùng tên có đếm cùng một thứ, cùng thời điểm? (L55)
 - [ ] Một biến sửa (ngưỡng dây, biên): đã đo cả cái được và cái mất (bộ đệm, setup) ở mỗi nấc? (L57)
+- [ ] Cổng mới (so sánh tập tên, đếm theo chân): đã thử trên dữ liệu đã lưu trước khi chạy lượt thật? (L61)
 - [ ] Net đã `dont_touch`: đã kiểm master và vị trí cell hai đầu, không chỉ tập chân? (L59)
 - [ ] Một probe gãy giữa chừng: đã ghi rõ phần "chưa kiểm" và không gán 0? Lệnh bao có bước con nào tự chạy lại định tuyến? (L58)
 - [ ] Sắp thử sơ đồ đặt khối mới: đã có phép đo chỉ ra net nào dài, hay vẫn đang đoán? (L56)
