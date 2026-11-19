@@ -1808,3 +1808,205 @@ không tự quy PASS/FAIL. Phần khác của P2.3 vẫn chấm nguyên ngưỡn
 Script và mục chẩn đoán này phải commit cục bộ **trước** lần đánh giá đầu tiên;
 không push/ghi công AI. Hash commit được ghi ở phần E4 sau commit, không
 điền hash tương lai vào chính commit. Chưa chạy đánh giá điện tại mốc này.
+
+
+## 15. Probe 2 — E4/E5 đánh giá offline sau commit E3, 2026-11-19T08:49:10.990895+00:00
+
+KẾT QUẢ: **Probe 2 chính thức vẫn FAIL do sập cổng điện**; đánh giá sau chạy
+xác nhận phần P2.3 ngoài clock **FAIL vì có chân vi phạm mới**. Clock:
+**độ phủ thay đổi: không so sánh được từng chân**, không tự gán PASS/FAIL.
+Chấm đủ 20 hàng dự báo: **8 ĐÚNG, 10 SAI, 2 CHƯA KIỂM**.
+Không chạy lại Probe 2/flow, không Docker/Magic, không sửa hai thư mục đầu vào.
+Các đầu ra supervisor và collector dưới đây **được tái tạo thủ công sau chạy**,
+không phải đầu ra giám sát gốc hoàn tất. Không mở flow đầy đủ; E6 do Claude quyết định.
+
+### 15.1. Thứ tự E2 → commit E3 → đánh giá E4 đã kiểm
+
+- E2 chỉ trích section/check/tên chân của 90 báo cáo clock (2 phía ×9 góc ×5 net),
+  in đủ hai tập và hiệu đối xứng ở mục14; chưa parse/đọc số điện ứng viên.
+- Commit chẩn đoán và sửa tối thiểu: `6783aa335845bd80aa36c6b9446f16b0fe14421b`,
+  committer `2026-11-19T15:38:16+07:00` = `2026-11-19T08:38:16Z`.
+  Chỉ thêm danh sách độ phủ và cờ `clock_coverage_changed`, bỏ sập ở nhánh
+  đó; không đổi ngưỡng, config, prediction hay manifest lịch sử.
+- Lần gọi đánh giá điện đầu: `2026-11-19T08:41:41.039806+00:00`,
+  sau commit E3 **205,039806 giây**. Lần đánh giá cuối sau sửa helper phân
+  loại cell trong wrapper: `2026-11-19T08:44:18.199470+00:00`.
+  Đây đều là phép tính Python host trên cùng dữ liệu đã lưu, không là lượt
+  Probe/STA/RCX mới. Audit source khớp đúng byte của commit E3.
+- Lệnh thật: `python3 -B SoC/reports/m6-l2/soc-T044-H1/offline-probe2/evaluate_offline.py`,
+  exit **0** (đã xuất kết quả đánh giá, không có nghĩa thiết kế PASS).
+  Wrapper cấm tạo process và chỉ cho ghi vào thư mục offline bằng audit hook.
+
+**Cách lấy dữ liệu thiếu state cuối:** `15-openroad-stapostpnr/state_out.json`
+và `p2-electrical-audit.json` gốc không được ghi vì exception trong `run()`
+xảy ra sau `super().run()`. Đã lấy đúng **54 metric** từ các dòng
+`%OL_METRIC_I/F` có tên góc trong chín `sta.log` đã lưu, dùng Decimal;
+không dùng giá trị làm tròn của summary, không kế thừa metric STA nền.
+SPEF đầu vào STA cuối đủ nom/min/max, trỏ đúng stage14 RCX cuối, có file
+và được băm; không nhận SPEF stage01 baseline làm số cuối. Báo cáo
+`h1-p2-checks.rpt` đầy đủ được parser kiểm marker/metric/tên pin.
+18 tập tên lỗi trong checks.rpt thường và báo cáo đủ chính xác khớp;
+18 slack setup/hold khớp chính xác ws.max/min.rpt. Nền STA mới d42
+khớp chính xác **54/54 metric** reference T043. Đây là đối chiếu file,
+không phải chạy lại công cụ EDA.
+
+### 15.2. Chấm nguyên từng hàng prediction.md Probe 2
+
+Dự báo và cổng chấp nhận được tách rõ: số cải thiện hơn khoảng vẫn có thể
+qua cổng, nhưng dự báo khoảng là SAI; không sửa dự báo để khớp kết quả.
+
+| Hàng | Đại lượng đã đăng ký | Kết quả offline và cách chấm | Dự báo |
+|---:|---|---|---|
+| 1 | DRT/GRT/RCX/STA sau sửa | Báo cáo EDA đủ, nhưng bước STA cuối sập ở cổng Python mới; không có state_out.json cuối. Chấm cả chuỗi là SAI; không quy lỗi này thành lỗi tính STA. | **SAI** |
+| 2 | Cell cũ resize/move/flip; phạm vi/clock/wire/guide | Cell cũ/master/location/orient/status: 0 đổi; audit vật lý qua. Wire bảo vệ 101 sau DRT, 105 cuối nên dự báo lịch sử “0 từng loại” SAI; wire=0 đã được nới ở P2.1. | **SAI** |
+| 3 | H1 slew max/SS sau RCX cuối | 293 chân, thấp hơn khoảng 315–346; dự báo SAI dù ngưỡng ≤346 qua. | **SAI** |
+| 4 | H1 cap max/SS sau RCX cuối | 227 chân, vượt khoảng 207–226 và ngưỡng ≤226. | **SAI** |
+| 5 | Toàn chip max/SS nếu nhóm H3 giữ lỗi cũ | 296 slew ngoài 208 ngoại lệ (raw 504); 285 cap. Ngoài khoảng 316–347 / 262–281; có lỗi tên chân mới. | **SAI** |
+| 6 | Mỗi góc khác: toàn chip/target sau RCX | Có góc tăng: max/TT slew 10→23, min/SS 174→177, nom/TT 2→10; max/TT cap 283→284. Không đạt cả tổng và tên chân. | **SAI** |
+| 7 | Net target gốc được tách chèn đệm | 38/269 net tách: trong khoảng 18–72 (lệch điểm 36 là +2). | **ĐÚNG** |
+| 8 | Buffer mới/tổng DB cuối, không inverter | +46 buffer/clkbuf, tổng 9.350: trong khoảng +22..88 / 9.326..9.392; không inverter, không resize cell cũ. | **ĐÚNG** |
+| 9 | Diode cuối/tăng do antenna | 2.505 diode cuối, +6 ở vòng antenna 1; trong khoảng 2.499–2.587 / 0–88; không xóa/resize diode cũ. | **ĐÚNG** |
+| 10 | Setupmin chín góc sau RCX | 4.585189246956795 ns; trong khoảng 4,0–5,5 và ≥4,0; 0 path setup âm ở cả chín góc. | **ĐÚNG** |
+| 11 | Holdmin chín góc sau RCX | 0.030370595786770115 ns; trong khoảng 0,010–0,060 và ≥0,010; 0 path hold âm ở cả chín góc. | **ĐÚNG** |
+| 12 | Worst ratio H1 slew/cap, chín góc | Slew 1.85845390955607096 >1,66282; cap 1.350946704284150836853137775 ≤1,43098. Cặp dự báo SAI; có vi phạm ở cell mới. | **SAI** |
+| 13 | Worst ratio cap toàn chip | 1.583784767968882625983920881 >1.5837808417997097 đã đăng ký. SAI theo số cố định, dù bằng d42 khi đọc đầy đủ độ chính xác (giải thích bên dưới). | **SAI** |
+| 14 | Antenna, routing DRC, disconnected pins | Checker sau vòng antenna xác nhận 0 net/0 pin, routing DRC 0, disconnected 0; số vẫn 0 ở state sau RCX cuối. | **ĐÚNG** |
+| 15 | KLayout/LVS/Magic trên ứng viên | Không chạy trên ứng viên Probe 2. | **CHƯA KIỂM** |
+| 16 | Net bảo vệ đổi wire tại post-drt | 101 net =5 clock+96 không-clock, đúng cả tập tên so Probe 1; có đủ hash wire trước/sau. | **ĐÚNG** |
+| 17 | Net bảo vệ đổi wire cuối sau antenna/filler | 105 net =5 clock+100 không-clock; thêm net10011, net2966, net3448, net3449, không bỏ tên cũ. Khác 101 làm dự báo SAI, riêng số này không gây FAIL P2.1. | **SAI** |
+| 18 | Chân vi phạm slew/cap mới qua chín góc | 357 bộ (corner, check, pin), 99 tên chân: 238 slew+119 cap; 214 bộ/74 chân cell cũ và 143 bộ/25 chân cell mới. Cổng không lỗi mới FAIL. | **SAI** |
+| 19 | Năm net clock đổi wire ở Probe 1 | **độ phủ thay đổi: không so sánh được từng chân**; 15/45 cặp góc/net khác tập. Danh sách chênh nguyên văn ở mục14/JSON E2. Không gán PASS/FAIL cho phần clock. | **CHƯA KIỂM** |
+| 20 | Cell cũ; terms/ports/guide/PDN và cờ gốc | 13 audit vật lý đã lưu đều PASS, gồm restored và final sau filler; cell cũ/cờ gốc/terms/ports/guide/PDN giữ theo audit. Wire được ghi riêng theo P2.1. | **ĐÚNG** |
+
+### 15.3. Điện đã kiểm trên dữ liệu cuối
+
+Slew trong bảng dưới đã loại **đúng 208 tên ngoại lệ**; cap không có ngoại lệ.
+H1 dùng toàn bộ hậu duệ target trong audit cuối, không bỏ cell mới hoặc chân
+cell cũ đã được nối lại. Đếm lỗi mới theo từng góc/check/tên, không suy từ tổng.
+
+| Góc | Chip slew/cap d42 → cuối | H1 slew/cap d42 → cuối | Setup ns | Hold ns | Lỗi mới slew/cap |
+|---|---|---|---:|---:|---|
+| max_ff_n40C_1v95 | 0/282 → 0/282 | 0/228 → 0/225 | 14.356429340575245 | 0.030370595786770115 | 0/13 |
+| max_ss_100C_1v60 | 351/284 → 296/285 | 350/229 → 293/227 | 4.585189246956795 | 0.6854508266110253 | 75/13 |
+| max_tt_025C_1v80 | 10/283 → 23/284 | 10/228 → 23/226 | 11.644491922516645 | 0.20729574199481993 | 16/13 |
+| min_ff_n40C_1v95 | 0/114 → 0/101 | 0/85 → 0/72 | 14.766378759923034 | 0.05127609593170974 | 0/11 |
+| min_ss_100C_1v60 | 174/118 → 177/103 | 174/89 → 177/74 | 5.551793848453887 | 0.7320073643315752 | 67/11 |
+| min_tt_025C_1v80 | 0/116 → 0/103 | 0/87 → 0/74 | 12.096418431523496 | 0.23160740647564243 | 0/11 |
+| nom_ff_n40C_1v95 | 0/226 → 0/220 | 0/178 → 0/171 | 14.51653949246597 | 0.04173905783584886 | 0/15 |
+| nom_ss_100C_1v60 | 247/229 → 231/225 | 246/181 → 230/176 | 4.912113521639746 | 0.7076281982889464 | 70/16 |
+| nom_tt_025C_1v80 | 2/228 → 10/223 | 2/180 → 10/174 | 11.820937452364491 | 0.2230471426244718 | 10/16 |
+
+Cả 18 bộ góc/setup-hold đều **0 path âm**. Setup/hold qua ngưỡng không bù
+cho **357 bộ vi phạm mới/99 tên chân**. Ví dụ cap mới trên cell cũ:
+`wire3485/X` (`max_ff`, actual `0.20848944783210754`, limit `0.20000000298023224`);
+trên cell mới: `fanout57/X` (`max_ff`, actual `0.25424605607986450`, cùng limit).
+Danh sách đủ nằm trong `offline-probe2/electrical-audit.json`.
+
+**Giới hạn phần clock:** 15 cặp góc/net lệch độ phủ được bỏ so số ở nhánh
+đó và giữ nguyên danh sách chênh. 30 cặp còn đủ độ phủ cho 105 bộ so sánh;
+56 bộ có actual tăng hoặc limit đổi được giữ như quan sát phụ trong JSON.
+Không dùng tập con này để chấm toàn bộ năm net PASS/FAIL. Kết luận phần
+clock theo E4 vẫn là **“độ phủ thay đổi: không so sánh được từng chân”**.
+Không điền 0 cho các chân vắng, không giả rằng bỏ `-violators` đã bảo đảm
+report xuất tất cả chân; nguyên nhân sâu bên OpenSTA chưa kiểm trong phiên này.
+
+**Chú ý độ chính xác của hàng cap ratio:** con số đã đăng ký cố định là
+`1.5837808417997097`; ratio đủ chính xác của **cả d42 và ứng viên** là
+`1.583784767968882625983920881`, tại
+`g_tensor_sram.u_tensor_ram.g_bank[7].u_macro/dout0[7]`.
+Hàng13 SAI so với số cố định đã đăng ký; điều này **không chứng minh ratio cap
+xấu hơn d42**. Giữ nguyên số/nguỡng, không nới tolerance hay làm tròn để cho qua.
+Ngay cả bỏ qua nhận xét độ chính xác này, cổng không lỗi mới và H1 cap
+max/SS 227>226 vẫn không đạt; slew ratio H1 cũng vượt ngưỡng.
+
+### 15.4. Vật lý đã kiểm từ snapshot/audit đã lưu
+
+- 13 audit `locked/init/before-repair/repair/placement/pre-drt/post-drt`,
+  `antenna-before-1/antenna-pre-drt-1/antenna-1/antenna-final/restored/final`
+  đều có `passed=true`, không lỗi. Đối chiếu trực tiếp d42 và snapshot cuối:
+  **0 cell cũ** đổi master/location/orient/status, không xóa cell cũ.
+  Các cổng terms/ports/guide/PDN/cờ/nguồn/neo giữ theo audit đã lưu;
+  không tái nạp ODB hay chứng minh lại pin access từng shape/lớp.
+- Một init, một repair điện; **38 target tách**, **46 buffer** có seed.
+  Delta buffer tối đa |X|=**8,470 µm**, |Y|=**22,290 µm**, đều ≤225.
+  DRT chính hoàn tất; sau DRT có **2 net antenna**, đã chạy **một vòng**
+  antenna và DRT bổ sung trong lượt gốc; cuối **0 net/0 pin**.
+- Diode 2.499→**2.505**; sáu tên `ANTENNA_2500`…`ANTENNA_2505` có vị trí
+  cuối/master/round trong từng audit. **Delta diode: không kiểm, đã miễn
+  theo quyết định P2.2/B3**; không trình bày như đã đo delta đạt.
+- Wire bảo vệ sau DRT chính **101=5 clock+96 không-clock**, trùng cả tập
+  tên Probe1. Sau vòng antenna và đến filler/RCX cuối: **105=5+100**;
+  thêm `net10011`, `net2966`, `net3448`, `net3449`, không mất tên cũ.
+  Các file chọn lọc giữ đủ tên/cờ/hash từng mốc. Tập 221 T043 có **7**
+  net đổi wire tại các mốc sau DRT, không đổi thành 0.
+- Checker sau antenna xác nhận antenna0/0, routing DRC0, disconnected0;
+  đối chiếu state checker riêng và state vào STA sau RCX. WireLength
+  đã được gọi nhưng log nói bỏ kiểm ngưỡng vì threshold không đặt;
+  không gọi đây là đã vượt qua một ngưỡng độ dài dây.
+
+### 15.5. Sự cố supervisor và đầu ra tái tạo thủ công
+
+Cổng điện **sập do lỗi trong mã cổng mới viết sau Probe1** tại ValueError
+độ phủ; đây là lỗi mã audit, độc lập với các vi phạm điện mới hiện đã đo được.
+**Đánh giá này là sau chạy**, giữ nguyên trạng thái chính thức **FAIL do sập cổng**.
+Không hồi tố kết quả offline thành lượt Probe2 hoàn tất thành công.
+
+**Khoảng hở giám sát 18:02–18:20 UTC**: supervisor/Codex gốc mất vì hạn mức;
+`memory.jsonl` kết thúc `2026-11-18T18:02:49.182979+00:00`, watcher tạm bắt đầu
+`2026-11-18T18:20:36Z`. Không có bằng chứng C5 trong khoảng hở.
+Giữ nguyên cách ghi 18:02–18:20 trong giao thức, đồng thời ghi mốc file
+chính xác để người rà không hiểu là giám sát liên tục. Dữ liệu started/watcher
+thuộc **2026-11-18 UTC**; tiêu đề giao thức được Claude viết ngày19.
+
+| Đầu ra | Tái tạo thủ công và giới hạn chứng cứ |
+|---|---|
+| `finished` | `18:43:31 UTC` theo quyết định Claude; thiếu finished.txt gốc, chưa xác nhận độc lập chính xác giây thoát. |
+| `container_shutdown_confirmed` | Tái tạo `true` từ event `container_not_running` của watcher đã lưu lúc `18:43:33 UTC`; không gọi Docker hiện tại, chưa kiểm đã remove/OOMKilled. |
+| Exit flow gốc | `1` theo quyết định và traceback; thiếu exit.txt gốc, không giả là mã vừa thu được từ supervisor. |
+| `collector` / collection | Tái tạo thủ công bằng bộ đánh giá Python host sau commit E3; không chạy collector gốc vì nó yêu cầu đầu ra supervisor đã mất và ghi vào thư mục đầu vào chỉ đọc. |
+
+Có **1172 mẫu** ở hai đoạn được lưu: RAM khả dụng thấp nhất
+**17844412416 byte**, swap dùng cao nhất **319098880 byte**;
+C5 không kích hoạt **trong những mẫu này**. C5 trong khoảng hở, kernel/OOM
+sau chạy, trạng thái remove/container hiện tại và thực thi khóa trong
+khoảng supervisor mất: **CHƯA KIỂM**, không suy thành PASS.
+
+Các bản tái tạo được ghi rõ nguồn trong `supervisor-reconstructed.json`,
+`collection-reconstructed.json`, `metrics-reconstructed.json` ở thư mục
+`offline-probe2/`. Không tạo finished/exit/collection giả vào thư mục lượt gốc.
+Manifest/input snapshot trước chạy giữ nguyên; không refresh sau started.
+
+### 15.6. Kiểm chứng, lỗi phiên đánh giá và phần chưa kiểm
+
+**Đã kiểm:** Python AST; audit source đúng commit E3, vòng timing ngưỡng
+khớp AST trước sửa; 54 metric nền, 54 metric cuối từ log; 18 tập tên report
+đối chiếu và 18 slack chính xác; đủ 20 hàng dự báo; danh sách độ phủ E2
+khớp 15 cặp audit sau sửa; 357 bộ lỗi mới và nguồn cũ/mới theo map pin đầy đủ.
+Hai thư mục chỉ đọc có **1.024 file** giữ nguyên số lượng/size/mtime-ns;
+**844 file <1 MB** giữ nguyên SHA-256; **160 input tiêu thụ** được băm lại
+khớp sau đánh giá, gồm các log/SPEF/snapshot đã dùng. File lớn còn lại
+không băm toàn bộ từ đầu, chỉ kiểm size/mtime; không nói đã băm mọi ODB.
+Kết quả kiểm ở `verification.json`.
+
+Lỗi helper trong lượt đánh giá đầu: so tên instance trích từ pin đã chuẩn
+hóa với khóa snapshot còn escape `\` làm nhầm chân macro là cell mới
+(618 bộ). Đã sửa wrapper offline dùng map tên chân đầy đủ đã chuẩn hóa
+của snapshot d42, chạy lại tính
+offline; đúng là **143 bộ trên cell mới**, khớp audit chuẩn. Kết quả audit
+chuẩn 357 bộ/99 tên chân không đổi; không sửa script audit sau commit E3
+hoặc dữ liệu nguồn để xử lý lỗi helper. Một lệnh đọc glob checker `*log`
+không khớp file (checker không có log riêng), đã dùng state_out thật;
+không nhận lệnh đọc lỗi là kiểm PASS.
+
+**Chưa kiểm:** so sánh từng chân clock đầy đủ vì độ phủ khác; nguyên nhân
+sâu của cách chọn dòng report OpenSTA; KLayout/LVS/Magic trên ứng viên;
+hold-path chi tiết qua target/input/reset/macro sau sửa; pin access từng
+shape/lớp (N2); C5/kernel/OOM/cleanup trong phần thiếu giám sát; trạng thái
+container hiện tại, ngân sách chung T044 và (a)–(e) đầy đủ trên H1. Không
+chạy thêm EDA để lấp các khoảng thiếu. H1 đã tiêu **2/2 probe** theo hai
+started lịch sử, không cấp Probe3; phiên này **0 probe mới, 0 full**.
+Bước tiếp theo do **Claude quyết định theo E6**, không tự mở flow đầy đủ.
+
+Báo cáo/NOTES chỉ nối thêm. Chỉ commit bản sửa cổng đã giao và bằng chứng
+chọn lọc offline; không commit runtime, thư mục lượt gốc chỉ đọc, ODB hay
+log thô >1 MB; không push, thông điệp không dòng ghi công AI.

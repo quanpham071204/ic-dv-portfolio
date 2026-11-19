@@ -306,3 +306,14 @@
 
 - Đọc giao thức E1–E6; không EDA/Docker/Magic/runtime write. Chỉ tên/check clock:15/45 cặp khác độ phủ; đủ hai tập và hiệu đối xứng ở BAOCAO mục14/JSON E2. Chưa đọc số điện.
 - Lỗi nhánh ValueError trong cổng mới sau P1; sửa ghi nhận không sập, không đổi ngưỡng. Commit bản sửa/chẩn đoán trước đánh giá E4; Probe2 chính thức vẫn FAIL do sập cổng.
+
+
+## 2026-11-19T08:49:10.991678+00:00 — T044-H1 Probe 2 E4/E5 offline
+
+- Commit E2/E3 6783aa3 lúc08:38:16Z trước lần đọc/đánh giá điện đầu08:41:41Z; giữ nguyên ngưỡng. Chẩn đoán đủ45 cặp;15 lệch độ phủ.
+- Tính từ snapshot/report/log đã lưu, không EDA/Docker/Magic/runtime write. Chính thức Probe2 vẫn FAIL do mã cổng mới sập; P2.3 ngoàiclock FAIL357bộ/99chân mới (214cũ+143mới); clock CHƯA KIỂM độ phủ.
+- Chấm20hàng:8ĐÚNG/10SAI/2CHƯA KIỂM. MaxSS H1slew/cap293/227,chip296/285;setup4.585189246956795ns,hold0.030370595786770115ns,0pathâm. Ratio cap vượt số đăng ký nhưng bằng d42 đầy đủ độ chính xác; không đổi ngưỡng.
+- Wire101sauDRT,105cuối (5clock);38target tách,+46buffer tổng9350,+6diode tổng2505;antenna/routing/disconnected0.13audit vật lýPASS.
+- Ghi rõ khoảng hở18:02–18:20UTC, finished/container_shutdown_confirmed/collector tái tạo thủ công từ bằng chứng; không bịa đầu ra supervisor gốc. Chưa kiểmclockđủ/giám sát khoảnghở/OOMcleanup/KLayoutLVS/Magic/pinaccess.
+- Helper offline ban đầu so tênpin đã chuẩn hóa với khóa instance còn escape làm nhầm cellmới618bộ; sửa map pin đầyđủ đã chuẩn hóa, chạy lại tínhoffline đúng143bộ; không đổi audit chuẩn357/99.
+- Kiểm readonly1024file,844hashfile nhỏ và160hashinput tiêu thụ;18tập report/18slack khớp;54metric nền khớp. Không ODB/runtime/log>1MB trong commit;khôngpush. E6chờClaude,không tự mởflow;0probe mới/0full.

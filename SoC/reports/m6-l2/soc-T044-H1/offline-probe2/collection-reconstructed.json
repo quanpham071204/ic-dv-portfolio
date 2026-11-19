@@ -1,0 +1,353 @@
+{
+  "origin": "POST_RUN_OFFLINE_EVALUATION_ONLY",
+  "e3_commit": {
+    "hash": "6783aa335845bd80aa36c6b9446f16b0fe14421b",
+    "committer_time": "2026-11-19T15:38:16+07:00",
+    "audit_sha256": "126f63fb476c1a72758358e6005faa5ee0f251764db4cc7e21d6e65c1d906ae9",
+    "scope": "E2 diagnosis and minimal non-crashing coverage branch; thresholds unchanged"
+  },
+  "evaluation_started": "2026-11-19T08:44:18.199470+00:00",
+  "official_probe_status": "FAIL_GATE_CRASH_UNCHANGED",
+  "final_state_out_missing": true,
+  "P2_3_nonclock": "FAIL",
+  "P2_3_clock": "độ phủ thay đổi: không so sánh được từng chân",
+  "clock_coverage_changed": true,
+  "clock_coverage_changed_pairs": 15,
+  "compared_covered_clock_checks": 105,
+  "regressions_in_covered_clock_checks": 56,
+  "new_violation_count": 357,
+  "new_unique_pins": 99,
+  "counts": {
+    "max_ff_n40C_1v95": {
+      "slew_raw": 208,
+      "slew": 0,
+      "cap": 282,
+      "H1_slew": 0,
+      "H1_cap": 225,
+      "baseline_slew": 0,
+      "baseline_cap": 282,
+      "baseline_H1_slew": 0,
+      "baseline_H1_cap": 228
+    },
+    "max_ss_100C_1v60": {
+      "slew_raw": 504,
+      "slew": 296,
+      "cap": 285,
+      "H1_slew": 293,
+      "H1_cap": 227,
+      "baseline_slew": 351,
+      "baseline_cap": 284,
+      "baseline_H1_slew": 350,
+      "baseline_H1_cap": 229
+    },
+    "max_tt_025C_1v80": {
+      "slew_raw": 231,
+      "slew": 23,
+      "cap": 284,
+      "H1_slew": 23,
+      "H1_cap": 226,
+      "baseline_slew": 10,
+      "baseline_cap": 283,
+      "baseline_H1_slew": 10,
+      "baseline_H1_cap": 228
+    },
+    "min_ff_n40C_1v95": {
+      "slew_raw": 208,
+      "slew": 0,
+      "cap": 101,
+      "H1_slew": 0,
+      "H1_cap": 72,
+      "baseline_slew": 0,
+      "baseline_cap": 114,
+      "baseline_H1_slew": 0,
+      "baseline_H1_cap": 85
+    },
+    "min_ss_100C_1v60": {
+      "slew_raw": 385,
+      "slew": 177,
+      "cap": 103,
+      "H1_slew": 177,
+      "H1_cap": 74,
+      "baseline_slew": 174,
+      "baseline_cap": 118,
+      "baseline_H1_slew": 174,
+      "baseline_H1_cap": 89
+    },
+    "min_tt_025C_1v80": {
+      "slew_raw": 208,
+      "slew": 0,
+      "cap": 103,
+      "H1_slew": 0,
+      "H1_cap": 74,
+      "baseline_slew": 0,
+      "baseline_cap": 116,
+      "baseline_H1_slew": 0,
+      "baseline_H1_cap": 87
+    },
+    "nom_ff_n40C_1v95": {
+      "slew_raw": 208,
+      "slew": 0,
+      "cap": 220,
+      "H1_slew": 0,
+      "H1_cap": 171,
+      "baseline_slew": 0,
+      "baseline_cap": 226,
+      "baseline_H1_slew": 0,
+      "baseline_H1_cap": 178
+    },
+    "nom_ss_100C_1v60": {
+      "slew_raw": 439,
+      "slew": 231,
+      "cap": 225,
+      "H1_slew": 230,
+      "H1_cap": 176,
+      "baseline_slew": 247,
+      "baseline_cap": 229,
+      "baseline_H1_slew": 246,
+      "baseline_H1_cap": 181
+    },
+    "nom_tt_025C_1v80": {
+      "slew_raw": 218,
+      "slew": 10,
+      "cap": 223,
+      "H1_slew": 10,
+      "H1_cap": 174,
+      "baseline_slew": 2,
+      "baseline_cap": 228,
+      "baseline_H1_slew": 2,
+      "baseline_H1_cap": 180
+    }
+  },
+  "worst_H1_ratios": {
+    "slew": "1.85845390955607096",
+    "cap": "1.350946704284150836853137775"
+  },
+  "worst_chip_cap_ratio": "1.583784767968882625983920881",
+  "baseline_full_precision_worst_chip_cap_ratio": "1.583784767968882625983920881",
+  "checker_sources": {
+    "05-openroad-checkantennas-1": {
+      "antenna__violating__nets": 0,
+      "antenna__violating__pins": 0
+    },
+    "06-checker-trdrc": {
+      "route__drc_errors": 0
+    },
+    "08-checker-disconnectedpins": {
+      "design__disconnected_pin__count": 0
+    }
+  },
+  "setupmin_ns": "4.585189246956795",
+  "holdmin_ns": "0.030370595786770115",
+  "split_nets": 38,
+  "buffer_delta": 46,
+  "diode_delta": 6,
+  "predictions": [
+    {
+      "row": 1,
+      "verdict": "SAI",
+      "acceptance": false,
+      "evidence": "EDA reports complete; final STA step crashed in new Python gate; no state_out.json",
+      "label": "DRT/GRT/RCX/STA sau sửa"
+    },
+    {
+      "row": 2,
+      "verdict": "SAI",
+      "acceptance": true,
+      "evidence": "All physical audits pass; protected wires change 101 after primary DRT, 105 at final",
+      "label": "Cell cũ resize/move/flip; phạm vi/clock/wire/guide"
+    },
+    {
+      "row": 3,
+      "verdict": "SAI",
+      "acceptance": true,
+      "evidence": 293,
+      "label": "H1 slew max/SS sau RCX cuối"
+    },
+    {
+      "row": 4,
+      "verdict": "SAI",
+      "acceptance": false,
+      "evidence": 227,
+      "label": "H1 cap max/SS sau RCX cuối"
+    },
+    {
+      "row": 5,
+      "verdict": "SAI",
+      "acceptance": false,
+      "evidence": {
+        "slew_raw": 504,
+        "slew": 296,
+        "cap": 285,
+        "H1_slew": 293,
+        "H1_cap": 227,
+        "baseline_slew": 351,
+        "baseline_cap": 284,
+        "baseline_H1_slew": 350,
+        "baseline_H1_cap": 229
+      },
+      "label": "Toàn chip max/SS nếu nhóm H3 giữ lỗi cũ"
+    },
+    {
+      "row": 6,
+      "verdict": "SAI",
+      "acceptance": false,
+      "evidence": {
+        "other_corner_counts_not_worse": false,
+        "new_violation_count": 357
+      },
+      "label": "Mỗi góc khác: toàn chip/target sau RCX"
+    },
+    {
+      "row": 7,
+      "verdict": "ĐÚNG",
+      "acceptance": true,
+      "evidence": 38,
+      "label": "Net target gốc được tách chèn đệm"
+    },
+    {
+      "row": 8,
+      "verdict": "ĐÚNG",
+      "acceptance": true,
+      "evidence": {
+        "delta": 46,
+        "total": 9350
+      },
+      "label": "Buffer mới/tổng DB cuối, không inverter"
+    },
+    {
+      "row": 9,
+      "verdict": "ĐÚNG",
+      "acceptance": true,
+      "evidence": {
+        "delta": 6,
+        "total": 2505
+      },
+      "label": "Diode cuối/tăng do antenna"
+    },
+    {
+      "row": 10,
+      "verdict": "ĐÚNG",
+      "acceptance": true,
+      "evidence": {
+        "minimum_ns": "4.585189246956795",
+        "negative_paths": "0"
+      },
+      "label": "Setupmin chín góc sau RCX"
+    },
+    {
+      "row": 11,
+      "verdict": "ĐÚNG",
+      "acceptance": true,
+      "evidence": {
+        "minimum_ns": "0.030370595786770115",
+        "negative_paths": "0"
+      },
+      "label": "Holdmin chín góc sau RCX"
+    },
+    {
+      "row": 12,
+      "verdict": "SAI",
+      "acceptance": false,
+      "evidence": {
+        "slew": "1.85845390955607096",
+        "cap": "1.350946704284150836853137775"
+      },
+      "label": "Worst ratio H1 slew/cap, chín góc"
+    },
+    {
+      "row": 13,
+      "verdict": "SAI",
+      "acceptance": false,
+      "evidence": "1.583784767968882625983920881",
+      "label": "Worst ratio cap toàn chip"
+    },
+    {
+      "row": 14,
+      "verdict": "ĐÚNG",
+      "acceptance": true,
+      "evidence": {
+        "antenna__violating__nets": 0,
+        "antenna__violating__pins": 0,
+        "route__drc_errors": 0,
+        "design__disconnected_pin__count": 0
+      },
+      "label": "Antenna, routing DRC, disconnected pins"
+    },
+    {
+      "row": 15,
+      "verdict": "CHƯA KIỂM",
+      "acceptance": null,
+      "evidence": "KLayout/LVS/Magic not run on Probe 2 candidate",
+      "label": "KLayout/LVS/Magic trên ứng viên"
+    },
+    {
+      "row": 16,
+      "verdict": "ĐÚNG",
+      "acceptance": true,
+      "evidence": {
+        "count": 101,
+        "clock_count": 5,
+        "nonclock_count": 96,
+        "probe1_count": 101,
+        "delta_from_probe1": 0,
+        "policy": "P2.1 observation after DRT"
+      },
+      "label": "Net bảo vệ đổi wire tại post-drt"
+    },
+    {
+      "row": 17,
+      "verdict": "SAI",
+      "acceptance": true,
+      "evidence": {
+        "count": 105,
+        "clock_count": 5,
+        "nonclock_count": 100,
+        "probe1_count": 101,
+        "delta_from_probe1": 4,
+        "policy": "P2.1 observation after DRT"
+      },
+      "label": "Net bảo vệ đổi wire cuối sau antenna/filler"
+    },
+    {
+      "row": 18,
+      "verdict": "SAI",
+      "acceptance": false,
+      "evidence": {
+        "records": 357,
+        "unique_pins": 99,
+        "new_cell_records": 143
+      },
+      "label": "Chân vi phạm slew/cap mới qua chín góc"
+    },
+    {
+      "row": 19,
+      "verdict": "CHƯA KIỂM",
+      "acceptance": null,
+      "evidence": "độ phủ thay đổi: không so sánh được từng chân",
+      "label": "Năm net clock đổi wire ở Probe 1"
+    },
+    {
+      "row": 20,
+      "verdict": "ĐÚNG",
+      "acceptance": true,
+      "evidence": "All saved physical audits pass, including restored/final",
+      "label": "Cell cũ; terms/ports/guide/PDN và cờ gốc"
+    }
+  ],
+  "verdict_counts": {
+    "SAI": 10,
+    "ĐÚNG": 8,
+    "CHƯA KIỂM": 2
+  },
+  "all_acceptance_gates_pass": false,
+  "missing_original_outputs": [
+    "finished.txt",
+    "supervisor-result.json",
+    "collection.json",
+    "container-inspect.json",
+    "15-openroad-stapostpnr/state_out.json",
+    "15-openroad-stapostpnr/p2-electrical-audit.json"
+  ],
+  "full_flow_authorized": false,
+  "evaluation_finished": "2026-11-19T08:45:27.115330+00:00"
+}
