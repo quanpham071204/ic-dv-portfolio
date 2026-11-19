@@ -383,3 +383,194 @@ Không sửa dữ liệu nguồn để vượt assert, không coi các lệnh l�
 Trước rà tracked tree sạch; các untracked T042 Magic/T043-G/T044 có sẵn không thuộc
 phiên này. Đầu ra duy nhất là `AI/T045-RASOAT-DE.md`; không cập nhật file dùng chung,
 không commit. Kết luận hiện tại giữ **FAIL** cho phép chuẩn bị thực thi từ bản đề này.
+
+## 9. Rà chuẩn bị ECO 1 — Codex B, 2026-11-19
+
+KẾT QUẢ: **FAIL — còn hai lỗi chặn E1/E2 trong gói chuẩn bị.**
+B1–B3/N1–N3 của đề cũ đã được xử lý ở mức chuẩn bị; điện cha mới vẫn **CHƯA ĐO**.
+Manifest trước khi nối bản rà khớp **1.333/1.333 file**, không thiếu file.
+Kiểm trong RAM bao phủ **24/25 nhóm regression chính**, manifest **10/10**, C5 **5/5**.
+Không chạy lại nhóm collector dùng fixture symlink hoặc lifecycle tạo tiến trình host.
+**0 Docker/OpenLane/OpenROAD/ECO/full; không commit; chỉ nối file rà này.**
+Kết luận này chưa cho phép gỡ blocker hay khởi chạy `soc-T045-1`.
+
+### 9.1. Mốc rà và bảo toàn bản cũ
+
+Rà diff commit mới nhất `9faf1344984e51fd4c986269b6984a2cbd1e9a5a` so với cha
+`31ccf3ab69d52056fc6d984c437f6c2ce4dde014`: 62 file, trên nhánh
+`claude/keen-ptolemy-87e1d3`. Đọc toàn bộ `AI/AGENTS.md`, `AI/T045-YEUCAU.md`
+kể cả cập nhật cuối của Claude, đề đã sửa, bản rà cũ đến hết mục 8, báo cáo chuẩn bị,
+entry, source/config/manifest và các bằng chứng offline liên quan. Trước khi nối,
+file rà chỉ có bản cũ, chưa có mục rà chuẩn bị mới hơn.
+
+| Tài liệu trước khi nối | SHA-256 |
+|---|---|
+| `AI/T045-YEUCAU.md` | `5e72327a316ef940d255305f9d5a675958812098b6a58bd2922bc82814420b83` |
+| `AI/T045-DE.md` | `c54f5617aab677fb9229a572c1640953ba6bab19b0690d42906c28d854a99c71` |
+| Bản rà cũ, đúng 32.023 byte | `d9e28ff40f314d686bd7e9d29a22597af3ce9d07a498e5ca200d45833ece84ab` |
+
+Bản rà cũ khớp từng byte với blob trong HEAD và được giữ nguyên làm tiền tố.
+Đã đọc quy tắc nhóm và LOCK tại `/mnt/d/Hoc/261/AI/_nhom/`; khóa hiện có thuộc
+project khác. Theo phạm vi Quân giao, không ghi NOTES/TASKS/LOCK hay file khác.
+Tracked tree đầu phiên sạch; các untracked T042 Magic/T043-G/T044 có sẵn được giữ nguyên.
+
+### 9.2. E1 — Đường refresh manifest không nhận đúng file rà được giao
+
+**Lỗi chặn bàn giao sau rà.** `source/manifest_t045.py:9` đặt
+`REVIEW='AI/T045-RASOAT.md'`; `allocation.json:18` cũng trỏ bản rà độc lập vào file đó.
+Trong khi đó, `manifest_t045.py:28` đưa **`AI/T045-RASOAT-DE.md`** vào danh sách
+input cố định. `refresh_review()` ở dòng 59–61 chỉ miễn kiểm hash cũ cho `REVIEW`
+và allocation, nên chính thao tác nối bản rà theo yêu cầu Quân sẽ làm refresh thất bại.
+
+Đã gọi **hàm refresh thật**, chỉ mô phỏng hash của file rà-DE sau khi nối trong RAM;
+mọi `Path.write_text` bị chặn. Kết quả tái hiện:
+
+```text
+AssertionError: ('Frozen T045 input changed', 'AI/T045-RASOAT-DE.md')
+```
+
+Trước mô phỏng, toàn bộ 1.333 hash thật đều khớp. Vì vậy đây không phải input cha
+bị hỏng: đường refresh đang cho phép nối sai tài liệu. Sau khi nối mục này, manifest
+cũ sẽ lệch đúng ở file rà-DE; đó là hệ quả đã dự báo của E1, không phải lý do để
+băm lại toàn bộ nguồn một cách tùy tiện. Chuỗi bàn giao trong `AI/chain_t045_eco1.sh`
+cũng đọc marker cuối **file rà-DE**, rồi yêu cầu dùng đường refresh của gói ở bước 3;
+hai đường này không nối được với nhau bằng mã hiện tại.
+
+Cần thống nhất file rà được điều phối đọc, trường `independent_review.report` và
+giao thức append-only của manifest; bảo vệ nguyên tiền tố cũ, giữ hash source/
+prediction/input cố định, rồi thêm regression cho **đúng đường file thật**. Bộ 10 ca
+manifest hiện có thay `REVIEW` bằng `review.md` trong fixture nên không phát hiện lệch này.
+Không khắc phục bằng cách xóa manifest, bỏ assert hoặc chấp nhận mọi hash mới.
+
+### 9.3. E2 — Mất invariant `Preexisting load dont-touch` khi thay graph bằng forest
+
+**Không đáp ứng điều kiện “không assert nào bị gỡ” của lần rà này.**
+`soc-T044-H1/source-probe2/audit_t044_h1.py:157` có cổng:
+
+```python
+assert not any(insts[n]['dont_touch'] for n in loads), 'Preexisting load dont-touch'
+```
+
+Bản T045 thay toàn bộ `graph()` tại `source/audit_t045.py:145–150` bằng lời gọi
+`forest()`. `source/selector_t045.py:5–42` giữ kiểm tên, số driver, cascade, parity,
+vòng và status, nhưng **không có cổng tương đương kiểm cờ dont_touch của load**.
+Kiểm `n['dont_touch']` ở dòng 16 là cờ của **net**, không thay được cờ instance load.
+
+Tái hiện trên snapshot restored thật trong RAM: giữ nguyên mọi trường khác, chỉ
+đặt `instances['ANTENNA_1175']['dont_touch']=True` cho một load không thuộc tập
+driver. Hàm forest thực trả `passed=True`; assert cũ sẽ chặn chính dữ liệu này.
+Đây là thiếu cổng trong bản sao mã mới; file source-probe2 gốc không bị sửa.
+Không suy rằng cha hiện tại đã có lỗi dont-touch hoặc ECO chắc chắn thất bại.
+
+Việc thay assert **269 driver/giao rỗng** bằng **315 driver/giao46** là thích nghi
+đúng yêu cầu, không tính là lỗi. Invariant kiểm cờ load có trước mutation không
+phụ thuộc phép đếm đó và chưa có quyết định miễn. Cần phục hồi kiểm tương đương
+trên snapshot cha trước khóa, giữ cờ cũ, và thêm ca mutation nêu trên phải FAIL có tên.
+Không tháo dont-touch hoặc hạ cổng để ép resizer chạy.
+
+### 9.4. Đối chiếu từng phát hiện cũ và tính nhất quán của gói
+
+| Điểm rà | Kết quả kiểm lần này |
+|---|---|
+| B1: cha stage 07, view/hash và filler | Đề mục 2.1/2.3, initial state, parent manifest và runner cùng chọn `07-odb-reportdisconnectedpins/soc_top.odb`. Băm trực tiếp qua vòng kiểm manifest khớp ODB `88777821912b86c65e7b8db3897f50a8a66b0ab1985dd5f2c7edb49448090835`, DEF `3692926a736e2160ccdc397bb2806bf2c2980a35f1e3f70a4517ed719818d9e1`. Stage10/state_out và stage11/state_in khớp nhau, cùng trỏ view07. |
+| B1: tập cell và hoàn thiện | Snapshot cha 118.009 instance, 35.044 net, 9.350 buffer, 2.505 diode; giữ 7.414 decap cũ. Audit thật trên snapshot restored→sau filler giữ cell cha và nhận 432.618 cell hoàn thiện mới. Flow có assert đúng một FillInsertion trước final audit/RCX/STA. |
+| B1/N3: site | Chạy lại chính hàm screening chỉ đọc: stage07 có 118.009 component/3.707 row/95.764 khoảng trống/**90.461 khoảng vừa buf_1**; stage13 có 550.627 component và **0** khoảng. Chỉ là sàng lọc hình chữ nhật, chưa phải DPL/pin access/nguồn. |
+| B2: số nền điện | Đề ghi rõ V0 chưa đo, 296/285 và 2.563 bộ chỉ là sau filler lịch sử. `initial_state()` bỏ metrics/SPEF/SDF/lib cũ. `T045Parent` không xuất lại view, kiểm hash cha; baseline RCX/STA đứng trước repair; `T045Repair.prepare_env()` đòi registration fresh PASS và 54 metric không đổi. Registration ghi delta metric/tập lỗi với lịch sử, không ép điện hai view bằng nhau. Đã kiểm mã và fixture, **chưa đo RCX/STA cha07 thật**. |
+| B3: ngân sách | Đề mục 8, allocation và authorization cùng 1 ECO/0 full, tag `soc-T045-1`, chưa tiêu lượt; ECO2=false, không tag2/runner vòng2. ECO2 chỉ trình duyệt mới khi strict subset/không lỗi mới cell cũ; full cần duyệt riêng. |
+| N1: tên DB và selector | Đúng 269 root + `net10849`…`net10894` =315; forest trên restored thật cho 315 driver/giao46, đủ ánh xạ về root. Thiếu con, parity sai, vòng, đa driver và tên chuẩn hóa trùng đều bị chặn trong các ca đã kiểm. Còn thiếu invariant E2. |
+| N2: dự báo | Khoảng max/SS 180–340 slew/180–310 cap có trong đề và prediction.md/JSON. Đã nói rõ cả cận dưới180 cũng chưa <150; chủ yếu mua thông tin, chưa biết hội tụ. Không dùng dự báo dương làm miễn cổng điện. |
+| N3/L61: nhãn và fixture | Hồ sơ stage07 tách khỏi dữ liệu stage13 lịch sử; tự so Probe2 chỉ là fixture, không giả baseline cha07. Gate T045 thực được replay trên report thật; chi tiết mục 9.5. |
+| Runner/config/tag/entry | Runner và lệnh dự kiến dùng `soc-T045-1`, source/config riêng, initial state cha07. Entry T045 đã có trong EXPERIMENTS và khớp nội dung entry cô lập. Allocation còn chặn rà/DUYỆT/quota. **Chưa nhất quán đường báo cáo/refresh: E1.** |
+| Một can thiệp, tham số | So config T045 với config Probe2 chỉ khác `meta.flow` và khai tường minh `DRT_OPT_ITERS=64`; resolved Probe2 vốn là64. Tcl chỉ mở selector315, giữ placement parasitics, margin40/40, length0, displacement225µm, seed42, một repair điện, antenna≤4/DRT≤5. Không thêm resize/move cell cha hoặc đổi macro/clock. |
+| Dự báo trong commit trước started | Prediction.md/JSON và nguồn/config/allocation/manifest khớp blob HEAD từng byte. Committer time thật được đọc là `2026-11-19T18:39:28+07:00` (epoch1795088368). Không có started/raw run T045; mã preflight/controller có so committer<started. **Chưa có lượt thật để xác nhận quan hệ thời gian thực tế.** |
+| Giữ assert/cổng | Các cổng hình học/nguồn/terms/guide/stale-wire/diode/displacement vẫn có, L60 chỉ quan sát wire sau DRT, không đặt trần105. Thay cổng baseline d42 bằng tự so fresh cha07 là đúng cập nhật. Riêng invariant load dont-touch bị thiếu: **E2**. |
+
+Không phát hiện diff sửa RTL/firmware/SPEC/SDC/config mặc định hoặc source-probe2 gốc
+trong commit mới nhất. Không có dòng ghi công trong thông điệp commit đã đọc.
+Đã kiểm AST 16 file Python, `bash -n` runner và `git diff --check HEAD^ HEAD`: qua.
+`steps-plan.json` vẫn ghi rõ chỉ là kế hoạch host, chưa được OpenLane resolve.
+
+### 9.5. Cổng điện và regression chỉ trong RAM
+
+Đã chạy lại chính parser/comparator/evaluate/audit của T045 trên dữ liệu đã lưu,
+không dùng JSON tổng hợp làm oracle duy nhất. Kết quả d42→Probe2:
+
+- 2.664→2.563 bộ; retained2.206, removed458, added357 trên99 tên;
+  214 bộ trên74 chân cell cũ và143 bộ trên25 chân cell mới.
+- Max/FF cap282→282 vẫn tìm13 bộ mới. Clock45 cặp:15 khác độ phủ được ghi
+  “không so sánh được”, đủ tập hai phía và hiệu chênh;30 cặp còn lại có105 bộ so,
+  56 quan sát xấu đi. Gate trả FAIL bình thường, không sập vì lệch tập.
+- Fixture chỉ lệch phủ clock trả UNKNOWN, không PASS; Probe2 tự so2.563 bộ,
+  added0/removed0, không strict subset. Biên4ns/0,010ns và thấp hơn10^-24 qua đủ9 góc.
+- Đã thử số không hữu hạn, trùng pin/thiếu góc/marker, snapshot geometry/status/
+  khóa/terms/ports/guide/PDN bị sửa trong RAM; baseline registration54 delta;
+  từ chối SPEF baseline thay final; authorization còn chặn trước launch.
+- Thân `T045FinalSTA.run()` thật được chạy với superclass/ranh giới EDA thay fixture:
+  lưu FAIL/15 chênh clock và DATA_ERROR, không mất state vì exception độ phủ.
+  Collector thiếu dữ liệu vẫn lưu chẩn đoán/exit1 trong RAM.
+
+Cách chạy: Python `-B` qua stdin, `sys.addaudithook` chặn mở file để ghi, tạo/xóa/
+đổi tên thư mục và child process; `Path.write_text/read_text` và thư mục tạm chuyển
+sang dictionary trong RAM. Kiểm Tcl dùng trực tiếp libtcl8.6 của host; khóa đường
+thư viện sẵn có để không gọi tiến trình dò thư viện. Không import/chạy OpenLane/OpenDB.
+
+**Phạm vi và mã thoát được phân biệt rõ:**
+
+- Lượt harness đầu hoàn tất13 nhóm đầu, rồi exit1 ở assert `collection.json.is_file()`:
+  harness đã giữ file trong RAM nhưng thiếu mô phỏng `Path.is_file()`. Đây là lỗi
+  harness của bên rà, không phải bằng chứng collector hỏng; không gọi lượt đó PASS.
+- Đã bổ sung mô phỏng `is_file`, chạy lại phần bị ảnh hưởng và các assertion còn lại
+  bằng AST của hàm test, không sửa nguồn hay assertion sản xuất: **9 nhóm PASS**.
+  Trong đó một nhóm marker trùng với phần đã chạy; hai nhóm thân STA cuối và kiểm
+  inventory/hash đã hoàn tất. Chạy riêng **3 nhóm Tcl/forest PASS**.
+  Hợp các nhóm đã kiểm là **24/25**, không tuyên bố nguyên lệnh regression25/25 exit0.
+- Nhóm chưa chạy lại là `actual_collector_saved_STA_missing_final_audit_and_original_failure_preserved`:
+  fixture gốc tạo symlink/thư mục thật. Chỉ đọc kết quả đã commit của nhóm đó.
+- Chạy cả **10/10 ca manifest** trong filesystem giả lập bằng RAM: qua, không đổi
+  allocation thật. Ca bổ sung dùng đúng đường rà-DE phát hiện E1 như mục9.2.
+- Inventory T044 trước/sau phần kiểm hoàn tất khớp **1.047 file**;
+  **133 input** tiêu thụ được băm lại khớp. File thật không được sửa để vượt assert.
+
+### 9.6. Supervisor, khóa và C5
+
+Đã rà mã: launcher `setsid`, stdin đóng/log riêng/PID; `--status` đối chiếu
+PID/start_ticks/boot_id/PGID/SID. Controller lấy flock trước Docker; guardian
+`start_new_session=True` và thừa kế **cùng open-file-description** qua `pass_fds`,
+không mở khóa độc lập. Owner/active marker được ghi trước launch; inspect kiểm
+label/CID; lỗi daemon/owner/stop giữ chặn, không suy lỗi inspect thành container vắng.
+Heartbeat, takeover cleanup và reconcile có mã; cleanup chỉ nhắm owner đã đăng ký.
+
+`lifecycle_t045.py:39–43` dùng byte: `swap_used=SwapTotal−SwapFree`,
+**`available<1 GiB AND swap_used>14 GiB`**. Chạy hàm `memory()` thật với5 fixture
+`/proc/meminfo` trong RAM: thấp RAM/cao swap dừng; RAM đúng1GiB không dừng;
+swap đúng14GiB không dừng; RAM thấp nhưng swap mới dùng2GiB không dừng;
+RAM2GiB/swap15GiB không dừng. **5/5 qua**, không nhầm swap đã dùng với còn trống.
+Magic được đề giữ điều kiện riêng swap_used>14GiB, không chạy trong phiên này.
+
+Đã đọc source và báo cáo lifecycle đã commit **13/13 ca**, manifest regression
+đã commit10/10 và hồ sơ blocked-launch. **Không chạy lại lifecycle tạo process/file
+host**, không gọi runner launch, Docker daemon hay lệnh container. Do đó tách phiên,
+flock/owner/C5/cleanup thật trên Docker vẫn **CHƯA KIỂM** bởi bên rà; chỉ xác nhận
+thiết kế mã và bằng chứng host đã lưu, không chứng nhận khả năng sống qua mất máy.
+
+### 9.7. Chưa kiểm và điều kiện rà lại
+
+**Chưa kiểm:** RCX/STA thật cha07, V0/54 delta điện thực; nạp ODB và wire/guide
+nhị phân; resolve/import flow/config trong image ghim; init/repair/DPL/GRT/DRT/
+antenna/FillInsertion/RCX/STA của ECO1; pin access/nguồn/timing/hold path ứng viên;
+quota chính chủ hiện tại; daemon/container/khóa/giám sát/cleanup thật; nhóm collector
+symlink và lifecycle nêu trên; started thật và so giờ commit với lượt chạy;
+mọi khoảng dự báo, KLayout/LVS/Magic/chức năng trên ứng viên T045. Không có ứng viên
+T045 mới, không kết luận đạt(a)–(e), không sửa trạng thái lịch sử Probe2 FAIL.
+
+Điện cha mới chưa đo là nghĩa vụ trước mutation khi được giao chạy EDA, không được
+điền bằng số lịch sử trong phiên chỉ đọc này. Các blocker DUYỆT/quota hiện còn bật
+là đúng trạng thái chuẩn bị, không phải quyền để bên rà tự gỡ.
+
+Trước khi xét PASS chuẩn bị cần sửa **E1** (đúng file/giao thức refresh append-only)
+và **E2** (phục hồi invariant load dont-touch), chạy regression liên quan và rà lại
+diff/bằng chứng mới. Giữ nguyên selector315/46 con, tham số, prediction và lịch sử rà;
+không hợp thức hóa bằng cách bỏ assert hay băm lại mọi input. Phiên này chỉ nối
+`AI/T045-RASOAT-DE.md`, không sửa nguồn, manifest, allocation hoặc file khác; không commit.
+
+T045-FINAL: FAIL
