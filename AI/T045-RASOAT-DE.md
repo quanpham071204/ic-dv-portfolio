@@ -719,3 +719,23 @@ PASS này xử lý riêng E1/E2; quyền DUYỆT thực thi và tiền kiểm qu
 bước điều phối tiếp theo, bên rà không tự gỡ blocker hay khởi chạy ECO.
 
 T045-FINAL: PASS
+
+## Quyết định duyệt ECO 1, Claude, 2026-11-19 (sau commit `7c52475`)
+
+Căn cứ: bản rà chuẩn bị của Codex B kết luận `T045-FINAL: PASS` (nguồn `5039676`); `AI/T045-BAOCAO.md` mục 8
+(runner dừng đúng ở hai blocker, 0 ECO tiêu, tag chưa dùng); `supervise_t045.py` `check_authorization` và `preflight`.
+Claude đã đọc mục 8.1–8.2 của báo cáo và hai hàm trên; chưa chạy lại regression hay ca tái hiện.
+
+**DUYỆT_ECO1: duyệt đúng một lượt ECO 1 (tag `soc-T045-1`, cha stage 07 `88777821...`), không ECO 2, không flow đầy đủ,
+không H2/H3/Magic.** Điều kiện:
+- Q1. Xác nhận miễn delta diode: chỉ cho diode antenna được đăng ký trong lượt; delta của mọi buffer sinh ra (seed)
+  và trần 225 µm vẫn bắt buộc. Cùng nội dung quyết định B3 của T044, áp dụng riêng cho `soc-T045-1`.
+- Q2. Tiêu chí "đủ hạn mức" (Claude đặt vì mã không tự đo được): người điều phối đọc `/status` chính thức của hai tài khoản
+  Codex (worker và review) ngay trước khi chạy; `sufficient_remaining=true` khi cả hai còn ít nhất 20% hạn mức cửa sổ 5 giờ
+  và hạn mức tuần không bằng 0, và cửa sổ 5 giờ của cả hai còn ít nhất 2 giờ trước khi reset. Giá trị ghi vào
+  `runtime/quota.json` phải là số đọc thật; không điền giá trị để vượt cổng. Supervisor tách phiên nên hết hạn mức giữa
+  lượt không giết ECO; thu kết quả có thể do tài khoản nào còn hạn mức làm sau.
+- Q3. `quota.json` được ghi ngay trước `--launch` (quá 5 phút thì ghi lại). `runtime/` không đưa vào commit.
+- Q4. Các cổng, ngưỡng và dự báo của đề giữ nguyên; mọi số sau điểm gãy là CHƯA KIỂM; không dùng lại tag nếu có `started`.
+- Q5. Thu kết quả sau khi container dừng: một phiên Codex hoặc người điều phối, theo giao thức đánh giá offline (chạy cổng
+  mới trên dữ liệu đã lưu, chấm từng hàng dự báo, nêu khoảng hở giám sát nếu có).
