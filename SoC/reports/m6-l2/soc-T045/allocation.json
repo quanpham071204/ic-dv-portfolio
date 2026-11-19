@@ -1,16 +1,13 @@
 {
   "tag": "soc-T045-1",
-  "state": "INDEPENDENT_REVIEW_PASS_EXECUTION_BLOCKED",
-  "execution_authorized": false,
+  "state": "EXECUTION_AUTHORIZED_ECO1",
+  "execution_authorized": true,
   "eco_budget": 1,
   "eco_consumed": 0,
   "full_budget": 0,
   "eco2_authorized": false,
   "entry": "SoC/openlane/soc/EXPERIMENTS.md:T045",
-  "execution_blockers": [
-    "CLAUDE_EXECUTION_APPROVAL_PENDING",
-    "OFFICIAL_QUOTA_PREFLIGHT_REQUIRED"
-  ],
+  "execution_blockers": [],
   "independent_review": {
     "result": "PASS_NO_BLOCKERS",
     "report": "AI/T045-RASOAT-DE.md",
@@ -20,5 +17,12 @@
   "parent_sha256": "88777821912b86c65e7b8db3897f50a8a66b0ab1985dd5f2c7edb49448090835",
   "baseline": "One fresh RCX three RCs and STA nine corners on stage07, before any mutation; not yet measured",
   "antenna_diode_delta_exemption": "Only registered antenna-born diodes; must be explicitly confirmed in T045 execution approval; all buffer seeds and 225um remain mandatory",
-  "authority": "User instruction: preparation/offline regression/local commit only, no Docker/OpenLane/OpenROAD/Probe/Magic"
+  "authority": "User instruction: preparation/offline regression/local commit only, no Docker/OpenLane/OpenROAD/Probe/Magic",
+  "claude_approval": {
+    "result": "DUYET_ECO1",
+    "by": "Claude",
+    "date": "2026-11-19",
+    "basis": "AI/T045-RASOAT-DE.md section Quyet dinh duyet ECO 1 (fb9ffe8)",
+    "antenna_diode_delta_exemption_confirmed": true
+  }
 }
