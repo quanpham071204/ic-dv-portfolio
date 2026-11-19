@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-19, Claude (cloud): T044 H1 (Probe 1 gãy cổng wire, Probe 2 sập cổng điện, đánh giá offline: slew max_ss 351 xuống 296, cap 285, 357 bộ vi phạm mới; L60–L62); trước đó: duyệt T043 (sửa slew/cap trên dây chi tiết: không đạt, probe 1 gãy `GRT-0232`, 0/4 flow; D3 cho thấy 51 chân ra macro chưa có bằng chứng bất khả thi; L58). Trước đó: 2026-11-15, Claude (cloud): duyệt T042 (bộ đệm theo chiều dài dây: slew 1.143 → 351, cap 560 → 284, không đạt (e) sau 4 lượt; L57, bổ sung L52); Level 2 tạm dừng tới 2026-11-17. Trước đó cùng ngày: duyệt T040 (sửa antenna sau đi dây chi tiết: 174 → 0 net, L55) và T041 (macro xếp vòng: không đạt, dây dài hơn 9%, L56); tiêu chí slew/cap của Level 2 vẫn chưa đạt. Trước đó cùng ngày, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
+Cập nhật lần cuối: 2026-11-19, Claude (cloud): T045 ECO 1 gãy sớm ở repair_design (ODB-0370), (e) chưa đạt, L63; trước đó: T044 H1 (Probe 1 gãy cổng wire, Probe 2 sập cổng điện, đánh giá offline: slew max_ss 351 xuống 296, cap 285, 357 bộ vi phạm mới; L60–L62); trước đó: duyệt T043 (sửa slew/cap trên dây chi tiết: không đạt, probe 1 gãy `GRT-0232`, 0/4 flow; D3 cho thấy 51 chân ra macro chưa có bằng chứng bất khả thi; L58). Trước đó: 2026-11-15, Claude (cloud): duyệt T042 (bộ đệm theo chiều dài dây: slew 1.143 → 351, cap 560 → 284, không đạt (e) sau 4 lượt; L57, bổ sung L52); Level 2 tạm dừng tới 2026-11-17. Trước đó cùng ngày: duyệt T040 (sửa antenna sau đi dây chi tiết: 174 → 0 net, L55) và T041 (macro xếp vòng: không đạt, dây dài hơn 9%, L56); tiêu chí slew/cap của Level 2 vẫn chưa đạt. Trước đó cùng ngày, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
 
 ## 0. Sổ này dùng thế nào
 
@@ -371,6 +371,23 @@ là T042-d (slew 351, cap 284 ở góc tệ nhất; (e) chưa đạt).
   ghi công AI, không `runs/`, báo cáo 9,1 MB (probe 1); với probe 2 chỉ đọc
   báo cáo, bản rà của Codex B và CI lượt 101 (xanh), không đọc ODB hay chạy lại. Chưa kiểm: không tự đọc ODB, không
   chạy lại; mọi số "sau sửa" của T043 ghi **chưa kiểm**, không phải 0.
+
+### Level 2 bước 4, T045: lặp ECO trên cha trước filler (2026-11-19; Codex A viết, Codex B rà, Gemini thu và rà, Claude duyệt)
+
+Báo cáo `AI/T045-BAOCAO.md` mục 8–9, rà `AI/T045-RASOAT.md`. Kết quả: **ECO 1 gãy sớm, chưa có số điện nào của ứng viên;**
+ngân sách 1/1 ECO đã tiêu, ECO 2 không mở; bản giữ vẫn là T042-d, (e) chưa đạt.
+
+- **Phát hiện đúng ở bước đề:** cha "cuối" của Probe 2 đã có filler, sàng lọc cho 0 khoảng trống đặt buffer; ECO thật chạy trước
+  filler. Cha đổi sang ODB stage 07 (ngay trước `FillInsertion`), sàng lọc cho 90.461 khoảng vừa `buf_1`.
+- **Ba lần chuẩn bị gãy trước khi chạy** (bản rà FAIL, E1 manifest băm đúng file người rà ghi vào, E2 mất kiểm `dont_touch` của load,
+  hạn mức): tốn khoảng 3 giờ nhưng không tốn lượt ECO; chính sách manifest đổi: tài liệu rà không đóng băng, hash ghi vào
+  `invocation.json` lúc chạy.
+- **Chạy:** supervisor tách phiên chạy đúng thiết kế, không có khoảng hở giám sát (318 mẫu bộ nhớ liên tục, không OOM); ECO 1
+  chạy 18 phút rồi gãy trong `repair_design`: `[ODB-0370] Attempt to disconnect iterm of dont_touch instance _36449_`.
+  Nguyên nhân theo báo cáo (chưa tự kiểm ODB): khóa `dont_touch` cả 315 driver làm 46 net con có cả driver lẫn tải đều khóa;
+  `makeRepeater` cố ngắt chân của driver bị khóa. Cha stage 07 đo lại: `max_ss` slew 296, cap 285, setup 4,585 ns, hold 0,030 ns.
+- Claude đã kiểm: mốc commit trước giờ chạy (1.570 giây), không dòng ghi công AI, phần kết luận và 9.1 của báo cáo. Chưa kiểm:
+  không tự đọc ODB hay log, không chạy lại; bên thu là Gemini qua `agy`, bên rà là Gemini qua `agy2` (PASS, 0 sai lệch số liệu).
 
 ### Level 2 bước 4, T044: sửa slew/cap trên dây thật, H1 (2026-11-18/19; Codex A và B làm chéo, Claude duyệt)
 
@@ -3301,6 +3318,17 @@ không ai canh ngưỡng bộ nhớ trong 18 phút.
 
 **Bài học.** (1) Chạy giám sát tách khỏi phiên công cụ (`setsid` hoặc `nohup`), có thể dò lại bằng PID. (2) Khóa chung
 phải gắn với container, không chỉ với tiến trình cha. (3) Chuỗi tự động dài nên đặt ngưỡng hạn mức trước khi bắt đầu.
+
+### L63 — Rà tĩnh cả hai bên đều PASS, nhưng lỗi chỉ lộ khi chạy: thử cổng và đồ thị khóa trên chính công cụ, không chỉ trên dữ liệu
+
+- **Phát hiện bởi:** Gemini (thu kết quả) và Claude, 2026-11-19. **Loại:** thiếu kiểm bằng công cụ thật.
+
+**Hiện tượng.** Đề T045 được Codex B rà hai lần (PASS) và kết quả được Gemini rà (PASS), nhưng ECO 1 gãy sau 18 phút vì việc khóa
+`dont_touch` làm bộ sửa không thể ngắt chân của driver bị khóa.
+
+**Bài học.** (1) Rà tĩnh kiểm mã và dữ liệu, không kiểm hành vi của `repair_design`; một thay đổi lựa chọn vùng sửa nên có một lần
+thử rất nhỏ trên công cụ thật (một net) trước khi trả cả lượt. (2) PASS của hai người rà độc lập không bảo đảm lượt chạy thành công:
+chỉ bảo đảm nhất quán với đề. (3) Ghi ngân sách theo lượt chạy thật, không theo số vòng rà.
 
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
