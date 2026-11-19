@@ -1,3 +1,15 @@
+# T045 — trạng thái mới nhất sau rà PASS, 2026-11-19
+
+KẾT QUẢ: **DỪNG Ở TIỀN KIỂM RUNNER; CHƯA CHẠY ECO 1.**
+Refresh manifest đúng đường đã sửa; gỡ riêng quyết định chặn rà độc lập theo T045-FINAL: PASS.
+Commit chuẩn bị cục bộ `e347107`; nguồn/config/prediction không đổi, không push.
+Docker ps trống; RAM available23GiB, swap used0GiB theo free -g.
+Runner gọi đúng một lần, exit1 ở authorization: còn chặn duyệt thực thi và quota.
+Không started/PID/container/raw run; đã tiêu0/1ECO,0full; giữ T042-d, chưa có ứng viên T045.
+Mọi phép đo EDA và cả16 hàng dự báo **CHƯA KIỂM**; không kết luận(a)–(e). Chi tiết mục8 cuối file.
+
+---
+
 # T045 — sửa đề và chuẩn bị ECO 1, 2026-11-19
 
 KẾT QUẢ: **PASS tự kiểm gói chuẩn bị; CHƯA RÀ ĐỘC LẬP, CHƯA CHO CHẠY EDA.**
@@ -260,3 +272,113 @@ không đặt/lùi giờ commit. Các untracked T042/T043-G/T044 có sẵn đư�
 sau khi nối báo cáo: exit0, không thực thi ECO. Băm lại **1.330/1.330 file khớp**;
 đường rà nhất quán, đủ năm tài liệu nằm ngoài tập đóng băng, blocker còn nguyên.
 Bằng chứng tại `offline-gates/manifest-verification.json`; prefix báo cáo cũ giữ nguyên.
+
+
+## 8. Thực hiện sau T045-FINAL: PASS — dừng trước ECO 1
+
+### 8.1. Refresh và commit đúng phạm vi
+
+Đã đọc AGENTS, toàn bộ YEUCAU, DE, RASOAT-DE kết thúc T045-FINAL: PASS và BAOCAO.
+Bản rà tại HEAD đầu phiên `e6dabad` xác nhận sửa E1/E2 của nguồn
+`503967688f462a07edeb5475a234a30d6a54eb44`; bản rà nói rõ PASS chuẩn bị, chưa là DUYỆT thực thi.
+Tracked tree đầu phiên sạch; untracked T042 Magic/T043-G/T044 có sẵn giữ nguyên.
+
+Chạy đúng `python3 -B SoC/reports/m6-l2/soc-T045/source/manifest_t045.py --refresh-review`:
+exit0 trước khi đổi allocation và exit0 sau khi đồng bộ kết quả rà. Không tạo lại/xóa manifest.
+Allocation chỉ đổi **một quyết định logic: rà độc lập đã PASS**: bỏ
+`T045_INDEPENDENT_REVIEW_PENDING`, đặt result PASS_NO_BLOCKERS, reviewed_head nguồn
+5039676 và state INDEPENDENT_REVIEW_PASS_EXECUTION_BLOCKED. Giữ nguyên mọi trường khác,
+kể cả execution_authorized=false, hai blocker còn lại, cha/hash, ngân sách1ECO/0full và ECO2=false.
+Không sửa source/config/prediction hoặc nới cổng để chạy.
+
+Băm lại **1.330/1.330 input khớp** bằng verify_frozen thật; tập đường dẫn giữ nguyên,
+chỉ hash allocation đổi. Đủ năm tài liệu quyết định nằm ngoài manifest.files đúng chính sách mới.
+Không chạy lại regression đã PASS vì không đổi mã/cổng; phép kiểm ở phiên này là refresh,
+verify_frozen, so phạm vi diff và git diff --check.
+
+Commit chuẩn bị `e347107715e7aa2d214cf6e95c578c90e10c72cb` trên
+claude/keen-ptolemy-87e1d3, committer time thật **2026-11-19T19:39:50+07:00**,
+epoch1795091990, không đặt/lùi giờ. Không push, không dòng ghi công AI.
+Chưa có started thật nên quan hệ committer<started **CHƯA KIỂM**, không thay bằng giờ tiền kiểm.
+
+### 8.2. Tiền kiểm thật và điểm dừng
+
+Thời điểm bắt đầu thu tiền kiểm: **2026-11-19T12:40:07.893622+00:00**.
+Từ đúng gốc `/home/quanpham071204/soc-teleport`, lần lượt:
+
+```text
+docker ps: exit0, chỉ có header, không container đang chạy.
+free -g: exit0.
+Mem total25, used1, free16, shared0, buff/cache7, available23.
+Swap total16, used0, free15.
+bash SoC/reports/m6-l2/soc-T045/source/run_t045.sh --launch: exit1.
+ValueError: T045 blocked: ['CLAUDE_EXECUTION_APPROVAL_PENDING', 'OFFICIAL_QUOTA_PREFLIGHT_REQUIRED']
+```
+
+Các số free -g là hiển thị làm tròn của lệnh, không suy thành mẫu byte C5 hoặc bằng chứng
+không OOM. Runner chỉ được gọi **một lần**, không retry/resume. Lỗi xảy ra tại
+check_authorization trong preflight, trước quota lookup, Docker và trước dòng setsid của launcher.
+Không có runtime/soc-T045-1/started.txt, runtime/runs/soc-T045-1 hoặc
+runtime/supervisor-launch.pid. Không khởi động supervisor/guardian, không tạo container,
+không có PID để ghi hay container để chờ bằng sleep60. Không tạo started/PID/exit flow giả.
+Mã1 là **mã runner tiền kiểm**, không phải exit ECO/flow/supervisor/collector.
+
+Quân đã yêu cầu thực hiện ECO1 ở phiên này, nhưng đồng thời giới hạn allocation chỉ
+gỡ chặn rà độc lập và yêu cầu dừng khi bị chặn/mâu thuẫn. Mã hiện tại còn đòi mọi
+blocker trống, execution_authorized=true và claude_approval.result=DUYET_ECO1;
+allocation không có bản ghi DUYET_ECO1. Ngoài ra runtime/quota.json chưa có; chưa
+xác minh được quota chính chủ đủ cửa sổ2giờ và mẫu không quá5phút theo DE mục7.
+Không tự xóa thêm blocker, gán duyệt hoặc bịa quota. **Dừng tại đây theo chỉ thị Quân.**
+
+Bằng chứng thô nhỏ giữ ở `SoC/reports/m6-l2/soc-T045/runtime/preflight-20261119/`:
+preflight.json, docker-ps.txt, free-g.txt, runner.txt; không đưa runtime vào commit.
+Không chạy ECO2/full/H2/H3/Magic. Ngân sách vẫn **0/1 ECO đã tiêu, 0 full**.
+
+### 8.3. Chấm nguyên từng hàng dự báo đã đăng ký
+
+Điểm dừng trước toàn bộ EDA. Mỗi hàng dưới đây là **CHƯA KIỂM** vì chưa có
+phép đo ứng viên; không dùng fixture hay số lịch sử Probe2 để điền số T045.
+Các khoảng sao từ prediction.md giữ nguyên; không hồi tố sửa dự báo.
+
+| Đại lượng | Khoảng dự báo đã đăng ký | Kết quả thật sau tiền kiểm | Chấm |
+|---|---|---|---|
+| max/SS slew / cap ngoài ngoại lệ | 180–340 / 180–310 chân | CHƯA KIỂM | CHƯA KIỂM |
+| nom/TT, nom/SS, nom/FF slew / cap | 0–30 / 150–260; 130–280 / 150–270; 0–10 / 150–260 | CHƯA KIỂM | CHƯA KIỂM |
+| min/TT, min/SS, min/FF slew / cap | 0–15 / 50–150; 80–230 / 50–160; 0–10 / 50–150 | CHƯA KIỂM | CHƯA KIỂM |
+| max/TT, max/FF slew / cap | 0–45 / 180–310; 0–10 / 180–310 | CHƯA KIỂM | CHƯA KIỂM |
+| Tập Vi, số bộ qua 9 góc | 1.600–2.800 bộ; V0 cha mới chưa đo | CHƯA KIỂM | CHƯA KIỂM |
+| Bộ lỗi mới trên cell cha / tên chân | 0–180 bộ / 0–70 tên | CHƯA KIỂM | CHƯA KIỂM |
+| Bộ lỗi trên cell vừa sinh / tên chân | 0–180 bộ / 0–60 tên | CHƯA KIỂM | CHƯA KIỂM |
+| Buffer mới / tổng buffer | 0–88 / 9.350–9.438 | CHƯA KIỂM | CHƯA KIỂM |
+| Net thuộc315 bị tách thêm | 0–72 | CHƯA KIỂM | CHƯA KIỂM |
+| Diode mới / tổng diode | 0–82 / 2.505–2.587 | CHƯA KIỂM | CHƯA KIỂM |
+| Setupmin / holdmin chín góc | 3,8–4,8 ns / 0,005–0,060 ns | CHƯA KIỂM | CHƯA KIỂM |
+| Worst ratio slew / cap trong vùng sửa | 1,0–2,3 / 1,0–1,7 | CHƯA KIỂM | CHƯA KIỂM |
+| Net bảo vệ đổi wire so cha sau DRT/cuối | 0–220, trong đó0–15 clock | CHƯA KIỂM | CHƯA KIỂM |
+| Cổng cell cũ/terms/guide/PDN | Dự báo0 sai khác bị cấm | CHƯA KIỂM | CHƯA KIỂM |
+| Antenna/routing/disconnected cuối | Dự báo0/0;0;0 | CHƯA KIỂM | CHƯA KIỂM |
+| GRT/DRT/RCX/STA và signoff | Chưa biết hoàn tất; kỳ vọng hoàn tất nếu qua tiền kiểm | CHƯA KIỂM | CHƯA KIỂM |
+
+Tổng chấm: **0 ĐÚNG, 0 SAI, 16 CHƯA KIỂM**. Đây là trạng thái dự báo,
+không phải PASS điện hoặc bằng chứng thí nghiệm thất bại vật lý.
+
+### 8.4. Đã kiểm và chưa kiểm
+
+**Đã kiểm:** marker rà PASS cuối file; đúng nhánh; refresh thật hai lần exit0;
+verify_frozen1.330/1.330; chỉ allocation đổi hash và một quyết định rà được gỡ;
+source/config/prediction giữ nguyên; commit chuẩn bị thật; docker ps trống/free-g;
+runner một lần exit1 trước detachment/container; không có started/raw run/PID.
+
+**Chưa kiểm:** quota chính chủ hiện tại, các cổng preflight sau authorization,
+committer time so started thật, image/PDK trong lượt chạy, detached supervisor/PID/
+guardian/flock/owner/C5/cleanup trên Docker thật, kernel/OOM, nạp ODB/forest thật,
+RCX3RC/STA9góc cha stage07/V0/54delta, init/repair/DPL/GRT/DRT/antenna/
+FillInsertion/RCX/STA cuối, mọi audit ứng viên và mọi số sau điểm dừng.
+Vi/V0, lỗi mới trên cell cũ/mới, clock từng chân, hội tụ, timing, routing/antenna/
+disconnected, KLayout/LVS/Magic/chức năng và(a)–(e) đều CHƯA KIỂM trong phiên này.
+Không sửa trạng thái Probe2 FAIL lịch sử và không mở vòng kế tiếp.
+
+Lỗi gặp/cách xử lý: các lệnh dò ban đầu gặp đường AI/_nhom hoặc preflight_t045.py
+không tồn tại; đã đọc nhóm ở /mnt/d/Hoc/261/AI/_nhom và tìm đúng preflight trong
+supervise_t045.py. Lỗi chính là cổng authorization thật còn chặn; xử lý bằng dừng,
+giữ nguyên cổng và lưu bằng chứng, không vá source hay dùng số giả để vượt kiểm.

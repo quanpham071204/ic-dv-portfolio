@@ -335,3 +335,5 @@
 - Dùng đúng manifest_t045.py --refresh-review đã sửa; gỡ duy nhất quyết định chặn rà độc lập, đồng bộ result/reviewed_head/state; không sửa source/config/prediction/cha/ngân sách.
 - Giữ hai blocker CLAUDE_EXECUTION_APPROVAL_PENDING và OFFICIAL_QUOTA_PREFLIGHT_REQUIRED, execution_authorized=false; không tự gán DUYET_ECO1. runtime/quota.json chưa có. Runner yêu cầu mọi blocker trống và DUYET_ECO1; đây là chặn còn lại cần báo theo lệnh dừng của Quân.
 - Commit chuẩn bị cục bộ trước mọi started; không push/ghi công/runtime/ODB/log lớn. Chưa chạy EDA; sẽ ghi kết quả tiền kiểm/điểm dừng thật vào T045-BAOCAO.
+
+- Kết quả thật tiếp theo: commit e347107; docker ps exit0 trống, free-g available23GiB/swap used0GiB; gọi runner --launch đúng một lần exit1 tại authorization trước setsid/container. Không started/PID/raw run;0ECO tiêu/0full. Dừng, không retry/gỡ thêm blocker. Báo cáo mục8 chấm đủ16hàng CHƯA KIỂM, tách đã/chưa kiểm; committer<started thật chưa kiểm.
