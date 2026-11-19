@@ -345,3 +345,32 @@ Không duyệt: Probe 3, flow đầy đủ, H2, H3, Magic. Nếu Probe 2 qua m�
 
 Kỳ vọng thực tế: dự báo cũ chỉ giảm 1–10% số chân ở max_ss; (e) cần về 0. Probe 2 kiểm xem cơ chế có cho kết quả
 điện thật hay không, không phải đường tới (e).
+
+### Giao thức đánh giá offline Probe 2, Claude, 2026-11-19 (ghi trước khi đọc số điện)
+
+Sự cố: Probe 2 (tag `soc-T044-H1-2`, started 17:26:10 UTC, exit 1 lúc 18:43:31 UTC) đi qua Repair, DRT chính,
+CheckAntennas, TrDRC, DisconnectedPins, WireLength, FillInsertion, CellFrequencyTables, FinalAudit, RCX cuối
+và STAPostPNR, rồi sập trong cổng điện cuối: `ValueError: Clock constrained pin coverage changed`
+(`audit_electrical_t044_h1.py:106`). Supervisor và phiên Codex A chết lúc khoảng 18:02 UTC (hết hạn mức);
+giám sát C5 do watcher tạm từ 18:20 UTC; 18:02 đến 18:20 không có giám sát. Kết quả RCX/STA nằm ở
+`SoC/reports/m6-l2/soc-T044-H1/runtime/`. Tag `soc-T044-H1-2` đã dùng; không dùng lại.
+
+Trạng thái hình thức của lượt: **cổng điện cuối sập, kết quả chính thức của Probe 2 là FAIL do sập cổng.**
+Việc dưới đây là đánh giá sau chạy trên dữ liệu đã lưu, không phải thí nghiệm mới, không thay đổi trạng thái FAIL,
+và không tự động mở flow đầy đủ.
+
+Giao thức (cố định trước khi đọc số điện):
+- E1. Không chạy lại Probe 2, không chạy flow/Docker/Magic, không sửa runtime. Chỉ đọc file đã lưu.
+- E2. Trước khi đọc bất kỳ số slew/cap/setup/hold nào: chẩn đoán lỗi sập, in đúng hai tập chân clock (d42 tham chiếu
+  và đo mới) và hiệu đối xứng giữa chúng, ghi nguyên văn. Chưa kết luận gì về điện ở bước này.
+- E3. Sửa cổng điện bằng một thay đổi nhỏ: thay `raise ValueError` thành ghi nhận không-sập (danh sách chân chênh,
+  cờ `clock_coverage_changed=true`), giữ nguyên mọi ngưỡng P2.3. Commit script đánh giá và báo cáo chẩn đoán
+  E2 **trước** khi chạy đánh giá điện. Không đổi ngưỡng nào (setupmin ≥4,0 ns, holdmin ≥0,010 ns, 0 path âm,
+  không chân vi phạm mới theo tên, 5 net clock không xấu hơn d42 từng chân).
+- E4. Chấm từng hàng `prediction.md` của Probe 2 ĐÚNG/SAI/CHƯA KIỂM. Hàng cần dữ liệu không có thì CHƯA KIỂM.
+  Nếu hai tập chân clock khác nhau thì P2.3 phần clock ghi "độ phủ thay đổi: không so sánh được từng chân"
+  kèm danh sách chênh, không tự quy là PASS hay FAIL; phần còn lại của P2.3 vẫn chấm bình thường.
+- E5. Báo cáo ghi rõ: (i) cổng điện sập do lỗi trong mã cổng mới viết sau Probe 1, (ii) đánh giá này là sau chạy,
+  (iii) khoảng hở giám sát 18:02 đến 18:20 UTC, (iv) các đầu ra của supervisor (finished, container_shutdown_confirmed,
+  collector) được tái tạo thủ công và ghi như vậy.
+- E6. Claude quyết định bước tiếp theo (flow đầy đủ hay không) sau khi đọc báo cáo; không ai tự mở.
