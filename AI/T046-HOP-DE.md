@@ -32,3 +32,6 @@ cap 284->285, nhưng thêm 357 bộ vi phạm mới), T045 ECO 1 (gãy ODB-0370,
 Đọc ba file ý kiến còn lại `AI/T046-HOP-<tên>.md`, viết `AI/T046-HOP2-<tên>.md`: (i) chỗ nào đồng ý, (ii) chỗ nào sai hoặc thiếu căn cứ (trích dòng),
 (iii) phương án nào của người khác bạn sẽ chọn và vì sao, (iv) bạn có đổi khuyến nghị không. Dưới 60 dòng.
 Cuối file một dòng: `HOP2-DONE`.
+
+## Chế độ nghiên cứu sâu (Quân yêu cầu)
+Dùng mức suy luận cao nhất của mô hình. Đọc nguồn gốc, không chỉ tóm tắt; tự rút số liệu thô bằng Python chỉ đọc; mỗi khẳng định kỹ thuật có nguồn (file:dòng hoặc tài liệu chính thức) hoặc ghi 'suy đoán'. Giới hạn 120 dòng vẫn giữ: sâu ở phân tích, gọn ở trình bày.
