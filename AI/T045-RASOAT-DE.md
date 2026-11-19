@@ -739,3 +739,20 @@ không H2/H3/Magic.** Điều kiện:
 - Q4. Các cổng, ngưỡng và dự báo của đề giữ nguyên; mọi số sau điểm gãy là CHƯA KIỂM; không dùng lại tag nếu có `started`.
 - Q5. Thu kết quả sau khi container dừng: một phiên Codex hoặc người điều phối, theo giao thức đánh giá offline (chạy cổng
   mới trên dữ liệu đã lưu, chấm từng hàng dự báo, nêu khoảng hở giám sát nếu có).
+
+### Sửa Q2 và Q5, Claude, 2026-11-19 (sau khi Quân đề nghị dùng hai tài khoản `agy`)
+
+Phát hiện: số thật trên trang theo dõi hạn mức lúc đó là codexA còn 17% (reset sau 1 giờ 6 phút), codexB còn 71% (reset sau
+1 giờ 33 phút). Điều kiện Q2 "cửa sổ còn ít nhất 2 giờ trước khi reset" tôi chép từ mã của gói (`window_remaining_seconds>=7200`)
+mà không kiểm ý nghĩa: cửa sổ sắp reset là tin tốt, rủi ro thật là hết hạn mức trước khi reset. Cổng giữ nguyên trong mã
+(đổi mã tốn thêm một vòng rà), nên chọn không chờ Codex mà đổi bên thu kết quả.
+
+Q2' (thay thế Q2 cho lượt này): `worker_account` và `review_account` trong `runtime/quota.json` có thể là hai tài khoản Gemini
+của `agy` và `agy2`, với điều kiện: (a) số ghi là số đọc thật từ trang hạn mức của đúng tài khoản đó, (b) mỗi tài khoản còn
+ít nhất 20% hạn mức cửa sổ 5 giờ và cửa sổ còn ít nhất 7200 giây, (c) `official_source` nêu đúng nguồn đã đọc, kể cả khi là trang
+theo dõi của bên thứ ba (không ghi "official" cho thứ không phải của nhà cung cấp), (d) tài khoản ghi là worker thực sự sẽ là bên
+thu kết quả. Không dùng nhãn Codex cho số của Gemini hoặc ngược lại.
+
+Q5' (thu kết quả): bên thu kết quả là `agy` (worker) với `agy2` (rà); hạn mức Codex có thể đã reset lúc đó và Claude có quyền
+đổi sang Codex nếu `agy` thu không đạt giao thức. Khuyến cáo: giao thức đánh giá offline (E1–E6 của T044, áp dụng tương tự) và
+cổng mới phải chạy trên dữ liệu đã lưu trước; mọi điểm không chắc ghi CHƯA KIỂM; Claude đọc báo cáo trước khi coi kết quả hợp lệ.
