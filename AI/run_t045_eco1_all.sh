@@ -15,6 +15,7 @@ git merge-base --is-ancestor 277aefc HEAD || { say "HEAD lacks 277aefc"; exit 1;
 [ -z "$(docker ps -q)" ] || { say "containers running, abort (stop the other projects first)"; exit 1; }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { say "tracked changes present, commit first"; exit 1; }
 agy models 2>/dev/null | grep -q "$MODEL" || { say "agy model $MODEL not listed; set AGY_MODEL or check agy models"; exit 1; }
+command -v agy2 >/dev/null || { say "agy2 wrapper missing"; exit 1; }
 
 echo "Nhap so lieu DOC THAT tu trang han muc cua hai tai khoan agy (khong doan)."
 read_acct() {
@@ -64,7 +65,25 @@ say "collection by agy ($MODEL)"
 agy --model "$MODEL" --mode auto -p "$(cat "$PF")" </dev/null >>"$LOG" 2>&1
 RC=$?
 say "agy collection exit=$RC"
-git log --oneline -3 | tee -a "$LOG"
+# If agy edited the report but did not commit, commit it here (operator identity), report only.
+if [ -n "$(git status --porcelain -- AI/T045-BAOCAO.md)" ]; then
+  git add AI/T045-BAOCAO.md && git commit -m "T045: ECO 1 result collected by agy" >>"$LOG" 2>&1 && say "committed report for agy"
+fi
+
+# Step 5: independent review by agy2 (separate Google account). Read-only; the script commits its file.
+PF2=$(mktemp)
+cat >"$PF2" <<'EOP'
+Đọc /home/quanpham071204/soc-teleport/AI/AGENTS.md, AI/T045-YEUCAU.md, AI/T045-DE.md, AI/T045-RASOAT-DE.md (kể cả quyết định DUYỆT ECO 1 và mục Sửa Q2 và Q5 cuối file), SoC/reports/m6-l2/soc-T045/prediction.md và mục kết quả ECO 1 mới nhất của AI/T045-BAOCAO.md (do một phiên Gemini khác thu). Bạn là người rà độc lập. Chỉ đọc, KHÔNG sửa bất kỳ file nào ngoài AI/T045-RASOAT.md, KHÔNG chạy ECO hay Docker hay Magic, KHÔNG git commit. Việc: (1) kiểm báo cáo có đúng giao thức (cổng chạy thử trên dữ liệu đã lưu trước khi đọc số, chấm từng hàng dự báo ĐÚNG/SAI/CHƯA KIỂM, mọi số sau điểm gãy là CHƯA KIỂM, không gán 0, nêu bên thu kết quả); (2) tự đếm lại độc lập ít nhất các con số chính (số chân vi phạm slew/cap ở max_ss, số chân vi phạm mới, setupmin và holdmin) từ dữ liệu đã lưu trong SoC/reports/m6-l2/soc-T045/runtime/ bằng Python chỉ đọc, so với báo cáo; (3) nêu sai lệch, lỗi chặn và phần chưa kiểm. Ghi vào AI/T045-RASOAT.md bằng tiếng Việt, và dòng CUỐI CÙNG của file phải đúng một trong ba: T045-REVIEW: PASS, T045-REVIEW: FAIL, T045-REVIEW: CANNOT-VERIFY. Dùng đường dẫn tuyệt đối.
+EOP
+say "independent review by agy2 ($MODEL)"
+agy2 --model "$MODEL" --mode auto -p "$(cat "$PF2")" </dev/null >>"$LOG" 2>&1
+RC2=$?
+say "agy2 review exit=$RC2"
+if [ -n "$(git status --porcelain -- AI/T045-RASOAT.md)" ]; then
+  git add AI/T045-RASOAT.md && git commit -m "AI: T045 ECO 1 independent review by agy2" >>"$LOG" 2>&1 && say "committed review"
+fi
+tail -n 1 AI/T045-RASOAT.md 2>/dev/null | tee -a "$LOG"
+git log --oneline -4 | tee -a "$LOG"
 if [ -n "$(git log origin/$BR..HEAD --oneline)" ]; then git push origin "$BR" >>"$LOG" 2>&1 && say "pushed commits" || say "push failed"; fi
-say "done: Claude reads AI/T045-BAOCAO.md; ECO results are in $T/runtime"
+say "done: Claude reads AI/T045-BAOCAO.md and AI/T045-RASOAT.md; ECO results are in $T/runtime"
 exit 0
