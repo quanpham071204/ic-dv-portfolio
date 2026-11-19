@@ -327,3 +327,11 @@
 - Supervisor setsid/PID/start-time; guardian cùng fd flock giữ tới cleanup owner, C5/heartbeat/tiếp quản; runner thật bị chặn trước launch. Host không chứng minh daemon/container/C5 thật.
 - Lỗi LEF SRAM không ghi ORIGIN: nhận mặc định0, tính lại đúng; tkinter thiếu dùng libtcl host; fixture self-map sai được sửa rồi regression lại, không sửa dữ liệu T044.
 - Chưa đo điện stage07, chưa chạy ECO/EDA/signoff, chưa quota/rà độc lập/DUYỆT/started.0ECO/0full; commit cục bộ, khôngpush/ghi công. Chuyển Claude bài học default LEF, giữ state_out STA khi gate UNKNOWN, bảo vệ decap cũ trước filler.
+
+
+## 2026-11-19 — T045 refresh sau T045-FINAL: PASS
+
+- Đọc AGENTS/YEUCAU/DE/RASOAT-DE/BAOCAO; rà cuối PASS E1/E2 tại commit e6dabad, rà nguồn5039676.
+- Dùng đúng manifest_t045.py --refresh-review đã sửa; gỡ duy nhất quyết định chặn rà độc lập, đồng bộ result/reviewed_head/state; không sửa source/config/prediction/cha/ngân sách.
+- Giữ hai blocker CLAUDE_EXECUTION_APPROVAL_PENDING và OFFICIAL_QUOTA_PREFLIGHT_REQUIRED, execution_authorized=false; không tự gán DUYET_ECO1. runtime/quota.json chưa có. Runner yêu cầu mọi blocker trống và DUYET_ECO1; đây là chặn còn lại cần báo theo lệnh dừng của Quân.
+- Commit chuẩn bị cục bộ trước mọi started; không push/ghi công/runtime/ODB/log lớn. Chưa chạy EDA; sẽ ghi kết quả tiền kiểm/điểm dừng thật vào T045-BAOCAO.
