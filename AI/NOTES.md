@@ -317,3 +317,13 @@
 - Ghi rõ khoảng hở18:02–18:20UTC, finished/container_shutdown_confirmed/collector tái tạo thủ công từ bằng chứng; không bịa đầu ra supervisor gốc. Chưa kiểmclockđủ/giám sát khoảnghở/OOMcleanup/KLayoutLVS/Magic/pinaccess.
 - Helper offline ban đầu so tênpin đã chuẩn hóa với khóa instance còn escape làm nhầm cellmới618bộ; sửa map pin đầyđủ đã chuẩn hóa, chạy lại tínhoffline đúng143bộ; không đổi audit chuẩn357/99.
 - Kiểm readonly1024file,844hashfile nhỏ và160hashinput tiêu thụ;18tập report/18slack khớp;54metric nền khớp. Không ODB/runtime/log>1MB trong commit;khôngpush. E6chờClaude,không tự mởflow;0probe mới/0full.
+
+## 2026-11-19 — T045 sửa đề theo rà B và chuẩn bị ECO 1, chưa EDA
+
+- Sửa B1–B3/N1–N3 và bảng đối chiếu trong T045-DE: cha stage07/hash887778…0835,118.009 cell/7.414 decap cũ; số sau filler chỉ lịch sử; V0 phải RCX3RC/STA9góc mới trước mutation; chỉ ECO1 tag soc-T045-1.
+- Gói reports/soc-T045 có runner/config/initial state/selector315/entry/allocation chặn rà/prediction/manifest. Giữ46 net con, margin40/40,length0,225µm,placement parasitics,seed42/64/một repair; không đổi RTL/firmware/SPEC/SDC/default config.
+- Chính gate T045 replay report Probe2:357 bộ mới/99 chân (214 cũ+143 mới);15/45 cặp clock ghi không so sánh được đủ chênh, không sập. So tập cả cha trực tiếp và d42; baseline mới ghi delta so lịch sử, không ép bằng số sau filler.
+- Regression chính25/25; lifecycle process host/container giả13/13; manifest10/10. Site mới90.461 so stage13=0; audit snapshot trước/sau filler giữ118.009 cell cha, nhận432.618 instance hoàn thiện.133hashinput và1.047fileinventoryT044 giữ nguyên.
+- Supervisor setsid/PID/start-time; guardian cùng fd flock giữ tới cleanup owner, C5/heartbeat/tiếp quản; runner thật bị chặn trước launch. Host không chứng minh daemon/container/C5 thật.
+- Lỗi LEF SRAM không ghi ORIGIN: nhận mặc định0, tính lại đúng; tkinter thiếu dùng libtcl host; fixture self-map sai được sửa rồi regression lại, không sửa dữ liệu T044.
+- Chưa đo điện stage07, chưa chạy ECO/EDA/signoff, chưa quota/rà độc lập/DUYỆT/started.0ECO/0full; commit cục bộ, khôngpush/ghi công. Chuyển Claude bài học default LEF, giữ state_out STA khi gate UNKNOWN, bảo vệ decap cũ trước filler.
