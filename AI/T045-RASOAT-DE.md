@@ -574,3 +574,148 @@ không hợp thức hóa bằng cách bỏ assert hay băm lại mọi input. Ph
 `AI/T045-RASOAT-DE.md`, không sửa nguồn, manifest, allocation hoặc file khác; không commit.
 
 T045-FINAL: FAIL
+
+
+## 10. Rà lại E1 và E2 — Codex B, 2026-11-19
+
+KẾT QUẢ: **PASS trong phạm vi sửa E1/E2 của gói chuẩn bị.** Hai lỗi chặn tại
+mục 9 đã được sửa theo **Cập nhật yêu cầu lần 2** của Claude. Kết quả này không
+là DUYỆT thực thi ECO 1, không xác nhận điện cha mới hoặc tiêu chí (a)–(e).
+Giữ nguyên toàn bộ bản rà cũ, kể cả mục 9 FAIL và marker FAIL phía trên.
+**0 Docker/OpenLane/OpenROAD/ECO/full; không commit; chỉ nối file rà này.**
+
+### 10.1. Mốc và phạm vi đã kiểm
+
+Đã đọc `AI/AGENTS.md`, toàn bộ `AI/T045-YEUCAU.md` **kể cả cả hai mục cập nhật
+của Claude**, toàn bộ đề và bản rà cũ. Chỉ rà diff commit mới nhất
+`503967688f462a07edeb5475a234a30d6a54eb44` so với cha
+`2f61f4deea095e8e4b9e893ce8bcd1295398b43f`, nhánh
+`claude/keen-ptolemy-87e1d3`: 16 file; lần theo mã manifest, supervisor,
+forest/graph/audit và regression liên quan E1/E2. Đã đọc quy tắc nhóm/LOCK;
+chỉ thị một file của Quân được ưu tiên, không ghi NOTES/TASKS/LOCK.
+
+| Tài liệu trước khi nối | SHA-256 |
+|---|---|
+| Yêu cầu T045 | `8d1ef7df827bdc2fc828fffa827b0654e59a914190c544711112c98ca0ed1f3a` |
+| Đề T045 | `c54f5617aab677fb9229a572c1640953ba6bab19b0690d42906c28d854a99c71` |
+| Bản rà cũ, 48.570 byte | `5eaf638c4978f9bd62dc315036f33cdcd1cbcfdaf55f695ded61528e593e8c7d` |
+
+Bản rà trước nối khớp blob HEAD từng byte; giữ nguyên làm tiền tố. Tracked tree
+đầu phiên sạch; untracked T042 Magic/T043-G/T044 có sẵn được giữ nguyên.
+
+### 10.2. E1 — PASS theo chính sách manifest mới
+
+`DECISION_DOCUMENTS` chứa đúng năm tài liệu Claude chỉ định: rà-DE, rà thực thi,
+yêu cầu, đề và báo cáo T045. Cả registration lẫn manifest hiện tại đều không đưa
+chúng vào `files`. `REVIEW`, `review_path` và `independent_review.report` thống nhất
+`AI/T045-RASOAT-DE.md`. `record_invocation()` ghi hash hiện tại của cả năm tài liệu
+vào `invocation.json`; controller gọi trước `started.txt` và trước guardian.
+Đây là dấu vết lúc chạy, không được dùng làm cổng hash tài liệu.
+
+Đã băm trực tiếp **1.330/1.330 input đóng băng: khớp**. So manifest trước/sau:
+**1.317 input giữ nguyên hash**, 12 input đổi liên quan sửa lỗi/kết quả kiểm,
+thêm `offline-gates/e1-e2-verification.json`; bỏ đúng bốn tài liệu từng được
+đóng băng. Báo cáo BAOCAO vốn chưa có trong manifest cũ và nay cũng nằm ngoài
+như chính sách năm tài liệu. Không bỏ input cố định khác hoặc xóa manifest.
+
+Đã chạy **hàm refresh thật trên đúng gốc repo và đầy đủ manifest thật**, với
+filesystem phủ trong RAM: giữ nguyên `ROOT`, `REVIEW`, mọi đường tương đối và
+hàm băm; chỉ chuyển thao tác ghi sang RAM. Nối kết luận vào chính đường
+`AI/T045-RASOAT-DE.md` cho refresh thành công, verifier qua, toàn bộ `files`
+không đổi. Không thay tên bằng `review.md` hoặc fixture khác.
+
+Trên cùng đường thực đó, sửa riêng từng input trong RAM đều bị chặn có tên:
+source `source/selector_t045.py`, `prediction.md`, `config-soc-T045-1.json`,
+nội dung ODB cha `07-odb-reportdisconnectedpins/soc_top.odb`. Đổi trường
+`parent_sha256` trong manifest bị chặn bằng `Frozen parent ODB hash changed`.
+Bộ regression manifest còn kiểm đổi `parent-stage07.json`, thiếu source,
+đã-started/tag đã dùng, ECO2, sai đường rà và gỡ chặn thiếu DUYỆT: đều bị chặn.
+Nối/sửa năm tài liệu được chấp nhận đúng chính sách mới; hàm ghi invocation thật
+lưu đúng hash hiện tại sau thay đổi, kể cả phần kết luận vừa nối trong RAM.
+**Không refresh manifest, allocation hay tạo invocation/started trên đĩa thật.**
+
+### 10.3. E2 — PASS, phục hồi cổng load trước khóa và giữ cờ cũ
+
+`source/selector_t045.py:31–32` đã phục hồi kiểm tương đương
+`assert not any(insts[n]['dont_touch'] for n in loads)`, kèm danh sách load lỗi.
+`loads` được thu trước khi bỏ qua diode nên không bỏ lọt load diode. Cổng không
+gán lại cờ; graph/audit dùng snapshot `before`. Đường parent snapshot gọi graph
+trước baseline RCX/STA và trước bước repair khóa cell; audit các mốc sau vẫn
+đối chiếu cờ cha và phục hồi như cũ. Không kiểm nhầm cờ net hoặc cờ driver sau khóa.
+
+Đã chạy lại trên snapshot restored thật chỉ đọc: **315 driver, giao driver–load46**.
+Xác nhận `ANTENNA_1175` là load ngoài tập driver, chỉ đổi cờ của nó sang True
+trong RAM. Cả **forest, graph và audit-init** thực đều FAIL đúng thông báo:
+
+```text
+('Preexisting load dont-touch', ['ANTENNA_1175'])
+```
+
+Snapshot gốc vẫn có cờ False. Ca khóa hợp lệ và ca gỡ khóa trái phép trong
+regression lần lượt qua/bị chặn. Không tháo dont-touch để ép ECO chạy.
+
+### 10.4. Không hạ cổng khác, không đổi can thiệp
+
+Đối chiếu diff và AST các assert: selector chỉ thêm cổng E2; regression chính
+chỉ thêm mutation B. Vòng assert hash của preflight được chuyển vào
+`verify_frozen()`, vẫn kiểm từng input; refresh chỉ miễn allocation như trước.
+Assert fixture nguồn cố định được mở rộng thành so toàn bộ dictionary input
+ngoài allocation. **Không phát hiện assert/cổng khác bị bỏ hoặc nới.** Riêng
+assert tiền tố/hash của tài liệu được bỏ đúng quyết định mới về E1, không phải
+miễn kiểm source/config/prediction/cha. `create()` vẫn chặn ghi đè manifest;
+refresh vẫn chặn started/tag/ngân sách/DUYỆT, không tự nhận mọi hash mới.
+
+Đối chiếu từng byte với cha commit: prediction.md/JSON, config, selector/neo/
+net Tcl, parent-stage07, initial state, flow, audit vật lý và Tcl parent/repair
+không đổi. Giữ **46 net con thuộc315**, margin40/40, length0, displacement225µm,
+placement parasitics, seed42/64, cha stage07/hash
+`88777821912b86c65e7b8db3897f50a8a66b0ab1985dd5f2c7edb49448090835`, chỉ1 ECO/0 full.
+Allocation chỉ đổi đường báo cáo; cả ba blocker rà/DUYỆT/quota vẫn nguyên.
+Các thay đổi còn lại là tài liệu, manifest và bằng chứng kiểm cho hai lỗi;
+không sửa RTL/firmware/SPEC/SDC/config mặc định hay nguồn Probe2 gốc.
+Bản kết quả lifecycle đổi nguyên nhân quan sát khi chạy lại, không đổi mã lifecycle;
+ca cycle/đa driver/trùng tên vẫn có trong regression chính dù hồ sơ bổ sung đổi
+sang năm ca C5. Không tìm thấy thay đổi hành vi ngoài E1/E2 trong diff này.
+
+### 10.5. Regression đã chạy và giới hạn của harness
+
+Dùng Python `-B` qua stdin; `sys.addaudithook` chặn ghi/mkdir/xóa/đổi tên/symlink
+thật và tạo child process. Đọc file thật, mọi output/thư mục/symlink fixture nằm
+trong dictionary RAM; writer JSON vẫn chạy qua open/replace của lớp phủ RAM.
+Tcl chỉ dùng libtcl8.6 của host, không import/chạy OpenLane/OpenDB.
+
+- **Manifest: 18/18 ca**, chạy `main()` thật trong RAM, qua; đủ registration,
+  refresh/verifier và invocation writer. Các ca E1 đúng gốc repo ở mục10.2 là
+  kiểm bổ sung trên toàn bộ manifest, không chỉ tập input rút gọn của regression.
+- **Regression chính: bao phủ đủ26/26 nhóm qua hai lượt**, không tuyên bố một
+  lượt nguyên lệnh exit0. Lượt đầu qua22 nhóm đến hết Tcl/forest, rồi dừng trong
+  collector do harness chưa mô phỏng `stat()` của symlink RAM. Sau bổ sung,
+  chạy lại chính `test_final_sta()` và collector: **3/3 nhóm qua**, lưu FAIL và
+  DATA_ERROR đúng, ca thiếu audit cuối giữ lỗi gốc. Kiểm inventory/hash cuối
+  thêm **1 nhóm qua**, đủ **1.047 file T044** không đổi và **133 input khớp hash**.
+  Lượt bổ sung kết thúc **exit0**, không có sự kiện ghi/process OS bị chặn.
+- Replay vẫn tìm357 bộ mới/99 tên, 13 cap mới dù tổng max/FF bằng282; clock
+  khác phủ ghi không so sánh được, không sập. Các ca biên timing, dữ liệu lỗi,
+  khóa/geometry/terms/guide/PDN và baseline/SPEF giữ cổng như trước.
+- AST đủ16 Python, `bash -n` runner và `git diff --check HEAD^ HEAD`: qua.
+
+Lỗi của bên rà: harness ban đầu còn bỏ sót `Path.touch()` và sau đó `Path.stat()`
+cho fixture symlink. Audit hook đã chặn lần định ghi của touch; không ghi file
+ngoài phạm vi. Đã bổ sung mô phỏng rồi chạy lại phần bị ảnh hưởng, không sửa mã
+sản xuất/assert hay dữ liệu để vượt kiểm. Không tính hai lượt harness lỗi là PASS.
+
+### 10.6. Chưa kiểm
+
+Không chạy lại lifecycle13 ca tạo process host hoặc C5 vì mã không đổi và phạm vi
+là E1/E2; chỉ đọc diff/bằng chứng đã lưu. Chưa gọi controller/guardian/khóa/Docker
+thật, chưa tạo invocation ở lượt thật hoặc kiểm quota hiện tại. Chưa nạp ODB,
+resolve flow trong image, đo RCX/STA cha stage07/V0/54 delta điện thực; chưa chạy
+init/repair/DPL/GRT/DRT/antenna/FillInsertion/RCX/STA ECO1, signoff hoặc chức năng
+ứng viên, chưa kiểm dự báo hay quan hệ committer time với started thật.
+Không suy phép kiểm RAM thành PASS EDA hoặc đổi Probe2 FAIL thành PASS.
+
+Đầu ra duy nhất của phiên là phần nối này; không cập nhật file khác, không commit.
+PASS này xử lý riêng E1/E2; quyền DUYỆT thực thi và tiền kiểm quota vẫn thuộc
+bước điều phối tiếp theo, bên rà không tự gỡ blocker hay khởi chạy ECO.
+
+T045-FINAL: PASS
