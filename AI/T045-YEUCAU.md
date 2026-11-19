@@ -53,3 +53,22 @@ sách, nộp bằng chứng để Quân quyết (ngoại lệ SPEC hoặc dừng
    `AI/T045-BAOCAO.md`, `AI/T045-RASOAT.md`.
 
 Khuôn: theo `AI/T042-DE.md` và `AI/T044-H1-DE-merged.md`. Tiếng Việt, câu đủ ý; code và chú thích tiếng Anh.
+
+## Cập nhật yêu cầu, Claude, 2026-11-19 (sau khi đọc `AI/T045-DE.md` mục 2.3, 4.1, 5.2; commit `5230ef7`)
+
+Căn cứ: sàng lọc DEF/LEF trên ODB cuối của Probe 2 (sau `FillInsertion`) cho 0 khoảng trống đặt `buf_1` vì filler
+và decap đã lấp mọi site. Đây là hệ quả của cách yêu cầu gốc viết "cha là ODB cuối", không phải lỗi thiết kế của đề.
+Claude chưa tự kiểm lại phép sàng lọc; bên rà phải kiểm.
+
+1. **Cha của T045 là ODB ngay trước bước `OpenROAD.FillInsertion` của Probe 2** (cuối `Checker.WireLength`, sau DRT chính
+   và vòng antenna). Bên rà xác định đúng thư mục stage (số thứ tự trong `runtime/runs/soc-T044-H1-2/`), băm và ghi vào đề.
+   ODB cuối sau filler không còn là cha. Chuỗi ECO kết thúc bằng bước `FillInsertion` như flow chuẩn; không có
+   ngoại lệ tháo filler nào vì cha mới không có filler.
+2. Cổng cell cũ P2.2 áp dụng cho mọi cell chức năng và tap/endcap của cha mới; filler/decap sinh sau ECO là bước
+   hoàn thiện, không so với cha.
+3. Số nền điện của cha mới phải được đo lại bằng một lượt RCX/STA đối chứng trên cha mới (như baseline của T044),
+   không dùng số của ODB cuối sau filler; nêu rõ chênh lệch nếu có.
+4. **Ngân sách:** chỉ **ECO 1**. ECO 2 chỉ mở khi ECO 1 co tập vi phạm từng chân (tên, từng góc) và không sinh vi phạm mới
+   trên cell cũ; cần chữ DUYỆT mới của Claude.
+5. Dự báo ECO 1 phải thừa nhận chưa biết hội tụ; điều kiện dừng 150 slew và 150 cap giữ nguyên; nếu ngay khoảng dự báo
+   thấp nhất không tới ngưỡng, ghi rõ để Quân biết lượt này chủ yếu mua thông tin về hội tụ.
