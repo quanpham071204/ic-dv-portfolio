@@ -21,8 +21,16 @@ PB=$(mktemp)
 cat >"$PB" <<'EOP'
 Đọc AI/AGENTS.md, L54 và mục 06L trong SoC/SO-TAY-HOC.md, mục Magic cuối AI/T042-BAOCAO.md (hai lần chạy trước), và bộ script cũ trong SoC/reports/m6-l2/soc-T042/magic-d-20261118/ (check.tcl, classify.py, container.py, monitor.py, supervise.py, reference-drc.tcl, reference-wrapper.tcl và các file kèm). Việc: chạy Magic DRC ngoài macro trên ĐÚNG GDS lượt d của T042 (băm khớp SoC/reports/m6-l2/soc-T042/selected.json). Dùng thư mục MỚI SoC/reports/m6-l2/soc-T042/magic-d-20261119/ (không ghi đè thư mục cũ), tái dùng bộ script cũ nhưng SỬA ngưỡng dừng: chỉ dừng container khi RAM khả dụng dưới 1 GiB VÀ swap đã dùng trên 14 GiB (lần trước dừng chỉ vì RAM khả dụng dưới 1 GiB trong khi swap gần như chưa dùng, nên Magic chết khi chưa chạy DRC). Giám sát phải là một tiến trình tách khỏi phiên công cụ (setsid hoặc nohup) và vẫn chạy khi phiên Codex này kết thúc, ghi mẫu bộ nhớ vào file mỗi vài giây, giữ khóa flock ~/.openlane.lock suốt đời container, tên container duy nhất, KHÔNG xóa container khi dừng (để docker inspect được). Container: image ghim ghcr.io/efabless/openlane2:2.3.10@sha256:37c3bd4ea0534a276cb2deb88d601044857bad2807b9bc5b36efe9d02c62624e, --network=none, --pull=never, nguồn gắn :ro, chỉ thư mục đầu ra ghi được, không giới hạn bộ nhớ container (Magic cần khoảng 24,5 GB RAM cộng swap), đúng MỘT container. Ghi tên container vào SoC/reports/m6-l2/soc-T042/magic-d-20261119/CONTAINER và PID của giám sát vào file PID cùng thư mục, rồi khởi chạy và THOÁT (không chờ Magic). KHÔNG chạy flow OpenLane, KHÔNG sửa GDS hay cấu hình, KHÔNG commit log lớn hơn 1 MB hay ODB. Trước khi chạy: docker ps trống, free -g, băm GDS khớp. Commit cục bộ bộ script mới (không dòng ghi công AI, không push) với committer time trước khi chạy. Tiếng Việt, nêu riêng đã kiểm và chưa kiểm; không báo đạt khi chưa chạy.
 EOP
-say "step1 codexB prepare and launch Magic (detached)"
-codexB exec -s danger-full-access -c model_reasoning_effort='"high"' "$(cat "$PB")" </dev/null >>"$LOG" 2>&1 || { say "step1 failed"; exit 1; }
+# Step 1 by Gemini (agy). Print mode cannot ask for approval, so a docker launch may be refused; fall back to Codex B only then.
+{ echo "Thư mục làm việc: /home/quanpham071204/soc-teleport. Dùng đường dẫn tuyệt đối khi cần."; cat "$PB"; } > "$PB.agy"
+say "step1 agy prepare and launch Magic (detached) ($MODEL)"
+agy --model "$MODEL" --mode auto -p "$(cat "$PB.agy")" </dev/null >>"$LOG" 2>&1
+say "step1 agy exit=$?"
+if [ ! -s "$D/CONTAINER" ] || ! docker ps --format '{{.Names}}' | grep -qx "$(cat "$D/CONTAINER" 2>/dev/null)"; then
+  say "agy did not start a running container; falling back to codexB for step 1"
+  [ -z "$(docker ps -q)" ] || { say "a container is running; abort"; exit 1; }
+  codexB exec -s danger-full-access -c model_reasoning_effort='"high"' "$(cat "$PB")" </dev/null >>"$LOG" 2>&1 || { say "step1 fallback failed"; exit 1; }
+fi
 [ -s "$D/CONTAINER" ] || { say "no container recorded by step1; see $LOG"; exit 1; }
 NAME=$(cat "$D/CONTAINER")
 docker ps --format '{{.Names}}' | grep -qx "$NAME" || { say "container $NAME not running after step1"; exit 1; }
