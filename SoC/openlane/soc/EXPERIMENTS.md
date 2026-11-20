@@ -1407,3 +1407,21 @@ Tự kiểm chỉ đọc đã xong, không gọi đó là rà độc lập. Clau
 - `dry-T048-c1`, `soc-T048-m1`, `soc-T048-c1` mỗi tag0 lần;0 full/0 Magic/không tag khác/không push.
   Giữ T042-d; không thêm hook/K3/nới cổng. Ngân sách2 full+1 Magic còn nguyên; quyết định tiếp theo thuộc Claude+Quân.
 - Báo cáo `AI/T048-SANGLOC-BAOCAO.md`; danh sách bằng chứng nhỏ: `SoC/reports/m6-l2/soc-T048/COMMIT-LIST.txt`.
+
+## T050 — PA1, CANNOT-VERIFY tại B0.5; B6 trên dữ liệu đã có (2026-11-20)
+
+- Runner `/home/quanpham071204/t050-sangloc.log` lúc 16:29:56Z: gate A=FAIL, QS=SKIPPED, QU=SKIPPED, QC=SKIPPED; không B5.
+  B0 lưu ở commit `2417acd`; B6 chỉ báo cáo, không Docker/EDA/collector/tag hoặc thêm mẫu.
+- B0.1–B0.4/B0.6 PASS: hash 4/4; max_ss 351/284, hợp 324/giao 68 net, 620 chân; manifest 250/19/51/4.
+  Replay d→d: 2664/0 mới; d→P2: 2563/357 mới/99 chân; clock 15/45 UNKNOWN; phát hiện 46 cặp khóa T045, ba mẫu sạch.
+- B0.5 hình học có 0 đầu mút không xác định, nhưng 18 report clock không có bank[5]/clk0; 18 report hold không có bank 5 ở Startpoint/Endpoint.
+  Latency/skew/hold chuyên biệt bank 5=null/null/null — CHƯA KIỂM. Quota telemetry lúc 16:26:57.340Z còn 2,0%; dừng ranh giới B0.
+  Gate A còn thiếu dryrun/gates.json; không coi đây là FAIL vật lý của PA1 hoặc lỗi binding thực đo.
+- Lỗi DFS `clkload248` đã sửa offline ở B0 theo quy tắc lá output CTS chưa nối, lưu `offline-harness-errors.json`; không retry tag.
+- Đã kiểm B6: tự đếm CSV/nhóm manifest và đối chiếu coverage, băm 160 file nguồn khớp; runner chuỗi giữ nguyên.
+  CHƯA KIỂM B1/binding/runtime/B2, mọi số sau ECO QS/QU/QC, điện/timing/signoff, B5/H7/H9 và rà độc lập T050.
+  Phần dư theo nhóm/toàn chip=null, UNKNOWN mô hình=null — CHƯA KIỂM; không suy đạt H9 ≤60/60 hoặc mức giảm 326/259 cho ≤25/25.
+- dry-T050/QS/QU/QC mỗi tag 0 lần; thời gian/exit/OOM/RAM đỉnh=null — CHƯA KIỂM vì chưa chạy; không tạo started/finished giả.
+  0 flow đầy đủ, 0 Magic, không push. **Chốt T042-d; 10(e) chưa đạt 351/284.** Quyết định tiếp theo thuộc Claude + Quân.
+- Báo cáo `/home/quanpham071204/soc-teleport/AI/T050-BAOCAO.md`; B6 commit cục bộ bốn file tường minh trong
+  `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T050/COMMIT-LIST.txt`.
