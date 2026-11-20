@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-20, Claude (cloud): sàng lọc T047 lần 1 dừng ở B0.6 (tâm chân macro nằm trong thân macro, proxy không xác định cho 196/250 liên kết; 0 tag sàng lọc đã tiêu); đăng ký Phụ lục A (đầu mút = tâm chân chiếu lên cạnh macro mà chân chạm) trước khi có số ứng viên, script hiệu chuẩn lại `recalibrate_b06.py` và runner tiếp tục, chưa chạy trên DEF thật; L66; trước đó cùng ngày: họp bố cục T047 và đề sàng lọc cấu hình thuần hai sơ đồ macro (s1 đảo hướng hàng 2/3 + `FP_OBSTRUCTIONS`, s2 bố cục A của codexB), ngưỡng đăng ký trước, chưa chạy; L65 (`wait` trần cộng `tee` treo script); trước đó cùng ngày: Magic DRC trên GDS T042-d ra 0 lỗi ngoài macro (tiêu chí 10a đạt); họp bốn AI về slew (T046) đều khuyên chốt T042-d; bài thử một net gãy ở API Python, 14/14 chưa kiểm (L64); trước đó: T045 ECO 1 gãy sớm ở repair_design (ODB-0370), (e) chưa đạt, L63; trước đó: T044 H1 (Probe 1 gãy cổng wire, Probe 2 sập cổng điện, đánh giá offline: slew max_ss 351 xuống 296, cap 285, 357 bộ vi phạm mới; L60–L62); trước đó: duyệt T043 (sửa slew/cap trên dây chi tiết: không đạt, probe 1 gãy `GRT-0232`, 0/4 flow; D3 cho thấy 51 chân ra macro chưa có bằng chứng bất khả thi; L58). Trước đó: 2026-11-15, Claude (cloud): duyệt T042 (bộ đệm theo chiều dài dây: slew 1.143 → 351, cap 560 → 284, không đạt (e) sau 4 lượt; L57, bổ sung L52); Level 2 tạm dừng tới 2026-11-17. Trước đó cùng ngày: duyệt T040 (sửa antenna sau đi dây chi tiết: 174 → 0 net, L55) và T041 (macro xếp vòng: không đạt, dây dài hơn 9%, L56); tiêu chí slew/cap của Level 2 vẫn chưa đạt. Trước đó cùng ngày, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
+Cập nhật lần cuối: 2026-11-20, Claude (cloud): sàng lọc T047 lần 2 (luật Phụ lục A) xong, s1 và s2 đều FAIL (s2: N600 217, vòng 110, p95 2777 µm, dây +6,7%; s1 trượt dây +2,9% và 95 cell trong hộp cấm ở GPL), Codex A rà PASS; viết đề T048 (hook phân cụm cell theo bank trên bố cục s2, cơ chế chính là bước có sẵn `Odb.ManualGlobalPlacement` dời lên ngay sau GPL, thử một cụm m1 trước cả chip c1, điều kiện dừng đăng ký trước), chưa chạy; trước đó cùng ngày: sàng lọc T047 lần 1 dừng ở B0.6 (tâm chân macro nằm trong thân macro, proxy không xác định cho 196/250 liên kết; 0 tag sàng lọc đã tiêu); đăng ký Phụ lục A (đầu mút = tâm chân chiếu lên cạnh macro mà chân chạm) trước khi có số ứng viên, script hiệu chuẩn lại `recalibrate_b06.py` và runner tiếp tục, chưa chạy trên DEF thật; L66; trước đó cùng ngày: họp bố cục T047 và đề sàng lọc cấu hình thuần hai sơ đồ macro (s1 đảo hướng hàng 2/3 + `FP_OBSTRUCTIONS`, s2 bố cục A của codexB), ngưỡng đăng ký trước, chưa chạy; L65 (`wait` trần cộng `tee` treo script); trước đó cùng ngày: Magic DRC trên GDS T042-d ra 0 lỗi ngoài macro (tiêu chí 10a đạt); họp bốn AI về slew (T046) đều khuyên chốt T042-d; bài thử một net gãy ở API Python, 14/14 chưa kiểm (L64); trước đó: T045 ECO 1 gãy sớm ở repair_design (ODB-0370), (e) chưa đạt, L63; trước đó: T044 H1 (Probe 1 gãy cổng wire, Probe 2 sập cổng điện, đánh giá offline: slew max_ss 351 xuống 296, cap 285, 357 bộ vi phạm mới; L60–L62); trước đó: duyệt T043 (sửa slew/cap trên dây chi tiết: không đạt, probe 1 gãy `GRT-0232`, 0/4 flow; D3 cho thấy 51 chân ra macro chưa có bằng chứng bất khả thi; L58). Trước đó: 2026-11-15, Claude (cloud): duyệt T042 (bộ đệm theo chiều dài dây: slew 1.143 → 351, cap 560 → 284, không đạt (e) sau 4 lượt; L57, bổ sung L52); Level 2 tạm dừng tới 2026-11-17. Trước đó cùng ngày: duyệt T040 (sửa antenna sau đi dây chi tiết: 174 → 0 net, L55) và T041 (macro xếp vòng: không đạt, dây dài hơn 9%, L56); tiêu chí slew/cap của Level 2 vẫn chưa đạt. Trước đó cùng ngày, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
 
 ## 0. Sổ này dùng thế nào
 
@@ -372,6 +372,31 @@ là T042-d (slew 351, cap 284 ở góc tệ nhất; (e) chưa đạt).
   báo cáo, bản rà của Codex B và CI lượt 101 (xanh), không đọc ODB hay chạy lại. Chưa kiểm: không tự đọc ODB, không
   chạy lại; mọi số "sau sửa" của T043 ghi **chưa kiểm**, không phải 0.
 
+### Level 2 bước 6, T048: hook phân cụm cell theo bank (2026-11-20; Claude viết đề, chưa chạy)
+
+Đề `AI/T048-DE.md`, script một mạch `AI/run_t048_sangloc_all.sh` (Codex B làm, Codex A rà, dự phòng agy2). **Chưa có số đo nào của T048.**
+
+- **Vì sao hook, và vì sao trên s2 chứ không trên bố cục d.** Phân loại 250 liên kết theo neo: 122 là một flop lái `din0` của bank k và k+4
+  cùng cột, 65 là `dout0` → cell, 54 chỉ có cell, 9 loại khác. Ở bố cục d hai chân `din0` cùng bit nằm ở cạnh Bắc của hai hàng, cùng hoành độ,
+  **thân bank k+4 chắn giữa**: chân cố định nên dời flop đi đâu cũng không bỏ được đoạn vòng (cận dưới với `din0[11]` là 917 µm). s2 cho hai bank
+  đối mặt qua hành lang, cạnh vòng chân–chân 126 → 2; phần còn dài là đoạn cell ↔ chân (flop và mux ở dải giữa), đúng phần hook nhắm tới. Giá của s2
+  ghi trước: dây +6,65%, clock +1,04% ở stage 23.
+- **Cơ chế (đã đọc trong file chạy khô của T047, chưa chạy):** OpenLane 2.3.10 có sẵn bước `Odb.ManualGlobalPlacement`, nhận
+  `MANUAL_GLOBAL_PLACEMENTS` ("vị trí global, chưa hợp lệ hóa, không cố định"), nằm sau bước sửa điện sau GPL. Đề dời nó lên **ngay sau GPL**
+  (lớp flow con chỉ đổi thứ tự, mẫu đã chạy được ở `flow_t043.py`) để bộ sửa điện thấy vị trí mới; nếu không, buffer chèn theo vị trí cũ nằm lại
+  ở dải giữa. Loại: fence/region (GPL có áp không thì chưa xác nhận; s1 cho thấy GPL để 95 cell trong vùng cấm), `set_placement_padding` (chỉ nới
+  bề ngang, không hút), `PL_SOFT_OBSTRUCTIONS` (đẩy mọi cell). Dự phòng: bước ODB tự viết cùng vị trí, chỉ khi đọc nguồn ở B0 thấy bước có sẵn
+  đặt FIXED hoặc đổi orientation sai.
+- **Thứ tự rẻ trước đắt:** B0 offline tính **trần lý thuyết** (đặt mọi cell của cụm đúng đích trên bản sao DEF, đo bằng đúng script ghim; trượt
+  ngưỡng thì dừng, 0 tag), hiệu chuẩn phép đo ở stage 29 (vị trí hợp lệ đầu tiên sau hook) → chạy khô trong image → đăng ký dự đoán → **m1 một cụm**
+  → chỉ khi m1 có tác dụng đo được mới chạy **c1 cả chip**. m1 không có tác dụng: ghi FAIL, dừng, không viết thêm hook, không mở flow đầy đủ.
+- **Cổng mới đáng học:** đo 250 liên kết có thể bị "lách" bằng cách chuyển dây dài sang net đầu vào của cell bị dời (net này không nằm trong tập 250).
+  Vì vậy có cổng chống chuyển lỗi trên **mọi net** cùng stage, so với chính s2 không hook: không thêm net vòng nào, và ít nhất một nửa phần giảm của
+  250 liên kết phải là giảm thật toàn chip. Ngưỡng chi phí: dây ≤ 1,08 × d (s2 đã +6,65%, hook thêm ≤ 1,35 điểm) và ≤ 1,015 × s2; clock ≤ 1,03 × d.
+- **Rủi ro lớn nhất, ghi trước:** 51 liên kết chỉ-cell vẫn > 600 ở s2 không có chân macro làm neo; phải gán qua mức 2 của netlist, và mux gộp nhiều
+  cột thì không gán được. Từ hành lang về dải giữa vẫn phải qua một hàng macro cao 416,54 µm, nên dây có thể chỉ chuyển chỗ. Ước lượng chủ quan:
+  khả năng cả c1 qua mọi cổng là thấp; trần lý thuyết ở B0 là nơi rẻ nhất để biết.
+
 ### Level 2 bước 5, T047: họp bố cục, chốt sàng lọc cấu hình thuần (2026-11-20; codexA/codexB/agy/agy2 họp, Claude viết đề, chưa chạy)
 
 Họp `AI/T047-HOP-DE.md`, ý kiến `AI/T047-HOP-{codexB,agy,agy2}.md`, phản biện `AI/T047-HOP2-*.md`; đề thực thi `AI/T047-DE.md`,
@@ -411,6 +436,16 @@ script một mạch `AI/run_t047_sangloc_all.sh`. **Chưa có số đo nào củ
   Script `SoC/reports/m6-l2/soc-T047/recalibrate_b06.py` (stdlib, ghim sha256 `measure_t047.py`) qua selftest 12/12 và một DEF giả;
   **chưa chạy trên DEF d23/d36 thật** (cần laptop), nên chưa biết 250/250 và hai tiêu chí hiệu chuẩn. Runner `AI/run_t047_sangloc_resume.sh`
   chặn B1–B4 nếu hiệu chuẩn lại không PASS; khi đó ghi CANNOT-VERIFY và dừng, không sửa luật lần nữa (lần thứ ba một bước chuẩn bị gãy).
+- **Sàng lọc lần 2 (Codex B làm, Codex A rà PASS, 2026-11-20): s1 FAIL, s2 FAIL.** Hiệu chuẩn lại B0.6' qua (d23: L xác định 250/250,
+  N600 250, vòng 230). Dự đoán commit `4a70bb9` trước khi chạy; mỗi tag một lần, 17 phút mỗi lượt, exit 0, không OOM.
+  s2 (stage 23): N600 **217** (ngưỡng ≤ 50), vòng **110** (≤ 25), p95 **2777 µm** (≤ 550), HPWL **×1,067**, clock ×1,010 so d23.
+  s1: trượt dây (HPWL ×1,029 > 1) và 95 cell nằm trong hộp cấm ở GPL (0 sau hợp lệ hóa); N600/vòng/p95 của s1 **chưa kiểm** vì 5 liên kết có chân
+  cell nằm trong thân macro (luật chỉ chiếu chân macro). G1, G5, G6, G8 qua ở cả hai. Đổi hướng đã bỏ gần hết cạnh vòng chân–chân
+  (macro–macro 126 → 2) nhưng cạnh cell–macro/cell–cell còn 61/48 (s2): nguồn chức năng của nhiều liên kết (flop `wdata`, cây mux `rdata`) nằm ở
+  dải giữa, và một hàng macro vẫn chắn giữa dải giữa và rãnh chứa chân, đúng rủi ro Claude ghi trước. Chỉ báo cáo (stage 36): net toàn chip > 600
+  439 → 234 (s2) / 171 (s1), net vòng 417 → 193 / 39. Lỗi gặp: so digest image kèm tag (Docker trả dạng không tag), `KeyError` vì SITE nằm trong
+  tech LEF, quên mở wildcard SPECIALNETS, nhầm schema sự kiện Docker; đều sửa ở phần đọc offline, không chạy lại EDA. Kết luận: giữ T042-d; Quân
+  chọn đi tiếp hướng hook (T048).
 
 ### Level 2 bước 4, T046: Magic xong, họp bốn AI, bài thử một net (2026-11-19/20; Gemini chạy Magic, Codex A/B và agy/agy2 họp, Claude duyệt)
 

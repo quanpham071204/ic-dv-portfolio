@@ -421,3 +421,10 @@
 - Gặp lỗi collector SITE trong TECH_LEFS, wildcard SPECIALNETS, schema event Actor.ID; giữ stderr/nguồn cũ, sửa phần đọc offline, không chạy lại EDA. Dmesg WSL đổi ISO timestamp; 602 nội dung giống nhau, không OOM mới trong snapshot.
 - Đã kiểm config thuần, netlist SHA thô đồng nhất, nguồn16 macro, site512, overflow0 và hash nền; chưa RTL test mới/DRT/RCX/9 góc/LVS/DRC/Magic/rà độc lập lần2.
 - Báo cáo AI/T047-SANGLOC2-BAOCAO.md; evidence-manifest2.json và COMMIT-LIST.txt ghi nguồn/file chọn commit. Dừng, giữ T042-d; (e) chưa đạt; ngân sách2 full+1 Magic còn nguyên.
+
+## 2026-11-20 — T048 đề hook phân cụm (Claude, cloud)
+
+- Viết `AI/T048-DE.md` và `AI/run_t048_sangloc_all.sh` (bash -n qua; hai đoạn Python cổng runner thử trên cấu hình giả: PASS/FAIL đúng). Chưa chạy gì trên laptop.
+- Chọn bố cục s2: ở bố cục d, 122 liên kết flop → `din0` bank k và k+4 bị thân bank k+4 chắn giữa hai chân cố định, dời cell không bỏ được (cận dưới `din0[11]` 917 µm).
+- Cơ chế chính: bước có sẵn `Odb.ManualGlobalPlacement` (`MANUAL_GLOBAL_PLACEMENTS`), dời lên ngay sau GPL; dự phòng bước ODB tự viết. Thứ tự: trần lý thuyết offline → chạy khô → m1 một cụm → c1. Cổng chống chuyển lỗi trên mọi net; dây ≤ 1,08 × d và ≤ 1,015 × s2.
+- Sổ tay: thêm kết quả sàng lọc T047 lần 2 và mục T048; `make spec-check` qua.
