@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-20, Claude (cloud): sàng lọc T047 lần 2 (luật Phụ lục A) xong, s1 và s2 đều FAIL (s2: N600 217, vòng 110, p95 2777 µm, dây +6,7%; s1 trượt dây +2,9% và 95 cell trong hộp cấm ở GPL), Codex A rà PASS; viết đề T048 (hook phân cụm cell theo bank trên bố cục s2, cơ chế chính là bước có sẵn `Odb.ManualGlobalPlacement` dời lên ngay sau GPL, thử một cụm m1 trước cả chip c1, điều kiện dừng đăng ký trước), chưa chạy; trước đó cùng ngày: sàng lọc T047 lần 1 dừng ở B0.6 (tâm chân macro nằm trong thân macro, proxy không xác định cho 196/250 liên kết; 0 tag sàng lọc đã tiêu); đăng ký Phụ lục A (đầu mút = tâm chân chiếu lên cạnh macro mà chân chạm) trước khi có số ứng viên, script hiệu chuẩn lại `recalibrate_b06.py` và runner tiếp tục, chưa chạy trên DEF thật; L66; trước đó cùng ngày: họp bố cục T047 và đề sàng lọc cấu hình thuần hai sơ đồ macro (s1 đảo hướng hàng 2/3 + `FP_OBSTRUCTIONS`, s2 bố cục A của codexB), ngưỡng đăng ký trước, chưa chạy; L65 (`wait` trần cộng `tee` treo script); trước đó cùng ngày: Magic DRC trên GDS T042-d ra 0 lỗi ngoài macro (tiêu chí 10a đạt); họp bốn AI về slew (T046) đều khuyên chốt T042-d; bài thử một net gãy ở API Python, 14/14 chưa kiểm (L64); trước đó: T045 ECO 1 gãy sớm ở repair_design (ODB-0370), (e) chưa đạt, L63; trước đó: T044 H1 (Probe 1 gãy cổng wire, Probe 2 sập cổng điện, đánh giá offline: slew max_ss 351 xuống 296, cap 285, 357 bộ vi phạm mới; L60–L62); trước đó: duyệt T043 (sửa slew/cap trên dây chi tiết: không đạt, probe 1 gãy `GRT-0232`, 0/4 flow; D3 cho thấy 51 chân ra macro chưa có bằng chứng bất khả thi; L58). Trước đó: 2026-11-15, Claude (cloud): duyệt T042 (bộ đệm theo chiều dài dây: slew 1.143 → 351, cap 560 → 284, không đạt (e) sau 4 lượt; L57, bổ sung L52); Level 2 tạm dừng tới 2026-11-17. Trước đó cùng ngày: duyệt T040 (sửa antenna sau đi dây chi tiết: 174 → 0 net, L55) và T041 (macro xếp vòng: không đạt, dây dài hơn 9%, L56); tiêu chí slew/cap của Level 2 vẫn chưa đạt. Trước đó cùng ngày, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
+Cập nhật lần cuối: 2026-11-20, Claude (cloud): ghi kết quả T048 (B0 offline, trần phân cụm FAIL mọi cổng G2/G3/G4/C1/T2, 0 tag đã tiêu; bản rà FAIL vì luật K2 ngoài đăng ký: 226 thay vì 230 cell) và họp T049 (chỉ codexA, codexB trả bài, agy/agy2 không ra file; cả hai chọn ECO buffer theo RC trên d42, chưa chạy); L67, L68; dự thảo ngoại lệ 10(e) `AI/T050-NGOAILE-10E-DUTHAO.md` chờ Quân duyệt, chưa áp vào SPEC; trước đó cùng ngày: sàng lọc T047 lần 2 (luật Phụ lục A) xong, s1 và s2 đều FAIL (s2: N600 217, vòng 110, p95 2777 µm, dây +6,7%; s1 trượt dây +2,9% và 95 cell trong hộp cấm ở GPL), Codex A rà PASS; viết đề T048 (hook phân cụm cell theo bank trên bố cục s2, cơ chế chính là bước có sẵn `Odb.ManualGlobalPlacement` dời lên ngay sau GPL, thử một cụm m1 trước cả chip c1, điều kiện dừng đăng ký trước), chưa chạy; trước đó cùng ngày: sàng lọc T047 lần 1 dừng ở B0.6 (tâm chân macro nằm trong thân macro, proxy không xác định cho 196/250 liên kết; 0 tag sàng lọc đã tiêu); đăng ký Phụ lục A (đầu mút = tâm chân chiếu lên cạnh macro mà chân chạm) trước khi có số ứng viên, script hiệu chuẩn lại `recalibrate_b06.py` và runner tiếp tục, chưa chạy trên DEF thật; L66; trước đó cùng ngày: họp bố cục T047 và đề sàng lọc cấu hình thuần hai sơ đồ macro (s1 đảo hướng hàng 2/3 + `FP_OBSTRUCTIONS`, s2 bố cục A của codexB), ngưỡng đăng ký trước, chưa chạy; L65 (`wait` trần cộng `tee` treo script); trước đó cùng ngày: Magic DRC trên GDS T042-d ra 0 lỗi ngoài macro (tiêu chí 10a đạt); họp bốn AI về slew (T046) đều khuyên chốt T042-d; bài thử một net gãy ở API Python, 14/14 chưa kiểm (L64); trước đó: T045 ECO 1 gãy sớm ở repair_design (ODB-0370), (e) chưa đạt, L63; trước đó: T044 H1 (Probe 1 gãy cổng wire, Probe 2 sập cổng điện, đánh giá offline: slew max_ss 351 xuống 296, cap 285, 357 bộ vi phạm mới; L60–L62); trước đó: duyệt T043 (sửa slew/cap trên dây chi tiết: không đạt, probe 1 gãy `GRT-0232`, 0/4 flow; D3 cho thấy 51 chân ra macro chưa có bằng chứng bất khả thi; L58). Trước đó: 2026-11-15, Claude (cloud): duyệt T042 (bộ đệm theo chiều dài dây: slew 1.143 → 351, cap 560 → 284, không đạt (e) sau 4 lượt; L57, bổ sung L52); Level 2 tạm dừng tới 2026-11-17. Trước đó cùng ngày: duyệt T040 (sửa antenna sau đi dây chi tiết: 174 → 0 net, L55) và T041 (macro xếp vòng: không đạt, dây dài hơn 9%, L56); tiêu chí slew/cap của Level 2 vẫn chưa đạt. Trước đó cùng ngày, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
 
 ## 0. Sổ này dùng thế nào
 
@@ -372,9 +372,37 @@ là T042-d (slew 351, cap 284 ở góc tệ nhất; (e) chưa đạt).
   báo cáo, bản rà của Codex B và CI lượt 101 (xanh), không đọc ODB hay chạy lại. Chưa kiểm: không tự đọc ODB, không
   chạy lại; mọi số "sau sửa" của T043 ghi **chưa kiểm**, không phải 0.
 
-### Level 2 bước 6, T048: hook phân cụm cell theo bank (2026-11-20; Claude viết đề, chưa chạy)
+### Level 2 bước 7, T049: họp về các hướng còn lại cho 10(e) (2026-11-20; codexA/codexB trả bài, agy/agy2 không ra file, Claude ghi sổ)
 
-Đề `AI/T048-DE.md`, script một mạch `AI/run_t048_sangloc_all.sh` (Codex B làm, Codex A rà, dự phòng agy2). **Chưa có số đo nào của T048.**
+Đề họp `AI/T049-HOP-DE.md`, runner `AI/run_t049_hop.sh`; ý kiến `AI/T049-HOP-{codexA,codexB}.md`, phản biện `AI/T049-HOP2-{codexA,codexB}.md`.
+**Không có lượt chạy nào; mọi xác suất và số S/C sau sửa dưới đây là ước lượng hoặc kịch bản, chưa kiểm.** (S/C = số chân slew ngoài ngoại lệ / cap ở `max_ss`.)
+
+- **Chỉ 2/4 AI trả bài.** Không có `T049-HOP-agy.md`, `T049-HOP-agy2.md` (cả vòng 1 lẫn vòng 2); lý do **chưa rõ**, Claude chưa đọc log runner.
+  Cả hai bản vòng 2 tự ghi "chưa đủ 3/3 nguồn" (codexB ghi kết quả vòng 2 là CANNOT-VERIFY), nên đây là ý kiến hai bên, không phải đồng thuận cả họp.
+- **Cả hai chọn PA1 của codexA:** ECO chèn buffer không đảo theo cây RC thực, trên bản sao **d42 trước filler** (không dùng cha07 đã mang 357 bộ vi phạm mới),
+  phủ hợp 324 net (250 net dài, 19 net ngắn, 51 chân ra macro, 4 nhánh clock), chia cả tải chức năng lẫn diode, không đổi RTL. Xác suất đóng (e) là
+  **chủ quan**: codexA ~25%, codexB 30–50%. Thứ tự đề xuất: replay cổng điện trên 27 report đã lưu (phải ra lại 2664/2563 bộ, 357 mới), chạy khô binding
+  chỉ-đọc trong image ghim (L64), rồi ba bài cơ chế một net (`bank7/dout0[7]`, `_16400_`, clock `net6044`) mới tới full. Hướng phụ: met5 vượt macro
+  (LEF không có OBS met5, nhưng d42 có 42 strap nguồn met5 ngang qua macro, nên chưa có tuyến hợp lệ), và gating `din0` theo bank trong
+  `soc_sram_bank.sv` (đổi RTL; chữa hết nhóm 122 liên kết vẫn còn **290/180**).
+- **Phần dư dự báo:** kịch bản codexA chữa 60–80% nhóm dữ liệu, không lỗi mới, vẫn còn S≈70–140, C≈46–98. Ba mẫu một net sạch chỉ đưa 351/284 xuống
+  **337/281**. Đếm lại từ CSV: 250 net dài gánh 296 slew/229 cap; **19 net ngắn vẫn gánh 54 slew**, nên chỉ chữa dây dài là sót lỗi; 180/233 net cap
+  cell thường có riêng Cwire > 0,2 pF (tăng drive vô ích).
+- **Phê bình của codexB với PA1:** cổng mở full "giảm ≥150 slew/≥150 cap" vẫn cho phép còn 201/134, xa mức ≤25/≤25 mà codexA đặt cho full 2;
+  muốn tới đó từ d phải giảm ít nhất **326/259**. Vì vậy trước khi gọi full 1 "đáng chạy" phải dự báo được phần dư và cách đóng nó trong lượt cuối.
+  Hai bản vòng 2 viết song song; codexA, độc lập, cũng siết điều kiện mở full theo độ phủ toàn chip và mô hình không còn lỗi/UNKNOWN, không mở chỉ vì dự báo giảm 150/150.
+- **Hai đính chính với đề họp (đề do Claude viết):** (1) 122 liên kết hai bank **không phải 122 flop**: nguồn là **43 `dfxtp` + 79 `a22o_2`**
+  (24 + 28 cell khác nhau, tổng 52 chân nguồn phân biệt). (2) "Kết luận tạm" của đề quá mạnh: cận 834–1150 µm chỉ đúng cho **bố cục d**; trên s2 cùng
+  122 cặp chân chỉ cách 304,26 µm; T048 giữ 518 cell chung cố định và K2 thiếu 4 cell, nên cận d **không phủ định mọi bố cục hay mọi RTL** (L67).
+- **Đồng ý chung:** cận hình học không cấm buffer chia dây (mỗi driver chỉ thấy đoạn kế tiếp); các lượt T043/T045/T046 gãy vì công cụ/script, không chứng
+  minh bất khả thi; bỏ lặp s1/s2/K1/K2; bỏ tăng drive đơn thuần; **không nhận ngoại lệ Liberty rộng**; nếu cổng sàng lọc không qua thì chốt T042-d, ghi
+  (e) chưa đạt 351/284. Dự thảo câu chữ cho SPEC: `AI/T050-NGOAILE-10E-DUTHAO.md` (chưa áp, chờ Quân).
+- Claude đã kiểm: đọc đủ bốn file của codexA/codexB, đối chiếu số giữa hai bên (khớp nhau). Chưa kiểm: không tự đếm lại CSV/SPEF/DEF, không đọc log runner
+  để biết vì sao agy/agy2 không ra file.
+
+### Level 2 bước 6, T048: hook phân cụm cell theo bank (2026-11-20; Claude viết đề; Codex B làm B0 và báo cáo, Codex A rà)
+
+Đề `AI/T048-DE.md`, script một mạch `AI/run_t048_sangloc_all.sh` (Codex B làm, Codex A rà, dự phòng agy2). Kết quả B0 ở cuối mục; m1, c1 chưa chạy.
 
 - **Vì sao hook, và vì sao trên s2 chứ không trên bố cục d.** Phân loại 250 liên kết theo neo: 122 là một flop lái `din0` của bank k và k+4
   cùng cột, 65 là `dout0` → cell, 54 chỉ có cell, 9 loại khác. Ở bố cục d hai chân `din0` cùng bit nằm ở cạnh Bắc của hai hàng, cùng hoành độ,
@@ -396,6 +424,29 @@ là T042-d (slew 351, cap 284 ở góc tệ nhất; (e) chưa đạt).
 - **Rủi ro lớn nhất, ghi trước:** 51 liên kết chỉ-cell vẫn > 600 ở s2 không có chân macro làm neo; phải gán qua mức 2 của netlist, và mux gộp nhiều
   cột thì không gán được. Từ hành lang về dải giữa vẫn phải qua một hàng macro cao 416,54 µm, nên dây có thể chỉ chuyển chỗ. Ước lượng chủ quan:
   khả năng cả c1 qua mọi cổng là thấp; trần lý thuyết ở B0 là nơi rẻ nhất để biết.
+- **Kết quả B0 (Codex B làm, báo cáo `AI/T048-SANGLOC-BAOCAO.md`): FAIL offline ở B0.3, dừng trước B1; 0 tag đã tiêu** (`dry-T048-c1`, `soc-T048-m1`,
+  `soc-T048-c1` đều 0 lần), ngân sách 2 flow + 1 Magic còn nguyên, giữ T042-d. Hiệu chuẩn trên bản sao s2-23 không sửa khớp T047 (250/250, N600 217, vòng 110,
+  p95 2777,465 µm). Trần lý thuyết = bản sao s2-29 thay tọa độ cell cụm, **bỏ qua hợp lệ hóa và sức chứa**; đo được cả 30.035 net tín hiệu, 0 không xác định:
+
+  | Cổng B0.3 | Ngưỡng | K1 (169 cell) | K2 đã lưu (226 cell) |
+  |---|---|---:|---:|
+  | G2 N600 trên 250 liên kết | ≤ 50 | 207 | 207 |
+  | G3 liên kết vòng | ≤ 25 | 93 | 84 |
+  | G4 p95 | ≤ 550 µm | 2779,72 | 2779,72 |
+  | C1 HPWL / d29 | ≤ 1,080 | 1,312 | 1,359 |
+  | T2 N600 toàn chip (giới hạn 744 − 0,5 × (217 − 207)) | ≤ 739 | 1167 | 1223 |
+
+  Trần đẹp nhất cũng chỉ bớt 10 liên kết dài, trong khi toàn chip thêm 423/479 net dài: dây chỉ **chuyển chỗ** sang net đầu vào của cell bị dời, đúng điều cổng
+  chống chuyển lỗi được đặt ra để bắt. B0.4 (sáu baseline, hiệu chuẩn đủ d29) và B0.5 (đọc binding, chọn cơ chế) **chưa kiểm**; collector toàn chip trên s2-23
+  trả exit 2 vì chân HI của hai tie-cell nằm trong thân macro, nên N600/vòng toàn chip s2-23 ghi null, không chạy lại.
+- **Cận hình học, chỉ cho bố cục d:** 122/122 liên kết hai bank (`din0` bank k và k+4 cùng cột) có cận dưới > 600 µm (834,06–1149,58 µm; ví dụ `din0[11]` 917,02 =
+  557,60 + 2 × 179,71) vì thân bank k+4 chắn giữa hai chân cố định. Cận này đúng **với bố cục d và mô hình tránh thân macro 2D**; không áp sang bố cục khác
+  (s2 đưa cùng cặp chân về 304,26 µm) và không cấm buffer chia dây (L67). Neo nguồn của 122 liên kết giữ nguyên ở cả K1, K2 vì là cell chung nhiều cụm.
+- **Rà độc lập (Codex A, `AI/T048-SANGLOC-RASOAT.md`): FAIL** vì lỗi chặn ở định nghĩa mức 2: script `cluster_t048.py` tự thêm luật "bỏ cell có hàng xóm chung"
+  không có trong đề (đề cấm thêm luật gán), làm thiếu 4 cell (`_28170_`, `_28172_`, `_36730_`, `_36966_`): **K2 đúng đề là 230 cell, bản đã đo là 226**; script
+  còn ghi nhầm lý do `multi_level1_cluster`. Mọi số đo trên DEF đã lưu tái hiện đúng (hash, 17/17 đầu vào, 0 sai lệch đích, cận 122), và quyết định dừng vẫn có
+  căn cứ: 122 liên kết giữ neo theo luật đúng nên đã vượt G2 ≤ 50 ở mọi K. Nhưng không được gọi số 226 cell là "trần K2 theo đề"; trần 230 cell **chưa kiểm** (L68).
+- Claude đã kiểm: đọc báo cáo và bản rà, đối chiếu bảng cổng giữa hai file. Chưa kiểm: không tự đọc JSON trong `reports/m6-l2/soc-T048/`, không dựng lại K2 230 cell.
 
 ### Level 2 bước 5, T047: họp bố cục, chốt sàng lọc cấu hình thuần (2026-11-20; codexA/codexB/agy/agy2 họp, Claude viết đề, chưa chạy)
 
@@ -3468,6 +3519,46 @@ trường hợp không xác định; một con số khác 0 là lỗi đề, kh�
 nơi chân chạm (đọc từ LEF), không phải tâm. (3) Sửa định nghĩa sau khi gãy thì đăng ký trước khi có số ứng viên, giữ nguyên ngưỡng, kiểm
 lại trên đúng dữ liệu cũ (các liên kết đã đo được phải ra y hệt), và đặt sẵn điều kiện dừng để không sửa vòng vòng.
 
+### L67 — Cận hình học của một bố cục không phải bất khả thi toàn cục; lỗi công cụ cũng không phải bằng chứng bất khả thi
+
+- **Phát hiện bởi:** codexA và codexB (họp T049), 2026-11-20. **Loại:** lỗi đề (Claude viết đề họp T049), lỗi suy luận.
+
+**Hiện tượng.** Đề họp T049 ghi "kết luận tạm": giữ 16 macro, kiến trúc bank và RTL thì dây dài giữa chân macro cố định là cận dưới hình học,
+đổi bố cục hay phân cụm cell "không rút được", và gọi nguồn của 122 liên kết hai bank là "122 flop". Cả hai AI trả bài đều bác: cận 834–1150 µm
+chỉ tính trên bố cục d; trên s2 cùng 122 cặp chân cách nhau 304,26 µm; nguồn là 43 `dfxtp` + 79 `a22o_2` (52 chân nguồn phân biệt).
+
+**Nguyên nhân.** Một cận dưới luôn đi kèm giả thiết: vị trí chân của **một** bố cục (d), mô hình 2D cấm xuyên thân macro, và chỉ đo **chiều dài**
+đường nối. Khi chuyển câu "trên d, đoạn nối dài ít nhất 834 µm" thành "không cách nào sửa được", Claude đã bỏ cả ba giả thiết: bố cục khác đổi
+vị trí chân; met5 không có OBS (dù có strap nguồn, nên chưa chứng minh được đường); và tiêu chí (e) đo **tải và slew của từng driver**, không đo
+chiều dài, nên buffer chia dây vẫn có thể làm mỗi đoạn sạch dù tổng chiều dài không đổi. Song song, các lượt T043/T045/T046 gãy vì
+`GRT-0232`, `ODB-0370`, sai tên hàm Python: đó là lỗi công cụ/script trước khi chèn buffer, không phải phép đo vật lý nào cả.
+
+**Ví dụ bằng số.** `bank2/bank6 din0[11]` trên d: 557,60 + 2 × 179,71 = 917,02 µm. Net `_16400_` dài 1239,02 µm có Cwire 0,193091 pF; nếu
+chia đôi, mỗi nửa khoảng 0,10–0,11 pF, dưới trần 0,2 pF (ước lượng của codexA, chưa gồm via/coupling, chưa kiểm). Cận chiều dài không đổi, tải từng đoạn thì đổi.
+
+**Bài học.** (1) Mỗi khi viết "bất khả thi", ghi kèm giả thiết của cận (bố cục nào, mô hình nào, đại lượng nào) và kiểm xem tiêu chí có đo **đúng
+đại lượng đó** không. (2) Một phản ví dụ (s2: 304 µm) đủ để bác câu phổ quát; trước khi viết đề, thử tìm phản ví dụ trên dữ liệu đã có. (3) Lượt gãy vì
+công cụ ghi là CANNOT-VERIFY hoặc "chưa thử đúng", không cộng vào bằng chứng "không làm được". (4) Gọi tên đúng loại cell trong netlist (flop hay cổng
+tổ hợp) trước khi dựa vào nó để lập luận.
+
+**Câu trả lời phỏng vấn.** "Cận dưới tôi tính chỉ nói đường nối trên bố cục đó dài ít nhất bao nhiêu; tiêu chí lại đo tải từng driver. Nên cận đó loại
+được các cách chỉ dời cell trên bố cục d, nhưng không loại được buffer chia dây hay một bố cục khác."
+
+### L68 — Người làm thêm một luật ngoài đăng ký vào phép dựng: số đo đúng nhưng không còn là phép thử đã đăng ký
+
+- **Phát hiện bởi:** Codex A (rà T048), 2026-11-20. **Loại:** lỗi thực hiện, bắt được ở rà độc lập.
+
+**Hiện tượng.** Đề T048 định nghĩa cụm mức 2 (cell chưa gán có mọi hàng xóm mức 1 thuộc cùng cụm) và cấm thêm luật gán. Script của người làm tự thêm
+điều kiện "có hàng xóm là cell chung thì bỏ", làm K2 có 226 cell thay vì 230. Bên rà dựng lại cụm độc lập từ netlist, ra 230 và chỉ đúng 4 cell thiếu.
+
+**Nguyên nhân.** Luật thêm vào trông "an toàn" (không dời cell dính vào cell chung) nên người làm không coi là thay đổi đề; báo cáo cũng không nêu nó.
+Lỗi không làm sai số đo nào trên DEF đã lưu, chỉ làm DEF đó không còn là K2 theo đề.
+
+**Bài học.** (1) Bên rà phải **dựng lại tập đầu vào** từ dữ liệu gốc theo đúng chữ của đề, không chỉ đo lại trên tập người làm đưa. (2) Một số đo đúng trên
+đối tượng sai không thay được số trên đối tượng đúng: ghi "K2 đã lưu (226 cell)" và "trần 230 cell: chưa kiểm", không gộp. (3) Kết luận dừng vẫn có thể
+đứng nếu có một lập luận không phụ thuộc phần sai (ở đây: 122 liên kết giữ neo ở mọi K nên G2 trượt). (4) Khi viết đề, liệt kê rõ ca biên của luật gán
+(cell chung, cell kề cell chung) để người làm khỏi phải tự quyết.
+
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
 - [ ] Tài nguyên dùng chung: đã liệt kê mọi bên dùng, kể cả stack? (L01)
@@ -3537,6 +3628,8 @@ lại trên đúng dữ liệu cũ (các liên kết đã đo được phải ra
 - [ ] Script gọi API công cụ (Python binding) sắp tiêu một tag: đã chạy khô một bước chỉ-đọc trong cùng image, và đã đọc `dir()` thay vì nhớ tên hàm? (L64)
 - [ ] Script điều phối chạy nền nhiều việc: chờ theo PID, không `wait` trần cạnh `exec > >(tee ...)`? (L65)
 - [ ] Phép đo mới cho một cổng: đã chạy nó trên dữ liệu đã lưu với từng loại đầu mút (cell, chân macro, IO) và đếm ca không xác định trước khi viết đề? (L66)
+- [ ] Sắp viết "bất khả thi": cận đó giả thiết bố cục nào, mô hình nào, đo đại lượng nào; tiêu chí có đo đúng đại lượng đó; đã thử tìm phản ví dụ; lượt gãy vì công cụ có bị tính nhầm thành bằng chứng không? (L67)
+- [ ] Rà một phép dựng (cụm, tập net, manifest): đã tự dựng lại từ dữ liệu gốc theo đúng chữ của đề và so thành viên, không chỉ đo lại tập người làm đưa? (L68)
 - [ ] Một probe gãy giữa chừng: đã ghi rõ phần "chưa kiểm" và không gán 0? Lệnh bao có bước con nào tự chạy lại định tuyến? (L58)
 - [ ] Sắp thử sơ đồ đặt khối mới: đã có phép đo chỉ ra net nào dài, hay vẫn đang đoán? (L56)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
