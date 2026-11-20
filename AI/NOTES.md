@@ -439,3 +439,15 @@
 - Collector bổ sung GPL trảexit2 vì hai tie-cell HI nằm trong macro (_19448_/_19454_). Đã lưu chẩn đoán, không chạy lại, toàn chip stage23 giữnull; hiệu chuẩn250 vẫn khớp. C1/T2 dùng stage29 đầy đủ, không dùng số tập con.
 - Đã ghi reports/m6-l2/soc-T048/b0-gate.json=FAIL, ideal và b0-diagnostics.md; DEF sửa chỉ ở ~/t048-scratch. Chưa B0.4 hiệu chuẩn d29/B0.5/builtin-fallback/B1/prediction/EDA ứng viên/điện/signoff.
 - dry-T048-c1,m1,c1 mỗi tag0 lần;0 full,0 Magic; commit cục bộ bằng danh sách tường minh, không push. Giữ T042-d; quyết định tiếp theo thuộc Claude+Quân.
+
+## 2026-11-20 — T048 Codex B: B4 trên dữ liệu đã có
+
+- Ghi `AI/T048-SANGLOC-BAOCAO.md` (≤200 dòng, kết thúc đúng marker), mục T048 trong EXPERIMENTS và `reports/m6-l2/soc-T048/COMMIT-LIST.txt`.
+- Kết luận FAIL offline B0.3, khớp gate A=FAIL/gate M=SKIPPED trong `/home/quanpham071204/t048-sangloc.log` lúc13:34:33Z.
+  K1/K2 trượt G2=207>50, G3=93/84>25, G4=2779,7225>550µm, C1=1,312171775/1,358866361>1,080, T2=1167/1223>739.
+- Đã đối chiếu JSON nguồn/số học và hash17 đầu vào/40 file manifest B0 trước khi nối NOTES; ba thư mục tag vẫn không có.
+  Không chạy collector lại/Docker/EDA/tag/hook, không đổi luật hoặc config. Chỉ commit cục bộ bốn file B4 tường minh, không push/ghi công AI.
+- Giữ chẩn đoán collector phụ stage23 exit2: hai net tie-cell trong macro; số toàn chip=null/CHƯA KIỂM, không lấy tập con thay toàn tập.
+  Tra cứu phụ AI/_nhom báo không có thư mục; không dùng làm nguồn và không tạo/sửa hồ sơ nhóm.
+- CHƯA KIỂM hiệu chuẩn đầy đủ d29/B0.4/B0.5, cơ chế builtin-fallback, prediction, m1/c1, điện/signoff và rà độc lập T048.
+  Ngân sách cả ba tag0 lần,0 full/0 Magic; giữ T042-d, không báo(e) đạt. Claude+Quân quyết định tiếp theo.

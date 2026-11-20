@@ -1387,3 +1387,23 @@ Tự kiểm chỉ đọc đã xong, không gọi đó là rà độc lập. Clau
 - Đã kiểm hồ sơ lượt chạy và hash nền; chưa RTL test mới/DRT/RCX/STA ký duyệt9 góc/LVS/DRC/Magic/rà độc lập lần2; không báo(e) đạt.
 - Dừng sau2 sàng lọc, cả hai FAIL. Giữ T042-d; không mở full. 0 full/0 Magic/không tag khác/không push; ngân sách2 full+1 Magic còn nguyên.
 - Báo cáo `AI/T047-SANGLOC2-BAOCAO.md`; số gốc/nguồn/hash ở `SoC/reports/m6-l2/soc-T047/`, `evidence-manifest2.json`, `execution-audit2.json`, `step-resources.csv`.
+
+## T048 — hook phân cụm cell theo bank, FAIL offline ở B0.3 (2026-11-20)
+
+- Theo `AI/T048-DE.md` mục 6–7: K1 và K2 đều trượt G2/G3/G4/C1/T2, dừng trước B0.4/B0.5/B1.
+  Runner `/home/quanpham071204/t048-sangloc.log` lúc13:34:33Z: gate A=FAIL, gate M=SKIPPED; không mở m1/c1.
+- Hiệu chuẩn bản sao s2-23 không sửa: ánh xạ/L250/250, N600217/vòng110/p952777,465µm/tổng358310,188µm khớp.
+  Xét22718 cell,518 cell chung; K1 gán169, K2 gán226. Cả122 neo flop của nhóm hai bank là cell chung, không dời; vẫn122 L>600.
+- Trần trên bản sao s2-29: K1 N600207/vòng93/p952779,7225µm/HPWL-d291,312171775/toàn chip1167;
+  K2 207/84/2779,7225µm/1,358866361/1223. Ngưỡng lần lượt≤50/25/550/1,080/739; cả hai FAIL.
+  T2=744−0,5×(217−207)=739. Net vòng toàn chip334/333 so s2-29=288 chỉ báo cáo ở B0; không chấm c1 thật.
+- Nguồn tuyệt đối: `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T048/`:
+  `b0-gate.json`, `ideal-K{1,2}{,-allnet,-gates}.json`, `ideal-context-{d29,s2-29}.json`, hai cluster-map và pre/postflight.
+  B0 đã commit `ef3c5cf`; B4 chỉ tổng hợp bằng chứng, không chạy lại phép đo hay EDA. DEF sửa chỉ ở `/home/quanpham071204/t048-scratch/`.
+- Lỗi collector phụ s2-23 exit2: hai tie-cell HI trong macro; chẩn đoán giữ tại `calibration-s2-23-allnet-diagnosis.json`.
+  N600/vòng toàn chip stage23=null/CHƯA KIỂM, không dùng tập con, không chạy lại; C1/T2 dùng stage29 xác định đầy đủ30035 net.
+- Đã kiểm hồ sơ B0, số học cổng và hash17 đầu vào/40 file manifest trước ghi B4. CHƯA KIỂM hiệu chuẩn đầy đủ d29/sáu baseline,
+  builtin-fallback/binding/dryrun/prediction/m1/c1/các cổng ứng viên/điện/signoff/rà độc lập T048; không báo(e) đạt.
+- `dry-T048-c1`, `soc-T048-m1`, `soc-T048-c1` mỗi tag0 lần;0 full/0 Magic/không tag khác/không push.
+  Giữ T042-d; không thêm hook/K3/nới cổng. Ngân sách2 full+1 Magic còn nguyên; quyết định tiếp theo thuộc Claude+Quân.
+- Báo cáo `AI/T048-SANGLOC-BAOCAO.md`; danh sách bằng chứng nhỏ: `SoC/reports/m6-l2/soc-T048/COMMIT-LIST.txt`.
