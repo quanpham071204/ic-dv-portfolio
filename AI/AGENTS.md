@@ -104,8 +104,11 @@ SoC PicoRV32 + bộ tăng tốc CNN cho hồ sơ thạc sĩ. Đặc tả: `SoC/S
   (không phải của Google) và file `bash` trong đó thiếu quyền thực thi nên
   công cụ shell báo `permission denied`; dùng bản cài chính thức
   (`curl -fsSL https://antigravity.google/cli/install.sh | bash`, vào
-  `~/.local/bin/agy`). Cờ đúng: `agy --model gemini-4-carbon-high -p "..."`
+  `~/.local/bin/agy`). Cờ đúng: `agy --model "$AGY_MODEL" -p "..."`
   (mức tư duy nằm trong tên model; `-p` đặt cuối, ngay trước lời nhắc).
+  Mô hình (2026-11-20): `gemini-4-carbon-high` thuộc gói Ultra, không dùng
+  được trên gói Pro của Quân; `gemini-4-argon-high` đã hết dung lượng/hạn
+  mức; tên mô hình dùng được trên Pro do Quân đặt vào `AGY_MODEL` lúc chạy.
   Chỉ dùng trực tiếp, không qua 9router. Việc giao cho `agy` làm trong một
   worktree git riêng (`git worktree add --detach ~/soc-teleport-G HEAD`).
 - **Phiên bản công cụ trên laptop (WSL), ghi ngày 2026-11-14:** Codex CLI

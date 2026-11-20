@@ -3,11 +3,17 @@
 #   merge -> preflight -> worker phase A (B0 offline + B1 dry run dry-T050 + B2 prediction commit; no screening tag)
 #   -> gate A (b0-gate.json PASS, dry run PASS, prediction.md/gates.json committed unchanged)
 #   -> worker phase QS (soc-T050-QS) -> gate QS -> phase QU (soc-T050-QU) -> gate QU
-#   -> phase QC (soc-T050-QC, clock net6044) -> gate QC
+#   -> phase QC (soc-T050-QC, clock net6044) -> gate QC, only if b0-gate.json says qc=RUN;
+#      qc=SKIPPED-BY-DESIGN (no bank 5 clock baseline) skips QC only, never creates the tag (DE "Sửa đổi lần chạy lại" (a)-(c))
 #   -> worker phase F: B5 model + B6 report (if any gate failed: report-only phase, no further tag; section 6)
+# Rerun 2026-11-20: files left by the first run in $REP (and its AI/T050-BAOCAO.md, AI/T050-RASOAT.md) are moved,
+# never deleted, to $REP/prev-run-1/ and committed locally before the worker starts (DE amendment (f)).
 #   -> independent review by the other Codex account -> commit an explicit file list -> push.
-# Roles (AI/T050-DE.md header and section 12): worker codexA, reviewer codexB. agy is out of quota and agy2
-# hangs, so the only fallback is swapping the two accounts BEFORE the run:  T050_WORKER=codexB bash ...
+# Roles (AI/T050-DE.md header and section 12): worker codexA, reviewer codexB. The agy fallback model comes
+# only from AGY_MODEL (no hard-coded default: gemini-4-carbon-high is Ultra-only and unusable on Quân's Pro plan,
+# argon is out of capacity/quota; Quân names a Pro model at run time). Empty AGY_MODEL = agy fallback disabled.
+# Even when set, this runner never calls agy itself (agy works by hand in its own worktree), so the runner's
+# only automatic fallback is swapping the two accounts BEFORE the run:  T050_WORKER=codexB bash ...
 # Run under nohup:  setsid nohup bash AI/run_t050_sangloc_all.sh >/dev/null 2>&1 &
 # No bare `wait` and no `exec > >(tee ...)` (L65): every agent call runs in the foreground under `timeout`,
 # logging appends to $LOG directly. Screen containers are detached by the worker (setsid, flock, L62); this
@@ -25,6 +31,8 @@ DE=AI/T050-DE.md
 BAOCAO=AI/T050-BAOCAO.md
 RASOAT=AI/T050-RASOAT.md
 LOCKDIR="$HOME/.t050-sangloc.lockdir"
+PREV="$REP/prev-run-1"
+AGY_MODEL=${AGY_MODEL:-}
 TAGS="dry-T050 soc-T050-QS soc-T050-QU soc-T050-QC"
 WORKER=${T050_WORKER:-codexA}
 case "$WORKER" in
@@ -123,7 +131,12 @@ cd "$REPO" || exit 1
 mkdir "$LOCKDIR" 2>/dev/null || { say "ABORT: another T050 runner holds $LOCKDIR"; exit 1; }
 trap 'rmdir "$LOCKDIR" 2>/dev/null' EXIT
 say "=== T050 screening runner start (pid $$); worker=$WORKER reviewer=$REVIEWER"
-[ "$WORKER" = codexA ] || say "roles swapped by T050_WORKER=$WORKER (only fallback left: agy out of quota, agy2 hangs)"
+if [ -z "$AGY_MODEL" ]; then
+  say "agy fallback disabled: no AGY_MODEL"
+else
+  say "agy fallback model AGY_MODEL=$AGY_MODEL (manual only, in its own worktree; this runner does not call agy)"
+fi
+[ "$WORKER" = codexA ] || say "roles swapped by T050_WORKER=$WORKER"
 
 # --- 0. preflight (nothing is launched before all of these pass) ---
 [ "$(git rev-parse --abbrev-ref HEAD)" = "$BR" ] || die "wrong branch"
@@ -132,6 +145,7 @@ git fetch -q origin "$BR" && git merge -q --no-edit FETCH_HEAD >>"$LOG" 2>&1 || 
 grep -q '^## 6. Cổng dừng cứng' "$DE" || die "$DE missing or without section 6"
 grep -q 'soc-T050-QC' "$DE" || die "$DE does not register soc-T050-QC"
 grep -q 'timeout 40m' "$DE" || die "$DE does not register the 40 min tag limit"
+grep -q '^## Sửa đổi lần chạy lại 2026-11-20' "$DE" || die "$DE lacks the rerun amendment section"
 [ -z "$(docker ps -q)" ] || die "containers running; machine must be idle"
 flock -n "$HOME/.openlane.lock" true || die "$HOME/.openlane.lock is held by another flow"
 for f in "$ODB42" "$DEF42" "$SPEF52" "$VIOL"; do [ -s "$f" ] || die "missing $f"; done
@@ -140,8 +154,42 @@ for f in "$ODB42" "$DEF42" "$SPEF52" "$VIOL"; do [ -s "$f" ] || die "missing $f"
 [ "$(sha "$SPEF52")" = "$SHA_SPEF52" ] || die "SPEF max d52 hash differs (CANNOT-VERIFY, section 4 B0.1)"
 [ "$(sha "$VIOL")" = "$SHA_VIOL" ] || die "violations d hash differs (CANNOT-VERIFY, section 4 B0.1)"
 say "preflight: four registered input hashes match"
+
+# --- 0b. archive the first run (move, never delete) so the rerun starts from a clean T050 state ---
+# Anything already in $REP (except prev-run-*) and the first run's report/review go to $PREV, one local commit.
+archive_first_run() {
+  local src=() f dst moved=()
+  if [ -d "$REP" ]; then
+    while IFS= read -r -d '' f; do src+=("$f"); done < <(find "$REP" -mindepth 1 -maxdepth 1 ! -name 'prev-run-*' -print0 | sort -z)
+  fi
+  for f in "$BAOCAO" "$RASOAT"; do [ -e "$f" ] && src+=("$f"); done
+  [ "${#src[@]}" -gt 0 ] || { say "archive: nothing from a previous run in $REP; nothing moved"; return 0; }
+  if [ -e "$PREV" ] && [ -n "$(ls -A "$PREV" 2>/dev/null)" ]; then
+    die "$PREV already holds files and $REP has new ones (${src[*]}); refusing to overwrite; needs Claude/Quân"
+  fi
+  mkdir -p "$PREV"
+  for f in "${src[@]}"; do
+    dst="$PREV/$(basename "$f")"
+    [ ! -e "$dst" ] || die "archive target $dst exists"
+    if git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then
+      git mv -- "$f" "$dst" >>"$LOG" 2>&1 || die "git mv $f failed"
+    else
+      mv -- "$f" "$dst" || die "mv $f failed"
+      git add -- "$dst" >>"$LOG" 2>&1 || die "git add $dst failed"
+    fi
+    moved+=("$f")
+  done
+  say "archive: moved to $PREV: ${moved[*]}"
+  if ! git diff --cached --quiet; then
+    git diff --cached --name-only | grep -qvE "^($REP/|AI/T050-(BAOCAO|RASOAT)\.md$)" && die "archive staged a path outside $REP or the T050 report/review"
+    git commit -q -m "T050: move first run B0 files, report and review to soc-T050/prev-run-1 before rerun" >>"$LOG" 2>&1 \
+      || die "archive commit failed"
+    say "archive committed locally: $(git rev-parse --short HEAD)"
+  fi
+}
+archive_first_run
 for t in $TAGS; do [ ! -e "$RUNS/$t" ] || die "tag $t already used ($RUNS/$t exists); needs Claude/Quân"; done
-for f in "$BAOCAO" "$RASOAT" "$REP/prediction.md" "$REP/gates.json" "$REP/b0-gate.json"; do
+for f in "$BAOCAO" "$RASOAT" "$REP/prediction.md" "$REP/gates.json" "$REP/b0-gate.json" "$REP/QS" "$REP/QU" "$REP/QC"; do
   [ ! -e "$f" ] || die "$f already exists; this runner must start from a clean T050 state"
 done
 command -v "$WORKER" >/dev/null || die "$WORKER wrapper missing"
@@ -149,10 +197,10 @@ command -v "$REVIEWER" >/dev/null || say "warning: $REVIEWER wrapper missing; re
 mkdir -p "$REP" "$HOME/t050-scratch"
 free -g | sed -n 1,3p >>"$LOG"
 
-COMMON="Thư mục làm việc: $REPO (dùng đường dẫn tuyệt đối). Đọc $REPO/AI/AGENTS.md và $REPO/$DE (toàn bộ). Bạn là NGƯỜI LÀM ($WORKER). Tuân thủ mọi điều cấm mục 3 (không sửa RTL/SPEC/SDC/Liberty/picorv32.v, không ghi vào runs/soc-25mhz-T042-d hay runtime/ cũ, ECO chỉ trên bản sao d42 trong thư mục tag mới, không cha07, không dont_touch cả driver lẫn tải). Không sửa $REPO/AI/run_t050_sangloc_all.sh. Mỗi tag một lần, kiểm chưa tồn tại trước khi chạy; mỗi container chạy qua $REPO/$OLS/run_t050_tag.sh với timeout 40m, setsid, flock ~/.openlane.lock, nhãn t050.screen; ghi started.json TRƯỚC khi container chạy và finished.json sau (mục 4). Gãy công cụ thì chẩn đoán và ghi lại, không chạy lại, không mở tag cứu. Commit cục bộ theo danh sách file tường minh, không dòng ghi công AI, không push. Tiếng Việt cho báo cáo, tiếng Anh cho code; nêu riêng đã kiểm và chưa kiểm; không báo đạt khi chưa chạy; số không đo được là null + CHƯA KIỂM, không bao giờ 0."
+COMMON="Thư mục làm việc: $REPO (dùng đường dẫn tuyệt đối). Đọc $REPO/AI/AGENTS.md và $REPO/$DE (toàn bộ; mục "Sửa đổi lần chạy lại 2026-11-20" thắng chỗ khác). Bạn là NGƯỜI LÀM ($WORKER). Dữ liệu lượt đầu nằm ở $REPO/$PREV/ (chỉ đọc, không sửa, không dùng làm kết quả lượt này). Tuân thủ mọi điều cấm mục 3 (không sửa RTL/SPEC/SDC/Liberty/picorv32.v, không ghi vào runs/soc-25mhz-T042-d hay runtime/ cũ, ECO chỉ trên bản sao d42 trong thư mục tag mới, không cha07, không dont_touch cả driver lẫn tải). Không sửa $REPO/AI/run_t050_sangloc_all.sh. Mỗi tag một lần, kiểm chưa tồn tại trước khi chạy; mỗi container chạy qua $REPO/$OLS/run_t050_tag.sh với timeout 40m, setsid, flock ~/.openlane.lock, nhãn t050.screen; ghi started.json TRƯỚC khi container chạy và finished.json sau (mục 4). Gãy công cụ thì chẩn đoán và ghi lại, không chạy lại, không mở tag cứu. Commit cục bộ theo danh sách file tường minh, không dòng ghi công AI, không push. Tiếng Việt cho báo cáo, tiếng Anh cho code; nêu riêng đã kiểm và chưa kiểm; không báo đạt khi chưa chạy; số không đo được là null + CHƯA KIỂM, không bao giờ 0."
 
 # --- 1. worker phase A: B0 + B1 (dry-T050) + B2 only; no screening tag ---
-PA="$COMMON Lượt này CHỈ làm B0 (mục 4, B0.1–B0.7), B1 (chạy khô đọc-chỉ, tag dry-T050, một lần) và B2. Ghi $REPO/$REP/preflight-b0.json, $REPO/$REP/manifest-324.json, $REPO/$REP/dryrun-t050.json và $REPO/$REP/b0-gate.json đúng schema B0.7. Viết $REPO/$OLS/run_t050_tag.sh (chưa chạy tag sàng lọc nào). Nếu B0 và B1 PASS: viết $REPO/$REP/prediction.md (mẫu mục 9) và $REPO/$REP/gates.json (ngưỡng mục 5–6, gồm H9 ≤ 60/≤ 60), rồi commit cục bộ các file này TRƯỚC bất kỳ started nào. KHÔNG chạy soc-T050-QS, soc-T050-QU hay soc-T050-QC ở lượt này (runner sẽ kiểm rồi gọi lượt sau). Nếu B0/B1 không PASS: ghi lý do vào b0-gate.json và dừng; không viết prediction."
+PA="$COMMON Lượt này CHỈ làm B0 (mục 4, B0.1–B0.7), B1 (chạy khô đọc-chỉ, tag dry-T050, một lần) và B2. Đầu phiên ghi hạn mức tuần (/status) vào preflight-b0.json khóa quota_week_start; dưới mức an toàn thì dừng ở ranh giới B. Ghi $REPO/$REP/preflight-b0.json, $REPO/$REP/manifest-324.json, $REPO/$REP/dryrun-t050.json và $REPO/$REP/b0-gate.json đúng schema B0.7 cộng hai trường qc (RUN hoặc SKIPPED-BY-DESIGN) và clock_bank5 (Sửa đổi (a)). Thiếu số clock bank 5 chỉ làm qc=SKIPPED-BY-DESIGN (CHƯA KIỂM), không chặn B0.7/B1; không mở tag hay chạy STA mới để lấy nền clock (Sửa đổi (c)). Ghi sha256 cũ/mới so với $REPO/$PREV/ (Sửa đổi (f)). Viết $REPO/$OLS/run_t050_tag.sh (chưa chạy tag sàng lọc nào). Nếu B0 và B1 PASS: viết $REPO/$REP/prediction.md (mẫu mục 9) và $REPO/$REP/gates.json (ngưỡng mục 5–6, gồm H9 ≤ 60/≤ 60), (gates.json luôn có khóa QC: ngưỡng QC nếu qc=RUN, hoặc {status: SKIPPED-BY-DESIGN}), rồi commit cục bộ các file này TRƯỚC bất kỳ started nào. KHÔNG chạy soc-T050-QS, soc-T050-QU hay soc-T050-QC ở lượt này (runner sẽ kiểm rồi gọi lượt sau). Nếu B0/B1 không PASS: ghi lý do vào b0-gate.json và dừng; không viết prediction."
 say "phase A $WORKER (B0+B1+B2) start (xhigh)"
 run_agent "$WORKER" 5h xhigh "$HOME/t050-$WORKER-A.out" "$PA"
 clean_pycache
@@ -162,6 +210,7 @@ no_later_tags dry-T050
 
 # --- gate A: decided from files, not from what the agent says ---
 gateA=FAIL
+QC_MODE=UNKNOWN
 PRED_SHA=""; GATES_SHA=""; PRED_TIME=""
 if [ ! -s "$REP/b0-gate.json" ]; then
   say "gate A: $REP/b0-gate.json missing"
@@ -176,6 +225,11 @@ if g.get('dryrun') != 'PASS':
     reasons.append('dryrun=%r' % g.get('dryrun'))
 if g.get('hashes_ok') is not True:
     reasons.append('hashes_ok=%r' % g.get('hashes_ok'))
+# Rerun amendment (a): missing bank 5 clock data only skips QC; the field itself is mandatory.
+if g.get('qc') not in ('RUN', 'SKIPPED-BY-DESIGN'):
+    reasons.append('qc=%r (must be RUN or SKIPPED-BY-DESIGN)' % g.get('qc'))
+if 'clock_bank5' not in g:
+    reasons.append('clock_bank5 missing')
 try:
     gates = json.dumps(json.load(open(sys.argv[2])))
     for key in ('H7', 'H9', 'QC'):
@@ -187,6 +241,8 @@ print(('PASS' if not reasons else 'FAIL') + ' ' + '; '.join(reasons))
 PY
 )
   say "gate A (files): $verdict"
+  QC_MODE=$(python3 -c 'import json,sys; q=json.load(open(sys.argv[1])).get("qc"); print(q if q in ("RUN","SKIPPED-BY-DESIGN") else "UNKNOWN")' "$REP/b0-gate.json" 2>>"$LOG" || echo UNKNOWN)
+  say "gate A: qc=$QC_MODE (from b0-gate.json)"
   pred_commit=$(git log -1 --format=%H -- "$REP/prediction.md")
   gates_commit=$(git log -1 --format=%H -- "$REP/gates.json")
   if [ "${verdict%% *}" != PASS ]; then
@@ -201,6 +257,7 @@ PY
     PRED_SHA=$(sha "$REP/prediction.md"); GATES_SHA=$(sha "$REP/gates.json")
     PRED_TIME=$(git show -s --format=%cI "$pred_commit")
     gateA=PASS
+    [ "$QC_MODE" = RUN ] || say "QC SKIPPED-BY-DESIGN (CHƯA KIỂM): no bank 5 clock baseline; QC will not run, soc-T050-QC must not be created; 4 clock nets = UNKNOWN in B5 (DE amendment (a))"
     say "gate A PASS; prediction commit $pred_commit at $PRED_TIME; prediction.md $PRED_SHA; gates.json $GATES_SHA"
   fi
 fi
@@ -211,6 +268,12 @@ prev=$gateA
 for X in QS QU QC; do
   tag="soc-T050-$X"
   [ "$prev" = PASS ] || break
+  if [ "$X" = QC ] && [ "$QC_MODE" != RUN ]; then
+    gateQC=SKIPPED-BY-DESIGN
+    [ ! -e "$RUNS/$tag" ] || die "$tag exists although QC is SKIPPED-BY-DESIGN"
+    say "phase QC SKIPPED-BY-DESIGN (CHƯA KIỂM, not PASS, not FAIL): qc=$QC_MODE in b0-gate.json; tag $tag not created"
+    break
+  fi
   case $X in
     QS) what="B3 (Q-stub, bank7/dout0[7])" ;;
     QU) what="B4 (Q-U, _16400_; Q-stub đã PASS)" ;;
@@ -233,11 +296,18 @@ done
 # --- 3. worker phase F: B5 + B6 if all three screens passed, otherwise report only (section 6) ---
 [ -z "$(docker ps -q)" ] || die "a container is running before the final phase"
 if [ "$gateQC" = PASS ]; then
-  PF="$COMMON QS, QU và QC đã PASS (runner đã kiểm $REPO/$REP/{QS,QU,QC}/verdict.json). Lượt này làm B5 (offline, không tag, không docker): mô hình hiệu chuẩn phủ 324 net, ghi $REPO/$REP/model-324.json đúng schema B5 (residual slew/cap, unknown, H7, H9); rồi B6: viết $REPO/$BAOCAO (mục 10, so phần dư với 60/60 và 326/259; dòng cuối đúng 'T050-BAOCAO: DONE'), mục T050 trong EXPERIMENTS.md, AI/NOTES.md, $REPO/$REP/COMMIT-LIST.txt. Quyết định mở full là của Claude + Quân: không viết 'đạt (e)' hay 'nên mở full' như kết luận. KHÔNG tag nào, KHÔNG flow đầy đủ, KHÔNG Magic."
+  QCNOTE="QS, QU và QC đã PASS (runner đã kiểm $REPO/$REP/{QS,QU,QC}/verdict.json)."
+elif [ "$gateQC" = SKIPPED-BY-DESIGN ] && [ "$gateQS" = PASS ] && [ "$gateQU" = PASS ]; then
+  QCNOTE="QS và QU đã PASS (runner đã kiểm $REPO/$REP/{QS,QU}/verdict.json); QC = SKIPPED-BY-DESIGN (CHƯA KIỂM, không có nền clock bank 5). Theo Sửa đổi (a)/(b): ghi nhóm clock chưa có mẫu đo, 4 net clock = UNKNOWN; H7/H9 tính với vi phạm clock là phần dư chưa xử lý (cộng ít nhất 4 cap + 1 slew, đếm lại từ manifest); không bỏ vế UNKNOWN của H7; báo riêng phần dư dữ liệu/macro và phần dư clock."
+else
+  QCNOTE=""
+fi
+if [ -n "$QCNOTE" ]; then
+  PF="$COMMON $QCNOTE Lượt này làm B5 (offline, không tag, không docker): mô hình hiệu chuẩn phủ 324 net, ghi $REPO/$REP/model-324.json đúng schema B5 (residual slew/cap, unknown, H7, H9); rồi B6: viết $REPO/$BAOCAO (mục 10, so phần dư với 60/60 và 326/259; dòng cuối đúng 'T050-BAOCAO: DONE'), mục T050 trong EXPERIMENTS.md, AI/NOTES.md, $REPO/$REP/COMMIT-LIST.txt. Quyết định mở full là của Claude + Quân: không viết 'đạt (e)' hay 'nên mở full' như kết luận. KHÔNG tag nào, KHÔNG flow đầy đủ, KHÔNG Magic."
   say "phase F $WORKER (B5 + report) start (xhigh)"
   run_agent "$WORKER" 4h xhigh "$HOME/t050-$WORKER-F.out" "$PF"
 else
-  say "gateA=$gateA gateQS=$gateQS gateQU=$gateQU gateQC=$gateQC: no further tag, no B5 (section 6); report-only phase"
+  say "gateA=$gateA gateQS=$gateQS gateQU=$gateQU gateQC=$gateQC qc=$QC_MODE: no further tag, no B5 (section 6); report-only phase"
   PR0="$COMMON Runner dừng chuỗi theo mục 6: gate A=$gateA, QS=$gateQS, QU=$gateQU, QC=$gateQC (lý do trong $LOG). CHỈ làm B6 trên dữ liệu đã có: viết $REPO/$BAOCAO (mục 10; kết luận FAIL hoặc CANNOT-VERIFY theo mục 6–8, nêu cổng nào trượt bằng số và file nguồn; phần chưa đo ghi CHƯA KIỂM; ghi rõ chốt T042-d, 10(e) chưa đạt 351/284), mục T050 trong EXPERIMENTS.md, AI/NOTES.md, $REPO/$REP/COMMIT-LIST.txt; dòng cuối báo cáo đúng 'T050-BAOCAO: DONE'. KHÔNG chạy docker, KHÔNG tag nào, KHÔNG làm B5, KHÔNG viết thêm mẫu."
   run_agent "$WORKER" 2h high "$HOME/t050-$WORKER-R.out" "$PR0"
   for t in soc-T050-QS soc-T050-QU soc-T050-QC; do
@@ -248,6 +318,7 @@ else
     esac
     [ "$allowed" = PASS ] || [ ! -e "$RUNS/$t" ] || say "VIOLATION: $RUNS/$t exists although its gate failed"
   done
+  [ "$QC_MODE" = RUN ] || [ ! -e "$RUNS/soc-T050-QC" ] || say "VIOLATION: $RUNS/soc-T050-QC exists although QC is SKIPPED-BY-DESIGN"
 fi
 clean_pycache
 wait_screens 60
@@ -266,17 +337,17 @@ if [ -s "$REP/model-324.json" ]; then
   say "model-324.json (as written by the worker, not verified): $(python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); print({k: m.get(k) for k in ("residual","unknown","H7","H9")})' "$REP/model-324.json" 2>&1)"
 fi
 
-# --- 4. independent review by the other account (no third reviewer: agy out of quota, agy2 hangs) ---
+# --- 4. independent review by the other account (no third reviewer wired in; agy only by hand with AGY_MODEL) ---
 review_ok() { tail -n 1 "$RASOAT" 2>/dev/null | grep -qxE 'T050-REVIEW: (PASS|FAIL|CANNOT-VERIFY)'; }
 reviewer=none
 if [ -f "$BAOCAO" ] && command -v "$REVIEWER" >/dev/null; then
-  PR="Thư mục làm việc: $REPO (dùng đường dẫn tuyệt đối). Đọc $REPO/AI/AGENTS.md, $REPO/$DE (đặc biệt mục 4–8 và 11), báo cáo $REPO/$BAOCAO, thư mục $REPO/$REP/ và log $LOG. Bạn là NGƯỜI RÀ ĐỘC LẬP ($REVIEWER; người làm là $WORKER). Chỉ đọc: KHÔNG chạy docker/openlane/magic, KHÔNG sửa file nào ngoài $REPO/$RASOAT, KHÔNG git commit/push. Tự viết Python chỉ đọc riêng (không import eco_t050.py, collect_t050.py, dryrun_t050.py hay script nào của người làm) để làm đủ 5 việc của mục 11: hợp lệ lượt (mỗi tag một lần, ≤ 40 phút, dự đoán commit trước started, QU chỉ sau QS PASS, QC chỉ sau QU PASS, hash d42 khớp); tự parse report 9 góc QS/QU/QC và tính lại vi phạm mới, WNS, antenna/DRC/disconnected, cặp clock UNKNOWN; tính lại cap/slew/dây ba net mẫu; nếu có B5: tái hiện 351/284, phủ 324 net, UNKNOWN, phần dư và H7/H9 (≤ 60/≤ 60); không có 0 thay cho chưa đo. Tiếng Việt; nêu sai lệch (số, file:dòng), lỗi chặn, chưa kiểm. Dòng CUỐI CÙNG đúng một trong: T050-REVIEW: PASS, T050-REVIEW: FAIL, T050-REVIEW: CANNOT-VERIFY."
+  PR="Thư mục làm việc: $REPO (dùng đường dẫn tuyệt đối). Đọc $REPO/AI/AGENTS.md, $REPO/$DE (đặc biệt mục 4–8 và 11), báo cáo $REPO/$BAOCAO, thư mục $REPO/$REP/ và log $LOG. Bạn là NGƯỜI RÀ ĐỘC LẬP ($REVIEWER; người làm là $WORKER). Chỉ đọc: KHÔNG chạy docker/openlane/magic, KHÔNG sửa file nào ngoài $REPO/$RASOAT, KHÔNG git commit/push. Tự viết Python chỉ đọc riêng (không import eco_t050.py, collect_t050.py, dryrun_t050.py hay script nào của người làm) để làm đủ 5 việc của mục 11: hợp lệ lượt (mỗi tag một lần, ≤ 40 phút, dự đoán commit trước started, QU chỉ sau QS PASS, QC chỉ sau QU PASS và chỉ khi qc=RUN, QC SKIPPED-BY-DESIGN thì không có tag soc-T050-QC, hash d42 khớp); kiểm mục "Sửa đổi lần chạy lại 2026-11-20" áp đúng như viết và không ngưỡng H1–H9/mục 5 nào bị đổi; tự parse report 9 góc QS/QU/QC và tính lại vi phạm mới, WNS, antenna/DRC/disconnected, cặp clock UNKNOWN; tính lại cap/slew/dây ba net mẫu; nếu có B5: tái hiện 351/284, phủ 324 net, UNKNOWN, phần dư và H7/H9 (≤ 60/≤ 60); không có 0 thay cho chưa đo. Tiếng Việt; nêu sai lệch (số, file:dòng), lỗi chặn, chưa kiểm. Dòng CUỐI CÙNG đúng một trong: T050-REVIEW: PASS, T050-REVIEW: FAIL, T050-REVIEW: CANNOT-VERIFY."
   say "review $REVIEWER start"
   run_agent "$REVIEWER" 3h xhigh "$HOME/t050-$REVIEWER-review.out" "$PR"
   if review_ok; then
     reviewer=$REVIEWER
   else
-    say "$REVIEWER gave no verdict line; no third reviewer available (agy out of quota, agy2 hangs); leave for Claude/Quân"
+    say "$REVIEWER gave no verdict line; no third reviewer wired in (agy: ${AGY_MODEL:-disabled, no AGY_MODEL}, manual only); leave for Claude/Quân"
     [ -f "$RASOAT" ] && mv "$RASOAT" "$HOME/t050-rasoat-$REVIEWER-partial-$(date +%s).md"
   fi
 else
@@ -331,5 +402,5 @@ if [ -n "$(git log "origin/$BR..HEAD" --oneline)" ]; then
   fi
   say "pushed $(git rev-parse --short HEAD)"
 fi
-say "done (routing only, no verdict on 10(e)): gateA=$gateA QS=$gateQS QU=$gateQU QC=$gateQC worker=$WORKER reviewer=$reviewer; Claude reads $BAOCAO and $RASOAT"
+say "done (routing only, no verdict on 10(e)): gateA=$gateA QS=$gateQS QU=$gateQU QC=$gateQC qc=$QC_MODE worker=$WORKER reviewer=$reviewer; Claude reads $BAOCAO and $RASOAT"
 exit 0
