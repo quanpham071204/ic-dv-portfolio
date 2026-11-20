@@ -337,3 +337,44 @@
 - Commit chuẩn bị cục bộ trước mọi started; không push/ghi công/runtime/ODB/log lớn. Chưa chạy EDA; sẽ ghi kết quả tiền kiểm/điểm dừng thật vào T045-BAOCAO.
 
 - Kết quả thật tiếp theo: commit e347107; docker ps exit0 trống, free-g available23GiB/swap used0GiB; gọi runner --launch đúng một lần exit1 tại authorization trước setsid/container. Không started/PID/raw run;0ECO tiêu/0full. Dừng, không retry/gỡ thêm blocker. Báo cáo mục8 chấm đủ16hàng CHƯA KIỂM, tách đã/chưa kiểm; committer<started thật chưa kiểm.
+
+## 2026-11-20 — T046 HỌP vòng 2, codexA
+
+- Đọc ba bài codexB/agy/agy2; ghi `AI/T046-HOP2-codexA.md`, dưới 60 dòng, kết thúc `HOP2-DONE`. Chỉ đọc nguồn và tính Python nhỏ trong RAM; không EDA/công cụ nặng, không commit/push.
+- Đối chiếu thô xác nhận nhóm ngắn/dài 54/296 slew, 287/351 chân có metadata max_transition để so, 233 cap cell chuẩn dưới native limit; phản biện miễn rộng/NLDM, tọa độ D3 và dự báo. Truy vấn connectivity.json thiếu được thay bằng pins/route trong geometry JSON. Chưa kiểm ECO/RCX/STA/signoff mới; khuyến nghị chốt d với (e) chưa đạt, nếu đuổi chọn PA1 codexB và thử đúng một net trước.
+
+## 2026-11-20 — T046 họp vòng 2, codexB
+
+- Đọc đề Vòng 2 và ba ý kiến codexA/agy/agy2; ghi `AI/T046-HOP2-codexB.md`, dưới 60 dòng, kết thúc `HOP2-DONE`.
+- Python chuẩn chỉ đọc CSV/JSON: xác nhận 2.664 bộ/620 chân/324 net; sửa nhóm slew dài/ngắn 296/54 và phép tính dự báo của agy thành 30–75; đối chiếu Liberty chỉ có max_transition cho 287/351 chân, thiếu 64 chân SRAM trong bản trích.
+- Chọn PA1 codexA làm hướng nghiên cứu có điều kiện; khuyến nghị giữ T042-d, (e) chưa đạt, chưa có căn cứ nhận ngoại lệ mới. Chưa thử ECO/binding/route/RCX/STA hoặc xác minh miền bảng NLDM.
+- Lỗi đọc ban đầu: tìm connectivity.json nhầm dưới baseline T043; đã tìm đúng `soc-T042/attempt-d/connectivity.json`, không sửa dữ liệu. Không EDA/Docker/Magic/STA, không công cụ nặng, không commit/push.
+
+
+## 2026-11-20 — T046 thử từng net trên d42, dừng lỗi API
+
+- Giữ prediction đăng ký 03:19:54Z, SHA adec977a…b2da4 trước EDA; băm d42
+  khớp 0ff64527…e64cd4; đối chiếu CSV D3 đúng chân/site/hướng, 14,965 µm,
+  không dùng cha07.
+- Chạy đúng 1 lượt/Q: Q1 soc-T046-N1 và Q2 soc-T046-N2, mỗi lượt đọc lại d42;
+  flock/một container/network none/pull never/RAM 8 GiB/nguồn ro/image ghim.
+  Docker events 2 start/2 die, max active 1; cả hai exit 1, đã dừng/no OOM,
+  8/8 input hash nguyên mỗi lượt; không retry/commit/push.
+- Q1 gãy trước mutation: report_units không hỗ trợ redirect (STA-0564);
+  evalTclString không raise, rồi thiếu dbWireDecoder.getPoint_ext. Snapshot
+  source Q1; sửa API/hasattr/Tcl catch riêng trước lượt Q2 duy nhất,
+  không đổi prediction.
+- Q2 đo nền _16400_: HPWL 483,370 µm, dây 1239,020 µm (25 via), 12 tải Bắc
+  (1 chức năng + 11 diode)/0 tải Nam, driver Nam; Cwire max 0,193090796 pF,
+  Ctotal SS 0,206292801 pF, slew max rise/fall 0,990262539/0,621541207 ns.
+  Dừng tại dbBlock.getDb thiếu trước tìm site/chèn buf/GRT; header Tech có
+  getDB, chỉ chẩn đoán tĩnh, không chạy lại.
+- Báo cáo AI/T046-THU1NET-BAOCAO.md: 14 hàng CHƯA KIỂM; lỗi harness không
+  bác bỏ giả thuyết vật lý. Chưa buffer/guide/cap-slew sau cắt/RCX mới/
+  DRT-pin access/signoff, không nâng (e) hoặc mở ECO. Bài học cho Claude:
+  tên API C++/unit test chưa đủ chứng minh binding thật, Tcl error không
+  mặc nhiên dừng Python.
+- Bằng chứng/source-used/hash/lifecycle tại reports/m6-l2/soc-T046; giữ
+  đầu vào/run/runtime cũ. Rà độc lập ở AI/T046-THU1NET-RASOAT.md;
+  THU1NET-REVIEW: CANNOT-VERIFY; báo cáo khớp bằng chứng, cơ chế chưa đo.
+  Chờ Claude + Quân quyết định cuối.
