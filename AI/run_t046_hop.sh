@@ -21,7 +21,7 @@ run(){ # name round
 }
 for r in 1 2; do
   echo "$(ts) round $r start"
-  for n in codexA codexB agy agy2; do run "$n" "$r" & done; wait
+  pids=(); for n in codexA codexB agy agy2; do run "$n" "$r" & pids+=($!); done; wait "${pids[@]}"
   ls AI/T046-HOP*-*.md 2>/dev/null
 done
 git add AI/T046-HOP-*.md AI/T046-HOP2-*.md 2>/dev/null
