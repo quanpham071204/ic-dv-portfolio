@@ -394,3 +394,18 @@
 - Chọn sơ đồ đối mặt từng cặp của agy làm ứng viên sàng lọc có điều kiện; giữ hướng hai hành lang phục vụ bank và stub sát dout0. Chặn giả định ép100% repeater, miễn lỗi mới và sàng lọc tới bước36 vượt phạm vi miễn ngân sách.
 - Đính chính nhận xét sơ bộ trong chat về 8 net có thể đếm trùng: chưa đủ chứng cứ, đã rút và không đưa kết luận đó vào báo cáo. Một số đường dẫn dữ liệu agy2 nêu không có; đã dùng baseline T043 thực.
 - Chưa kiểm binding/schema obstruction, EDA/RCX/STA/signoff hoặc chức năng mới. Không công cụ nặng, không commit/push; không sửa thiết kế/SPEC hoặc bản họp của người khác.
+
+
+## 2026-11-20 — T047 Phần B, Codex B: dừng B0, CANNOT-VERIFY
+
+- Đọc đề và chạy khô đúng image/PDK ghim; xác nhận cơ chế FP_OBSTRUCTIONS, thứ tự GPL23/nguồn25/GRT34/repair36.
+  Hai JsonHeader nháp s1/s2 exit 0, cấu hình đúng bố cục thuần; chưa tiêu tag sàng lọc.
+- Script DEF/LEF thuần Python khớp 1926/1926 chân d42, 51/51 macro-geometry; neo d23/d36 ánh xạ đủ 250/250.
+  Lỗi đầu: regex END một dấu cách không nhận LEF SRAM bốn dấu cách; sửa B0 và tự kiểm lại, giữ stderr.
+  Audit cảnh báo từng đọc nhầm warning.log; dùng stdout đã lưu, không chạy lại Docker.
+- B0.6 bị chặn bởi định nghĩa terminal: tâm bbox nằm trong macro ở 196/250 liên kết (329 lượt chân),
+  nhưng đường đi bị cấm xuyên phần trong macro. Giữ L/N600/vòng/p95 null; không tự thêm cạnh thoát/chiếu điểm.
+- Báo cáo `AI/T047-SANGLOC-BAOCAO.md` kết luận s1/s2 CANNOT-VERIFY, tách Đã kiểm/Chưa kiểm;
+  B1/B2/B3 chưa vào, 0 lần/tag soc-T047-s1/s2, 0 full, 0 Magic, không push. T042-d giữ nguyên.
+  Đề xuất Claude + Quân đăng ký quy tắc proxy bằng đề riêng rồi hiệu chuẩn lại. Chưa kiểm vật lý/điện ứng viên.
+- Sự cố đồng thời: runner được gọi hai lần cùng đề; phiên PID12505 tự dừng runner PID12455, để lại artifact chẩn đoán. Phiên hiện tại chỉ commit file sở hữu; giữ b0 của phiên kia ngoài index, không điều khiển tiến trình đó. Không có container chồng nhau trong event đã thu.

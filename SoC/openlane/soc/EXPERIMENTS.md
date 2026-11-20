@@ -1357,3 +1357,19 @@ Tự kiểm chỉ đọc đã xong, không gọi đó là rà độc lập. Clau
 - Dự báo max/SS180–340 slew/180–310 cap: ngay cận dưới cũng chưa <150; chủ yếu mua thông tin, chưa biết hội tụ.
 - Supervisor setsid/PID/start-time; guardian giữ cùng fd flock tới cleanup owner;
   host regression không chứng minh Docker/container thật. Báo cáo `AI/T045-BAOCAO.md`.
+
+
+## T047 — sàng lọc cấu hình thuần s1/s2, dừng tại B0 (2026-11-20)
+
+- Cấu hình mới chỉ đổi bố cục được cho phép; flow SoCT040 và mọi núm điện giữ nguyên d.
+- Đã chạy khô trong image/PDK ghim; FP_OBSTRUCTIONS là blockage đặt cell trước initialize_floorplan.
+  Hai tag `dry-T047-s1`, `dry-T047-s2` mỗi tag một lần, chỉ tới Yosys.JsonHeader, exit 0; giữ thư mục nháp.
+- Parser DEF/LEF thuần Python tự kiểm d42: 1926/1926 bbox chân, đủ N/FS/FN/S; 51/51 mục macro-geometry khớp.
+  Trên d23/d36, ánh xạ chức năng/hướng/parity đủ 250/250. Lỗi regex khoảng trắng LEF lần đầu đã sửa trong B0, giữ stderr.
+- Điểm chặn: đề dùng tâm bbox chân nhưng cấm mọi phần trong macro. Có 329 lượt terminal (327 chân),
+  làm 196/250 liên kết không có đường hợp lệ; L/N600/vòng/p95 toàn tập là null. Không tự thêm quy tắc thoát macro.
+  Nền d23 HPWL 1523135,4235 µm; clock MST k=10 là 49890,923 µm; straddle 100. Không dùng tập con 54 liên kết để chấm 250.
+- s1/s2 đều CANNOT-VERIFY; B1 chưa đăng ký dự đoán, B2/B3 chưa vào. `soc-T047-s1/s2` chưa dùng (0 lần/tag),
+  0 flow đầy đủ, 0 Magic, không push; hash 8 file nền không đổi. Đề xuất đề riêng sửa định nghĩa/hiệu chuẩn proxy trước khi mở lượt mới.
+- Bằng chứng: `SoC/reports/m6-l2/soc-T047/`; báo cáo đầy đủ `AI/T047-SANGLOC-BAOCAO.md`.
+  Chưa kiểm placement/PDN/route/signoff ứng viên, không kết luận bố cục FAIL vật lý hoặc (e) đạt.
