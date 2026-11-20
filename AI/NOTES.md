@@ -428,3 +428,14 @@
 - Chọn bố cục s2: ở bố cục d, 122 liên kết flop → `din0` bank k và k+4 bị thân bank k+4 chắn giữa hai chân cố định, dời cell không bỏ được (cận dưới `din0[11]` 917 µm).
 - Cơ chế chính: bước có sẵn `Odb.ManualGlobalPlacement` (`MANUAL_GLOBAL_PLACEMENTS`), dời lên ngay sau GPL; dự phòng bước ODB tự viết. Thứ tự: trần lý thuyết offline → chạy khô → m1 một cụm → c1. Cổng chống chuyển lỗi trên mọi net; dây ≤ 1,08 × d và ≤ 1,015 × s2.
 - Sổ tay: thêm kết quả sàng lọc T047 lần 2 và mục T048; `make spec-check` qua.
+
+## 2026-11-20 — T048 Codex B: B0 FAIL offline, chưa vào B1
+
+- B0.1 sạch: Docker/khóa/image/PDK/hash nền đúng; netlist d và s2 trùng; ba tag T048 chưa tồn tại.
+- B0.2: xét22718 cell,518 cell chung; K1 gán169, K2 gán226; đích đúng cửa sổ/lưới/row, không trùng site/chồng cell cố định. Cận dưới d:122/122 liên kết hai bank>600µm.
+- Hiệu chuẩn bản sao s2-23 không sửa khớp217/110/2777,465µm/tổng358310,188µm;250/250 ánh xạ và L xác định.
+- Trần offline s2-29: K1 N600207/vòng93/p952779,7225/HPWL-d291,312172/toàn chip1167; K2 207/84/2779,7225/1,358866/1223. Cả hai trượt G2/G3/G4/C1/T2; T2 cần≤739. Dừng B0.3 theo mục7, không chọn K/cơ chế.
+- Cả122 neo flop của nhóm hai bank là cell chung:43 liên kết chạm4 cụm CPU,79 chạm8 cụm CPU/tensor. K2 không được gán lại cell chung nên cả122 vẫn dài; không đổi luật/fanout hay mở K3.
+- Collector bổ sung GPL trảexit2 vì hai tie-cell HI nằm trong macro (_19448_/_19454_). Đã lưu chẩn đoán, không chạy lại, toàn chip stage23 giữnull; hiệu chuẩn250 vẫn khớp. C1/T2 dùng stage29 đầy đủ, không dùng số tập con.
+- Đã ghi reports/m6-l2/soc-T048/b0-gate.json=FAIL, ideal và b0-diagnostics.md; DEF sửa chỉ ở ~/t048-scratch. Chưa B0.4 hiệu chuẩn d29/B0.5/builtin-fallback/B1/prediction/EDA ứng viên/điện/signoff.
+- dry-T048-c1,m1,c1 mỗi tag0 lần;0 full,0 Magic; commit cục bộ bằng danh sách tường minh, không push. Giữ T042-d; quyết định tiếp theo thuộc Claude+Quân.
