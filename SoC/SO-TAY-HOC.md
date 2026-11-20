@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-20, Claude (cloud): Magic DRC trên GDS T042-d ra 0 lỗi ngoài macro (tiêu chí 10a đạt); họp bốn AI về slew (T046) đều khuyên chốt T042-d; bài thử một net gãy ở API Python, 14/14 chưa kiểm (L64); trước đó: T045 ECO 1 gãy sớm ở repair_design (ODB-0370), (e) chưa đạt, L63; trước đó: T044 H1 (Probe 1 gãy cổng wire, Probe 2 sập cổng điện, đánh giá offline: slew max_ss 351 xuống 296, cap 285, 357 bộ vi phạm mới; L60–L62); trước đó: duyệt T043 (sửa slew/cap trên dây chi tiết: không đạt, probe 1 gãy `GRT-0232`, 0/4 flow; D3 cho thấy 51 chân ra macro chưa có bằng chứng bất khả thi; L58). Trước đó: 2026-11-15, Claude (cloud): duyệt T042 (bộ đệm theo chiều dài dây: slew 1.143 → 351, cap 560 → 284, không đạt (e) sau 4 lượt; L57, bổ sung L52); Level 2 tạm dừng tới 2026-11-17. Trước đó cùng ngày: duyệt T040 (sửa antenna sau đi dây chi tiết: 174 → 0 net, L55) và T041 (macro xếp vòng: không đạt, dây dài hơn 9%, L56); tiêu chí slew/cap của Level 2 vẫn chưa đạt. Trước đó cùng ngày, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
+Cập nhật lần cuối: 2026-11-20, Claude (cloud): họp bố cục T047 và đề sàng lọc cấu hình thuần hai sơ đồ macro (s1 đảo hướng hàng 2/3 + `FP_OBSTRUCTIONS`, s2 bố cục A của codexB), ngưỡng đăng ký trước, chưa chạy; L65 (`wait` trần cộng `tee` treo script); trước đó cùng ngày: Magic DRC trên GDS T042-d ra 0 lỗi ngoài macro (tiêu chí 10a đạt); họp bốn AI về slew (T046) đều khuyên chốt T042-d; bài thử một net gãy ở API Python, 14/14 chưa kiểm (L64); trước đó: T045 ECO 1 gãy sớm ở repair_design (ODB-0370), (e) chưa đạt, L63; trước đó: T044 H1 (Probe 1 gãy cổng wire, Probe 2 sập cổng điện, đánh giá offline: slew max_ss 351 xuống 296, cap 285, 357 bộ vi phạm mới; L60–L62); trước đó: duyệt T043 (sửa slew/cap trên dây chi tiết: không đạt, probe 1 gãy `GRT-0232`, 0/4 flow; D3 cho thấy 51 chân ra macro chưa có bằng chứng bất khả thi; L58). Trước đó: 2026-11-15, Claude (cloud): duyệt T042 (bộ đệm theo chiều dài dây: slew 1.143 → 351, cap 560 → 284, không đạt (e) sau 4 lượt; L57, bổ sung L52); Level 2 tạm dừng tới 2026-11-17. Trước đó cùng ngày: duyệt T040 (sửa antenna sau đi dây chi tiết: 174 → 0 net, L55) và T041 (macro xếp vòng: không đạt, dây dài hơn 9%, L56); tiêu chí slew/cap của Level 2 vẫn chưa đạt. Trước đó cùng ngày, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
 
 ## 0. Sổ này dùng thế nào
 
@@ -371,6 +371,31 @@ là T042-d (slew 351, cap 284 ở góc tệ nhất; (e) chưa đạt).
   ghi công AI, không `runs/`, báo cáo 9,1 MB (probe 1); với probe 2 chỉ đọc
   báo cáo, bản rà của Codex B và CI lượt 101 (xanh), không đọc ODB hay chạy lại. Chưa kiểm: không tự đọc ODB, không
   chạy lại; mọi số "sau sửa" của T043 ghi **chưa kiểm**, không phải 0.
+
+### Level 2 bước 5, T047: họp bố cục, chốt sàng lọc cấu hình thuần (2026-11-20; codexA/codexB/agy/agy2 họp, Claude viết đề, chưa chạy)
+
+Họp `AI/T047-HOP-DE.md`, ý kiến `AI/T047-HOP-{codexB,agy,agy2}.md`, phản biện `AI/T047-HOP2-*.md`; đề thực thi `AI/T047-DE.md`,
+script một mạch `AI/run_t047_sangloc_all.sh`. **Chưa có số đo nào của bố cục mới; mọi số dưới đây là đề hoặc dự đoán.**
+
+- **Vì sao đổi hướng:** T046 cho thấy gốc của (e) là bố cục: 250 net dữ liệu (dây 814,76–1378,62 µm, median 1118,87) phải vòng chữ U
+  quanh một hàng macro SRAM (683,10 × 416,54 µm) vì hai bank cùng cột (k và k+4) quay port0 cùng một hướng. Quân mở điều cấm về
+  floorplan, vị trí/hướng macro và cấu hình OpenLane; vẫn cấm RTL, `picorv32.v`, SPEC, trần SDC; chức năng giữ nguyên.
+- **Phản biện vòng 2 bắt được:** "ép 100% repeater ra rãnh" của agy/agy2 chỉ đúng tại tâm vùng cấm (codexA, codexB tìm phản ví dụ số);
+  sàng lọc tới bước 36 ban đầu bị coi là vượt phạm vi (sau đó Claude cho phép tới ~36); phễu của agy để hở 108 µm row sau lưng macro;
+  agy2 Sơ đồ 1 không đảo hướng và làm hai chân cùng bit xa hơn (557,60 → 731,68 µm); tỷ lệ 4,99/40 là 12,5%, không phải 20%.
+- **Quyết định (Quân + Claude):** sàng lọc rẻ **cấu hình thuần**, không hook tự chế. s1 = agy Sơ đồ 1 (giữ 16 tọa độ của d, đảo hướng
+  hàng 2 và 3 để hai hàng mỗi RAM quay port0 vào cùng một rãnh 141,06 µm, thêm 10 hộp `FP_OBSTRUCTIONS`), sửa phễu phủ trọn bề ngang
+  macro + halo và mép trên lưới row 1332,80. s2 = bố cục A của codexB (die 3460 × 3100, hành lang đối mặt 304,26 µm), chỉ vị trí/hướng.
+  Claude kiểm số học bằng Python: 0 lệch lưới, 0 chồng, trong core.
+- **Ngưỡng đăng ký trước (trên 250 liên kết neo chức năng, ở global placement):** ánh xạ 250/250; N600 ≤ 50; còn vòng quanh macro ≤ 25;
+  p95 ≤ 550 µm; nguồn 16 macro không lỗi; 16 macro/tên/kết nối không đổi; tổng dây chip và dây clock không tăng so với T042-d cùng
+  stage 23; thêm: không tắc nghẽn ở định tuyến tổng thể. Rủi ro Claude ghi trước: nguồn của nhiều liên kết nằm ở dải giữa, cả hai sơ đồ
+  vẫn đặt một hàng macro giữa dải giữa và rãnh port0, nên có thể cả hai FAIL; khi đó báo đúng như vậy, không nới ngưỡng.
+- **Hai lỗi script khi tổ chức họp:** (1) runner treo vô hạn sau khi các AI đã viết xong: `exec > >(tee -a LOG)` cộng `wait` trần (L65);
+  sửa bằng `wait "${pids[@]}"` (commit `a518f69`). (2) Codex A hết hạn mức (Quân báo), nên vòng 1 thiếu `T047-HOP-codexA.md`; vòng 2 chạy bằng runner riêng `run_t047_hop2.sh`.
+  Runner T047 vì vậy cho người rà dự phòng: Codex A không ghi được dòng kết luận thì chuyển agy2 và ghi lý do vào log.
+- Ngân sách còn nguyên: 2 flow đầy đủ + 1 Magic. Sàng lọc không tính ngân sách nhưng mỗi tag một lần (`soc-T047-s1`, `soc-T047-s2`),
+  chạy khô trong image trước (L64), dự đoán commit trước khi chạy. Sau hai sàng lọc dừng; Claude + Quân chọn bản vào lượt flow 1 hoặc dừng.
 
 ### Level 2 bước 4, T046: Magic xong, họp bốn AI, bài thử một net (2026-11-19/20; Gemini chạy Magic, Codex A/B và agy/agy2 họp, Claude duyệt)
 
@@ -3361,6 +3386,21 @@ chỉ bảo đảm nhất quán với đề. (3) Ghi ngân sách theo lượt ch
 (2) Đọc header/binding ghim (`dir()` của đối tượng) thay vì nhớ API. (3) Lỗi Tcl không ném ngoại lệ Python (`STA-0564`): kiểm đầu ra Tcl, không giả định lỗi sẽ dừng script.
 (4) Ngân sách tính theo lượt chạy thật; bài thử nhỏ cũng cần một lần chạy khô không tính ngân sách.
 
+### L65 — `wait` trần cộng `exec > >(tee ...)` treo script vô hạn: chờ theo PID
+
+- **Phát hiện bởi:** Quân và Claude, 2026-11-20. **Loại:** lỗi script điều phối.
+
+**Hiện tượng.** Runner họp T046/T047 ghi log bằng `exec > >(tee -a "$LOG") 2>&1`, chạy bốn AI nền rồi gọi `wait` không đối số. Cả bốn AI
+đã viết xong file nhưng script không bao giờ đi tới bước commit.
+
+**Nguyên nhân.** `>(tee ...)` là một tiến trình con (process substitution). Trên bash 5.2, `wait` không đối số chờ cả tiến trình đó;
+`tee` chỉ thoát khi mọi đầu ghi vào ống đã đóng, mà chính shell đang `wait` lại giữ đầu ghi (stdout của nó). Hai bên chờ nhau mãi.
+Claude tái hiện trên bash 5.2.21: bản `wait` trần bị `timeout 10` giết (mã 124), bản `wait "${pids[@]}"` in xong và thoát 0.
+
+**Bài học.** (1) Luôn chờ theo PID đã lưu (`pids+=($!)`, `wait "${pids[@]}"`), không `wait` trần trong script có process substitution.
+(2) Script chạy dưới `nohup` nên ghi log bằng `>>"$LOG"` ở từng lệnh hoặc hàm `say`, không cần `exec > >(tee ...)`. (3) Khi một bước
+"xong mà không đi tiếp", xem cây tiến trình (`ps -ef --forest`) trước khi đổ lỗi cho AI hay mạng.
+
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
 - [ ] Tài nguyên dùng chung: đã liệt kê mọi bên dùng, kể cả stack? (L01)
@@ -3428,6 +3468,7 @@ chỉ bảo đảm nhất quán với đề. (3) Ghi ngân sách theo lượt ch
 - [ ] Cổng mới (so sánh tập tên, đếm theo chân): đã thử trên dữ liệu đã lưu trước khi chạy lượt thật? (L61)
 - [ ] Net đã `dont_touch`: đã kiểm master và vị trí cell hai đầu, không chỉ tập chân? (L59)
 - [ ] Script gọi API công cụ (Python binding) sắp tiêu một tag: đã chạy khô một bước chỉ-đọc trong cùng image, và đã đọc `dir()` thay vì nhớ tên hàm? (L64)
+- [ ] Script điều phối chạy nền nhiều việc: chờ theo PID, không `wait` trần cạnh `exec > >(tee ...)`? (L65)
 - [ ] Một probe gãy giữa chừng: đã ghi rõ phần "chưa kiểm" và không gán 0? Lệnh bao có bước con nào tự chạy lại định tuyến? (L58)
 - [ ] Sắp thử sơ đồ đặt khối mới: đã có phép đo chỉ ra net nào dài, hay vẫn đang đoán? (L56)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
