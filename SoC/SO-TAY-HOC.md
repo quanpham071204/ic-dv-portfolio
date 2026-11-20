@@ -1,6 +1,6 @@
 # Sổ tay học: SoC PicoRV32 + bộ tăng tốc CNN
 
-Cập nhật lần cuối: 2026-11-19, Claude (cloud): T045 ECO 1 gãy sớm ở repair_design (ODB-0370), (e) chưa đạt, L63; trước đó: T044 H1 (Probe 1 gãy cổng wire, Probe 2 sập cổng điện, đánh giá offline: slew max_ss 351 xuống 296, cap 285, 357 bộ vi phạm mới; L60–L62); trước đó: duyệt T043 (sửa slew/cap trên dây chi tiết: không đạt, probe 1 gãy `GRT-0232`, 0/4 flow; D3 cho thấy 51 chân ra macro chưa có bằng chứng bất khả thi; L58). Trước đó: 2026-11-15, Claude (cloud): duyệt T042 (bộ đệm theo chiều dài dây: slew 1.143 → 351, cap 560 → 284, không đạt (e) sau 4 lượt; L57, bổ sung L52); Level 2 tạm dừng tới 2026-11-17. Trước đó cùng ngày: duyệt T040 (sửa antenna sau đi dây chi tiết: 174 → 0 net, L55) và T041 (macro xếp vòng: không đạt, dây dài hơn 9%, L56); tiêu chí slew/cap của Level 2 vẫn chưa đạt. Trước đó cùng ngày, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
+Cập nhật lần cuối: 2026-11-20, Claude (cloud): Magic DRC trên GDS T042-d ra 0 lỗi ngoài macro (tiêu chí 10a đạt); họp bốn AI về slew (T046) đều khuyên chốt T042-d; bài thử một net gãy ở API Python, 14/14 chưa kiểm (L64); trước đó: T045 ECO 1 gãy sớm ở repair_design (ODB-0370), (e) chưa đạt, L63; trước đó: T044 H1 (Probe 1 gãy cổng wire, Probe 2 sập cổng điện, đánh giá offline: slew max_ss 351 xuống 296, cap 285, 357 bộ vi phạm mới; L60–L62); trước đó: duyệt T043 (sửa slew/cap trên dây chi tiết: không đạt, probe 1 gãy `GRT-0232`, 0/4 flow; D3 cho thấy 51 chân ra macro chưa có bằng chứng bất khả thi; L58). Trước đó: 2026-11-15, Claude (cloud): duyệt T042 (bộ đệm theo chiều dài dây: slew 1.143 → 351, cap 560 → 284, không đạt (e) sau 4 lượt; L57, bổ sung L52); Level 2 tạm dừng tới 2026-11-17. Trước đó cùng ngày: duyệt T040 (sửa antenna sau đi dây chi tiết: 174 → 0 net, L55) và T041 (macro xếp vòng: không đạt, dây dài hơn 9%, L56); tiêu chí slew/cap của Level 2 vẫn chưa đạt. Trước đó cùng ngày, Claude (laptop): thêm lượt 06, 07 (biên antenna GRT là đánh đổi kém) và 06L (Magic DRC trên GDS chạy xong trên laptop: 83,6 triệu ô, đều trong macro SRAM, không còn nwell.4; bổ sung L54). Trước đó: 2026-11-14, Claude (laptop): sửa lượt 04: Magic DRC không có kết quả (bị kernel giết vì hết RAM, báo cáo rỗng bị đọc thành 0; lỗi kiểm của Claude, L54); lượt 05 mất vì ổ đĩa đầy. Trước đó: thêm lượt 04 (hold +0,072 ns, LVS đạt, KLayout DRC 0; diode tăng lên 25.240 do `GRT_ANTENNA_MARGIN` 80, sửa L53: cách đọc cũ của Claude đổ cho chèn heuristic là sai). Trước đó: lượt 01–03 (hold vỡ sau khi thêm bộ đệm dây clock; L52, L53, bổ sung L40). Trước đó cùng ngày, Claude (cloud): lượt 24–26 thử lấy lại biên setup, không lượt nào hơn lượt 22, lượt 22 vẫn là mặc định (L50); chạy lại 5 bài formal và 1.000 ảnh trên máy thứ hai, ra như cũ, riêng `nna_run.sby` lần đầu đạt (80 bước). Trước đó cùng ngày: sửa fanout (lượt 15–23), lượt 22 là mặc định, sạch, không dây nào có hơn 10 tải thật; L47–L49, mục 7.24b, 7.25. Dự án: M0–M7 đã đóng, đặc tả v0.9 (Quân duyệt 2026-11-14: ghi `nna_run.sby` đạt, tên repo `ic-dv-portfolio`). Level 2 của M6 được Quân cho mở ngày 2026-11-14.
 
 ## 0. Sổ này dùng thế nào
 
@@ -371,6 +371,24 @@ là T042-d (slew 351, cap 284 ở góc tệ nhất; (e) chưa đạt).
   ghi công AI, không `runs/`, báo cáo 9,1 MB (probe 1); với probe 2 chỉ đọc
   báo cáo, bản rà của Codex B và CI lượt 101 (xanh), không đọc ODB hay chạy lại. Chưa kiểm: không tự đọc ODB, không
   chạy lại; mọi số "sau sửa" của T043 ghi **chưa kiểm**, không phải 0.
+
+### Level 2 bước 4, T046: Magic xong, họp bốn AI, bài thử một net (2026-11-19/20; Gemini chạy Magic, Codex A/B và agy/agy2 họp, Claude duyệt)
+
+Báo cáo `AI/T042-BAOCAO.md` (mục Magic cuối), rà `AI/T042-RASOAT-MAGIC.md`, họp `AI/T046-HOP-*.md` và `AI/T046-HOP2-*.md`,
+bài thử `AI/T046-THU1NET-BAOCAO.md` và `AI/T046-THU1NET-RASOAT.md`. Kết quả: **tiêu chí 10 (a)–(d) đạt trên T042-d, (e) chưa đạt (351 slew, 284 cap ở `max_ss`).**
+
+- **Magic DRC trên đúng GDS T042-d** (hash khớp `selected.json`): 75.792.909 hộp lỗi, **0 ngoài 16 macro SRAM** (theo tâm ô và theo hộp trọn vẹn), gần biên macro nhất 9,04 µm.
+  Lượt hợp lệ theo L54: có `DRC Checking DONE`, báo cáo 3,06 GiB ghi sau 1 giờ 45 phút, Magic và container thoát 0, không OOM; ngưỡng dừng (RAM trống <1 GiB và swap >14 GiB) không chạm
+  (RAM thấp nhất 53 MiB, swap tối đa 7,6 GiB). agy2 tự đếm lại bằng Python riêng ra cùng số. Chưa kiểm: hash 3 file PDK ngoài workspace (lấy từ file bằng chứng), bộ luật riêng của xưởng cho lõi OpenRAM.
+- **Họp bốn AI (nghiên cứu sâu, mức suy luận cao nhất), hai vòng:** cả bốn khuyến nghị chốt T042-d, ghi (e) chưa đạt; nếu đuổi thì chỉ bài thử một net trước.
+  Ba nhóm vi phạm: 51 chân `dout0` macro (giới hạn Liberty 0,02756 pF, vượt nhẹ, có chỗ đặt `buf_1` cách 10–16 µm); 233 chân cap và 351 chân slew của cell thường
+  do net dài 0,9–1,4 mm đi vòng macro (dây chiếm 92–94% tải; trần SDC 0,2 pF và 0,75 ns); sửa riêng 51 chân macro vẫn còn 351 slew và 233 cap.
+  Phản biện bắt được: tọa độ bài thử của agy lệch hơn 100 µm, đếm nhóm slew sai (52/298 thay vì 54/296), công thức dự báo sai, chọn cha07 đã nhiễm 357 vi phạm mới thay cho `d42` sạch.
+  Không thống nhất: ngoại lệ "trong giới hạn Liberty" của agy/agy2 bị codexA/codexB bác (đổi trần SDC là đổi tiêu chí, quyền của Quân; chưa ai kiểm miền bảng NLDM; 64 chân macro có giới hạn chặt hơn).
+- **Bài thử một net (nền `d42`, tag `soc-T046-N1`/`N2`, mỗi tag một lần):** cả hai chạy gãy trước khi chèn buffer. Q1: `AttributeError: 'dbWireDecoder' object has no attribute 'getPoint_ext'`
+  (kèm `STA-0564` ở `report_units` mà script bỏ qua). Q2: `'dbBlock' object has no attribute 'getDb'` (phải lấy database qua `Tech.getDB()`). Cả hai là lỗi script Python, không phải lỗi của ý tưởng.
+  14/14 hàng dự đoán là CHƯA KIỂM. Q2 thu được: net `_16400_` driver ở Nam, 12 tải đều ở Bắc, không khóa `dont_touch` chồng, không gặp ODB-0370. Bên rà: `THU1NET-REVIEW: CANNOT-VERIFY`.
+  Theo nhánh đăng ký trước ("không kiểm được thì chốt T042-d"), hướng đuổi tiếp dừng; bản giữ vẫn T042-d. Quyết định ghi (e) vào SPEC thuộc Quân.
 
 ### Level 2 bước 4, T045: lặp ECO trên cha trước filler (2026-11-19; Codex A viết, Codex B rà, Gemini thu và rà, Claude duyệt)
 
@@ -3330,6 +3348,19 @@ phải gắn với container, không chỉ với tiến trình cha. (3) Chuỗi 
 thử rất nhỏ trên công cụ thật (một net) trước khi trả cả lượt. (2) PASS của hai người rà độc lập không bảo đảm lượt chạy thành công:
 chỉ bảo đảm nhất quán với đề. (3) Ghi ngân sách theo lượt chạy thật, không theo số vòng rà.
 
+### L64 — Script Python gọi API công cụ chưa từng chạy thử: chạy thử khô bằng đúng binding trước khi trả một lượt (một net cũng vậy)
+
+- **Phát hiện bởi:** Codex A và bên rà, 2026-11-20. **Loại:** thiếu kiểm bằng công cụ thật (lặp lại L61 và L63).
+
+**Hiện tượng.** Bài thử "một net" được thiết kế để rẻ và an toàn, nhưng cả hai lần chạy chết vì script gọi hàm không có trong binding Python ghim
+(`dbWireDecoder.getPoint_ext`, `dbBlock.getDb`). Mỗi tag đã dùng một lần nên mất cả hai lượt mà chưa đo được gì.
+
+**Nguyên nhân.** Script viết theo trí nhớ API của một phiên bản khác, rà tĩnh không bắt được tên hàm sai, và quy tắc "mỗi tag một lần" biến lỗi gõ thành mất ngân sách.
+
+**Bài học.** (1) Trước khi tiêu tag, chạy script trong cùng image trên một bước vô hại (chỉ đọc ODB: liệt kê master, giải mã một dây) và chỉ tiêu tag khi bước đó chạy sạch.
+(2) Đọc header/binding ghim (`dir()` của đối tượng) thay vì nhớ API. (3) Lỗi Tcl không ném ngoại lệ Python (`STA-0564`): kiểm đầu ra Tcl, không giả định lỗi sẽ dừng script.
+(4) Ngân sách tính theo lượt chạy thật; bài thử nhỏ cũng cần một lần chạy khô không tính ngân sách.
+
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
 - [ ] Tài nguyên dùng chung: đã liệt kê mọi bên dùng, kể cả stack? (L01)
@@ -3396,6 +3427,7 @@ chỉ bảo đảm nhất quán với đề. (3) Ghi ngân sách theo lượt ch
 - [ ] Một biến sửa (ngưỡng dây, biên): đã đo cả cái được và cái mất (bộ đệm, setup) ở mỗi nấc? (L57)
 - [ ] Cổng mới (so sánh tập tên, đếm theo chân): đã thử trên dữ liệu đã lưu trước khi chạy lượt thật? (L61)
 - [ ] Net đã `dont_touch`: đã kiểm master và vị trí cell hai đầu, không chỉ tập chân? (L59)
+- [ ] Script gọi API công cụ (Python binding) sắp tiêu một tag: đã chạy khô một bước chỉ-đọc trong cùng image, và đã đọc `dir()` thay vì nhớ tên hàm? (L64)
 - [ ] Một probe gãy giữa chừng: đã ghi rõ phần "chưa kiểm" và không gán 0? Lệnh bao có bước con nào tự chạy lại định tuyến? (L58)
 - [ ] Sắp thử sơ đồ đặt khối mới: đã có phép đo chỉ ra net nào dài, hay vẫn đang đoán? (L56)
 - [ ] Góp ý của AI: đã kiểm lại mức độ trước khi sửa? (mục 3)
