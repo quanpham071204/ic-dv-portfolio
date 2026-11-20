@@ -409,3 +409,15 @@
   B1/B2/B3 chưa vào, 0 lần/tag soc-T047-s1/s2, 0 full, 0 Magic, không push. T042-d giữ nguyên.
   Đề xuất Claude + Quân đăng ký quy tắc proxy bằng đề riêng rồi hiệu chuẩn lại. Chưa kiểm vật lý/điện ứng viên.
 - Sự cố đồng thời: runner được gọi hai lần cùng đề; phiên PID12505 tự dừng runner PID12455, để lại artifact chẩn đoán. Phiên hiện tại chỉ commit file sở hữu; giữ b0 của phiên kia ngoài index, không điều khiển tiến trình đó. Không có container chồng nhau trong event đã thu.
+
+
+## 2026-11-20 — T047 Phụ lục A, Codex B: sàng lọc lần 2
+
+- B0.6' PASS: ánh xạ/L250/250, N600250, vòng230, selftest12/12; luật đầu mút cạnh chạm, hai script ghim không sửa. Giữ báo cáo B0 lần1.
+- Prediction +2 JSON commit4a70bb9 (11:08:49Z) trước started; runner862fd14, sửa canonical digest3dccf9f trước khi tạo container/tag.
+- s1 11:11:12–11:28:07Z; s2 11:28:50–11:46:16Z, đúng1 lần/tag, nối tiếp, exit0/OOMfalse, dừng36; 0 full/0 Magic/không push.
+- s1 FAIL G7 (HPWL1,029330; clock0,983129) và G9 (95 cell ở GPL, 0 ở36); L stage23 chỉ245/250 nên N600/vòng/p95 null. Danh sách5 link/chân giữ trong JSON/CSV.
+- s2 FAIL G2–G4: 217/110/2777,465µm; G7 HPWL1,066518/clock1,010425. G1/G5/G6/G8 hai sơ đồ PASS; không suy số36 cứu cổng23.
+- Gặp lỗi collector SITE trong TECH_LEFS, wildcard SPECIALNETS, schema event Actor.ID; giữ stderr/nguồn cũ, sửa phần đọc offline, không chạy lại EDA. Dmesg WSL đổi ISO timestamp; 602 nội dung giống nhau, không OOM mới trong snapshot.
+- Đã kiểm config thuần, netlist SHA thô đồng nhất, nguồn16 macro, site512, overflow0 và hash nền; chưa RTL test mới/DRT/RCX/9 góc/LVS/DRC/Magic/rà độc lập lần2.
+- Báo cáo AI/T047-SANGLOC2-BAOCAO.md; evidence-manifest2.json và COMMIT-LIST.txt ghi nguồn/file chọn commit. Dừng, giữ T042-d; (e) chưa đạt; ngân sách2 full+1 Magic còn nguyên.

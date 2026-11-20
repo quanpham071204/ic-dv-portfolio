@@ -34,3 +34,9 @@ Dự đoán chỉ là giả thuyết đăng ký; không phải bằng chứng đ
 ## Hậu kiểm trình tự (chỉ bổ sung sau, không sửa dự đoán)
 
 Chưa ghi thời điểm chạy ở commit đăng ký đầu tiên.
+
+Ghi bổ sung lúc 2026-11-20T11:50:59.190492Z (hậu kiểm; không sửa bất kỳ ô dự đoán nào):
+- Commit dự đoán: `4a70bb9721fb1f2780c1f84eb00e200537ba6e1b`; committer time UTC `2026-11-20T11:08:49Z`.
+- started s1: `2026-11-20T11:11:12.733801+00:00`; started s2: `2026-11-20T11:28:50.920723+00:00`.
+- Hai tag đã chạy mỗi tag một lần; script ghim đã có trong commit tổ tiên `8f91846`.
+- Nền phụ đo bổ sung sau đăng ký: d36 toàn chip net>600=439, net vòng=417; dout0→site max/median=10,88/10,69 µm. Bảng dự đoán giữ nguyên null lịch sử.

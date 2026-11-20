@@ -1373,3 +1373,17 @@ Tự kiểm chỉ đọc đã xong, không gọi đó là rà độc lập. Clau
   0 flow đầy đủ, 0 Magic, không push; hash 8 file nền không đổi. Đề xuất đề riêng sửa định nghĩa/hiệu chuẩn proxy trước khi mở lượt mới.
 - Bằng chứng: `SoC/reports/m6-l2/soc-T047/`; báo cáo đầy đủ `AI/T047-SANGLOC-BAOCAO.md`.
   Chưa kiểm placement/PDN/route/signoff ứng viên, không kết luận bố cục FAIL vật lý hoặc (e) đạt.
+
+
+## T047 — sàng lọc lần 2 theo Phụ lục A (2026-11-20)
+
+- B0.6 lần1 dừng do terminal trong macro; Phụ lục A đã đăng ký trước ứng viên. Hiệu chuẩn lại PASS250/250, N600250/vòng230.
+- Prediction commit `4a70bb9` UTC11:08:49; giữ số dự đoán, chỉ thêm hậu kiểm. Runner `run_t047_screen.sh` SoCT040 tới RepairDesignPostGRT, đúng image/PDK/mount ro/lock/90m/8g/4jobs.
+- `soc-T047-s1`: started11:11:12Z, finished11:28:07Z, 16.909phút, exit0, không OOM, một lần. Stage23 L245/250 => N600/vòng/p95 null. FAIL G7 HPWL1,029330 (clock0,983129), G9 95 cell chồng hộp (stage36 còn0).
+- `soc-T047-s2`: started11:28:50Z, finished11:46:16Z, 17.425phút, exit0, không OOM, một lần. Stage23 N600217/vòng110/p952777,465µm: FAIL G2/G3/G4; FAIL G7 HPWL1,066518/clock1,010425.
+- G1/G5/G6/G8 PASS ở cả hai; netlist tổng hợp thô cùng SHA d, 16 macro/kết nối1968 chân không đổi, nguồn0 lỗi, overflow34=0; cảnh báo PDN d/s1/s2=35/16/30.
+- Stage36 (chỉ báo cáo): s1 N600203/vòng66/p952747,175; s2 217/110/2772,925; toàn chip net>600/net vòng/buffer d=439/417/9304, s1=171/39/9057, s2=234/193/9525.
+- Lỗi preflight so canonical digest trước khi có container được sửa công khai; collector phụ đọc SITE/wildcard/schema event được sửa offline với bằng chứng, không sửa script ghim/không chạy lại tag.
+- Đã kiểm hồ sơ lượt chạy và hash nền; chưa RTL test mới/DRT/RCX/STA ký duyệt9 góc/LVS/DRC/Magic/rà độc lập lần2; không báo(e) đạt.
+- Dừng sau2 sàng lọc, cả hai FAIL. Giữ T042-d; không mở full. 0 full/0 Magic/không tag khác/không push; ngân sách2 full+1 Magic còn nguyên.
+- Báo cáo `AI/T047-SANGLOC2-BAOCAO.md`; số gốc/nguồn/hash ở `SoC/reports/m6-l2/soc-T047/`, `evidence-manifest2.json`, `execution-audit2.json`, `step-resources.csv`.
