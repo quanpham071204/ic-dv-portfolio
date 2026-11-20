@@ -451,3 +451,19 @@
   Tra cứu phụ AI/_nhom báo không có thư mục; không dùng làm nguồn và không tạo/sửa hồ sơ nhóm.
 - CHƯA KIỂM hiệu chuẩn đầy đủ d29/B0.4/B0.5, cơ chế builtin-fallback, prediction, m1/c1, điện/signoff và rà độc lập T048.
   Ngân sách cả ba tag0 lần,0 full/0 Magic; giữ T042-d, không báo(e) đạt. Claude+Quân quyết định tiếp theo.
+
+
+## 2026-11-20 — T049 họp vòng 2, codexA (thiếu agy/agy2)
+
+- Ghi `AI/T049-HOP2-codexA.md`, dưới 60 dòng, kết thúc HOP2-DONE; mới đọc được codexB, hai bản agy/agy2 chưa có trong repo/các worktree đã tìm. Báo cáo ghi rõ đối chiếu 1/3, chưa hoàn tất ba nguồn; đã hỏi vị trí hai bản thiếu.
+- Python stdlib chỉ đọc CSV/JSON/gzip, tính trong RAM: nền 351/284 trên hợp 324 net; nhóm 122 net hai bank mang 61/104, chữa hết riêng nhóm còn 290/180; ba net mẫu chữa hết riêng còn 337/281. Tự cộng 250 L/cờ của d23/s2/K1/K2; nguồn 43 liên kết từ 24 dfxtp, 79 từ 28 a22o_2; proxy s2 122/122 bằng 304,26 µm, tâm chân 305,32 µm.
+- Chọn PA1 codexB (ECO buffer theo RC), thêm mẫu clock và siết cổng phủ toàn chip trước full; giữ T042-d nếu cổng chưa qua. Các dự báo 0/0/xác suất/stub/met5 chưa phải kết quả đo ứng viên.
+- Lỗi Python: KeyError khi tra tên macro do manifest escape dấu ngoặc vuông; chuẩn hóa tên, kiểm không trùng khóa rồi mới tính hình học. Không sửa script thiết kế. Chưa tự dựng lại toàn bộ Hanan/MST/27 report gốc hoặc chạy dryrun/miter/EDA/test/signoff. Không công cụ nặng, không commit/push.
+
+## 2026-11-20 — T049 họp vòng 2, codexB (thiếu agy/agy2)
+
+- Ghi `AI/T049-HOP2-codexB.md`, 33 dòng, đủ bốn mục và kết thúc `HOP2-DONE`; đã đọc bài codexA, chưa có hai bài agy/agy2 nên kết luận CANNOT-VERIFY đủ vòng 2, đối chiếu nguồn mới 1/3. Không đọc lại bài vòng 1 của mình.
+- Python stdlib chỉ đọc: parse chín checks d/P2 xác nhận 2664/2563 bộ, 357 bộ mới trên 99 chân; CSV/geometry cho 351/284, nhóm dài 296/229, nhóm ngắn còn 54 slew. Tính lại 290 repeater theo tải 0,12 pF; đọc D_NET SPEF xác nhận 180/233 net quá 0,2 pF chỉ riêng dây; nhóm 122 liên kết mang 61/104, nguồn 43 dfxtp + 79 a22o trên 52 chân nguồn phân biệt.
+- Phản biện cổng giảm150/150 vẫn có thể còn201/134, chưa đủ căn cứ đóng bằng lượt cuối; PA2 cần chứng minh đường thực dù d đã cho met5 và PDN cũng dùng lớp này; gating din0 không tự giải quyết upstream. Chọn PA1 codexA có điều kiện phủ toàn chip/phần dư, giữ T042-d và không mở ngoại lệ mới.
+- Lỗi rà đã xử lý: tính p95 ban đầu theo nội suy không đúng giao thức; đọc lại đề và dùng hạng ceil(0,95n), tái hiện2779,7225µm. Khóa nhật ký của codexA được giữ nguyên; chỉ ghi file báo cáo riêng, chờ codexA gỡ khóa rồi mới nối đoạn này.
+- Chưa kiểm hai bài thiếu, hình học s2 từ LEF/DEF, NLDM/diện tích AND từ thư viện gốc, mọi binding/EDA/test chức năng/signoff ứng viên hoặc xác suất/giờ máy. Không công cụ nặng, Docker/OpenLane/Magic, commit/push; ngân sách0 full/0 Magic. Chỉ sửa báo cáo sở hữu, nối NOTES và cập nhật hồ sơ nhóm.
