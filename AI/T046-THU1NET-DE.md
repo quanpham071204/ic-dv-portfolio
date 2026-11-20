@@ -11,6 +11,18 @@ Trả lời bằng công cụ thật hai câu hỏi mà bốn AI họp T046 đan
 - **Q2 (net vòng macro):** với net `_16400_` (HPWL 483 µm, dây 1.239 µm), một repeater đặt bằng tay/`repair_design` đặt ở đâu và dây sau cắt đôi
   còn bao nhiêu µm, Cwire max, slew SS? (họp nghi: legalizer kéo repeater về mép macro, không cắt được dây vòng.)
 
+## Sửa theo phản biện vòng 2 họp T046 (bắt buộc)
+- **Nền là `d42` (ODB stage 42 của T042-d), KHÔNG dùng cha07 của T044 Probe 2** (cha07 mang 357 bộ vi phạm mới và đã trượt cổng clock).
+- **Mỗi lần chạy đúng MỘT net**: Q1 một lần chạy một net (`dout[7][7]`), Q2 một lần chạy một net (`_16400_`). Không gộp hai net vào một lần chạy.
+- **Tọa độ Q1 lấy từ `soc-T043-G/.../d3-macro-output-pins.csv` (dòng bank7/dout0[7])**, không dùng tọa độ của bản họp: chân thật ở
+  (2690,110; 2002,450) µm, site `buf_1` D3 ở (2689,160; 1985,600) µm, hướng MY, dây hình học ≈ 14,965 µm. Codex A tự mở file đối chiếu trước khi dùng;
+  nếu file lệch số này thì dừng và báo, không tự chọn.
+- **Q2 phải phân tích cả hai phía macro**: liệt kê tải của `_16400_` ở phía Bắc/Nam macro, chỗ nào repeater rơi (`location_dbu`), có nằm ở rãnh dọc giữa cột macro hay bị kéo về mép macro;
+  một repeater có thể chưa đủ (họp: 55 net cap > 0,24 pF cần ≥ 2 buffer), nên ghi đủ: nửa dây còn lại sau cắt, Cwire max, slew SS từng nửa.
+- **Chống ODB-0370 (L63):** trước khi chạy, kiểm không khóa `dont_touch` đồng thời driver và tải của cùng net; khóa tối thiểu hoặc không khóa. Chạy thử khô trên chính net đó bằng công cụ thật là chính bài thử này.
+- Tiêu chí cơ chế cho Q2 (từ họp): mỗi nửa guide sau incremental GRT < 680 µm thì "cắt được"; ngược lại "không cắt được". Q1: Cap chân macro ≤ 0,027560 pF ở SS và DRT cục bộ sạch.
+- Bài thử KHÔNG thể chứng minh (e) đạt: theo họp, dù sửa 51 chân macro vẫn còn ~351 slew/233 cap; không báo "có đường tới 0" từ bài này.
+
 ## Giao thức (viết TRƯỚC khi đọc số, như T044 E1–E6)
 1. Codex A ghi `SoC/reports/m6-l2/soc-T046/prediction.md` trước khi chạy: với mỗi Q, kết quả dự đoán (số) và điều kiện để gọi ĐÚNG/SAI.
    Tiêu chí "có đường tới 0" đã đặt: giảm ≥ 150 slew và ≥ 150 cap ở `max_ss` trên toàn chip; bài một net chỉ chứng minh CƠ CHẾ, không chứng minh đạt (e).
