@@ -68,7 +68,9 @@ try:
     assert command(['docker', 'container', 'ls', '-aq', '--filter', 'name=^/' + tag + '$'])['stdout'].strip() == '', 'container name already exists'
     img = command(['docker', 'image', 'inspect', image])
     image_data = json.loads(img['stdout'])
-    assert image in image_data[0]['RepoDigests'], 'pinned image digest mismatch'
+    repository_digest = image.split(':2.3.10@')[0] + '@' + image.split('@')[1]
+    assert repository_digest in image_data[0]['RepoDigests'], 'pinned image digest mismatch'
+    assert image_data[0]['Descriptor']['digest'] == image.split('@')[1]
     save('image-inspect.json', image_data)
     pdk = Path.home() / 'm6-pdk'
     assert '0fe599b2afb6708d281543108caf8310912f54af' in str((pdk / 'sky130A').resolve())
