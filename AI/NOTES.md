@@ -378,3 +378,19 @@
   đầu vào/run/runtime cũ. Rà độc lập ở AI/T046-THU1NET-RASOAT.md;
   THU1NET-REVIEW: CANNOT-VERIFY; báo cáo khớp bằng chứng, cơ chế chưa đo.
   Chờ Claude + Quân quyết định cuối.
+
+## 2026-11-20 — T047 họp vòng 2, codexA
+
+- Đọc ba bài codexB/agy/agy2 và mục Vòng 2; ghi `AI/T047-HOP2-codexA.md`, dưới 60 dòng, kết thúc `HOP2-DONE`. Chỉ đọc repo/tính Python chuẩn trong RAM; không công cụ nặng, EDA, commit/push.
+- Xác nhận 351/284, 250 net dài gánh 296 slew/229 cap, 19 net ngắn gánh 54 slew; kiểm lại hai proxy chiều dài và hình học PA1/PA2 codexB. Phản biện sàng lọc tới PostGRT vượt phạm vi đề, suy luận legalization100%, wildcard cell yếu và miễn rộng/miền NLDM thiếu căn cứ.
+- Chọn PA1 codexB để sàng lọc có điều kiện ở GPL, kiểm cả upstream/clock; giữ T042-d, (e) chưa đạt. Không có bài T047 vòng1 codexA trong workspace nên không bịa so sánh với bài đó. Chưa kiểm binding/hook/placement/route/điện/signoff ứng viên.
+- Lỗi truy vấn nhỏ: `macro-geometry.json.pins` là list, không phải dict; đã dùng đúng bảng `geometry.nets[*].pins` để kiểm số, không sửa dữ liệu nguồn.
+
+
+## 2026-11-20 — T047 họp vòng 2, codexB (thiếu bản codexA)
+
+- Ghi `AI/T047-HOP2-codexB.md`, 41 dòng, kết thúc `HOP2-DONE`; đã đọc agy/agy2, chưa có `AI/T047-HOP-codexA.md` nên chưa hoàn tất đối chiếu 3/3, nêu rõ ngay đầu báo cáo.
+- Python chuẩn chỉ đọc CSV/JSON và tính trong RAM: xác nhận 250 net dài mang 296 slew/229 cap, phần dư có điều kiện 55/4, 64 chân SRAM thiếu thuộc tính max_transition trong bản trích; kiểm hình học bốn sơ đồ, phản ví dụ bất đẳng thức phễu và ngưỡng stub khoảng75,12 µm.
+- Chọn sơ đồ đối mặt từng cặp của agy làm ứng viên sàng lọc có điều kiện; giữ hướng hai hành lang phục vụ bank và stub sát dout0. Chặn giả định ép100% repeater, miễn lỗi mới và sàng lọc tới bước36 vượt phạm vi miễn ngân sách.
+- Đính chính nhận xét sơ bộ trong chat về 8 net có thể đếm trùng: chưa đủ chứng cứ, đã rút và không đưa kết luận đó vào báo cáo. Một số đường dẫn dữ liệu agy2 nêu không có; đã dùng baseline T043 thực.
+- Chưa kiểm binding/schema obstruction, EDA/RCX/STA/signoff hoặc chức năng mới. Không công cụ nặng, không commit/push; không sửa thiết kế/SPEC hoặc bản họp của người khác.
