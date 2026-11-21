@@ -29,6 +29,8 @@
 # * PREP writes code only (excluded from the 150-minute measurement budget).
 #   The budget starts immediately before B0, includes offline parsing/model time,
 #   and stops before report/review. A failed/unknown boundary never opens a tag.
+#   T051_SKIP_PREP=1 reuses exactly nine clean PREP files already tracked at HEAD;
+#   prior reports or measurement evidence still block startup. All gates remain.
 # * Quota has no prescribed official machine-readable interface. Supply a fresh
 #   official status snapshot via T051_QUOTA_FILE: {utc,source:"codex-official",
 #   accounts:{codexA:{weekly_remaining_pct:number|null},codexB:{...}}}.
@@ -76,7 +78,6 @@ LOCKDIR="$HOME/.t051-sangloc.lockdir"
 REP=SoC/reports/m6-l2/soc-T051
 OLS=SoC/openlane/soc
 RUNS=$OLS/runs
-DRUN=$RUNS/soc-25mhz-T042-d
 DE=AI/T051-DE.md
 BAOCAO=AI/T051-BAOCAO.md
 RASOAT=AI/T051-RASOAT.md
@@ -85,6 +86,7 @@ WORKER=${T051_WORKER:-codexA}
 AGY_MODEL=${AGY_MODEL:-}
 QUOTA_FILE=${T051_QUOTA_FILE:-}
 QUOTA_MIN=${T051_QUOTA_MIN_PCT:-20}
+SKIP_PREP=${T051_SKIP_PREP:-0}
 PHASES=(dry BASE C600 QS QU QC G40)
 REG_COMMIT='' REG_SHA='' REG_TIME='' DEADLINE=0 MONO_DEADLINE=0 LOCK_OWNED=0
 declare -A PHASE_SEALS=()
@@ -728,6 +730,26 @@ def quota(path,floor):
 def run(argv):
     return subprocess.check_output(argv,text=True,timeout=30).strip()
 
+def check_prep(root):
+    names=CODE+[R+'/'+s for s in ['prediction.md','gates.json','plan.json']]
+    for name in names:
+        p=local(root,name)
+        entry=subprocess.check_output(['git','ls-tree','-z','HEAD','--',name],cwd=root,timeout=30)
+        need(bool(entry),'PREP file not tracked at HEAD: '+name)
+        metadata,path=entry.rstrip(b'\0').split(b'\t')
+        mode,kind,oid=metadata.split()
+        need(path.decode()==name and kind==b'blob' and mode in [b'100644',b'100755'],
+             'PREP file is not a regular HEAD blob: '+name)
+        index=subprocess.check_output(['git','ls-files','--stage','-z','--',name],cwd=root,timeout=30)
+        need(index==mode+b' '+oid+b' 0\t'+path+b'\0','PREP index differs from HEAD: '+name)
+        blob=subprocess.check_output(['git','cat-file','blob',oid.decode()],cwd=root,timeout=30)
+        need(hashlib.sha256(blob).hexdigest()==digest(p),'PREP worktree differs from HEAD: '+name)
+        need(bool(p.stat().st_mode & 0o111)==(mode==b'100755'),'PREP executable mode differs from HEAD: '+name)
+    # This mode resumes only PREP, never an earlier B0/tag/report session.
+    allowed={root/R/s for s in ['prediction.md','gates.json','plan.json']}
+    for p in (root/R).iterdir():
+        need(p in allowed,'unexpected evidence in PREP directory: '+str(p.relative_to(root)))
+
 def commit_files(root, names, message):
     need(not run(['git','diff','--cached','--name-only']), 'index is not empty')
     for name in names:
@@ -749,6 +771,8 @@ def main():
     if action=='quota':
         sys.exit(0 if quota(sys.argv[2],float(sys.argv[3])) else 1)
     root=Path(sys.argv[2]).resolve()
+    if action=='prep-check':
+        check_prep(root); print('nine PREP files match HEAD and index'); return
     if action=='plan':
         check_plan(root); print('complete plan PASS'); return
     if action=='gate':
@@ -1847,8 +1871,139 @@ supervise() { printf '%s\\n' "$@" "$REG_COMMIT" "$REG_SHA" >"$REPO/dispatched.tx
     assert result.returncode==0,result.stderr
     assert (root/'dispatched.txt').read_text().splitlines()==['QS',wall,mono,'fixture-commit','fixture-hash']
     passed.append('R2: Bash supervisor dispatch preserves deadline and registration arguments')
+# Exercise the actual startup path with real temporary Git repositories. Only
+# service-facing calls are mocked; prep-check reads real HEAD/index/worktree blobs.
+def startup_case(label,skip='1',mutation=None,extra=None,fresh=False,fail='',mutate_preflight=False):
+    with tempfile.TemporaryDirectory(prefix='t051-prep-startup-') as tmp:
+        base=Path(tmp);root=base/'repo';root.mkdir()
+        names=helper['CODE']+[R+'/'+s for s in ['prediction.md','gates.json','plan.json']]
+        def git(*args):
+            return subprocess.run(['git',*args],cwd=root,check=True,capture_output=True,text=True,timeout=30)
+        git('init','-q','-b','claude/keen-ptolemy-87e1d3')
+        (root/'seed').write_text('fixture\n')
+        if not fresh:
+            for name in names:
+                p=root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('PREP fixture\n')
+        if extra:
+            p=root/extra;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('prior evidence\n')
+        git('add','--all')
+        git('-c','user.name=T051 fixture','-c','user.email=t051@example.invalid',
+            '-c','core.hooksPath=/dev/null','commit','-qm','PREP fixture')
+        if mutation:
+            kind,name=mutation;p=root/name
+            if kind=='missing':p.unlink()
+            elif kind=='dirty':p.write_text('uncommitted PREP\n')
+            elif kind=='staged':p.write_text('staged PREP\n');git('add','--',name)
+            elif kind=='index-only':
+                p.write_text('staged PREP\n');git('add','--',name);p.write_text('PREP fixture\n')
+            elif kind=='untracked':git('rm','--cached','--',name)
+            elif kind=='not-at-head':
+                git('rm','--cached','--',name)
+                git('-c','user.name=T051 fixture','-c','user.email=t051@example.invalid',
+                    '-c','core.hooksPath=/dev/null','commit','-qm','omit PREP file')
+                git('add','--',name)
+            elif kind=='empty':p.write_text('')
+            elif kind=='mode':p.chmod(0o755)
+            elif kind=='symlink':p.unlink();p.symlink_to(root/'seed')
+            elif kind=='hidden-dirty':
+                git('update-index','--assume-unchanged','--',name);p.write_text('hidden change\n')
+            elif kind=='outside':p.write_text('untracked outside PREP\n')
+            else:raise AssertionError(kind)
+        shell=('unset T051_SKIP_PREP\n' if skip is None else 'T051_SKIP_PREP='+shlex.quote(skip)+'\n')
+        shell+=definitions.replace('py() {','real_py() {',1)
+        shell+='\nREPO='+shlex.quote(str(root))+'\nLOG='+shlex.quote(str(base/'runner.log'))
+        shell+='\nTRACE='+shlex.quote(str(base/'trace'))+'\nLOCKDIR='+shlex.quote(str(base/'lock'))
+        shell+='\nFAIL_AT='+shlex.quote(fail)+'\nMUTATE_PREFLIGHT='+str(int(mutate_preflight))+'\n'
+        shell+='''
+idle_count=0 ram_count=0 quota_count=0
+trace() { printf '%s\\n' "$*" >>"$TRACE"; [[ $* != "$FAIL_AT" ]]; }
+command() { return 0; }
+git() {
+  case $1 in
+    fetch|merge) trace "git:$1";;
+    *) builtin command git "$@";;
+  esac
+}
+timeout() { trace "timeout:$1:$2"; }
+idle() { idle_count=$((idle_count+1)); trace "idle:$idle_count"; }
+ram_ok() { ram_count=$((ram_count+1)); trace "ram:$ram_count"; }
+quota_ok() { quota_count=$((quota_count+1)); trace "quota:$quota_count"; }
+unused() { trace "unused:$1"; }
+no_later_tags() { trace "no_later_tags:$1"; }
+py() {
+  trace "py:$1" || return 1
+  case $1 in
+    prep-check) real_py "$@";;
+    preflight)
+      if ((MUTATE_PREFLIGHT)); then printf 'changed\\n' >>"$REPO/SoC/openlane/soc/flow_t051.py"; fi;;
+    scope) :;;
+    *) exit 91;;
+  esac
+}
+agent() {
+  trace "agent:$3"
+  case $3 in
+    B0)
+      python3 - "$DEADLINE" "$MONO_DEADLINE" <<'CLOCK'
+import sys,time
+assert 8990 < float(sys.argv[1])-time.time() <= 9000
+assert 8990 < float(sys.argv[2])-time.monotonic() <= 9000
+CLOCK
+      exit 77;;
+    REPORT) exit 78;;
+    PREP) :;;
+    *) exit 92;;
+  esac
+}
+main
+'''
+        result=subprocess.run(['bash','-s'],input=shell,text=True,capture_output=True,timeout=30,cwd=root)
+        log=(base/'runner.log').read_text() if (base/'runner.log').exists() else ''
+        events=(base/'trace').read_text().splitlines() if (base/'trace').exists() else []
+        passed.append('skip-prep: '+label)
+        return result,log,events
+
+for name in helper['CODE']+[R+'/'+s for s in ['prediction.md','gates.json','plan.json']]:
+    for kind,diagnostic in [('missing','missing/empty source: '),('dirty','PREP worktree differs from HEAD: ')]:
+        result,log,events=startup_case(kind+' '+name,mutation=(kind,name))
+        assert result.returncode==1 and 'STOP:' in log and diagnostic+name in log,(result,log)
+        assert not any(e.startswith('agent:') for e in events),events
+for kind in ['staged','index-only','untracked','not-at-head','empty','mode','symlink','hidden-dirty']:
+    result,log,events=startup_case(kind,mutation=(kind,O+'/flow_t051.py'))
+    assert result.returncode==1 and 'STOP:' in log and O+'/flow_t051.py' in log,(kind,result,log)
+    assert not any(e.startswith('agent:') for e in events),events
+for extra in [R+'/BAOCAO',R+'/BAOCAO.md',R+'/RASOAT',R+'/RASOAT.md',R+'/B0/measure.json',
+              'AI/T051-BAOCAO.md','AI/T051-RASOAT.md']:
+    result,log,events=startup_case('reject prior '+extra,extra=extra)
+    assert result.returncode==1 and 'STOP:' in log,(extra,result,log)
+    assert not any(e.startswith('agent:') for e in events),events
+result,log,events=startup_case('clean PREP skips agent and preserves ordered gates/deadlines')
+assert result.returncode==77 and 'agent:PREP' not in events and 'py:scope' not in events,(result,log,events)
+assert events==['py:prep-check','git:fetch','git:merge']+['unused:'+p for p in phases]+[
+    'idle:1','timeout:30s:docker','timeout:10s:dmesg','ram:1','quota:1','py:preflight','py:prep-check',
+    'no_later_tags:B0','idle:2','ram:2','quota:2','agent:B0'],events
+for fail in ['unused:QS','idle:1','ram:1','quota:1','py:preflight','no_later_tags:B0','idle:2','ram:2','quota:2']:
+    result,log,events=startup_case('gate still blocks '+fail,fail=fail)
+    assert result.returncode in [1,78] and 'agent:B0' not in events,(fail,result,log,events)
+    if fail in ['unused:QS','idle:1','ram:1','quota:1','py:preflight']:
+        assert 'PREP agent skipped' not in log,(fail,log)
+    assert 'STOP:' in log or 'quota before B0' in log,(fail,log)
+result,log,events=startup_case('untracked outside PREP still blocks',mutation=('outside','outside'))
+assert result.returncode==1 and 'tree/index is dirty' in log,(result,log)
+result,log,events=startup_case('recheck after preflight catches changed PREP',mutate_preflight=True)
+assert result.returncode==1 and 'PREP files/evidence changed before PREP skip' in log,(result,log)
+assert 'agent:B0' not in events and 'PREP agent skipped' not in log,events
+for skip in [None,'0','2']:
+    result,log,events=startup_case('legacy flag '+str(skip)+' rejects existing REP',skip=skip)
+    assert result.returncode==1 and 'T051 evidence already exists; never reuse' in log,(result,log)
+    assert 'py:prep-check' not in events and 'agent:PREP' not in events,events
+    result,log,events=startup_case('legacy flag '+str(skip)+' executes PREP on fresh tree',skip=skip,fresh=True)
+    assert result.returncode==77,(result,log,events)
+    assert events==['git:fetch','git:merge']+['unused:'+p for p in phases]+[
+        'idle:1','timeout:30s:docker','timeout:10s:dmesg','ram:1','quota:1','py:preflight',
+        'agent:PREP','py:scope','no_later_tags:B0','quota:2','agent:B0'],events
 print('PASS:',len(passed),'fixture/mock cases; no Docker/EDA executable called')
-print('Groups:',json.dumps({group:sum(label.startswith(group) for label in passed) for group in ['plan:','R1:','R2:','R3:','R4:','N1:','N2:','gate','quota:']},sort_keys=True))
+print('Groups:',json.dumps({group:sum(label.startswith(group) for label in passed) for group in ['plan:','R1:','R2:','R3:','R4:','N1:','N2:','gate','quota:','skip-prep:']},sort_keys=True))
 PY
 }
 
@@ -1884,6 +2039,7 @@ main() {
   case "$WORKER" in codexA) REVIEWER=codexB;; codexB) REVIEWER=codexA;; *) die 'invalid T051_WORKER';; esac
   cd "$REPO"
   mkdir "$LOCKDIR" || die 'runner lockdir already exists; inspect previous session'
+  # shellcheck disable=SC2034 # Read by the EXIT trap below.
   LOCK_OWNED=1
   trap 'if ((LOCK_OWNED)); then rmdir "$LOCKDIR"; fi' EXIT
   say "T051 runner pid=$$ worker=$WORKER reviewer=$REVIEWER AGY_MODEL=${AGY_MODEL:-disabled}; agy manual only"
@@ -1891,12 +2047,15 @@ main() {
     command -v "$cmd" >/dev/null || die "missing $cmd"
   done
   [[ $(git branch --show-current) == "$BR" ]] || die 'wrong branch'
+  if [[ $SKIP_PREP == 1 ]]; then
+    py prep-check "$REPO" >>"$LOG" 2>&1 || die 'T051_SKIP_PREP=1 requires nine clean PREP files tracked at HEAD and no prior evidence (see log)'
+  fi
   [[ -z $(git status --porcelain --untracked-files=all) ]] || die 'tree/index is dirty (including untracked)'
   git fetch origin "$BR" >>"$LOG" 2>&1 || die 'fetch failed'
   git merge --ff-only FETCH_HEAD >>"$LOG" 2>&1 || die 'merge is not a clean fast-forward'
   [[ -z $(git status --porcelain --untracked-files=all) ]] || die 'tree became dirty after merge'
   [[ $(git branch --show-current) == "$BR" ]] || die 'branch changed'
-  [[ ! -e $REP && ! -e $BAOCAO && ! -e $RASOAT ]] || die 'T051 evidence already exists; never reuse'
+  [[ ( $SKIP_PREP == 1 || ! -e $REP ) && ! -e $BAOCAO && ! -e $RASOAT ]] || die 'T051 evidence already exists; never reuse'
   git status --short --branch >>"$LOG"
   for p in "${PHASES[@]}"; do unused "$p" || die "tag $p already used"; say "unused tag=$(tag_for "$p")"; done
   idle || die 'Docker must be idle and shared lock free'
@@ -1905,13 +2064,26 @@ main() {
   ram_ok >>"$LOG" || die 'less than 10 GiB available'
   quota_ok || die 'quota missing/stale/below fixed safety floor (see nulls in log)'
   py preflight "$REPO" >>"$LOG" 2>&1 || die 'input hash/view preflight failed'
-  mkdir -p "$REP"
+  if [[ $SKIP_PREP == 1 ]]; then
+    # Recheck after the fast-forward and all startup gates, before skipping PREP.
+    py prep-check "$REPO" >>"$LOG" 2>&1 || die 'PREP files/evidence changed before PREP skip (see log)'
+  else
+    mkdir -p "$REP"
+  fi
   COMMON="Repo $REPO. Đọc AI/AGENTS.md và toàn bộ $DE (đặc biệt 3--8), AI/T051-RUNNER-DE.md và runner này. Vai người làm $WORKER. Không Docker/OpenLane/OpenROAD/STA/Magic ngoài container do runner quản lý, không tự mở tag, không commit/push, không gọi mô hình/dịch vụ khác. Không sửa runner hoặc file ngoài sáu mã T051 mục4, $REP/, $BAOCAO; giữ nguyên RTL/fw/model/SPEC/SDC/Liberty/208 ngoại lệ/PDN/macro/run cũ. Không sửa $RASOAT. Thiếu số=null+CHƯA KIỂM, không zero; không tự duyệt/đạt10(e). Không retry/fallback/tag cứu. Code/comment tiếng Anh, báo cáo tiếng Việt. Hợp đồng JSON đọc bằng bash AI/run_t051_sangloc_all.sh --contract. run_t051_tag.sh --print-command PHASE chỉ in JSON argv, không chạy công cụ. Các entrypoint trong image chỉ ghi /out, nguồn /work và /pdk chỉ đọc; không dịch vụ ngoài. Nêu lỗi/cách xử lý."
-  agent "$WORKER" 14400 PREP "$COMMON CHỈ viết sáu file mã mục4 và dự thảo prediction.md/gates.json/plan.json trong $REP; không chạy collector/replay/đo offline ở PREP (thời gian đo tính từ B0). Plan.phases có đủ7phase; mỗi phase dùng initial_state,cts_wire_length,insertion,roots,step_ids đúng hàm check_plan trong runner; G40 initial_state=C600:checkpoint36 là tham chiếu đo sau C600, không đường dẫn đoán. Plan schema đóng theo check_plan; dry mode=capability-probes/source_states d36+d42/scratch_only true, BASE mode=read-only-sta/measurements GRT3 d36+d39 và d42/d52 RCX9, cả hai step_ids rỗng. config_overrides chỉ CTS=600 cho C600/G40, phase khác rỗng. Mẫu có buffer_count=1 và metric inserted_buffer_count=1. G40 root_groups bằng manifest nguồn T050. mapping_algorithm chỉ file insert_t051.py, sha256, function top-level; khóa thuật toán chọn site/cell/nhánh/map CTS600 và mọi ID tail thực, đúng37/38/39/antenna42 một lần; không streamout/LVS/Magic. Adapter --print-command nhận dry|BASE|C600|QS|QU|QC|G40; in đúng argv theo comment đầu runner, không EDA. Runtime nằm /out. BASE dùng nguồn d36/d39 GRT3 và d42 RCX9 không sửa DB. QS/QU/QC độc lập d36 CTS1000, C600 từ d29 CTS600 insertion off, G40 từ checkpoint36 C600 PASS, output state/path resolve /work/... từ host. Parser measure_t051.py tính mọi summary metric và nguồn/hash theo --contract, không lấy status tự báo thay phép đo. Viết thuật toán B0 tạo input-hashes.json, manifest-324.json,whitelist.json và replay; chưa chạy ở PREP, chưa commit/tag."
-  py scope "$REPO" >>"$LOG" 2>&1 || die 'PREP touched a forbidden/staged path'
+  if [[ $SKIP_PREP == 1 ]]; then
+    say 'T051_SKIP_PREP=1: reusing nine clean PREP files from HEAD; PREP agent skipped'
+  else
+    agent "$WORKER" 14400 PREP "$COMMON CHỈ viết sáu file mã mục4 và dự thảo prediction.md/gates.json/plan.json trong $REP; không chạy collector/replay/đo offline ở PREP (thời gian đo tính từ B0). Plan.phases có đủ7phase; mỗi phase dùng initial_state,cts_wire_length,insertion,roots,step_ids đúng hàm check_plan trong runner; G40 initial_state=C600:checkpoint36 là tham chiếu đo sau C600, không đường dẫn đoán. Plan schema đóng theo check_plan; dry mode=capability-probes/source_states d36+d42/scratch_only true, BASE mode=read-only-sta/measurements GRT3 d36+d39 và d42/d52 RCX9, cả hai step_ids rỗng. config_overrides chỉ CTS=600 cho C600/G40, phase khác rỗng. Mẫu có buffer_count=1 và metric inserted_buffer_count=1. G40 root_groups bằng manifest nguồn T050. mapping_algorithm chỉ file insert_t051.py, sha256, function top-level; khóa thuật toán chọn site/cell/nhánh/map CTS600 và mọi ID tail thực, đúng37/38/39/antenna42 một lần; không streamout/LVS/Magic. Adapter --print-command nhận dry|BASE|C600|QS|QU|QC|G40; in đúng argv theo comment đầu runner, không EDA. Runtime nằm /out. BASE dùng nguồn d36/d39 GRT3 và d42 RCX9 không sửa DB. QS/QU/QC độc lập d36 CTS1000, C600 từ d29 CTS600 insertion off, G40 từ checkpoint36 C600 PASS, output state/path resolve /work/... từ host. Parser measure_t051.py tính mọi summary metric và nguồn/hash theo --contract, không lấy status tự báo thay phép đo. Viết thuật toán B0 tạo input-hashes.json, manifest-324.json,whitelist.json và replay; chưa chạy ở PREP, chưa commit/tag."
+    py scope "$REPO" >>"$LOG" 2>&1 || die 'PREP touched a forbidden/staged path'
+  fi
   no_later_tags B0 || die 'tag appeared during PREP'
   # Code writing/review is excluded; all actual B0/tag/model measurement starts now.
   read -r DEADLINE MONO_DEADLINE < <(python3 -c 'import time; print(time.time()+9000, time.monotonic()+9000)')
+  if [[ $SKIP_PREP == 1 ]]; then
+    idle || die 'Docker must be idle and shared lock free before B0'
+    ram_ok >>"$LOG" || die 'less than 10 GiB available before B0'
+  fi
   if ! quota_ok; then status=CANNOT-VERIFY; reason='quota before B0'; fi
   if [[ $status == PASS ]]; then
     cap=$(remaining)
