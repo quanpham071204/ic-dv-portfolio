@@ -486,3 +486,38 @@
 - Lỗi B0 đã lưu: DFS vướng output CTS `clkload248` chưa nối, sửa harness offline thành lá; B6 không sửa hoặc chạy lại.
 - CHƯA KIỂM B1/binding/Tcl/context/propagated clock, wrapper runtime, B2, QS/QU/QC và mọi số sau ECO/điện/timing/signoff; B5/H7/H9, test chức năng mới/rà độc lập/duyệt cuối. Phần dư từng nhóm/toàn chip và UNKNOWN mô hình=null — CHƯA KIỂM, không gán 0 hay suy qua 60/60.
 - Không Docker/EDA/tag/B5/mẫu bổ sung; không sửa runner, thiết kế hoặc run/runtime cũ. dry-T050/QS/QU/QC mỗi tag 0 lần; phút/exit/OOM/RAM đỉnh=null — CHƯA KIỂM vì chưa chạy; 0 flow đầy đủ, 0 Magic. **Dừng, chốt T042-d; 10(e) chưa đạt 351/284.** Claude + Quân quyết định tiếp theo.
+
+
+## 2026-11-21 — T051 họp vòng 2, codexA
+
+- Đọc đủ ba bài T051 Vòng1 của codexB/agy/agy2, ghi `AI/T051-HOP2-codexA.md` 63 dòng, kết thúc `HOP2-DONE`; trích dòng đồng ý/phản biện, chọn một chuỗi sàng lọc, chưa làm Vòng3/T051-DE.
+- Python chuẩn chỉ đọc CSV/JSON/gzip/DEF/state/log: xác nhận nền351/284, nhóm250/19/51/4; 0/19 upstream trực tiếp nhưng4/19 cone xa; 55/229 net cap dài >0,24pF và57/233 khi tính clock, repeater lý tưởng284/290; sửa tổng kịch bản agy2 thành8–38 slew/8–34 cap.
+- Kiểm snapshot nguồn: có VPWR/VGND, không có net vccd1/vssd1; cảnh báo nối nguồn trong agy và helper T046 là lỗi mã tiềm ẩn, chưa chạy tới runtime. DEF36 có0 ROUTED so34484 ở42; không nhận DRT cục bộ với fixed_route_context cũ trên d36. `_16400_` ở36 có2 terminal/0 diode, ở42 có13/11; clock HPWL479,1975µm không bảo đảm được CTS600 chữa.
+- Chọn dryrun + STA nền có mục tiêu → C600 từd29 → ba mẫu độc lập từd36 qua38/39/DRT/RCX9góc → G40 trên state36 mới C600. Ngưỡng chặt hơn được nêu rõ; mô hình cận trên≤60/60 và0 UNKNOWN mới xét full, hiện vẫn CHƯA KIỂM, giữ T042-d/quỹ2full+1Magic.
+- Lỗi Python đầu: regex DEF không nhận thụt dòng trước dấu `-`; sửa trong RAM, assert tên net rồi mới dùng số. Không sửa dữ liệu/harness thiết kế. Chưa kiểm binding/CTS600/STA mới/bank5/site/pin-access/điện/RCX/signoff/chức năng/xác suất/thời gian thật.
+- Kiểm cấu trúc báo cáo <70 dòng/marker/khoảng trắng qua; không test thiết kế, EDA, Docker/OpenLane/OpenROAD/Magic, commit/push. Chỉ thêm báo cáo sở hữu, nối NOTES và cập nhật TASKS/khóa chung; các bài Vòng1/đề giữ hash đầu phiên.
+
+## 2026-11-21 — T051 họp Vòng 2, codexB
+
+- Đọc đủ ba bài Vòng1 codexA/agy/agy2 và bài của mình; ghi AI/T051-HOP2-codexB.md (54 dòng, HOP2-DONE). Chọn chuỗi A: dry/nền mới → C600 → ba mẫu độc lập từ d36 → G40; rút mẫu d42 và ước giờ máy/trần90 phút cũ. Chưa làm Vòng3.
+- Python stdlib chỉ đọc xác nhận351/284, nhóm250/19/51/4, ba mẫu sạch chỉ còn337/281; 0/19 upstream trực tiếp (42 input) nhưng4/19 có tổ tiên xa vi phạm; 55 cap>0,24 nhóm dài +2 clock=57;125 net chạm din0 mang63/107. Cộng bảng agy2 được8–38S/8–34C, không8–36S.
+- Đối chiếu state08/40 xác nhận SS/FF kế thừa; clock d53 nom_ss rise max6,197267/fall5,365079, max_ss rise6,461084ns; FF hold max0,030384363/nom0,041751492ns. T046 dùng sai tên net nguồn vccd1/vssd1 so VPWR/VGND thực. CSV51 bbox D3 đều1,38µm; mở phải1,84 tại cùng neo trên d42 cho32 không giao/19 giao bbox, chưa chứng minh site buf_2 trên d36.
+- Siết một bộ PASS/dừng: mẫu cap≤min(0,12;0,8×limit), slew≤0,60; TT setup≥12/hold≥0,15, FF GRT hold≥0,035, SS resetn≥0,30, latencySS≤min(7;nền+0,5), skew≤nền+0,05; RCX9góc setup≥4/hold≥0,020. Không fallback/skip QC để mở full; cận phần dư≤60/≤60, 0 UNKNOWN, hiện null/CHƯA KIỂM.
+- Lỗi/giới hạn: chưa tái hiện39/51 site theo cùng neo của agy; số32/19 chỉ là giao bbox d42. Lần xin khóa tài liệu gặp khóa codexA nên chưa ghi, chờ gỡ rồi mới nối, giữ nguyên prefix nhật ký. Không sửa nguồn/harness hoặc số đo gốc.
+- Chưa kiểm binding/STA nền bank5 mới, CTS600/site/pin-access/waypoint, phần dư hiệu chuẩn/equivalence/điện/signoff/xác suất ứng viên. Chỉ đọc/ghi tài liệu, không công cụ nặng/Docker/OpenLane/Magic/commit/push;0 tag/0 full/0 Magic, giữ T042-d và ngân sách2 full+1 Magic.
+
+## 2026-11-21 — T051 runner sửa theo rà soát vòng 2, codexB
+
+- Đọc AI/AGENTS.md, T051-RUNNER-RASOAT.md (FAIL R1–R4), toàn bộ T051-DE.md và runner/fixture hiện có. Giữ nguyên đề/bản rà; bản nhận đầu phiên đã có schema v2 và275 ca.
+- Siết R1: plan đủ bảy phase, đầy đủ ID theo factory và mọi step d thật trong đoạn; chặn capture/plan cùng bỏ bước, JSON trùng khóa và CTS override không nguyên. R2: deadline wall/monotonic chốt trước B0 và truyền nguyên tới supervisor; không gia hạn do wall rollback, không công bố started khi ghi tệp tạm hết giờ. R3: checkpoint RepairDesignPostGRT duy nhất sau CTS600, config đúng kế thừa, không symlink/step trùng/config lạ; giữ kiểm final/d36/view khác nguồn. R4: đúng tập neo/nhóm/sink, schema map đóng, đối chiếu đủ số NETS của DEF và tổng nhóm B0.
+- Đã chạy bash -n, compile4 khối Python, self-test306/306 (R1=141/R2=22/R3=22/R4=22/gate90/plan1/quota8); kiểm multiset nhãn giữ đủ275 ca cũ, thêm31. Mock supervisor và wrapper Bash, không gọi executable Docker/EDA. Sáu hash nguồn khớp,76 mandatory path có thật,25 factory ID khớp d; DEF d36 đủ34.994 net và869 functional sink gốc.
+- Lỗi/giới hạn: bản cũ nhận JSON trùng khóa; deadline monotonic dựng lại lúc mở supervisor có thể gia hạn sau wall rollback; config lạ/alias step và tổng nhóm/DEF count chưa chặn đủ. Đã thêm ca âm tương ứng và sửa; không đổi ngưỡng cổng, số nền hoặc đường dẫn nguồn. Shellcheck thiếu executable nên chưa chạy.
+- Báo cáo AI/T051-RUNNER-BAOCAO.md thêm mục “Sửa theo rà soát vòng 2” (≤60 dòng); nêu đã kiểm/chưa kiểm. Chưa kiểm runtime Docker/EDA/flow/STA/RCX/site/equivalence/mô hình thật/quota mới/đăng ký. Không tag thật/full/Magic/commit/push; giữ d351/284 và quỹ2 full+1 Magic. NOTES chỉ nối thêm, giữ nguyên prefix đã bẩn đầu phiên; các file ngoài runner/báo cáo/NOTES giữ nguyên.
+
+## 2026-11-21 — T051 runner sửa theo rà soát vòng 3, codexB
+
+- Đọc AI/AGENTS.md, toàn bộ T051-DE và bản rà vòng3 FAIL N1/N2; chỉ sửa runner, báo cáo và nối NOTES. Đề/bản rà giữ nguyên SHA.
+- N1: snapshot kernel OOM trước chạy thiếu/null/lỗi đọc/timeout/rỗng/sai kiểu hoặc không lưu/đọc lại khớp được thì dừng CHƯA KIỂM trước reserve/started/create/start; thiếu snapshot sau giữ kernel_oom=null. Giữ chặn exit/OOM/RSS thiếu/null/không đọc được, không đổi thiếu thành0/False (L54).
+- N2: gom đầy đủ lỗi verdict/H1–H9/metric/nguồn/lifecycle, ghi riêng CANNOT-VERIFY và FAIL với tên/số/ngưỡng; lỗi sớm không che số trượt sau. Không đổi ngưỡng/hợp đồng/thứ tự hoặc thêm tính năng.
+- Đã kiểm bash -n, compile4 Python, self-test367/367; multiset giữ đủ306 ca cũ, thêm61 (N1=31/N2=30). Tái chạy bản sao harness rà trước, chỉ đổi hai assertion tái hiện lỗi:44 probe +186 biến thể số qua; không là rà độc lập mới. Các hàm helper ngoài gate/rules/contract và khối RAM giữ nguyên.
+- Chưa kiểm shellcheck (thiếu executable), runtime Docker/EDA/setsid/flock/kill/RSS, flow/STA/RCX/site/equivalence/mô hình/plan/parser/đăng ký/quota thật; chưa rà độc lập lại. Không Docker/OpenLane/OpenROAD/Magic/tag thật/full/commit/push; giữ d351/284 và quỹ2full+1Magic. Báo cáo thêm mục “Sửa theo rà soát vòng 3”; NOTES giữ nguyên prefix đầu phiên.
