@@ -1,15 +1,15 @@
-# T051 — Dự thảo đăng ký PREP
+# T051 — Dự đoán trước đăng ký
 
-Vai làm: codexA. Trạng thái: **CHƯA KIỂM**, chưa B0, chưa đăng ký commit,
-chưa tag. Đây là giả thuyết khóa trước chạy, không phải kết quả hay cho phép mở full.
+Vai làm: codexA. Các dự đoán ứng viên: **CHƯA KIỂM**; B0 offline được ghi riêng,
+chưa đăng ký commit, chưa tag. Đây là giả thuyết khóa trước chạy, không phải kết quả hay cho phép mở full.
 Nguồn quyết định: `AI/T051-DE.md` mục 3–8; ngưỡng máy đọc trong `gates.json`
 lấy nguyên hợp đồng `bash AI/run_t051_sangloc_all.sh --contract`.
 
 Nền lịch sử T042-d: 351 slew / 284 cap tại max_ss ngoài đúng 208 tên ngoại lệ slew;
 324 root, 620 chân; nhóm dài/ngắn/macro/clock 250/19/51/4 mang
-296/229, 54/0, 0/51, 1/4. B0 T051 sẽ dựng lại từ nguồn và replay, không dùng
-kết luận B0 T050 làm phép đo T051. Nền bank5 mới, mọi số ứng viên, quota,
-phút thực và RAM đỉnh hiện **null — CHƯA KIỂM**.
+296/229, 54/0, 0/51, 1/4. B0 T051 dựng lại từ nguồn và replay, đối chiếu
+nguồn T050. Nền bank5 mới, mọi số ứng viên, phút/tag và RAM đỉnh ứng viên
+hiện **null — CHƯA KIỂM**; snapshot quota B0 ghi riêng trong `B0/preflight.json`.
 
 | Phép đo | Khoảng dự đoán trước chạy | Cổng bất biến | Số đo / chấm dự đoán |
 |---|---|---|---|
@@ -71,7 +71,7 @@ C5 MemAvailable<1GiB VÀ SwapUsed>14GiB. Quota dùng snapshot chính chủ do ru
 Lỗi/cách xử lý PREP: launcher T050 nhắc file dry/ECO không có; viết entrypoint mới,
 không import launcher để tránh tự chạy Docker. Binding/Tcl chưa chạy: kiểm trong
 dry do runner quản lý; không thay thiếu số bằng0, không thử công cụ trong PREP.
-Chưa kiểm: B0/replay/hash đầu vào mới; binding/flow/runtime; site/access;
+Chưa kiểm tại PREP: B0/replay/hash đầu vào mới; binding/flow/runtime; site/access;
 BASE bank5; CTS600; ba mẫu/G40; DRT/RCX/điện/hold/collateral; mô hình/phần dư;
 thời gian/RAM/quota/equivalence thực. Không tự duyệt hay báo đạt10(e).
 
@@ -80,5 +80,15 @@ Kiểm PREP thực tế: bốn module qua AST/compile trong RAM; JSON đọc đ�
 xác argv runner; gates bằng hợp đồng. `check_plan` dùng manifest B0 ảo trong RAM
 trỏ nguồn T050 để kiểm schema/ID/neo, không phải B0 thật. Lần fixture đầu thiếu
 chặn `local()` của runner nên dừng ở file manifest chưa tồn tại; đã sửa fixture
-trong RAM, không tạo manifest sớm. Chỉ chín file PREP được ghi; không NOTES,
+trong RAM, không tạo manifest sớm. Tại PREP chỉ chín file được ghi; không NOTES,
 BAOCAO, RASOAT, collector/replay hay tag. Kiểm này không chứng minh runtime.
+
+Bổ sung trước đăng ký tại B0 (2026-11-22): dựng lại manifest324/620 và
+whitelist16+3; đối chiếu kết nối d36/d39 với neo d42 trong
+`B0/state-manifests.json`. `_16400_` d36 có hai terminal và không diode.
+Replay dùng report thật d/cache/P2 và giữ riêng 15/45 UNKNOWN clock lịch sử,
+kèm cả hai tập tên. Parser so d/cache thật, không lấy hiệu một tập với chính nó.
+Collector lưu bbox/cạnh pin cell/macro/IO/clk0 trong `B0/endpoints.json`;
+mọi nguồn cổng, helper import nội bộ, state/view và Liberty/LEF nằm trong
+`input-hashes.json`. Tự kiểm offline không thay dry/binding hoặc rà độc lập.
+Không đổi bất kỳ khoảng dự đoán/cổng nào sau B0; không sinh số ứng viên.
