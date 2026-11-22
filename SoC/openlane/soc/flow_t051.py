@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 import sys
 
-from measure_t051 import read, write, sha, require, PVT, CORNERS
+from measure_t051 import read, write, sha, require, norm, PVT, CORNERS
 
 BASE = '/work/openlane/soc/runs/soc-25mhz-T042-d'
 REPORT = Path('/work/reports/m6-l2/soc-T051')
@@ -24,10 +24,12 @@ FLOW_CLASS = None
 def source_path(name):
     require(isinstance(name, str), 'Missing source path')
     if name.startswith('SoC/'):
-        return Path('/work') / name[4:]
+        name = '/work/' + name[4:]
     path = Path(name)
     require(name.startswith(('/work/', '/pdk/')), 'Source outside read-only mounts: '+name)
     require('..' not in path.parts, 'Parent traversal in source path')
+    require(any(path.resolve().is_relative_to(root) for root in [Path('/work'), Path('/pdk')]),
+            'Source escapes read-only mounts: '+name)
     return path
 
 
@@ -46,7 +48,8 @@ def container_state(state, state_path):
         if isinstance(value, str) and value.startswith('/out/'):
             require(state_path.is_relative_to(Path('/work/openlane/soc/runs/soc-T051-C600')), 'Unbound inherited /out')
             value = '/work/openlane/soc/runs/soc-T051-C600/'+value[5:]
-        if isinstance(value, str) and value.startswith(('/work/', '/pdk/')):
+        if isinstance(value, str):
+            value = str(source_path(value))
             require(Path(value).is_file(), 'Missing supporting view: '+value)
         return value
     result = transform({k: v for k, v in state.items() if k != 'metrics'})
@@ -208,8 +211,13 @@ def finalize_observations(phase):
     comparisons['equivalence_errors'].append({'subject': 'contract noninverting buffers', 'expected': insertion['before_partition'],
                                               'observed': insertion['after_contracted_partition']})
     hashes = {str(hooks[0]): sha(hooks[0]), str(path): sha(path)}
-    for audit in Path('/out/audits').glob('*/worker.json'):
+    audits = list(Path('/out/audits').glob('*/worker.json'))
+    expected_audits = {s.lower().replace('.', '-') for s in ids if s in [
+        'OpenROAD.RepairAntennas', 'OpenROAD.ResizerTimingPostGRT', 'SoC.RepairAntennasPostDRT']}
+    require({p.parent.name for p in audits} == expected_audits, 'Missing post-repair audit')
+    for audit in audits:
         doc = read(audit)
+        require(doc['complete'] == 'T051_COMPLETE', 'Incomplete post-repair audit')
         hashes[str(audit)] = sha(audit)
         for category, rows in doc['comparisons'].items():
             comparisons.setdefault(category, []).extend(rows)
@@ -219,6 +227,13 @@ def finalize_observations(phase):
             got = observed.get(row['instance'])
             comparisons['waypoint_audit_errors'].append({'subject': str(audit)+':'+row['instance'], 'expected': wanted,
                                                        'observed': got[:3] if got else None})
+            connections = {row['instance']+'/A': row['input_net'], row['instance']+'/X': row['output_net'],
+                           **row['load_nets']}
+            for pin, net in connections.items():
+                comparisons['waypoint_audit_errors'].append({'subject': str(audit)+':'+pin, 'expected': norm(net),
+                                                           'observed': doc['terminal_nets'].get(norm(pin))})
+        comparisons['equivalence_errors'].append({'subject': str(audit)+':contract noninverting buffers',
+            'expected': insertion['before_partition'], 'observed': doc['contracted_partition']})
     if not insertion['buffers']:
         comparisons['waypoint_audit_errors'].append({'subject': 'insertion disabled', 'expected': False, 'observed': ACTIVE['plan']['insertion']})
     # Source hashes include primitive reports, not producer status summaries.

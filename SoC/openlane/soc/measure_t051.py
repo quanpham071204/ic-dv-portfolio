@@ -463,6 +463,14 @@ def collect(root, phase):
         for worker in worker_files:
             doc = read(pin(worker)); directory = worker.parent
             require(doc['complete'] == 'T051_COMPLETE', 'STA completion marker missing')
+            coverage = pin(directory/'coverage.rpt').read_text()
+            require(coverage.splitlines().count('T051_COMPLETE') == 1, 'Setup coverage completion marker missing/repeated')
+            # check_setup is silent only when all requested checks are clean.
+            # Warnings (including unconstrained endpoints) must never imply 0.
+            diagnostics = coverage.replace('T051_COMPLETE', '').strip()
+            require(not diagnostics or re.search(r'(?m)^(?:Warning|Error):', diagnostics),
+                    'Unrecognized setup coverage report')
+            coverage_missing.append(bool(diagnostics))
             for name in ['min', 'max', 'checks', 'resetn-min', 'bank5_launch-min', 'bank5_launch-max',
                          'bank5_capture-min', 'bank5_capture-max', 'macro-min', 'macro-max', 'resetn-max']:
                 path = pin(directory/(name+'.rpt'))

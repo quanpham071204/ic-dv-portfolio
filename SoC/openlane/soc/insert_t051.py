@@ -191,8 +191,8 @@ def topology(block):
                                      + ['PORT:'+norm(t.getName()) for t in n.getBTerms()]) for n in block.getNets()}
 
 
-def contracted(block, inserted):
-    """Contract only declared A->X noninverting buffers, preserving every load."""
+def contracted(block, inserted, ignored=()):
+    """Contract A->X buffers; audit may omit only newly added diode terminals."""
     parent = {}
     def find(n):
         parent.setdefault(n, n)
@@ -207,7 +207,7 @@ def contracted(block, inserted):
     groups = defaultdict(set)
     for n in block.getNets():
         for p in topology_net(n):
-            if p.rsplit('/', 1)[0] not in inserted:
+            if p.rsplit('/', 1)[0] not in inserted and p.rsplit('/', 1)[0] not in ignored:
                 groups[find(n.getName())].add(p)
     return sorted(sorted(v) for v in groups.values() if v)
 
@@ -377,6 +377,7 @@ def mutate(request):
     tech, design = load_design(request['state'], request['config'], output)
     block, db = design.getBlock(), tech.getDB()
     before = signal_partition(block)
+    original_masters = {i.getName(): i.getMaster().getName() for i in block.getInsts()}
     manifest = read('/work/reports/m6-l2/soc-T051/manifest-324.json')
     mapping = map_by_functional_sinks(block, manifest)
     plan = request['phase_plan']
@@ -421,6 +422,10 @@ def mutate(request):
             split_tree(db, block, net, master, len(records), records,
                        single=request['phase'] in ['QS', 'QU', 'QC'], macro=row['group'] == 'macro_output')
     inserted = [r['instance'] for r in records]
+    terms = terminal_index(block)
+    for row in records:
+        # A recursive split may move an earlier record's loads downstream.
+        row['load_nets'] = {p: terms[p].getNet().getName() for p in row['loads']}
     require(contracted(block, inserted) == before, 'Contracted netlist is not equivalent')
     require(not plan.get('buffer_count') or len(records) == plan['buffer_count'], 'Sample buffer count differs')
     tcl(design, 'check_placement -verbose', output)
@@ -430,6 +435,7 @@ def mutate(request):
     _, reload = load_design({**request['state'], **views}, request['config'], output)
     require(signal_partition(reload.getBlock()) == signal_partition(block), 'ODB reload topology mismatch')
     write(output / 'insertion.json', {'phase': request['phase'], 'mapping': mapping, 'buffers': records, 'swaps': swaps,
+                                     'original_masters': original_masters,
                                      'before_partition': before, 'after_contracted_partition': contracted(block, inserted),
                                      'source_hashes': {p: sha(p) for p in [request['state']['odb'], request['state']['sdc']]},
                                      'views': views, 'complete': 'T051_COMPLETE'})

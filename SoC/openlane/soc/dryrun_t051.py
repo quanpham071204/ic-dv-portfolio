@@ -18,7 +18,7 @@ import traceback
 
 from measure_t051 import read, write, sha, require, norm, pin_edge, PVT, checks, walk_paths
 from insert_t051 import (load_design, tcl, quote, bbox, point, terminal_index,
-                         insert_buffer, select_site, signal_partition, export_views)
+                         insert_buffer, select_site, signal_partition, export_views, contracted, liberty_function)
 
 
 def output_path(path):
@@ -233,6 +233,8 @@ def sta_worker(request):
     run('report_parasitic_annotation -report_unannotated > '+quote(output/'annotation.rpt'))
     annotation_context(design, output)
     run('check_setup -verbose > '+quote(output/'coverage.rpt'))
+    with (output/'coverage.rpt').open('a') as f:
+        f.write('T051_COMPLETE\n')
     run('report_checks -corner '+corner+' -from [get_ports resetn] -path_delay min -group_count 1000000000 '
         '-unique_paths_to_endpoint -digits 17 > '+quote(output/'resetn-min.rpt'))
     with (output/'resetn-min.rpt').open('a') as f:
@@ -354,6 +356,33 @@ def audit_worker(request):
     output = output_path(request['output'])
     tech, design = load_design(request['state'], request['config'], output)
     block = design.getBlock()
+    hooks = list(Path('/out').glob('*-soc-insertchannelwaypoints/insertion.json'))
+    require(len(hooks) == 1, 'No unique insertion provenance for audit')
+    insertion = read(hooks[0])
+    original = insertion['original_masters']
+    inserted = [r['instance'] for r in insertion['buffers']]
+    ignored, functions = [], []
+    for inst in block.getInsts():
+        name, master = inst.getName(), inst.getMaster().getName()
+        if name not in original and name not in inserted:
+            if re.fullmatch(r'sky130_fd_sc_hd__diode_\d+', master):
+                ignored.append(name)
+            else:
+                require(re.search(r'__(?:buf|clkbuf)_\d+$', master), 'Unproved post-repair cell: '+name)
+                inserted.append(name)
+        elif name in original and original[name] != master:
+            # Repair may resize an existing cell, but must preserve its function.
+            require(original[name].rsplit('_', 1)[0] == master.rsplit('_', 1)[0], 'Post-repair cell family changed: '+name)
+            proofs = []
+            for paths in request['config']['LIB'].values():
+                for path in paths:
+                    proofs.append({'subject': name+':'+path, 'expected': liberty_function(path, original[name]),
+                                   'observed': liberty_function(path, master)})
+            require(proofs, 'Missing post-repair function proof')
+            functions.extend(proofs)
+    partition = contracted(block, inserted, ignored)
+    terminal_nets = {pin: norm(t.getNet().getName()) if t.getNet() else None
+                     for pin, t in terminal_index(block).items()}
     instances = {}
     pg, topology_checks, placement = [], [], []
     occupied = {}
@@ -389,8 +418,11 @@ def audit_worker(request):
         count += sum(str(t.getIoType()) == 'INPUT' for t in net.getBTerms())
         if len(terms)+len(list(net.getBTerms())) > 1:
             topology_checks.append({'subject': norm(net.getName()), 'expected': 1, 'observed': count})
-    write(output/'worker.json', {'comparisons': {'placement_errors': placement, 'pg_errors': pg, 'topology_errors': topology_checks},
-          'instances': instances, 'source_hashes': {p: sha(p) for p in [request['state']['odb'], request['state']['sdc']]},
+    write(output/'worker.json', {'comparisons': {'placement_errors': placement, 'pg_errors': pg, 'topology_errors': topology_checks,
+                                               **({'equivalence_errors': functions} if functions else {})},
+          'instances': instances, 'terminal_nets': terminal_nets, 'contracted_partition': partition,
+          'source_hashes': {p: sha(p) for p in [request['state']['odb'], request['state']['sdc']] +
+                            [str(hooks[0])] + [p for paths in request['config']['LIB'].values() for p in paths]},
           'complete': 'T051_COMPLETE'})
 
 
