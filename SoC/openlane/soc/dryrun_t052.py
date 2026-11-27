@@ -1,0 +1,938 @@
+#!/usr/bin/env python3
+"""Runner-owned scratch capability probes and read-only per-corner STA workers.
+
+Only main() and runtime_worker() execute tools; imports are inert. Every generated
+script, database, report and temporary directory belongs to /out.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import inspect
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import traceback
+from unittest.mock import patch
+
+try:
+    from measure_t052 import (read, write, sha, require, norm, pin_edge, PVT, checks,
+                              walk_paths, annotation_context)
+except ModuleNotFoundError:
+    from measure_t051 import read, write, sha, require, norm, pin_edge, PVT, checks, walk_paths
+    annotation_context = None
+
+from insert_t052 import (COMPLETE_MARKER, TRANSPARENT, load_design, tcl, quote, bbox, point,
+                         terminal_index, same_net, insert_buffer, select_site, signal_partition,
+                         partition_digest, map_digest, odb_signal_topology,
+                         is_allowed_post_repair_buffer, export_views, contracted,
+                         liberty_function, map_by_functional_sinks, split_tree,
+                         site_center, push_outside_halos, estimate_wire_um,
+                         refresh_buffer_records, compare_odb_and_spef_topology)
+
+
+def output_path(path):
+    p = Path(path).resolve()
+    require(p.is_relative_to(Path('/out')), 'Write outside /out')
+    return p
+
+
+def spawn_worker(request):
+    output = output_path(request['output'])
+    output.mkdir(parents=True, exist_ok=True)
+    path = output / 'request.json'
+    write(path, request)
+    env = {**os.environ, 'T052_REQUEST': str(path), 'HOME': '/out', 'TMPDIR': '/out', 'PYTHONDONTWRITEBYTECODE': '1'}
+    with (output / 'openroad.log').open('w') as log:
+        result = subprocess.run(['openroad', '-exit', '-no_splash', '-python', '/work/openlane/soc/insert_t052.py'],
+                                env=env, cwd=output, stdout=log, stderr=subprocess.STDOUT, check=False)
+    require(result.returncode == 0, 'OpenROAD worker exit ' + str(result.returncode) + ': ' + str(output))
+    return read(output / 'worker.json')
+
+
+def configure_grt(tech, design, config, corner, output):
+    """Use the source nominal TLEF and source routing policy, without repair."""
+    run = lambda c: tcl(design, c, output)
+    paths = [v for k, v in config['TECH_LEFS'].items() if k.startswith('nom')]
+    require(len(paths) == 1, 'No unique source nominal TLEF')
+    path = paths[0]
+    if isinstance(path, list):
+        require(len(path) == 1, 'Ambiguous nominal TLEF'); path = path[0]
+    text = Path(path).read_text()
+    rc = []
+    for name, body in re.findall(r'^LAYER (\S+)\s*\n(.*?)^END \1\s*$', text, re.M | re.S):
+        layer = tech.getDB().getTech().findLayer(name)
+        resistance = re.search(r'RESISTANCE\s+(?:RPERSQ\s+)?([\d.eE+-]+)', body)
+        if layer is None or not resistance:
+            continue
+        r = float(resistance[1]); cap = 0
+        if layer.getRoutingLevel() > 0:
+            width = float(re.search(r'\bWIDTH\s+([\d.eE+-]+)', body)[1])
+            area = float(re.search(r'CAPACITANCE\s+CPERSQDIST\s+([\d.eE+-]+)', body)[1])
+            edge = float(re.search(r'EDGECAPACITANCE\s+([\d.eE+-]+)', body)[1])
+            cap = width*area+2*edge
+            r = r/width*1e6
+        run('rsz::set_layer_rc_cmd [[ord::get_db_tech] findLayer ' + name + '] [sta::find_corner ' + corner + '] ' + str(r) + ' ' + str(cap*1e-6))
+        rc.append({'layer': name, 'r_si': r, 'c_si': cap*1e-6})
+    run('set_wire_rc -signal -corner ' + corner + ' -layers {met1 met2 met3 met4 met5}')
+    run('set_wire_rc -clock -corner ' + corner + ' -layers {met1 met2 met3 met4 met5}')
+    clock_lo = config['RT_CLOCK_MIN_LAYER'] or config['RT_MIN_LAYER']
+    clock_hi = config['RT_CLOCK_MAX_LAYER'] or config['RT_MAX_LAYER']
+    run('set_routing_layers -signal ' + config['RT_MIN_LAYER'] + '-' + config['RT_MAX_LAYER'] +
+        ' -clock ' + clock_lo + '-' + clock_hi)
+    run('set_global_routing_layer_adjustment * ' + str(config['GRT_ADJUSTMENT']))
+    layers = sorted([x for x in tech.getDB().getTech().getLayers() if x.getRoutingLevel() > 0], key=lambda x: x.getRoutingLevel())
+    adjustments = config['GRT_LAYER_ADJUSTMENTS']
+    if isinstance(adjustments, str):
+        adjustments = adjustments.split()
+    require(len(adjustments) <= len(layers), 'Layer adjustment count differs')
+    for layer, value in zip(layers, adjustments):
+        run('set_global_routing_layer_adjustment ' + layer.getName() + ' ' + str(value))
+    run('set_macro_extension ' + str(config['GRT_MACRO_EXTENSION']))
+    guide = Path(output) / 'fresh.guide'
+    run('global_route -guide_file ' + quote(guide) + ' -congestion_iterations ' + str(config['GRT_OVERFLOW_ITERS']) + ' -verbose')
+    require(guide.is_file() and guide.stat().st_size > 0, 'No fresh GRT guide')
+    run('estimate_parasitics -global_routing')
+    return {'tlef': path, 'sha256': sha(path), 'layers': rc, 'guide': str(guide), 'guide_sha256': sha(guide)}
+
+
+def wire_geometry(wire):
+    import odb
+    require(wire is not None, 'No routed wire')
+    decoder = odb.dbWireDecoder(); decoder.begin(wire)
+    junctions, layer, previous, length, points_ext = {}, None, None, 0, 0
+    while True:
+        op = decoder.next()
+        if op == odb.dbWireDecoder.END_DECODE:
+            break
+        if op in [odb.dbWireDecoder.PATH, odb.dbWireDecoder.SHORT, odb.dbWireDecoder.VWIRE]:
+            layer, previous = decoder.getLayer(), None
+        elif op == odb.dbWireDecoder.JUNCTION:
+            previous, layer = junctions[decoder.getJunctionValue()]
+        elif op in [odb.dbWireDecoder.POINT, odb.dbWireDecoder.POINT_EXT]:
+            xy = list(decoder.getPoint())[:2]
+            require(len(xy) == 2, 'Decoder point binding differs')
+            if previous is not None:
+                length += abs(xy[0]-previous[0])+abs(xy[1]-previous[1])
+            previous = xy
+            junctions[decoder.getJunctionId()] = (xy, layer)
+            points_ext += int(op == odb.dbWireDecoder.POINT_EXT)
+        elif op in [odb.dbWireDecoder.VIA, odb.dbWireDecoder.TECH_VIA]:
+            via = decoder.getVia() if op == odb.dbWireDecoder.VIA else decoder.getTechVia()
+            lo, hi = via.getBottomLayer(), via.getTopLayer()
+            layer = hi if layer.getName() == lo.getName() else lo
+            junctions[decoder.getJunctionId()] = (previous, layer)
+    return {'length_dbu': length, 'points_ext': points_ext}
+
+
+def probe(request):
+    output = output_path(request['output'])
+    tech, design = load_design(request['state'], request['config'], output)
+    block, db = design.getBlock(), tech.getDB()
+    comparisons = {}
+    def compare(category, subject, expected, observed):
+        comparisons.setdefault(category, []).append({'subject': subject, 'expected': expected, 'observed': observed})
+    import odb
+    capabilities = {name: dir(value) for name, value in [('Tech', tech), ('DB', db), ('Block', block),
+                   ('ITerm', next(iter(terminal_index(block).values()))), ('WireDecoder', odb.dbWireDecoder())]}
+    write(output / 'capabilities.json', {'dir': capabilities,
+          'helpers': {f.__name__: inspect.getsource(f) for f in [tcl, load_design, select_site, wire_geometry, pin_edge]}})
+    compare('api_errors', 'Tech.getDB/findMaster', True, db.findMaster('sky130_fd_sc_hd__buf_2') is not None)
+    for master in ['buf_2', 'clkbuf_8', 'buf_4']:
+        compare('api_errors', master, True, db.findMaster('sky130_fd_sc_hd__'+master) is not None)
+    caught = design.evalTclString('if {[catch {error T052_INTENTIONAL} msg]} {set reply "CAUGHT:$msg"} else {set reply BAD}')
+    compare('tcl_errors', 'catch error string', 'CAUGHT:T052_INTENTIONAL', caught)
+    compare('context_errors', 'propagated clocks', '1', tcl(design, 'expr {[llength [all_clocks]] > 0}', output))
+    def check_sta_context():
+        # Exercise the same clock and slew binding used by BASE/candidates, without
+        # registering these scratch values as baseline measurements.
+        pin = 'g_cpu_sram.u_cpu_ram.g_bank[5].u_macro/clk0'
+        reply = tcl(design, 'set p [get_pins -quiet '+quote(pin)+']; '
+                    'if {[llength $p]!=1} {error {Missing bank5 probe pin}}; '
+                    'set clocks [get_property $p clocks]; '
+                    'if {[llength $clocks]!=1} {error {Missing bank5 clock}}; '
+                    'set clk [lindex $clocks 0]; set waveform [$clk waveform]; if {[llength $waveform]!=2} {error {Missing bank5 waveform}}; '
+                    'set n 0; foreach v [$p vertices] {if {$v!="NULL"} {foreach edge {rise fall} {'
+                    'if {[llength [$v arrivals_clk $edge $clk $edge]]!=2} {error {Arrival binding differs}}; '
+                    'set s [$v slew_corner $edge [sta::find_corner nom_tt_025C_1v80] max]; incr n}}}; set n', output)
+        compare('context_errors', 'bank5 arrival/slew binding both edges', '2', reply)
+        tcl(design, 'report_clock_latency -corner nom_tt_025C_1v80 > '+quote(output/'scratch-clock.rpt'), output)
+        tcl(design, 'report_parasitic_annotation -report_unannotated > '+quote(output/'annotation.rpt'), output)
+        compare('guide_annotation_errors', 'annotation report exists', True, (output/'annotation.rpt').is_file())
+        require(annotation_context is not None, 'measure_t052.annotation_context is required')
+        exempt = annotation_context(design, output)
+        unannotated = {norm(x) for x in re.findall(r'(?m)^\s+(\S+/\S+)\s*$', (output/'annotation.rpt').read_text())}
+        compare('guide_annotation_errors', 'unexplained unannotated drivers', 0, len(unannotated - set(exempt)))
+    extra_hashes = []
+    wires = [n for n in block.getNets() if n.getWire() is not None and not n.isSpecial()]
+    if wires:
+        measured = []
+        for net in sorted(wires, key=lambda n: n.getName()):
+            geometry = wire_geometry(net.getWire())
+            if geometry['points_ext']:
+                measured = [net.getName(), geometry]; break
+        compare('decoder_errors', 'extension path decoded', True, bool(measured))
+        write(output / 'decoded-wire.json', measured)
+        # Load nominal RCX SPEF on the unmodified post-DRT DB before scratch mutation.
+        rcx_state = read(Path(request['state']['odb']).parent.parent / '52-openroad-rcx/state_out.json')
+        spef = rcx_state['spef']['nom_*']
+        require(Path(spef).is_file(), 'Missing post-DRT nominal SPEF')
+        tcl(design, 'read_spef -corner nom_tt_025C_1v80 ' + quote(spef), output)
+        check_sta_context()
+        extra_hashes.append(spef)
+    else:
+        # d36 has no routed signal wires. Probe the extension decoder on d42;
+        # absence of signal routing at d36 is explicitly recorded.
+        compare('decoder_errors', 'pre-DRT signal wires', 0, len(wires))
+    before = partition_digest(signal_partition(block))
+    root = next(n for n in block.getNets() if norm(n.getName()) == '_16400_')
+    master = db.findMaster('sky130_fd_sc_hd__clkbuf_8')
+    loads = [t for t in root.getITerms() if str(t.getIoType()) != 'OUTPUT']
+    driver = next(t for t in root.getITerms() if str(t.getIoType()) == 'OUTPUT')
+    site = select_site(block, master, point(driver))
+    inst, net = insert_buffer(db, block, root, loads, master.getName(), site, 999999)
+    compare('swap_reconnect_errors', 'moved live loads', True, all(same_net(t.getNet(), net) for t in loads))
+    compare('swap_reconnect_errors', 'swap same master', True, bool(inst.swapMaster(master)))
+    for status in ['FIRM', 'LOCKED', 'PLACED']:
+        inst.setPlacementStatus(status)
+        compare('placement_status_errors', status, status, str(inst.getPlacementStatus()))
+    inst.setPlacementStatus('FIRM')
+    for pin, name in [('VPWR', 'VPWR'), ('VPB', 'VPWR'), ('VGND', 'VGND'), ('VNB', 'VGND')]:
+        compare('pg_errors', pin, name, inst.findITerm(pin).getNet().getName())
+    tcl(design, 'check_placement -verbose', output)
+    tcl(design, 'detailed_placement', output)
+    tcl(design, 'optimize_mirroring', output)
+    compare('placement_status_errors', 'FIRM position after DPL', [site['x'], site['y']], list(inst.getLocation()))
+    compare('placement_status_errors', 'FIRM orient after mirroring', site['orient'], str(inst.getOrient()))
+    views = export_views(design, request['state'], output)
+    reloaded = spawn_worker({'mode': 'reload_partition', 'output': str(output / 'reload-check'), 'state': {**request['state'], **views}, 'config': request['config']})
+    compare('reload_errors', 'ODB topology reload', partition_digest(signal_partition(block)), reloaded['partition_digest'])
+    # Load each exported netlist with technology LEFs, Liberty, and constraints
+    # in a fresh OpenROAD subprocess so the singleton DB stays isolated.
+    for fmt in ['nl', 'pnl']:
+        synced = spawn_worker({'mode': 'view_sync', 'output': str(output / ('view-' + fmt)), 'fmt': fmt, 'verilog': views[fmt], 'sdc': views['sdc'], 'cell': inst.getName(), 'config': request['config']})
+        compare('view_sync_errors', fmt+' new buffer visible', '1', synced['cell_count'])
+    if not wires:
+        configure_grt(tech, design, request['config'], 'nom_tt_025C_1v80', output)
+        check_sta_context()
+    write(output / 'worker.json', {'comparisons': comparisons, 'source_hashes': {p: sha(p) for p in [request['state']['odb'], request['state']['sdc']] + extra_hashes},
+                                 'before_partition': before, 'scratch_views': views, 'complete': COMPLETE_MARKER})
+
+
+def sta_worker(request):
+    output = output_path(request['output'])
+    corner = request['corner']
+    tech, design = load_design(request['state'], request['config'], output, [corner])
+    run = lambda c: tcl(design, c, output)
+    sources = {request['state'][k]: sha(request['state'][k]) for k in ['odb', 'def', 'nl', 'pnl', 'sdc']}
+    for name in walk_paths(request['config']):
+        if re.search(r'\.(lib|lef|tlef)(\.gz)?$', name):
+            sources[name] = sha(name)
+    if request['parasitics'] == 'GRT':
+        parasitics = configure_grt(tech, design, request['config'], corner, output)
+        sources[parasitics['tlef']] = parasitics['sha256']
+        sources[parasitics['guide']] = parasitics['guide_sha256']
+    else:
+        spef = request['spef']
+        require(Path(spef).is_file(), 'Missing topology-matched SPEF')
+        run('read_spef -corner ' + corner + ' ' + quote(spef))
+        sources[spef] = sha(spef)
+    # Query with a large positive slack ceiling: preserve signed positive WS.
+    for delay, name in [('max', 'max'), ('min', 'min')]:
+        path = output / (name + '.rpt')
+        run('report_checks -corner '+corner+' -path_delay '+delay+' -group_count 1000000000 -endpoint_count 1 '
+            '-unique_paths_to_endpoint -fields {slew cap fanout} -format full_clock_expanded -digits 17 > '+quote(path))
+        with path.open('a') as f:
+            f.write(COMPLETE_MARKER + '\n')
+    run('report_check_types -corner '+corner+' -max_slew -max_capacitance -violators -digits 17 -no_line_splits > '+quote(output/'checks.rpt'))
+    with (output/'checks.rpt').open('a') as f:
+        f.write(COMPLETE_MARKER + '\n')
+    run('report_parasitic_annotation -report_unannotated > '+quote(output/'annotation.rpt'))
+    require(annotation_context is not None, 'measure_t052.annotation_context is required')
+    annotation_context(design, output)
+    run('check_setup -verbose > '+quote(output/'coverage.rpt'))
+    with (output/'coverage.rpt').open('a') as f:
+        f.write(COMPLETE_MARKER + '\n')
+    # With exactly one corner there are two analysis points (min/max). The
+    # pinned Graph.i exposes arrivals_clk and slew_corner, both in SI units.
+    # Subtract the corresponding source clock edge to obtain leaf latency.
+    block = design.getBlock()
+    sinks = sorted(norm(i.getName()+'/'+t.getMTerm().getName()) for i in block.getInsts() for t in i.getITerms()
+                   if str(t.getIoType()) == 'INPUT' and (t.getMTerm().getName() in ['CLK', 'clk0', 'clk1']))
+    require(sinks, 'No clock sink universe')
+    leaves = output/'leaves.tsv'
+    pins_tcl = ' '.join(quote(pin) for pin in sinks)
+    command = '\n'.join([
+        'set f [open ' + quote(leaves) + ' w]',
+        r'puts $f [join {pin edge clock latency_ns} "\t"]',
+        'foreach pin [list ' + pins_tcl + '] {',
+        '  set p [get_pins -quiet $pin]',
+        '  if {[llength $p] != 1} {error "Missing clock pin: $pin"}',
+        '  set clocks [get_property $p clocks]',
+        '  if {[llength $clocks] != 1} {error "Clock domain missing/ambiguous: $pin"}',
+        '  set clk [lindex $clocks 0]',
+        '  set waveform [$clk waveform]',
+        '  if {[llength $waveform] != 2} {error "Clock waveform missing/ambiguous: $pin"}',
+        '  foreach edge {rise fall} origin $waveform {',
+        '    set values {}',
+        '    foreach v [$p vertices] { if {$v != "NULL"} {',
+        '      foreach a [$v arrivals_clk $edge $clk $edge] { lappend values [expr {($a-$origin)*1e9}] }',
+        '    }}',
+        '    if {[llength $values] != 2} {error "Analysis point count differs: $pin $edge"}',
+        '    set latency [lindex [lsort -real $values] end]',
+        '    if {abs($latency)>1000} {error "Unconstrained clock arrival: $pin $edge"}',
+        r'    puts $f [join [list $pin $edge [get_full_name $clk] $latency] "\t"]',
+        '  }',
+        '}',
+        'close $f',
+    ])
+    run(command)
+    run('report_clock_latency -corner '+corner+' > '+quote(output/'clock-extrema.rpt'))
+    if request['phase'] in ['QS', 'QU', 'QC'] and corner == 'max_ss_100C_1v60':
+        segment_observations(design, request, output)
+    # Explicit path sets prove bank5 launch/capture, macro and reset coverage.
+    bank5 = '^'+re.escape('g_cpu_sram.u_cpu_ram.g_bank[5].u_macro')+'$'
+    groups = {'bank5_launch': '-from [get_cells -regexp '+quote(bank5)+']',
+              'bank5_capture': '-to [get_cells -regexp '+quote(bank5)+']',
+              'macro': '-through [get_pins {*u_macro/*}]', 'resetn': '-from [get_ports resetn]'}
+    for name, selector in groups.items():
+        for delay in ['min', 'max']:
+            path = output/(name+'-'+delay+'.rpt')
+            run('report_checks -corner '+corner+' '+selector+' -path_delay '+delay+' -group_count 1000000000 '
+                '-unique_paths_to_endpoint -digits 17 > '+quote(path))
+            with path.open('a') as f:
+                f.write(COMPLETE_MARKER + '\n')
+    for p in list(output.glob('*.rpt')) + [leaves, output/'annotation-context.json', output/'segments.json']:
+        if p.is_file():
+            sources[str(p)] = sha(p)
+    write(output/'worker.json', {'phase': request['phase'], 'corner': corner, 'parasitics': request['parasitics'],
+                                'clock_sink_universe': sinks, 'source_hashes': sources, 'complete': COMPLETE_MARKER})
+
+
+def segment_observations(design, request, output):
+    hooks = list(Path('/out').glob('*-soc-insertchannelwaypoints/insertion.json'))
+    require(len(hooks) == 1, 'No insertion provenance for segments')
+    insertion = read(hooks[0])
+    buffers = insertion['buffers']
+    require(len(buffers) == 1, 'Sample insertion must contain one buffer')
+    row = buffers[0]
+    block = design.getBlock()
+    index = {norm(n.getName()): n for n in block.getNets()}
+    required = [norm(row['input_net']), norm(row['output_net'])]
+    segments = []
+    for number, name in enumerate(required):
+        require(name in index, 'Sample segment disappeared')
+        net = index[name]
+        n = quote(name)
+        values = tcl(design, 'set n [get_nets -quiet '+n+']; if {[llength $n]!=1} {error {Missing net}}; '
+                      'set c [sta::find_corner max_ss_100C_1v60]; '
+                      'list [expr {[$n wire_capacitance $c max]*1e12}] [expr {[$n pin_capacitance $c max]*1e12}]', output).split()
+        require(len(values) == 2, 'Missing total wire/pin capacitance')
+        report = output/('segment-'+str(number)+'.rpt')
+        tcl(design, 'report_check_types -net '+n+' -corner max_ss_100C_1v60 -max_slew -max_capacitance '
+            '-digits 17 -no_line_splits > '+quote(report), output)
+        parsed = checks(report)
+        limits = [float(r['limit']) for (kind, pin), r in parsed.items() if kind == 'cap']
+        require(len(limits) == 1, 'No unique measured segment driver cap limit')
+        loads, slews = [], []
+        for term in net.getITerms():
+            if str(term.getIoType()) == 'OUTPUT' or str(term.getSigType()) in ['POWER', 'GROUND']:
+                continue
+            pin = norm(term.getInst().getName()+'/'+term.getMTerm().getName())
+            loads.append(pin)
+            reply = tcl(design, 'set p [get_pins -quiet '+quote(pin)+']; set result {}; '
+                        'foreach v [$p vertices] {if {$v!="NULL"} {foreach e {rise fall} {'
+                        'lappend result [expr {[$v slew_corner $e [sta::find_corner max_ss_100C_1v60] max]*1e9}]}}}; set result', output)
+            slews.extend(float(x) for x in reply.split())
+        geometry = wire_geometry(net.getWire())
+        drivers = [t for t in net.getITerms() if str(t.getIoType()) == 'OUTPUT']
+        require(len(drivers) == 1 and loads and slews, 'Incomplete segment terminals')
+        segments.append({'net': name, 'wire_pf': float(values[0]), 'pin_diode_pf': [float(values[1])],
+                         'wire_um': geometry['length_dbu']/block.getDbUnitsPerMicron(), 'loads': sorted(loads),
+                         'slew_ss_ns': slews, 'liberty_limit_pf': limits[0],
+                         'macro_stub': drivers[0].getInst().getMaster().isBlock()})
+    write(output/'segments.json', {'roots': request['phase_plan']['roots'], 'inserted_buffers': [x['instance'] for x in buffers],
+                                  'required_nets': required, 'segments': segments})
+
+
+def audit_worker(request):
+    output = output_path(request['output'])
+    tech, design = load_design(request['state'], request['config'], output)
+    block = design.getBlock()
+    hooks = list(Path('/out').glob('*-soc-insertchannelwaypoints/insertion.json'))
+    require(len(hooks) == 1, 'No unique insertion provenance for audit')
+    insertion = read(hooks[0])
+    original = insertion['original_masters']
+    inserted = [r['instance'] for r in insertion['buffers']]
+    ignored, functions = [], []
+    for inst in block.getInsts():
+        name, master = inst.getName(), inst.getMaster().getName()
+        if name not in original and name not in inserted:
+            if re.fullmatch(r'sky130_fd_sc_hd__diode_\d+', master):
+                ignored.append(name)
+            else:
+                require(is_allowed_post_repair_buffer(name, master), 'Unproved post-repair cell: '+name)
+                if master == 'sky130_fd_sc_hd__dlygate4sd3_1':
+                    proofs = []
+                    for paths in request['config']['LIB'].values():
+                        for path in paths:
+                            proofs.append({
+                                'subject': name+':'+path,
+                                'expected': liberty_function(path, 'sky130_fd_sc_hd__buf_2'),
+                                'observed': liberty_function(path, master),
+                            })
+                    require(proofs, 'Missing post-repair delay function proof')
+                    functions.extend(proofs)
+                inserted.append(name)
+        elif name in original and original[name] != master:
+            # Repair may resize an existing cell, but must preserve its function.
+            require(original[name].rsplit('_', 1)[0] == master.rsplit('_', 1)[0], 'Post-repair cell family changed: '+name)
+            proofs = []
+            for paths in request['config']['LIB'].values():
+                for path in paths:
+                    proofs.append({'subject': name+':'+path, 'expected': liberty_function(path, original[name]),
+                                   'observed': liberty_function(path, master)})
+            require(proofs, 'Missing post-repair function proof')
+            functions.extend(proofs)
+    partition = contracted(block, inserted, ignored)
+    terminal_nets = {pin: norm(t.getNet().getName()) if t.getNet() else None
+                     for pin, t in terminal_index(block).items()}
+    instances = {}
+    pg, topology_checks, placement = [], [], []
+    occupied = {}
+    scale = block.getDbUnitsPerMicron()*20
+    def cells_for(box):
+        return [(x, y) for x in range(box[0]//scale, (box[2]-1)//scale+1)
+                for y in range(box[1]//scale, (box[3]-1)//scale+1)]
+    from insert_t052 import overlap
+    for inst in block.getInsts():
+        box = bbox(inst.getBBox()); name = norm(inst.getName())
+        instances[name] = [inst.getMaster().getName(), list(inst.getLocation()), str(inst.getOrient()), str(inst.getPlacementStatus())]
+        if not inst.getMaster().isBlock():
+            conflicts = set()
+            bins = cells_for(box)
+            for key in bins:
+                for other, otherbox in occupied.get(key, []):
+                    if overlap(box, otherbox):
+                        conflicts.add(other)
+            placement.append({'subject': name, 'expected': [], 'observed': sorted(conflicts)})
+            for key in bins:
+                occupied.setdefault(key, []).append((name, box))
+        for term in inst.getITerms():
+            pin = term.getMTerm().getName()
+            if pin in ['VPWR', 'VPB', 'VGND', 'VNB', 'vccd1', 'vssd1']:
+                expected = 'VPWR' if pin in ['VPWR', 'VPB', 'vccd1'] else 'VGND'
+                pg.append({'subject': name+'/'+pin, 'expected': expected,
+                           'observed': term.getNet().getName() if term.getNet() else None})
+    for net in block.getNets():
+        if net.isSpecial() or str(net.getSigType()) in ['POWER', 'GROUND']:
+            continue
+        terms = list(net.getITerms())
+        count = sum(str(t.getIoType()) == 'OUTPUT' for t in terms)
+        count += sum(str(t.getIoType()) == 'INPUT' for t in net.getBTerms())
+        if len(terms)+len(list(net.getBTerms())) > 1:
+            topology_checks.append({'subject': norm(net.getName()), 'expected': 1, 'observed': count})
+    write(output/'worker.json', {'comparisons': {'placement_errors': placement, 'pg_errors': pg, 'topology_errors': topology_checks,
+                                               **({'equivalence_errors': functions} if functions else {})},
+          'instances': instances, 'terminal_nets': terminal_nets, 'contracted_partition': partition_digest(partition),
+          'source_hashes': {p: sha(p) for p in [request['state']['odb'], request['state']['sdc']] +
+                            [str(hooks[0])] + [p for paths in request['config']['LIB'].values() for p in paths]},
+          'complete': COMPLETE_MARKER})
+
+
+def reload_partition_worker(request):
+    output = output_path(request['output'])
+    _, reload = load_design(request['state'], request['config'], output)
+    write(output / 'worker.json', {
+        'partition_digest': partition_digest(signal_partition(reload.getBlock())),
+        'source_hashes': {},
+        'complete': COMPLETE_MARKER,
+    })
+
+
+def view_sync_worker(request):
+    output = output_path(request['output'])
+    from openroad import Design, Tech
+    cfg = request['config']
+    t = Tech(); d = Design(t)
+    nom_paths = [v for k, v in cfg['TECH_LEFS'].items() if k.startswith('nom')]
+    require(len(nom_paths) == 1, 'No unique source nominal TLEF')
+    nom_tlef = nom_paths[0]
+    if isinstance(nom_tlef, list):
+        require(len(nom_tlef) == 1, 'Ambiguous nominal TLEF')
+        nom_tlef = nom_tlef[0]
+    tcl(d, 'read_lef ' + quote(nom_tlef), output)
+    for lef in cfg['CELL_LEFS']:
+        tcl(d, 'read_lef ' + quote(lef), output)
+    for macro in cfg['MACROS'].values():
+        for lef in macro['lef']:
+            tcl(d, 'read_lef ' + quote(lef), output)
+    for lib in cfg['LIB']['*_tt_025C_1v80']:
+        tcl(d, 'read_liberty ' + quote(lib), output)
+    for macro in cfg['MACROS'].values():
+        for lib in macro['lib']['*']:
+            tcl(d, 'read_liberty ' + quote(lib), output)
+    tcl(d, 'read_verilog ' + quote(request['verilog']), output)
+    tcl(d, 'link_design ' + quote(cfg['DESIGN_NAME']), output)
+    tcl(d, 'read_sdc ' + quote(request['sdc']), output)
+    count = tcl(d, 'llength [get_cells -quiet ' + quote(request['cell']) + ']', output)
+    write(output / 'worker.json', {
+        'fmt': request['fmt'],
+        'cell_count': count,
+        'source_hashes': {},
+        'complete': COMPLETE_MARKER,
+    })
+
+
+def odb_topology_worker(request):
+    output = output_path(request['output'])
+    from openroad import Design, Tech
+    tech = Tech(); design = Design(tech)
+    design.readDb(request['state']['odb'])
+    topo = odb_signal_topology(design.getBlock())
+    write(output / 'topology.json', topo)
+    write(output / 'worker.json', {
+        'all_digest': map_digest(topo['all_nets']),
+        'routed_digest': map_digest(topo['routed_nets']),
+        'unrouted_multipin_count': len(topo['unrouted_multipin_nets']),
+        'source_hashes': {request['state']['odb']: sha(request['state']['odb'])},
+        'complete': COMPLETE_MARKER,
+    })
+
+
+def runtime_worker(request):
+    output = output_path(request['output'])
+    try:
+        if request['mode'] == 'probe':
+            probe(request)
+        elif request['mode'] == 'sta':
+            sta_worker(request)
+        elif request['mode'] == 'audit':
+            audit_worker(request)
+        elif request['mode'] == 'reload_partition':
+            reload_partition_worker(request)
+        elif request['mode'] == 'view_sync':
+            view_sync_worker(request)
+        elif request['mode'] == 'odb_topology':
+            odb_topology_worker(request)
+        else:
+            raise ValueError('Unregistered runtime mode')
+    except BaseException as e:
+        write(output/'error.json', {'error': str(e), 'traceback': traceback.format_exc(), 'measurement_status': 'CHƯA KIỂM'})
+        raise
+
+
+def self_test():
+    """Run offline fixture tests covering P1A-1, P1A-2, P1A-3 (a-d), and Bug #6."""
+    import types
+    tests = []
+
+    def check(label, cond):
+        if not cond:
+            raise AssertionError('Self-test failed: ' + label)
+        tests.append(label)
+
+    class _Box:
+        def __init__(self, x0, y0, x1, y1):
+            self._b = (int(x0), int(y0), int(x1), int(y1))
+        def xMin(self): return self._b[0]
+        def yMin(self): return self._b[1]
+        def xMax(self): return self._b[2]
+        def yMax(self): return self._b[3]
+
+    class _MTerm:
+        def __init__(self, name, io_type='INPUT', sig_type='SIGNAL'):
+            self._name, self._io, self._sig = name, io_type, sig_type
+        def getName(self): return self._name
+        def getIoType(self): return self._io
+        def getSigType(self): return self._sig
+
+    class _Master:
+        def __init__(self, name, w=2000, h=2720, is_block=False, pins=None):
+            self._name, self._w, self._h, self._blk = name, int(w), int(h), is_block
+            self._pins = pins or [_MTerm('A', 'INPUT'), _MTerm('X', 'OUTPUT')] + [
+                _MTerm(p, 'INOUT', 'POWER' if p.startswith('VP') else 'GROUND')
+                for p in ('VPWR', 'VPB', 'VGND', 'VNB')
+            ]
+        def getName(self): return self._name
+        def getWidth(self): return self._w
+        def getHeight(self): return self._h
+        def isBlock(self): return self._blk
+        def getMTerms(self): return list(self._pins)
+
+    class _ITerm:
+        def __init__(self, inst, mterm, box=None):
+            self._inst, self._mterm = inst, mterm
+            self._net = None
+            self._box = box
+        def getInst(self): return self._inst
+        def getMTerm(self): return self._mterm
+        def getIoType(self): return self._mterm.getIoType()
+        def getSigType(self): return self._mterm.getSigType()
+        def getNet(self): return self._net
+        def connect(self, net):
+            if self._net is not None and self in self._net._iterms:
+                self._net._iterms.remove(self)
+            self._net = net
+            if net is not None and self not in net._iterms:
+                net._iterms.append(self)
+        def disconnect(self):
+            if self._net is not None and self in self._net._iterms:
+                self._net._iterms.remove(self)
+            self._net = None
+        def getBBox(self):
+            if self._box is not None:
+                return _Box(*self._box)
+            bx = self._inst.getBBox()
+            cx = (bx.xMin() + bx.xMax()) // 2
+            cy = (bx.yMin() + bx.yMax()) // 2
+            return _Box(cx - 50, cy - 50, cx + 50, cy + 50)
+
+    class _Inst:
+        def __init__(self, block, master, name, x=0, y=0, orient='R0', status='PLACED', pin_boxes=None):
+            self._block, self._master, self._name = block, master, name
+            self._x, self._y, self._orient, self._status = int(x), int(y), orient, status
+            self._dnt = False
+            self._iterms = {m.getName(): _ITerm(self, m, (pin_boxes or {}).get(m.getName())) for m in master.getMTerms()}
+        def getName(self): return self._name
+        def getMaster(self): return self._master
+        def getITerms(self): return list(self._iterms.values())
+        def findITerm(self, pin): return self._iterms.get(pin)
+        def getLocation(self): return [self._x, self._y]
+        def setLocation(self, x, y): self._x, self._y = int(x), int(y)
+        def getOrient(self): return self._orient
+        def setOrient(self, o): self._orient = o
+        def getPlacementStatus(self): return self._status
+        def setPlacementStatus(self, s): self._status = s
+        def isDoNotTouch(self): return self._dnt
+        def setDoNotTouch(self, v): self._dnt = bool(v)
+        def getBBox(self): return _Box(self._x, self._y, self._x + self._master.getWidth(), self._y + self._master.getHeight())
+
+    class _Net:
+        def __init__(self, name, sig_type='SIGNAL', special=False):
+            self._name, self._sig, self._special = name, sig_type, special
+            self._iterms, self._bterms = [], []
+            self._dnt = False
+        def getName(self): return self._name
+        def getITerms(self): return list(self._iterms)
+        def getBTerms(self): return list(self._bterms)
+        def getSigType(self): return self._sig
+        def setSigType(self, s): self._sig = s
+        def isSpecial(self): return self._special
+        def getWire(self): return None
+        def isDoNotTouch(self): return self._dnt
+        def setDoNotTouch(self, v): self._dnt = bool(v)
+
+    class _Row:
+        def __init__(self, name, x0, y0, count, pitch=460, height=2720, orient='R0'):
+            self._name, self._x0, self._y0, self._count, self._pitch = name, int(x0), int(y0), int(count), int(pitch)
+            self._height, self._orient = int(height), orient
+            self._site = types.SimpleNamespace(getHeight=lambda: self._height)
+        def getName(self): return self._name
+        def getOrigin(self): return [self._x0, self._y0]
+        def getSpacing(self): return self._pitch
+        def getOrient(self): return self._orient
+        def getSite(self): return self._site
+        def getBBox(self): return _Box(self._x0, self._y0, self._x0 + self._count * self._pitch, self._y0 + self._height)
+
+    class _Block:
+        def __init__(self, rows):
+            self._insts, self._nets, self._rows, self._blockages = [], [], list(rows), []
+            for p in ('VPWR', 'VGND'):
+                self._nets.append(_Net(p, 'POWER' if p == 'VPWR' else 'GROUND', special=True))
+        def getDbUnitsPerMicron(self): return 1000
+        def getInsts(self): return list(self._insts)
+        def getNets(self): return list(self._nets)
+        def getRows(self): return list(self._rows)
+        def getBlockages(self): return list(self._blockages)
+        def findInst(self, name): return next((i for i in self._insts if i.getName() == name), None)
+        def findNet(self, name): return next((n for n in self._nets if n.getName() == name), None)
+
+    class _DB:
+        def __init__(self, masters):
+            self._masters = dict(masters)
+        def findMaster(self, name): return self._masters.get(name)
+
+    def make_env(rows, masters_extra=()):
+        masters = {
+            'sky130_fd_sc_hd__buf_2': _Master('sky130_fd_sc_hd__buf_2', 2000, 2720),
+            'sky130_fd_sc_hd__buf_4': _Master('sky130_fd_sc_hd__buf_4', 4000, 2720),
+            'sky130_fd_sc_hd__clkbuf_8': _Master('sky130_fd_sc_hd__clkbuf_8', 6000, 2720),
+            'sky130_fd_sc_hd__dfxtp_1': _Master('sky130_fd_sc_hd__dfxtp_1', 6000, 2720, pins=[_MTerm('CLK', 'INPUT'), _MTerm('D', 'INPUT'), _MTerm('Q', 'OUTPUT')]),
+            'sky130_fd_sc_hd__dlygate4sd3_1': _Master('sky130_fd_sc_hd__dlygate4sd3_1', 3000, 2720),
+            'sky130_sram_2kbyte_1rw1r_32x512_8': _Master('sky130_sram_2kbyte_1rw1r_32x512_8', 683100, 416540, is_block=True, pins=[_MTerm('dout1[0]', 'OUTPUT'), _MTerm('dout1[1]', 'OUTPUT'), _MTerm('dout0[0]', 'OUTPUT'), _MTerm('clk0', 'INPUT')]),
+            'sky130_fd_sc_hd__conb_1': _Master('sky130_fd_sc_hd__conb_1', 1380, 2720, pins=[_MTerm('HI', 'OUTPUT')]),
+            'sky130_fd_sc_hd__clkload_1': _Master('sky130_fd_sc_hd__clkload_1', 1380, 2720, pins=[_MTerm('Y', 'OUTPUT')]),
+        }
+        for m in masters_extra:
+            masters[m.getName()] = m
+        block = _Block(rows)
+        db = _DB(masters)
+        return db, block, masters
+
+    def db_inst_create(block, master, name, x=0, y=0, orient='R0', status='PLACED'):
+        inst = _Inst(block, master, name, x=x, y=y, orient=orient, status=status)
+        block._insts.append(inst)
+        return inst
+
+    def db_net_create(block, name):
+        net = _Net(name)
+        block._nets.append(net)
+        return net
+
+    fake_odb = types.SimpleNamespace(
+        dbInst=types.SimpleNamespace(create=db_inst_create),
+        dbNet=types.SimpleNamespace(create=db_net_create),
+    )
+
+    # 1. P1A-1 fixture: measure_t052.annotation_context rejects broken logic/buffer/loaded-dout1/dout0
+    require(annotation_context is not None, 'measure_t052.annotation_context missing')
+    db1, blk1, m1 = make_env([])
+    conb = db_inst_create(blk1, m1['sky130_fd_sc_hd__conb_1'], 'conb_0')
+    conb.findITerm('HI').connect(db_net_create(blk1, 'const_net'))
+    clkld = db_inst_create(blk1, m1['sky130_fd_sc_hd__clkload_1'], 'clkload0')
+    sram = db_inst_create(blk1, m1['sky130_sram_2kbyte_1rw1r_32x512_8'], 'g_cpu_sram.u_cpu_ram.g_bank[0].u_macro')
+    sram.findITerm('dout1[0]').connect(db_net_create(blk1, 'dout1_unused_0'))
+    n_loaded = db_net_create(blk1, 'dout1_loaded')
+    sram.findITerm('dout1[1]').connect(n_loaded)
+    brk = db_inst_create(blk1, m1['sky130_fd_sc_hd__buf_2'], 'broken_buf')
+    brk.findITerm('A').connect(n_loaded)
+    brk.findITerm('X').connect(db_net_create(blk1, 'broken_deg1'))
+    sram.findITerm('dout0[0]').connect(db_net_create(blk1, 'dout0_deg1'))
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td)
+        (out / 'annotation.rpt').write_text(
+            'Found 6 unannotated drivers.\n'
+            ' conb_0/HI\n'
+            ' clkload0/Y\n'
+            ' g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/dout1[0]\n'
+            ' g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/dout1[1]\n'
+            ' broken_buf/X\n'
+            ' g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/dout0[0]\n'
+            'Found 0 partially unannotated drivers.\n'
+        )
+        design1 = types.SimpleNamespace(getBlock=lambda: blk1)
+        ex = annotation_context(design1, out)
+        check('P1A-1 exempts only conb, open clkload, and degree-1 dout1_unused',
+              ex == {
+                  'conb_0/HI': 'constant-driver',
+                  'clkload0/Y': 'unconnected-dummy-output',
+                  'g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/dout1[0]': 'unconnected-dummy-output',
+              })
+
+    # Also verify real d36/d42 DEF annotation breakdown via measure_t052 when repo artifacts exist
+    repo_root = Path(__file__).resolve().parents[3]
+    for candidate_root in (repo_root, Path('/home/quanpham071204/soc-teleport')):
+        d36_def = candidate_root / 'SoC/openlane/soc/runs/soc-25mhz-T042-d/36-openroad-repairdesignpostgrt/soc_top.def'
+        d42_def = candidate_root / 'SoC/openlane/soc/runs/soc-25mhz-T042-d/42-soc-repairantennaspostdrt/soc_top.def'
+        ann_d36 = candidate_root / 'agy-20261122-1551/artifacts/dry-probe-v4/scratch/source0/annotation.rpt'
+        ann_d42 = candidate_root / 'agy-20261122-1551/artifacts/dry-probe-v4/scratch/source1/annotation.rpt'
+        if d36_def.is_file() and d42_def.is_file() and ann_d36.is_file() and ann_d42.is_file():
+            from measure_t052 import annotation_context_from_def, DOUT1_UNUSED_DRIVERS
+            for tag, dp, ap in (('d36', d36_def, ann_d36), ('d42', d42_def, ann_d42)):
+                atxt = ap.read_text()
+                ctx = annotation_context_from_def(dp, atxt)['exempt']
+                unann = {norm(x) for x in re.findall(r'(?m)^\s+(\S+/\S+)\s*$', atxt)}
+                check(f'P1A-1 real {tag} DEF 1059=160+387+512',
+                      len(unann) == 1059 and len(unann - set(ctx)) == 0 and
+                      sum(1 for r in ctx.values() if r == 'constant-driver') == 160 and
+                      sum(1 for p in ctx if p in DOUT1_UNUSED_DRIVERS) == 512 and
+                      sum(1 for p, r in ctx.items() if r == 'unconnected-dummy-output' and p not in DOUT1_UNUSED_DRIVERS) == 387)
+            break
+
+    # 2. P1A-2 fixture: TRANSPARENT matches dlygate* + map_by_functional_sinks + Liberty function
+    check('P1A-2 TRANSPARENT matches buf/clkbuf/dlymetal/dlygate and rejects inv',
+          all(TRANSPARENT.search('sky130_fd_sc_hd__' + c) for c in (
+              'buf_2', 'clkbuf_8', 'dlymetal6s2s_1', 'dlygate4sd1_1', 'dlygate4sd2_1', 'dlygate4sd3_1')) and
+          not any(TRANSPARENT.search('sky130_fd_sc_hd__' + c) for c in ('inv_2', 'clkinv_8', 'nand2_1')) and
+          is_allowed_post_repair_buffer('hold1961', 'sky130_fd_sc_hd__dlygate4sd3_1') and
+          not is_allowed_post_repair_buffer('other', 'sky130_fd_sc_hd__dlygate4sd3_1'))
+    db2, blk2, m2 = make_env([])
+    drv2 = db_inst_create(blk2, m2['sky130_fd_sc_hd__clkbuf_8'], 'clk_root_buf')
+    dly2 = db_inst_create(blk2, m2['sky130_fd_sc_hd__dlygate4sd3_1'], 'hold1961')
+    sink2a = db_inst_create(blk2, m2['sky130_fd_sc_hd__dfxtp_1'], 'ff_clk_a')
+    sink2b = db_inst_create(blk2, m2['sky130_fd_sc_hd__dfxtp_1'], 'ff_clk_b')
+    n_c0, n_c1 = db_net_create(blk2, 'clk_branch'), db_net_create(blk2, 'clk_leaf')
+    drv2.findITerm('X').connect(n_c0)
+    sink2a.findITerm('CLK').connect(n_c0)
+    dly2.findITerm('A').connect(n_c0)
+    dly2.findITerm('X').connect(n_c1)
+    sink2b.findITerm('CLK').connect(n_c1)
+    mapped = map_by_functional_sinks(blk2, {'nets': [{'net': 'clk_branch', 'group': 'clock',
+                                                      'driver': {'pin': 'clk_root_buf/X'},
+                                                      'functional_leaves': ['ff_clk_a/CLK', 'ff_clk_b/CLK']}]})
+    check('P1A-2 map_by_functional_sinks walks through dlygate4sd3_1', mapped[0]['branch'] == 'clk_branch')
+    with tempfile.TemporaryDirectory() as td:
+        lp = Path(td) / 'test.lib'
+        lp.write_text('cell(sky130_fd_sc_hd__buf_2){pin(X){function:"A";}}\n'
+                      'cell(sky130_fd_sc_hd__dlygate4sd3_1){pin(X){function:"(A)";}}\n'
+                      'cell(sky130_fd_sc_hd__inv_2){pin(Y){function:"(!A)";}}\n')
+        check('P1A-2 liberty_function checks A vs !A',
+              liberty_function(lp, 'sky130_fd_sc_hd__dlygate4sd3_1') == ['(A)'] and
+              liberty_function(lp, 'sky130_fd_sc_hd__inv_2') != ['(A)'])
+
+    # 3. P1A-3 (a, b, c, d) fixtures with mock odb
+    with patch.dict(sys.modules, {'odb': fake_odb}):
+        # (a) Macro-detour forked rdata[*]-like net: span ~462 um < 680 um, macro 683.1x416.54 um, wire_um 1296
+        rows_a = [_Row(f'r_{y}', 0, y * 2720, 6000) for y in range(200, 480)]
+        db_a, blk_a, ma = make_env(rows_a)
+        mac_a = db_inst_create(blk_a, ma['sky130_sram_2kbyte_1rw1r_32x512_8'], 'u_mac', x=900000, y=677000, status='FIXED')
+        drv_a = db_inst_create(blk_a, ma['sky130_fd_sc_hd__buf_2'], 'drv_a', x=1248000, y=649000)
+        ld_near = db_inst_create(blk_a, ma['sky130_fd_sc_hd__dfxtp_1'], 'ld_near', x=1245000, y=646000)
+        ld_far = db_inst_create(blk_a, ma['sky130_fd_sc_hd__buf_2'], 'ld_far', x=1244000, y=1105000)
+        net_a = db_net_create(blk_a, 'rdata_test')
+        drv_a.findITerm('X').connect(net_a)
+        ld_near.findITerm('D').connect(net_a)
+        ld_far.findITerm('A').connect(net_a)
+        before_a = signal_partition(blk_a)
+        recs_a = []
+        split_tree(db_a, blk_a, net_a, 'sky130_fd_sc_hd__clkbuf_8', 0, recs_a, floor_wire_um=1296.0)
+        macros_a = [bbox(mac_a.getBBox())]
+        all_nets_ok = True
+        for n in blk_a.getNets():
+            if n.isSpecial(): continue
+            ds = [t for t in n.getITerms() if t.getIoType() == 'OUTPUT']
+            ls = [t for t in n.getITerms() if t.getIoType() != 'OUTPUT']
+            if ds and ls:
+                sp = site_center({'bbox': bbox(ds[0].getInst().getBBox())}) if ds[0].getInst().getName().startswith('T052_buf_') else point(ds[0])
+                lps = [site_center({'bbox': bbox(t.getInst().getBBox())}) if t.getInst().getName().startswith('T052_buf_') else point(t) for t in ls]
+                w_um, s_um = estimate_wire_um(sp, lps, macros_a, 1000)
+                if w_um > 600.0 or s_um > 680.0:
+                    all_nets_ok = False
+        check('P1A-3(a) macro-detour forked net split cleanly & contracted equivalent',
+              len(recs_a) >= 2 and all_nets_ok and
+              contracted(blk_a, [r['instance'] for r in recs_a]) == before_a)
+
+        # (b) Upstream source -> site split after push_outside_halos
+        rows_b = [_Row(f'r_{y}', 0, y * 2720, 6000) for y in range(200, 560)]
+        db_b, blk_b, mb = make_env(rows_b)
+        db_inst_create(blk_b, mb['sky130_sram_2kbyte_1rw1r_32x512_8'], 'u_mac_b', x=900000, y=677000, status='FIXED')
+        drv_b = db_inst_create(blk_b, mb['sky130_fd_sc_hd__buf_2'], 'drv_b', x=1200000, y=640000)
+        ld_b = db_inst_create(blk_b, mb['sky130_fd_sc_hd__dfxtp_1'], 'ld_b', x=1200000, y=1450000)
+        net_b = db_net_create(blk_b, 'upstream_test')
+        drv_b.findITerm('X').connect(net_b)
+        ld_b.findITerm('D').connect(net_b)
+        before_b = signal_partition(blk_b)
+        recs_b = []
+        split_tree(db_b, blk_b, net_b, 'sky130_fd_sc_hd__clkbuf_8', 0, recs_b)
+        check('P1A-3(b) upstream source->site split + live record refresh + equivalence',
+              len(recs_b) >= 3 and
+              contracted(blk_b, [r['instance'] for r in recs_b]) == before_b and
+              all(len(r['loads']) >= 1 and blk_b.findInst(r['instance']).findITerm('A').getNet().getName() == r['input_net'] for r in recs_b))
+
+        # (c) depth >= 3 multi-stage split + fail-closed when no legal site/progress exists
+        rows_c = [_Row('r_0', 0, 0, 7000)]
+        db_c, blk_c, mc = make_env(rows_c)
+        drv_c = db_inst_create(blk_c, mc['sky130_fd_sc_hd__buf_2'], 'drv_c', x=0, y=0)
+        ld_c = db_inst_create(blk_c, mc['sky130_fd_sc_hd__dfxtp_1'], 'ld_c', x=2200000, y=0)
+        net_c = db_net_create(blk_c, 'deep_2200um')
+        drv_c.findITerm('X').connect(net_c)
+        ld_c.findITerm('D').connect(net_c)
+        before_c = signal_partition(blk_c)
+        recs_c = []
+        split_tree(db_c, blk_c, net_c, 'sky130_fd_sc_hd__clkbuf_8', 0, recs_c)
+        check('P1A-3(c1) depth>=3 multi-stage split (no depth>=2 stop)',
+              len(recs_c) >= 3 and contracted(blk_c, [r['instance'] for r in recs_c]) == before_c)
+
+        db_fc, blk_fc, mfc = make_env([])
+        drv_fc = db_inst_create(blk_fc, mfc['sky130_fd_sc_hd__buf_2'], 'drv_fc', x=0, y=0)
+        ld_fc = db_inst_create(blk_fc, mfc['sky130_fd_sc_hd__dfxtp_1'], 'ld_fc', x=900000, y=0)
+        net_fc = db_net_create(blk_fc, 'blocked_fc')
+        drv_fc.findITerm('X').connect(net_fc)
+        ld_fc.findITerm('D').connect(net_fc)
+        fc_raised = False
+        try:
+            split_tree(db_fc, blk_fc, net_fc, 'sky130_fd_sc_hd__clkbuf_8', 0, [])
+        except ValueError:
+            fc_raised = True
+        check('P1A-3(c2) unsplitable net fails closed with ValueError', fc_raised)
+
+        # (d) site_center distance vs (site['x'], site['y']) origin inside split_tree
+        # Wide cell bbox [0, 0, 20000, 2720] -> origin (0,0), center (10000, 1360).
+        # Source at (685000, 0), load at (-675000, 0): midpoint (5000, 0) snaps to x=0 because x<0 up to -80000 has no row.
+        # Origin distance to load (-675000, 0) is 675.0 <= 680, whereas site_center distance is 686.36 > 680,
+        # which triggers downstream split AND proves upstream source->site_center (676.36 > 600) also splits!
+        wide_buf = _Master('wide_buf_8', 20000, 2720)
+        rows_d = [_Row('r_d_far', -700000, 0, 1200), _Row('r_d_mid', 0, 0, 1600)]
+        db_d, blk_d, md = make_env(rows_d, masters_extra=[wide_buf])
+        drv_d = db_inst_create(blk_d, md['sky130_fd_sc_hd__buf_2'], 'drv_d', x=684000, y=0)
+        ld_d = db_inst_create(blk_d, md['sky130_fd_sc_hd__dfxtp_1'], 'ld_d', x=-678000, y=0)
+        net_d = db_net_create(blk_d, 'center_test')
+        drv_d.findITerm('X').connect(net_d)
+        ld_d.findITerm('D').connect(net_d)
+        recs_d = []
+        split_tree(db_d, blk_d, net_d, 'wide_buf_8', 0, recs_d)
+        site_d = {'x': 0, 'y': 0, 'orient': 'R0', 'row': 'r_d_mid', 'bbox': [0, 0, 20000, 2720]}
+        c_d = site_center(site_d)
+        w_d, s_d = estimate_wire_um(c_d, [[-675000.0, 0.0]], [], 1000)
+        origin_d = (abs(-675000.0 - site_d['x']) + abs(0.0 - site_d['y'])) / 1000.0
+        check('P1A-3(d) site_center differs from (x,y) across 680um boundary & triggers split_tree',
+              c_d == [10000.0, 1360.0] and origin_d <= 680.0 and s_d > 680.0 and w_d > 680.0 and len(recs_d) >= 3)
+
+    # 4. Bug #6 topology equivalence fixture
+    t_base = {'all_nets': {'n0': ['a/X', 'b/A']}, 'routed_nets': {'n0': ['a/X', 'b/A']}, 'unrouted_multipin_nets': []}
+    exp_ok, obs_ok = compare_odb_and_spef_topology(t_base, t_base, {'n0': ['a/X', 'b/A']})
+    exp_bad, obs_bad = compare_odb_and_spef_topology(t_base, t_base, {'n0': ['a/X']})
+    check('Bug #6 topology comparator passes exact match and catches mismatch',
+          exp_ok == obs_ok and exp_bad != obs_bad)
+
+    return {'status': 'PASS', 'tests_passed': len(tests), 'tests': tests}
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--self-test', action='store_true', help='Run offline fixture tests for P1A-1, P1A-2, P1A-3, and Bug #6')
+    p.add_argument('--phase', choices=['dry'])
+    p.add_argument('--plan', type=Path)
+    p.add_argument('--output', type=Path)
+    args = p.parse_args()
+    if args.self_test:
+        print(json.dumps(self_test(), ensure_ascii=False, indent=2))
+        return
+    require(args.phase is not None and args.plan is not None and args.output is not None,
+            'Specify --self-test or --phase dry --plan ... --output ...')
+    require(args.output.resolve() == Path('/out') and Path('/work').is_dir() and Path('/pdk').is_dir(), 'Runner mounts required')
+    plan = read(args.plan)['phases']['dry']
+    require(plan['mode'] == 'capability-probes' and plan['scratch_only'] is True and plan['step_ids'] == [], 'Wrong dry mode')
+    from flow_t052 import registered_flow, container_state, source_path
+    cls = registered_flow()
+    config = read(Path('/work/openlane/soc/runs/soc-25mhz-T042-d/resolved.json'))
+    config['meta'] = {'flow': 'SoCT052'}
+    Path('/out/dry-design').mkdir(exist_ok=True)
+    # Instantiate without start(): validate registered classes/config in the
+    # pinned image before opening BASE or a candidate tag.
+    instance = cls(config, design_dir='/out/dry-design', pdk_root='/pdk')
+    write('/out/flow-capabilities.json', {'constructor': str(inspect.signature(cls)),
+                                        'start': str(inspect.signature(instance.start)),
+                                        'enum': {f.value.id: f.name for f in __import__('openlane.state', fromlist=['DesignFormat']).DesignFormat}})
+    ids = [s.id for s in cls.Steps]
+    comparisons = {'flow_id_errors': [], 'standard_steps_missing': [], 'tail_forbidden_steps': []}
+    actual = ids[ids.index('OpenROAD.CTS'):ids.index('OpenROAD.STAPostPNR')+1]
+    expected = read(args.plan)['phases']['C600']['step_ids']
+    comparisons['flow_id_errors'].append({'subject': 'C600 segment', 'expected': expected, 'observed': actual[:len(expected)]})
+    for name in ['Odb.DiodesOnPorts', 'OpenROAD.RepairAntennas', 'OpenROAD.ResizerTimingPostGRT', 'SoC.RepairAntennasPostDRT']:
+        comparisons['standard_steps_missing'].append({'subject': name, 'expected': 1, 'observed': ids.count(name)})
+    comparisons['tail_forbidden_steps'].append({'subject': 'sample tail', 'expected': [],
+          'observed': [x for x in actual if re.search('magic|streamout|klayout|netgen|lvs', x, re.I)]})
+    hashes = {}
+    for number, state_name in enumerate(plan['source_states']):
+        path = source_path(state_name)
+        state = container_state(read(path), path)
+        config = read(path.parent/'config.json')
+        request = {'mode': 'probe', 'phase': 'dry', 'output': str(args.output/'scratch'/('source'+str(number))),
+                   'state': state, 'config': config}
+        result = spawn_worker(request)
+        hashes[str(path)] = sha(path)
+        hashes.update(result['source_hashes'])
+        for key, rows in result['comparisons'].items():
+            comparisons.setdefault(key, []).extend(rows)
+    write(args.output/'observations.json', {'phase': 'dry', 'comparisons': comparisons,
+          'flow_ids': ids, 'source_hashes': hashes, 'complete': COMPLETE_MARKER})
+
+
+if __name__ == '__main__':
+    main()
