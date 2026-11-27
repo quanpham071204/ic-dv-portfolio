@@ -879,16 +879,17 @@
     ]
   },
   "d5_model": {
-    "policy": "mechanism-envelope calibration from BASE + {QS,QU,QC} + G40",
+    "policy": "mechanism-envelope calibration from BASE + {QS,QU,QC} paired GRT->RCX margins + G40 per-segment GRT & detour/fresh.guide length",
     "sampled_groups": {
       "macro_output": "QS",
       "data_long": "QU",
       "clock": "QC"
     },
     "unsampled_groups": {
-      "data_short": "conservative max(base_RCX, G40_GRT) ceiling until explicit RCX calibration"
+      "data_short": "conservative max(base_RCX, G40_GRT) ceiling (54S) unless model-input.json verified=true passes hash, schema (T052-data-short-rcx-calibration-v1), 19-root check, and clean 1-hop upstream G40 audit"
     },
-    "missing_sample_behavior": "UNKNOWN (residual_upper=null, blocks full1)"
+    "missing_sample_behavior": "UNKNOWN (upper=null, group_error_bounds_missing>0, H7/G40 CANNOT-VERIFY, blocks full1)",
+    "upstream_data_short_audit": "16 whitelist[logic] drivers audited offline (36 upstream nets, 0 violations) and re-audited on G40 STA/segments"
   },
   "mapping_algorithm": {
     "file": "SoC/openlane/soc/insert_t052.py",
@@ -1193,9 +1194,9 @@
     "SoC/reports/m6-l2/soc-T042/timing-repair-image-source.txt": "5bd027647882b2c184edb6053e917999878f0a4fa533d6e51243e2879a81aa5b",
     "SoC/reports/m6-l2/soc-T047/dryrun-sources.json": "f035538d43f98f6897e4aac72ed32852bc762b2c40e4dce02d836779b770a4e4",
     "SoC/reports/m6-l2/soc-T046/source/run_one_net.py": "2a3cc9a06d62d9fdf0ba108137da0fe90bd7a2c75c3cacebe926780d63dc6f79",
-    "SoC/openlane/soc/measure_t052.py": "c7e47562e27e7972886c6f255d09296ac153a45bc7abda9549b30f55ea7e62d3",
-    "SoC/reports/m6-l2/soc-T052/gates.json": "ac5edf24cb5a8c3438ecad0864d6b489d06659b9f409882a544db3a6107acae2",
-    "SoC/reports/m6-l2/soc-T052/prediction.md": "714fc6b17f86151b6f8030f3d634d4df0515ba3027239b561de0c9fbf6c3d1be",
+    "SoC/openlane/soc/measure_t052.py": "bff23e43df3506956556c8d2c1999bb4e977876fc5cd7b78625d17b80ab8a057",
+    "SoC/reports/m6-l2/soc-T052/gates.json": "5e319a96ca9f43f841c3be43965c05457109e20222d827aa4f163ba3ed2f60d9",
+    "SoC/reports/m6-l2/soc-T052/prediction.md": "72fb4613ee9c367757833e5a3495e0bd950153752e42757f8a7c17276c83c42d",
     "SoC/reports/m6-l2/soc-T052/whitelist.json": "b22d5ecfeb337db0b798ab5f455d1faeac2f50ed5513097405f9e4ed1b5ff2ea"
   }
 }

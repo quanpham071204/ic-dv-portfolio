@@ -331,9 +331,37 @@
         "ge",
         0.02
       ],
+      "tt_setup_ns": [
+        "ge",
+        12.0
+      ],
+      "tt_hold_ns": [
+        "ge",
+        0.15
+      ],
+      "ff_hold_ns": [
+        "ge",
+        0.035
+      ],
+      "ss_resetn_hold_ns": [
+        "ge",
+        0.3
+      ],
+      "tt_rise_latency_ns": [
+        "le",
+        3.197331
+      ],
+      "ss_leaf_latency_max_ns": [
+        "le",
+        7.5
+      ],
       "nom_ss_leaf_latency_max_ns": [
         "le",
         7.5
+      ],
+      "latency_delta_max_ns": [
+        "le",
+        0.5
       ],
       "skew_delta_max_ns": [
         "le",
@@ -697,9 +725,17 @@
         "le",
         0.6
       ],
+      "ss_leaf_latency_max_ns": [
+        "le",
+        7.5
+      ],
       "nom_ss_leaf_latency_max_ns": [
         "le",
         7.5
+      ],
+      "latency_delta_max_ns": [
+        "le",
+        0.5
       ],
       "skew_delta_max_ns": [
         "le",
@@ -775,9 +811,37 @@
         "ge",
         0.02
       ],
+      "tt_setup_ns": [
+        "ge",
+        12.0
+      ],
+      "tt_hold_ns": [
+        "ge",
+        0.15
+      ],
+      "ff_hold_ns": [
+        "ge",
+        0.035
+      ],
+      "ss_resetn_hold_ns": [
+        "ge",
+        0.3
+      ],
+      "tt_rise_latency_ns": [
+        "le",
+        3.197331
+      ],
+      "ss_leaf_latency_max_ns": [
+        "le",
+        7.5
+      ],
       "nom_ss_leaf_latency_max_ns": [
         "le",
         7.5
+      ],
+      "latency_delta_max_ns": [
+        "le",
+        0.5
       ],
       "skew_delta_max_ns": [
         "le",
@@ -792,6 +856,10 @@
         3
       ],
       "model_unknown": [
+        "eq",
+        0
+      ],
+      "model_new_v": [
         "eq",
         0
       ],
@@ -812,6 +880,10 @@
         284
       ],
       "model_coverage_missing": [
+        "eq",
+        0
+      ],
+      "group_error_bounds_missing": [
         "eq",
         0
       ],
@@ -845,6 +917,6 @@
   "total_seconds": 9000,
   "clock_formula": "leaf max-min per clock/corner/edge; delta = (max-min)_cur - (max-min)_base from immutable BASE",
   "cap_formula": "wire+pin+diode; actual_limit=min(SDC,Liberty)",
-  "d5_model_policy": "mechanism-envelope calibration from BASE + {QS,QU,QC} + G40; uncalibrated groups keep conservative max(GRT, baseline_RCX) ceiling; missing sample => null + CHUA-KIEM and blocks full1",
+  "d5_model_policy": "mechanism-envelope calibration from BASE + {QS,QU,QC} GRT->RCX margin + G40 GRT segments/detour; missing sample or GRT->RCX margin => upper=null (UNKNOWN) and blocks full1; uncalibrated data_short keeps conservative max(GRT, baseline_RCX) ceiling unless verified RCX calibration matches schema, sha256, and 19 roots",
   "not_measured": "null + CHUA-KIEM; never zero"
 }

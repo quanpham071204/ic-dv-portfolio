@@ -8,6 +8,7 @@ with CHƯA KIỂM / UNKNOWN status and never pass gates by default.
 from __future__ import annotations
 
 import argparse
+import ast
 from collections import Counter, defaultdict
 import copy
 import csv
@@ -657,6 +658,12 @@ def _read_manifest_and_endpoints(root):
             'Incomplete IO collector coverage')
     endpoint_kinds = dict(Counter(x['kind'] for x in endpoints))
     require(set(endpoint_kinds) == {'cell', 'macro', 'macro_clk0', 'IO'}, 'Endpoint kind missing')
+    macro_outlines_dbu = {
+        norm(inst): cell['bbox']
+        for inst, cell in sorted(data['instances'].items())
+        if cell.get('macro')
+    }
+    require(len(macro_outlines_dbu) == 16, f'Expected 16 SRAM macro outlines, got {len(macro_outlines_dbu)}')
     groups = dict(Counter(e['group'] for e in entries))
     require(groups == GROUPS and len(pins) == 620, 'Manifest coverage differs')
     manifest = {
@@ -683,8 +690,188 @@ def _read_manifest_and_endpoints(root):
         'groups': groups,
         'endpoints': endpoints,
         'endpoint_kinds': endpoint_kinds,
+        'macro_outlines_dbu': macro_outlines_dbu,
         'io_coverage': {'total': io_total, 'signal_clock': io_count, 'power_ground': io_pg},
         'undefined': undefined,
+    }
+
+
+def _extract_lib_blocks(text, kw):
+    """Yield (block_name, body_text) pairs for top-level Liberty blocks of kind kw."""
+    pat = re.compile(rf'\b{kw}\s*\(\s*"?([^\s"()]+)"?\s*\)\s*\{{')
+    for m in pat.finditer(text):
+        depth, cursor = 1, m.end()
+        while depth and cursor < len(text):
+            ch = text[cursor]
+            if ch == '{':
+                depth += 1
+            elif ch == '}':
+                depth -= 1
+            cursor += 1
+        require(depth == 0, f'Truncated Liberty {kw}: {m.group(1)}')
+        yield m.group(1), text[m.end():cursor - 1]
+
+
+def _flat_lib_attrs(body):
+    """Strip nested sub-blocks from a Liberty body string to expose flat attributes."""
+    out, depth = [], 0
+    for ch in body:
+        if ch == '{':
+            depth += 1
+        elif ch == '}':
+            depth -= 1
+        elif depth == 0:
+            out.append(ch)
+    return ''.join(out)
+
+
+def _parse_sc_ss_liberty(lib_paths):
+    """Parse standard-cell SS input (rise, fall) capacitances and output max_capacitance."""
+    pin_rf, out_max_cap = {}, {}
+    for lp in lib_paths:
+        text = Path(lp).read_text()
+        for cname, cbody in _extract_lib_blocks(text, 'cell'):
+            for pname, pbody in _extract_lib_blocks(cbody, 'pin'):
+                fstr = _flat_lib_attrs(pbody)
+                dm = re.search(r'\bdirection\s*:\s*"?(\w+)"?', fstr)
+                if not dm:
+                    continue
+                if dm.group(1) == 'input':
+                    rc = re.search(r'\brise_capacitance\s*:\s*([\d.eE+-]+)', fstr)
+                    fc = re.search(r'\bfall_capacitance\s*:\s*([\d.eE+-]+)', fstr)
+                    sc = re.search(r'\bcapacitance\s*:\s*([\d.eE+-]+)', fstr)
+                    if rc or fc:
+                        r = float(rc.group(1)) if rc else float(fc.group(1))
+                        f = float(fc.group(1)) if fc else float(rc.group(1))
+                        pin_rf[(cname, pname)] = (r, f)
+                    elif sc:
+                        v = float(sc.group(1))
+                        pin_rf[(cname, pname)] = (v, v)
+                elif dm.group(1) == 'output':
+                    mc = re.search(r'\bmax_capacitance\s*:\s*([\d.eE+-]+)', fstr)
+                    if mc:
+                        out_max_cap[(cname, pname)] = float(mc.group(1))
+    return pin_rf, out_max_cap
+
+
+def _spef_wire_caps(spef_path, target_nets):
+    """Sum total SPEF wire capacitance in pF for each net in target_nets."""
+    nmap, caps = {}, {}
+    in_map, cur_net, in_cap, wsum = False, None, False, 0.0
+    with Path(spef_path).open() as fh:
+        for line in fh:
+            if line.startswith('*NAME_MAP'):
+                in_map = True
+                continue
+            if in_map:
+                if not line.strip() or line.startswith('*PORTS'):
+                    in_map = False
+                    continue
+                parts = line.split(None, 1)
+                if len(parts) == 2:
+                    nmap[parts[0]] = norm(parts[1].strip())
+                continue
+            if line.startswith('*D_NET '):
+                raw_n = nmap.get(line.split()[1], norm(line.split()[1]))
+                cur_net = raw_n if raw_n in target_nets else None
+                wsum, in_cap = 0.0, False
+                continue
+            if cur_net is not None:
+                if line.startswith('*CAP'):
+                    in_cap = True
+                    continue
+                if line.startswith(('*RES', '*END')):
+                    if line.startswith('*END'):
+                        caps[cur_net] = wsum
+                        cur_net = None
+                    in_cap = False
+                    continue
+                if in_cap:
+                    toks = line.split()
+                    if len(toks) in (3, 4):
+                        wsum += float(toks[-1])
+    return caps
+
+
+def audit_whitelist_upstream_offline(root, built, whitelist, sources=None):
+    """Audit 1-hop upstream input cones, slew/cap, and post-upsize Cin ratios for 16 data_short drivers."""
+    cfg42 = read(resolve(root, D + '/42-soc-repairantennaspostdrt/config.json'))
+    ss_libs = []
+    for p in cfg42['LIB']['*_ss_100C_1v60']:
+        rp = resolve(root, p)
+        if sources is not None and rp.is_relative_to(root):
+            sources[str(rp.relative_to(root))] = sha(rp)
+        ss_libs.append(rp)
+    pin_rf, out_max_cap = _parse_sc_ss_liberty(ss_libs)
+    d36_comps, _d36_nets, d36_terms = def_components_and_nets(resolve(root, D + '/36-openroad-repairdesignpostgrt/soc_top.def'))
+    d42_comps, d42_nets, d42_terms = def_components_and_nets(resolve(root, D + '/42-soc-repairantennaspostdrt/soc_top.def'))
+    d42_checks = checks(resolve(root, 'SoC/reports/m6-l2/soc-T042/attempt-d/sta/max_ss_100C_1v60/checks.rpt'))
+    manifest_nets = {r['net'] for r in built['entries']}
+    logic_items = whitelist['logic']
+    require(len(logic_items) == 16 and len(whitelist['delay_preserved']) == 3, 'Unexpected whitelist split')
+    # Identify upstream nets & next legal drive for all 16 whitelist drivers.
+    target_nets = {}
+    drivers_info = []
+    for item in logic_items:
+        inst, out_pin = item['pin'].rsplit('/', 1)
+        old_m = item['master']
+        require(d36_comps.get(inst) == old_m and d42_comps.get(inst) == old_m, f'Whitelist master mismatch: {inst}')
+        fam, st = old_m.rsplit('_', 1)
+        candidates = [f'{fam}_{n}' for n in (2, 4, 8, 16) if n > int(st) and (f'{fam}_{n}', out_pin) in out_max_cap]
+        require(candidates, f'No larger legal drive in Liberty for {old_m}')
+        new_m = candidates[0]
+        in_pins = sorted(
+            p.rsplit('/', 1)[1] for p in d36_terms
+            if p.startswith(inst + '/') and p.rsplit('/', 1)[1] != out_pin and (old_m, p.rsplit('/', 1)[1]) in pin_rf
+        )
+        require(in_pins, f'No Liberty input pins found for {inst}')
+        for ip in in_pins:
+            n36 = d36_terms.get(f'{inst}/{ip}')
+            n42 = d42_terms.get(f'{inst}/{ip}')
+            require(n36 is not None and n36 == n42, f'Upstream net mismatch d36/d42 on {inst}/{ip}')
+            old_c = max(pin_rf[(old_m, ip)])
+            new_c = max(pin_rf[(new_m, ip)])
+            target_nets.setdefault(n42, []).append({'pin': f'{inst}/{ip}', 'delta_c': new_c - old_c})
+        drivers_info.append({'inst': inst, 'old_master': old_m, 'new_master': new_m, 'inputs': in_pins})
+    for d_item in whitelist['delay_preserved']:
+        d_inst = d_item['pin'].rsplit('/', 1)[0]
+        require(d36_comps.get(d_inst) == d_item['master'] and d42_comps.get(d_inst) == d_item['master'],
+                f'Delay preserved cell master mismatch: {d_inst}')
+    spef_caps = _spef_wire_caps(resolve(root, D + '/52-openroad-rcx/max/soc_top.max.spef'), set(target_nets))
+    require(set(spef_caps) == set(target_nets), 'Missing upstream net in d52 max SPEF')
+    upstream_in_manifest = sum(1 for n in target_nets if n in manifest_nets)
+    upstream_viols = 0
+    max_ratio = 0.0
+    for nname, upsized_loads in sorted(target_nets.items()):
+        wc = spef_caps[nname]
+        pr, pf, drv_lim = 0.0, 0.0, None
+        for ti, tp in d42_nets[nname]:
+            if ti == 'PIN':
+                continue
+            pin_full = f'{ti}/{tp}'
+            for kind in ('slew', 'cap'):
+                row = d42_checks.get((kind, pin_full))
+                if row and row['violated']:
+                    upstream_viols += 1
+            cm = d42_comps[ti]
+            if (cm, tp) in pin_rf:
+                r, f = pin_rf[(cm, tp)]
+                pr += r
+                pf += f
+            elif (cm, tp) in out_max_cap:
+                drv_lim = min(0.20, out_max_cap[(cm, tp)])
+        require(drv_lim is not None and drv_lim > 0, f'Missing upstream driver Liberty limit for {nname}')
+        post_cap = max(wc + pr, wc + pf) + sum(x['delta_c'] for x in upsized_loads)
+        max_ratio = max(max_ratio, post_cap / drv_lim)
+    require(upstream_in_manifest == 0 and upstream_viols == 0 and max_ratio <= 0.80,
+            f'Data_short upstream audit failed: in_manifest={upstream_in_manifest} viols={upstream_viols} max_ratio={max_ratio:.4f}')
+    return {
+        'drivers': drivers_info,
+        'upstream_nets': len(target_nets),
+        'upstream_in_manifest': upstream_in_manifest,
+        'upstream_violations': upstream_viols,
+        'max_post_upsize_cap_ratio': round(max_ratio, 6),
+        'delay_preserved': len(whitelist['delay_preserved']),
     }
 
 
@@ -758,6 +945,16 @@ def b0(root):
     whitelist = {'logic': logic, 'delay_preserved': delay, 'policy': 'same function/pin map; next larger legal drive; audit input cone'}
     frozen_wl = document(R + '/whitelist.json')
     require(whitelist == frozen_wl, 'Rebuilt whitelist differs from frozen T052 whitelist.json')
+    plan_doc = document(R + '/plan.json')
+    alg = plan_doc.get('mapping_algorithm', {})
+    alg_file = root / alg.get('file', '')
+    if alg_file.is_file():
+        require(isinstance(alg.get('sha256'), str) and sha(alg_file) == alg['sha256'],
+                'plan.json mapping_algorithm.sha256 missing or mismatched')
+        tree = ast.parse(alg_file.read_text())
+        require(any(isinstance(n, ast.FunctionDef) and n.name == alg.get('function') for n in tree.body),
+                'plan.json mapping_algorithm.function missing')
+    audit_whitelist_upstream_offline(root, built, whitelist, sources)
 
     base = 'SoC/reports/m6-l2/soc-T044-H1/runtime/runs/soc-T044-H1-2/'
     def reports(directory, filename, marker=None):
@@ -869,7 +1066,12 @@ def b0(root):
     for name, value in [
         ('manifest-324.json', manifest),
         ('B0/replay.json', replay),
-        ('B0/endpoints.json', {'counts': endpoint_kinds, 'undefined': undefined, 'endpoints': endpoints}),
+        ('B0/endpoints.json', {
+            'counts': endpoint_kinds,
+            'undefined': undefined,
+            'macro_outlines_dbu': built['macro_outlines_dbu'],
+            'endpoints': endpoints,
+        }),
         ('B0/state-manifests.json', state_manifests),
     ]:
         write(out / name, value)
@@ -917,7 +1119,7 @@ def _metric_gate(phase, key):
         return [5]
     if key.startswith(('residual_upper_',)):
         return [9]
-    if key.startswith(('model_', 'reproduced_', 'reduction_', 'calibrated_', 'full2_')):
+    if key.startswith(('model_', 'reproduced_', 'reduction_', 'calibrated_', 'group_error_', 'full2_')):
         return [7, 8] if key.startswith('reproduced_') else [7]
     if key in ['parent_errors', 'inherited_metrics_used', 'baseline_mutations', 'topology_spef_errors']:
         return [8]
@@ -1004,7 +1206,10 @@ def finish(root, phase, metrics, sources, extra=None):
             return 'FAIL'
         if i == 1 and (has_errors or verdict_unknown > 0):
             return 'CANNOT-VERIFY'
-        if i == 7 and phase == 'G40' and type(metrics.get('model_unknown')) is int and metrics['model_unknown'] > 0:
+        if i == 7 and phase == 'G40' and (
+            (type(metrics.get('model_unknown')) is int and metrics['model_unknown'] > 0) or
+            (type(metrics.get('group_error_bounds_missing')) is int and metrics['group_error_bounds_missing'] > 0)
+        ):
             return 'CANNOT-VERIFY'
         if i == 9 and phase == 'G40' and (metrics.get('residual_upper_slew') is None or metrics.get('residual_upper_cap') is None):
             return 'CANNOT-VERIFY'
@@ -1280,7 +1485,7 @@ def collect(root, phase):
                         nom_ss_max.append(max(current.values()))
                     if c == 'nom_' + PVT[0] and edge == 'rise':
                         tt_rise.append(max(current.values()))
-            require(latency_delta and skew_delta and nom_ss_max, 'Incomplete clock corner coverage')
+            require(latency_delta and skew_delta and nom_ss_max and ss_max, 'Incomplete clock corner coverage')
             metrics['latency_delta_max_ns'] = max(latency_delta)
             metrics['skew_delta_max_ns'] = max(skew_delta)
             metrics['nom_ss_leaf_latency_max_ns'] = max(nom_ss_max)
@@ -1402,7 +1607,7 @@ def _site_center_dbu(site):
 
 
 def _pin_coords_from_context(root, sources):
-    """Load baseline endpoint DBU coordinates from B0/endpoints.json if present."""
+    """Load baseline endpoint DBU coordinates and macro outlines from B0/endpoints.json."""
     ep_path = root / R / 'B0/endpoints.json'
     require(ep_path.is_file(), 'Missing B0/endpoints.json for geometry envelope verification')
     sources[str(ep_path.relative_to(root))] = sha(ep_path)
@@ -1412,6 +1617,27 @@ def _pin_coords_from_context(root, sources):
         if row['kind'] != 'IO':
             coords[norm(row['pin'])] = [float(row['point_dbu'][0]), float(row['point_dbu'][1])]
     return coords
+
+
+def _macro_boxes_from_context(root, sources):
+    """Load all macro outline DBU bboxes from B0/endpoints.json."""
+    ep_path = root / R / 'B0/endpoints.json'
+    require(ep_path.is_file(), 'Missing B0/endpoints.json for macro detour verification')
+    if str(ep_path.relative_to(root)) not in sources:
+        sources[str(ep_path.relative_to(root))] = sha(ep_path)
+    ep_doc = read(ep_path)
+    if 'macro_outlines_dbu' in ep_doc and isinstance(ep_doc['macro_outlines_dbu'], dict):
+        return [list(map(float, box)) for box in ep_doc['macro_outlines_dbu'].values()]
+    seen = set()
+    boxes = []
+    for row in ep_doc['endpoints']:
+        ob = row.get('outline_dbu')
+        if ob is not None:
+            key = tuple(ob)
+            if key not in seen:
+                seen.add(key)
+                boxes.append(list(map(float, ob)))
+    return boxes
 
 
 def _audit_live_subtree_nets(branch_net, buffers, terminal_nets):
@@ -1438,93 +1664,407 @@ def _segment_span_um(src_pt, dst_pt):
     return (abs(dst_pt[0] - src_pt[0]) + abs(dst_pt[1] - src_pt[1])) / 1000.0
 
 
-def _check_envelope_for_root(row, mapping_row, root_bufs, root_swaps, terminal_nets, audit_insts,
-                             pin_coords, grt_slew_count, grt_cap_count, max_span_limit_um):
-    """Check whether a G40 root satisfies its calibrated sample mechanism envelope."""
-    grp = row['group']
-    if grp in ('macro_output', 'data_long', 'clock'):
-        if not root_bufs:
-            return False, f'{grp}: no inserted buffer'
-        if grp == 'macro_output' and len(root_bufs) != 1:
-            return False, 'macro_output: expected single buf_2 stage'
-        if grt_slew_count > 0 or grt_cap_count > 0:
-            return False, f'{grp}: nonzero G40 GRT violation ({grt_slew_count}S/{grt_cap_count}C)'
-        # Verify surviving buffer locations & connectivity from post-39 audit.
-        net_driver_pt = {}
-        drv_pin = norm(row['driver']['pin'])
-        if mapping_row['branch'] == norm(row['net']) and drv_pin in pin_coords:
-            net_driver_pt[norm(mapping_row['branch'])] = pin_coords[drv_pin]
-        elif norm(mapping_row['branch']) in [norm(b['input_net']) for b in root_bufs]:
-            # Clock branch driver coordinate from audit instance location if needed.
-            drv_pins = [p for p, n in terminal_nets.items() if n == norm(mapping_row['branch']) and p.endswith(('/X', '/Y'))]
-            if drv_pins and drv_pins[0] in pin_coords:
-                net_driver_pt[norm(mapping_row['branch'])] = pin_coords[drv_pins[0]]
-            elif drv_pins:
-                inst_name = drv_pins[0].rsplit('/', 1)[0]
-                if inst_name in audit_insts:
-                    loc = audit_insts[inst_name][1]
-                    net_driver_pt[norm(mapping_row['branch'])] = [float(loc[0]), float(loc[1])]
-        for rec in root_bufs:
-            inst = norm(rec['instance'])
-            if inst not in audit_insts:
-                return False, f'{grp}: buffer missing post-39 audit ({inst})'
-            obs = audit_insts[inst]
-            if obs[0] != rec['master'] or obs[1] != [rec['site']['x'], rec['site']['y']] or obs[2] != rec['site']['orient']:
-                return False, f'{grp}: buffer moved/resized post-39 ({inst})'
-            if terminal_nets.get(inst + '/A') != norm(rec['input_net']) or terminal_nets.get(inst + '/X') != norm(rec['output_net']):
-                return False, f'{grp}: buffer connectivity changed ({inst})'
-            net_driver_pt[norm(rec['output_net'])] = _site_center_dbu(rec['site'])
-        if grp == 'macro_output':
-            rec = root_bufs[0]
-            if drv_pin not in pin_coords:
-                return False, 'macro_output: missing driver pin coordinate'
-            stub_um = _segment_span_um(pin_coords[drv_pin], _site_center_dbu(rec['site']))
-            if stub_um > 25.0:
-                return False, f'macro_output: stub_um={stub_um:.2f} > 25.0'
-            out_pt = _site_center_dbu(rec['site'])
-            for lp in rec['loads']:
-                lp_norm = norm(lp)
-                pt = pin_coords.get(lp_norm)
-                if pt is None:
-                    inst_name = lp_norm.rsplit('/', 1)[0]
-                    if inst_name in audit_insts:
-                        pt = [float(x) for x in audit_insts[inst_name][1]]
-                if pt is None or _segment_span_um(out_pt, pt) > max_span_limit_um:
-                    return False, f'macro_output: downstream span exceeds {max_span_limit_um} um'
+def _detour_span_um(src_pt, dst_pt, macro_boxes=()):
+    """Return rectilinear distance in microns including detours around macro outlines."""
+    x1, y1 = src_pt
+    x2, y2 = dst_pt
+    dx = abs(x2 - x1)
+    dy = abs(y2 - y1)
+    extra_x, extra_y = 0.0, 0.0
+    min_x, max_x = min(x1, x2), max(x1, x2)
+    min_y, max_y = min(y1, y2), max(y1, y2)
+    for mx0, my0, mx1, my1 in macro_boxes:
+        if min_y <= my0 and max_y >= my1 and mx0 < x1 < mx1 and mx0 < x2 < mx1:
+            detour = min((x1 - mx0) + (x2 - mx0), (mx1 - x1) + (mx1 - x2))
+            if detour > dx:
+                extra_x = max(extra_x, detour - dx)
+        if min_x <= mx0 and max_x >= mx1 and my0 < y1 < my1 and my0 < y2 < my1:
+            detour = min((y1 - my0) + (y2 - my0), (my1 - y1) + (my1 - y2))
+            if detour > dy:
+                extra_y = max(extra_y, detour - dy)
+    return (dx + dy + extra_x + extra_y) / 1000.0
+
+
+def grt_guide_wire_um(guide_path, target_nets=None, dbu_per_um=1000.0):
+    """Estimate routed wirelength in microns from OpenROAD GRT guide GCell rectangles."""
+    out = {}
+    cur = None
+    in_blk = False
+    rects = []
+
+    def compute(rects_list):
+        if not rects_list:
+            return 0.0
+        horiz = defaultdict(list)
+        vert = defaultdict(list)
+        minors = [min(x1 - x0, y1 - y0) for x0, y0, x1, y1, _ in rects_list if x1 > x0 and y1 > y0]
+        gstep = min(minors) if minors else 0
+        for x0, y0, x1, y1, lay in rects_list:
+            dx, dy = x1 - x0, y1 - y0
+            if dx > dy:
+                horiz[(lay, y0, y1)].append((x0, x1))
+            elif dy > dx:
+                vert[(lay, x0, x1)].append((y0, y1))
+        total_dbu = 0
+        for bucket in (horiz, vert):
+            for _k, ivs in bucket.items():
+                ivs.sort()
+                merged = [ivs[0]]
+                for a, b in ivs[1:]:
+                    if a <= merged[-1][1]:
+                        merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+                    else:
+                        merged.append((a, b))
+                for a, b in merged:
+                    total_dbu += max(0, (b - a) - gstep)
+        return total_dbu / dbu_per_um
+
+    with Path(guide_path).open('r', encoding='utf-8') as fh:
+        for line in fh:
+            s = line.strip()
+            if not s:
+                continue
+            if not in_blk:
+                if s == '(':
+                    in_blk = True
+                    rects = []
+                else:
+                    cur = norm(s)
+            elif s == ')':
+                if cur is not None and (target_nets is None or cur in target_nets):
+                    out[cur] = compute(rects)
+                in_blk = False
+                cur = None
+            elif target_nets is None or cur in target_nets:
+                parts = s.split()
+                if len(parts) == 5:
+                    rects.append((int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3]), parts[4]))
+    return out
+
+
+def _segment_wire_estimate_um(src_pt, dst_pts, macro_boxes=(), grt_wire_um=None):
+    """Return conservative wirelength estimate combining detour span, HPWL, and GRT wirelength."""
+    all_pts = [src_pt] + list(dst_pts)
+    hpwl_um = (
+        (max(p[0] for p in all_pts) - min(p[0] for p in all_pts)) +
+        (max(p[1] for p in all_pts) - min(p[1] for p in all_pts))
+    ) / 1000.0
+    detour_um = max(_detour_span_um(src_pt, lp, macro_boxes) for lp in dst_pts)
+    cands = [hpwl_um, detour_um]
+    if grt_wire_um is not None:
+        cands.append(finite(grt_wire_um))
+    return max(cands)
+
+
+def _compute_sample_grt_rcx_margin(s_phase, grt_seg_doc, rcx_seg_doc):
+    """Compute calibrated nom_ss GRT -> max_ss RCX shifts from paired sample segments."""
+    require(set(grt_seg_doc.get('roots', [])) == {SAMPLES[s_phase]}, f'{s_phase}: wrong GRT sample root')
+    require(set(rcx_seg_doc.get('roots', [])) == {SAMPLES[s_phase]}, f'{s_phase}: wrong RCX sample root')
+    grt_by_net = {norm(s['net']): s for s in grt_seg_doc['segments']}
+    rcx_by_net = {norm(s['net']): s for s in rcx_seg_doc['segments']}
+    require(grt_by_net and set(grt_by_net) == set(rcx_by_net), f'{s_phase}: GRT/RCX sample segments differ')
+    require(set(grt_seg_doc['required_nets']) == set(rcx_seg_doc['required_nets']) == set(grt_by_net),
+            f'{s_phase}: incomplete GRT/RCX sample required_nets')
+    slew_deltas, cap_deltas, cap_ratios = [], [], []
+    stub_slew_deltas, stub_cap_deltas, stub_cap_ratios = [], [], []
+    per_segment = {}
+    for net_name in sorted(grt_by_net):
+        g = grt_by_net[net_name]
+        r = rcx_by_net[net_name]
+        require(bool(g['macro_stub']) == bool(r['macro_stub']), f'{s_phase}: stub flag mismatch on {net_name}')
+        g_cap = finite(g['wire_pf']) + sum(finite(v) for v in g['pin_diode_pf'])
+        r_cap = finite(r['wire_pf']) + sum(finite(v) for v in r['pin_diode_pf'])
+        g_slew = max(finite(v) for v in g['slew_ss_ns'])
+        r_slew = max(finite(v) for v in r['slew_ss_ns'])
+        require(g_cap > 0 and r_cap > 0 and g_slew > 0 and r_slew > 0, f'{s_phase}: nonpositive sample value on {net_name}')
+        sd = max(0.0, r_slew - g_slew)
+        cd = max(0.0, r_cap - g_cap)
+        cr = max(1.0, r_cap / g_cap)
+        per_segment[net_name] = {
+            'macro_stub': bool(r['macro_stub']),
+            'grt_slew_ns': round(g_slew, 6),
+            'rcx_slew_ns': round(r_slew, 6),
+            'grt_cap_pf': round(g_cap, 6),
+            'rcx_cap_pf': round(r_cap, 6),
+        }
+        if r['macro_stub']:
+            stub_slew_deltas.append(sd)
+            stub_cap_deltas.append(cd)
+            stub_cap_ratios.append(cr)
         else:
-            for rec in root_bufs:
-                if len(rec['loads']) > 12:
-                    return False, f'{grp}: segment fanout {len(rec["loads"])} > 12'
-                buf_pt = _site_center_dbu(rec['site'])
-                in_net = norm(rec['input_net'])
-                if in_net in net_driver_pt:
-                    if _segment_span_um(net_driver_pt[in_net], buf_pt) > max_span_limit_um:
-                        return False, f'{grp}: upstream span > {max_span_limit_um} um'
-                for lp in rec['loads']:
-                    lp_norm = norm(lp)
-                    pt = pin_coords.get(lp_norm)
-                    if pt is None:
-                        inst_name = lp_norm.rsplit('/', 1)[0]
-                        if inst_name in audit_insts:
-                            pt = [float(x) for x in audit_insts[inst_name][1]]
-                    if pt is None or _segment_span_um(buf_pt, pt) > max_span_limit_um:
-                        return False, f'{grp}: segment span > {max_span_limit_um} um'
-        return True, 'matched calibrated envelope'
-    # data_short is intentionally NOT calibrated by {QS, QU, QC}; keep conservative ceiling.
-    return False, 'data_short uncalibrated by {QS,QU,QC}; retain conservative RCX ceiling'
+            slew_deltas.append(sd)
+            cap_deltas.append(cd)
+            cap_ratios.append(cr)
+    require(slew_deltas and cap_deltas and cap_ratios, f'{s_phase}: missing non-stub sample segment')
+    if s_phase == 'QS':
+        require(stub_slew_deltas and stub_cap_deltas and stub_cap_ratios, 'QS: missing macro stub GRT/RCX pair')
+    return {
+        'slew_margin_ns': max(slew_deltas),
+        'cap_margin_pf': max(cap_deltas),
+        'cap_ratio': max(cap_ratios),
+        'stub_slew_margin_ns': max(stub_slew_deltas) if stub_slew_deltas else max(slew_deltas),
+        'stub_cap_margin_pf': max(stub_cap_deltas) if stub_cap_deltas else max(cap_deltas),
+        'stub_cap_ratio': max(stub_cap_ratios) if stub_cap_ratios else max(cap_ratios),
+        'segments': per_segment,
+    }
+
+
+def _validate_data_short_calibration(root, sources, expected_inputs, expected_ds_anchors):
+    """Validate optional data_short RCX calibration in model-input.json with hash, schema, and 19-root checks."""
+    model_input_path = root / R / 'model-input.json'
+    if not model_input_path.is_file():
+        return False, {}, 'no model-input.json'
+    rel_mi = str(model_input_path.relative_to(root))
+    mi_sha = sha(model_input_path)
+    sources[rel_mi] = mi_sha
+    try:
+        require(expected_inputs.get(rel_mi) == mi_sha, 'model-input.json missing/mismatched in frozen input hashes')
+        mi = read(model_input_path)
+        require(isinstance(mi, dict) and mi.get('schema') == 'T052-model-input-v1',
+                'model-input.json invalid schema (expected T052-model-input-v1)')
+        ds_cal = mi.get('data_short_calibration')
+        if not (isinstance(ds_cal, dict) and ds_cal.get('verified') is True):
+            return False, {}, 'data_short_calibration.verified is not true'
+        m_path_str = ds_cal.get('measure_path')
+        m_sha_exp = ds_cal.get('measure_sha256')
+        require(isinstance(m_path_str, str) and m_path_str, 'data_short_calibration missing measure_path')
+        require(isinstance(m_sha_exp, str) and re.fullmatch(r'[0-9a-f]{64}', m_sha_exp),
+                'data_short_calibration missing valid measure_sha256')
+        mp = resolve(root, m_path_str)
+        require(mp.is_relative_to(root), 'data_short_calibration measure_path outside repo')
+        rel_mp = str(mp.relative_to(root))
+        mp_sha = sha(mp)
+        sources[rel_mp] = mp_sha
+        require(mp_sha == m_sha_exp, 'data_short_calibration measure_sha256 mismatch')
+        require(expected_inputs.get(rel_mp) == mp_sha,
+                'data_short_calibration measure_path not pinned in frozen input hashes')
+        cal_doc = read(mp)
+        require(isinstance(cal_doc, dict) and cal_doc.get('schema') == 'T052-data-short-rcx-calibration-v1',
+                'data_short calibration file invalid schema')
+        require(cal_doc.get('parasitics') == 'RCX' and cal_doc.get('corners') == CORNERS,
+                'data_short calibration must cover 9 RCX corners')
+        require(cal_doc.get('status') == 'PASS' and cal_doc.get('unknown') == 0 and cal_doc.get('new_v') == 0,
+                'data_short calibration not PASS with 0 unknown/new_v')
+        cal_roots = cal_doc.get('roots')
+        require(isinstance(cal_roots, dict) and len(cal_roots) == 19 and set(cal_roots) == set(expected_ds_anchors),
+                'data_short calibration root set must match all 19 data_short anchors')
+        for anchor, rec in cal_roots.items():
+            require(isinstance(rec, dict), f'Invalid calibration record for {anchor}')
+            require(rec.get('violations_max_ss') == 0, f'Nonzero RCX violations for {anchor}')
+            require(finite(rec.get('max_ss_slew_ns')) <= 0.60, f'Slew exceeds 0.60 ns for {anchor}')
+            require(finite(rec.get('max_ss_cap_pf')) <= 0.16, f'Cap exceeds 0.16 pF for {anchor}')
+            require(finite(rec.get('slew_margin_ns')) >= 0.0 and finite(rec.get('cap_margin_pf')) >= 0.0,
+                    f'Negative margin for {anchor}')
+        return True, cal_roots, 'verified'
+    except (ValueError, KeyError, TypeError, OSError, json.JSONDecodeError) as exc:
+        return False, {}, str(exc)
+
+
+def _audit_data_short_upstream_g40(whitelist, terminal_nets, audit_insts, g40_v_by_pin, swaps_by_inst, g40_seg_by_net=None):
+    """Audit G40 upstream input nets and pins for the 16 upsizable data_short logic drivers."""
+    pg_pins = {'VGND', 'VNB', 'VPWR', 'VPB'}
+    checked_drivers = 0
+    checked_input_pins = 0
+    extra_slew_pins, extra_cap_pins = set(), set()
+    failed_drivers = {}
+    for item in whitelist['logic']:
+        drv_pin = norm(item['pin'])
+        inst, out_pin = drv_pin.rsplit('/', 1)
+        sw = swaps_by_inst.get(inst)
+        in_pins = sorted(
+            p for p in terminal_nets
+            if p.startswith(inst + '/') and p != drv_pin and p.rsplit('/', 1)[1] not in pg_pins
+        )
+        if sw is not None and not in_pins:
+            failed_drivers[inst] = 'missing upstream input pins in audit terminal_nets'
+            continue
+        checked_drivers += 1
+        for ip in in_pins:
+            checked_input_pins += 1
+            in_net = terminal_nets.get(ip)
+            if in_net is None:
+                failed_drivers[inst] = f'disconnected input pin {ip}'
+                continue
+            net_pins = [p for p, n in terminal_nets.items() if n == in_net]
+            for npin in net_pins:
+                viols = g40_v_by_pin.get(npin, ())
+                if 'slew' in viols:
+                    extra_slew_pins.add(npin)
+                    failed_drivers[inst] = f'upstream GRT slew violation on {npin}'
+                if 'cap' in viols:
+                    extra_cap_pins.add(npin)
+                    failed_drivers[inst] = f'upstream GRT cap violation on {npin}'
+            if g40_seg_by_net and in_net in g40_seg_by_net:
+                g_seg = g40_seg_by_net[in_net]
+                s_max = max(finite(v) for v in g_seg['slew_ss_ns'])
+                c_tot = finite(g_seg['wire_pf']) + sum(finite(v) for v in g_seg['pin_diode_pf'])
+                lim = min(0.20, finite(g_seg['liberty_limit_pf']))
+                if s_max > 0.60:
+                    extra_slew_pins.add(ip)
+                    failed_drivers[inst] = f'upstream segment slew {s_max:.3f} > 0.60 on {in_net}'
+                if c_tot > min(0.16, 0.8 * lim):
+                    failed_drivers[inst] = f'upstream segment cap {c_tot:.4f} exceeds limit on {in_net}'
+    return {
+        'checked_drivers': checked_drivers,
+        'checked_input_pins': checked_input_pins,
+        'failed_drivers': failed_drivers,
+        'extra_slew_pins': sorted(extra_slew_pins),
+        'extra_cap_pins': sorted(extra_cap_pins),
+    }
+
+
+def _check_envelope_for_root(row, mapping_row, root_bufs, root_swaps, terminal_nets, audit_insts,
+                             pin_coords, macro_boxes, grt_slew_count, grt_cap_count,
+                             max_span_limit_um, margin=None, g40_seg_by_net=None, g40_guide_by_net=None):
+    """Check whether a G40 root satisfies its calibrated sample mechanism envelope with GRT->RCX margin."""
+    grp = row['group']
+    if grp not in ('macro_output', 'data_long', 'clock'):
+        # data_short is intentionally NOT calibrated by {QS, QU, QC}; keep conservative ceiling.
+        return False, 'data_short uncalibrated by {QS,QU,QC}; retain conservative RCX ceiling'
+    if not root_bufs:
+        return False, f'{grp}: no inserted buffer'
+    if grp == 'macro_output' and len(root_bufs) != 1:
+        return False, 'macro_output: expected single buf_2 stage'
+    if grt_slew_count > 0 or grt_cap_count > 0:
+        return False, f'{grp}: nonzero G40 GRT violation ({grt_slew_count}S/{grt_cap_count}C)'
+    if margin is None or g40_seg_by_net is None:
+        return False, f'{grp}: missing GRT->RCX margin or G40 segment measurements'
+
+    branch_net = norm(mapping_row['branch'])
+    drv_pin = norm(row['driver']['pin'])
+    net_driver_pt = {}
+    branch_drv_pin = None
+    if branch_net == norm(row['net']):
+        if drv_pin not in pin_coords:
+            return False, f'{grp}: missing driver pin coordinate ({drv_pin})'
+        net_driver_pt[branch_net] = pin_coords[drv_pin]
+        branch_drv_pin = drv_pin
+    else:
+        drv_pins = [p for p, n in terminal_nets.items() if n == branch_net and p.endswith(('/X', '/Y', '/Q', '/Z'))]
+        if len(drv_pins) != 1:
+            return False, f'{grp}: missing unique driver pin for branch {branch_net}'
+        branch_drv_pin = drv_pins[0]
+        if branch_drv_pin in pin_coords:
+            net_driver_pt[branch_net] = pin_coords[branch_drv_pin]
+        else:
+            inst_name = branch_drv_pin.rsplit('/', 1)[0]
+            if inst_name not in audit_insts:
+                return False, f'{grp}: missing branch driver location ({branch_drv_pin})'
+            loc = audit_insts[inst_name][1]
+            net_driver_pt[branch_net] = [float(loc[0]), float(loc[1])]
+
+    buf_insts = set()
+    for rec in root_bufs:
+        inst = norm(rec['instance'])
+        buf_insts.add(inst)
+        if inst not in audit_insts:
+            return False, f'{grp}: buffer missing post-39 audit ({inst})'
+        obs = audit_insts[inst]
+        if obs[0] != rec['master'] or obs[1] != [rec['site']['x'], rec['site']['y']] or obs[2] != rec['site']['orient']:
+            return False, f'{grp}: buffer moved/resized post-39 ({inst})'
+        if terminal_nets.get(inst + '/A') != norm(rec['input_net']) or terminal_nets.get(inst + '/X') != norm(rec['output_net']):
+            return False, f'{grp}: buffer connectivity changed ({inst})'
+        net_driver_pt[norm(rec['output_net'])] = _site_center_dbu(rec['site'])
+
+    def is_diode_pin(pin_name):
+        inst_n = pin_name.rsplit('/', 1)[0]
+        obs = audit_insts.get(inst_n)
+        return bool(obs and '__diode_' in obs[0])
+
+    def live_loads_on(net_name, driver_pin_name):
+        return sorted(
+            p for p, n in terminal_nets.items()
+            if n == net_name and p != driver_pin_name and not is_diode_pin(p)
+        )
+
+    def resolve_pt(pin_name):
+        if pin_name in pin_coords:
+            return pin_coords[pin_name]
+        inst_n = pin_name.rsplit('/', 1)[0]
+        if inst_n in audit_insts:
+            if inst_n in buf_insts:
+                rec = next(b for b in root_bufs if norm(b['instance']) == inst_n)
+                return _site_center_dbu(rec['site'])
+            loc = audit_insts[inst_n][1]
+            return [float(loc[0]), float(loc[1])]
+        return None
+
+    # Require every non-diode load on branch_net to be one of the inserted buffers (no unbuffered bypass loads).
+    branch_loads = live_loads_on(branch_net, branch_drv_pin)
+    expected_branch_buf_pins = {norm(b['instance']) + '/A' for b in root_bufs if norm(b['input_net']) == branch_net}
+    if not branch_loads or set(branch_loads) != expected_branch_buf_pins:
+        return False, f'{grp}: unbuffered loads remain on branch {branch_net}'
+
+    # For macro_output and data_long, verify all original functional_loads sit downstream of inserted buffers.
+    buf_out_nets = {norm(b['output_net']) for b in root_bufs}
+    if grp in ('macro_output', 'data_long'):
+        for fl in row['functional_loads']:
+            fl_pin = norm(fl['pin'])
+            if terminal_nets.get(fl_pin) not in buf_out_nets:
+                return False, f'{grp}: functional load {fl_pin} bypassed inserted buffers'
+
+    seg_specs = [(branch_net, branch_drv_pin, grp == 'macro_output')]
+    for rec in root_bufs:
+        seg_specs.append((norm(rec['output_net']), norm(rec['instance']) + '/X', False))
+
+    for seg_net, seg_drv_pin, is_stub in seg_specs:
+        src_pt = net_driver_pt.get(seg_net)
+        if src_pt is None:
+            return False, f'{grp}: missing segment driver coordinate ({seg_net})'
+        seg_loads = live_loads_on(seg_net, seg_drv_pin)
+        if not seg_loads or len(seg_loads) > 12:
+            return False, f'{grp}: segment fanout {len(seg_loads)} out of [1, 12] on {seg_net}'
+        dst_pts = []
+        for lp in seg_loads:
+            pt = resolve_pt(lp)
+            if pt is None:
+                return False, f'{grp}: missing load coordinate ({lp})'
+            dst_pts.append(pt)
+        if seg_net not in g40_seg_by_net:
+            return False, f'{grp}: missing G40 GRT segment measurement ({seg_net})'
+        g_seg = g40_seg_by_net[seg_net]
+        g_guide_um = g40_guide_by_net.get(seg_net) if g40_guide_by_net else None
+        seg_wire_cands = [finite(g_seg['wire_um'])]
+        if g_guide_um is not None:
+            seg_wire_cands.append(finite(g_guide_um))
+        seg_len_um = _segment_wire_estimate_um(src_pt, dst_pts, macro_boxes, max(seg_wire_cands))
+        g_cap = finite(g_seg['wire_pf']) + sum(finite(v) for v in g_seg['pin_diode_pf'])
+        g_slew = max(finite(v) for v in g_seg['slew_ss_ns'])
+        raw_lim = finite(g_seg['liberty_limit_pf'])
+        if is_stub:
+            if seg_len_um > 25.0:
+                return False, f'macro_output: stub_um={seg_len_um:.2f} > 25.0'
+            proj_cap = max(g_cap + margin['stub_cap_margin_pf'], g_cap * margin['stub_cap_ratio'])
+            if proj_cap > 0.018 or proj_cap > 0.8 * raw_lim or proj_cap > raw_lim:
+                return False, f'macro_output: projected stub cap {proj_cap:.5f} exceeds envelope'
+            if g_slew > 0.60 or (g_slew + margin['stub_slew_margin_ns']) > 0.75:
+                return False, f'macro_output: projected stub slew {g_slew + margin["stub_slew_margin_ns"]:.4f} exceeds envelope'
+        else:
+            if seg_len_um > max_span_limit_um:
+                return False, f'{grp}: segment length {seg_len_um:.2f} > {max_span_limit_um} um'
+            lim_eff = min(0.20, raw_lim)
+            proj_cap = max(g_cap + margin['cap_margin_pf'], g_cap * margin['cap_ratio'])
+            if proj_cap > min(0.16, 0.8 * lim_eff):
+                return False, f'{grp}: projected segment cap {proj_cap:.5f} exceeds envelope on {seg_net}'
+            if g_slew > 0.60 or (g_slew + margin['slew_margin_ns']) > 0.75:
+                return False, f'{grp}: projected segment slew {g_slew + margin["slew_margin_ns"]:.4f} exceeds envelope on {seg_net}'
+    return True, 'matched calibrated envelope with GRT->RCX margin'
 
 
 def model(root, raw, metrics, sources):
-    """Evaluate D5 honestly: mechanism-envelope calibration from {QS, QU, QC} + G40.
+    """Evaluate D5 honestly: mechanism-envelope calibration from {QS, QU, QC} GRT->RCX margin + G40.
 
     Unlike T051, this model does not demand >= 2 calibration samples per fine
     5-tuple class from three single-root runs. However, it NEVER turns missing
-    calibration into PASS:
-      - Missing or non-PASS QS/QU/QC leaves that group's roots UNKNOWN and
-        blocks full1 (residual_upper = None, model_unknown > 0).
+    calibration or missing GRT->RCX margins into PASS:
+      - Missing or non-PASS QS/QU/QC, missing GRT segment baselines on a sample,
+        or missing G40 per-segment GRT measurements leaves that group's roots
+        UNKNOWN (upper = None, model_unknown > 0, group_error_bounds_missing > 0)
+        and blocks full1.
       - Unsampled data_short (19 roots, 54 slew) stays marked UNVERIFIED_RCX and
         retains its conservative max(base_RCX, G40_GRT) ceiling inside
-        residual_upper_slew/cap so it counts directly against the <= 60 H9 gate.
+        residual_upper_slew/cap unless model-input.json supplies a pinned,
+        schema-verified, 19-root RCX calibration and the upstream 1-hop cone is clean.
     """
     manifest_path = root / R / 'manifest-324.json'
     if manifest_path.is_file():
@@ -1567,8 +2107,24 @@ def model(root, raw, metrics, sources):
         g40_v_by_pin[pin].add(kind)
 
     pin_coords = _pin_coords_from_context(root, sources)
+    macro_boxes = _macro_boxes_from_context(root, sources)
 
-    # Check calibration sample phases {QS, QU, QC}; missing/non-PASS blocks calibrated group.
+    # Load G40 per-segment GRT slew/cap/length measurements and optional GRT fresh.guide.
+    g40_seg_path = raw / 'sta/nom_ss_100C_1v60/segments.json'
+    if not g40_seg_path.is_file():
+        g40_seg_path = raw / 'segments.json'
+    g40_seg_by_net = None
+    if g40_seg_path.is_file():
+        sources[str(g40_seg_path.relative_to(root))] = sha(g40_seg_path)
+        g40_seg_doc = read(g40_seg_path)
+        g40_seg_by_net = {norm(s['net']): s for s in g40_seg_doc.get('segments', [])}
+    g40_guide_by_net = None
+    g40_guide_path = raw / 'sta/nom_ss_100C_1v60/fresh.guide'
+    if g40_guide_path.is_file():
+        sources[str(g40_guide_path.relative_to(root))] = sha(g40_guide_path)
+        g40_guide_by_net = grt_guide_wire_um(g40_guide_path)
+
+    # Check calibration sample phases {QS, QU, QC} + paired GRT->RCX margins.
     sample_status = {}
     samples_new_v = 0
     samples_all_checked = True
@@ -1576,16 +2132,23 @@ def model(root, raw, metrics, sources):
         m_path = root / R / s_phase / 'measure.json'
         v_path = root / R / s_phase / 'verdict.json'
         seg_path = root / O / 'runs' / ('soc-T052-' + s_phase) / 'segments.json'
+        grt_seg_path = root / O / 'runs' / ('soc-T052-' + s_phase) / 'grt-sta/nom_ss_100C_1v60/segments.json'
         chk_path = root / O / 'runs' / ('soc-T052-' + s_phase) / 'sta/max_ss_100C_1v60/checks.rpt'
-        if not (m_path.is_file() and v_path.is_file() and seg_path.is_file() and chk_path.is_file()):
-            sample_status[s_phase] = {'calibrated': False, 'status': 'UNKNOWN', 'reason': 'Missing sample evidence'}
+        if not (m_path.is_file() and v_path.is_file() and seg_path.is_file() and grt_seg_path.is_file() and chk_path.is_file()):
+            sample_status[s_phase] = {
+                'calibrated': False,
+                'has_margin': False,
+                'status': 'UNKNOWN',
+                'reason': 'Missing sample RCX/GRT evidence',
+            }
             samples_all_checked = False
             continue
-        for sp in (m_path, v_path, seg_path, chk_path):
+        for sp in (m_path, v_path, seg_path, grt_seg_path, chk_path):
             sources[str(sp.relative_to(root))] = sha(sp)
         m_doc = read(m_path)
         v_doc = read(v_path)
         seg_doc = read(seg_path)
+        grt_seg_doc = read(grt_seg_path)
         require(m_doc['phase'] == s_phase and v_doc['phase'] == s_phase, 'Wrong sample phase')
         s_new_v = m_doc['metrics'].get('new_v')
         if type(s_new_v) is int and s_new_v >= 0:
@@ -1594,46 +2157,55 @@ def model(root, raw, metrics, sources):
             samples_all_checked = False
         s_checks = checks(chk_path, 'ANY_COMPLETE')
         s_viol = violations({'max_ss_100C_1v60': s_checks}, exceptions)
-        # Check if any sample segment pins still violate at max_ss_100C_1v60.
         seg_pins = set()
         for seg in seg_doc['segments']:
             seg_pins.update(norm(p) for p in seg['loads'])
-        # Also verify sample root driver pin and inserted buffer pins are clean.
         sample_manifest_row = next(r for r in manifest['nets'] if r['net'] == s_root)
         seg_pins.add(norm(sample_manifest_row['driver']['pin']))
         for buf_name in seg_doc['inserted_buffers']:
             seg_pins.add(norm(buf_name) + '/A')
             seg_pins.add(norm(buf_name) + '/X')
         sample_root_violations = sorted((k, p) for _c, k, p in s_viol if p in seg_pins)
-        ok = (v_doc['status'] == 'PASS' and v_doc['unknown'] == 0 and not sample_root_violations)
+        margin, margin_err = None, None
+        try:
+            margin = _compute_sample_grt_rcx_margin(s_phase, grt_seg_doc, seg_doc)
+        except (ValueError, KeyError, TypeError) as exc:
+            margin_err = str(exc)
+        ok = (v_doc['status'] == 'PASS' and v_doc['unknown'] == 0 and not sample_root_violations and margin is not None)
         sample_status[s_phase] = {
             'calibrated': ok,
+            'has_margin': margin is not None,
+            'margin': margin,
+            'margin_error': margin_err,
             'status': v_doc['status'],
             'sample_root': s_root,
             'sample_root_violations': sample_root_violations,
             'new_v': s_new_v,
         }
 
-    # Optional explicit verified RCX calibration override for data_short in model-input.json.
-    optional_data_short_calibrated = False
-    model_input_path = root / R / 'model-input.json'
-    if model_input_path.is_file():
-        sources[str(model_input_path.relative_to(root))] = sha(model_input_path)
-        mi = read(model_input_path)
-        ds_cal = mi.get('data_short_calibration')
-        if isinstance(ds_cal, dict) and ds_cal.get('verified') is True and ds_cal.get('measure_path'):
-            mp = resolve(root, ds_cal['measure_path'])
-            sources[str(mp.relative_to(root))] = sha(mp)
-            optional_data_short_calibrated = True
+    # Audit data_short upstream 1-hop cones and validate optional RCX calibration in model-input.json.
+    whitelist_path = root / R / 'whitelist.json'
+    whitelist = read(whitelist_path)
+    sources[str(whitelist_path.relative_to(root))] = sha(whitelist_path)
+    expected_ds_anchors = [r['net'] for r in manifest['nets'] if r['group'] == 'data_short']
+    expected_inputs = _expected_inputs_map(root)
+    optional_data_short_calibrated, ds_cal_roots, ds_cal_reason = _validate_data_short_calibration(
+        root, sources, expected_inputs, expected_ds_anchors,
+    )
 
     observed_map = {norm(r['anchor']): r for r in insertion['mapping']}
     buffers = insertion['buffers']
     swaps_by_inst = {norm(s['instance']): s for s in insertion.get('swaps', [])}
     group_to_sample = {v: k for k, v in SAMPLE_GROUPS.items()}
 
+    upstream_audit = _audit_data_short_upstream_g40(
+        whitelist, terminal_nets, audit_insts, g40_v_by_pin, swaps_by_inst, g40_seg_by_net,
+    )
+
     all_subtree_pins = set()
     results = []
     full2_plan = {}
+    group_error_bounds_missing = 0
     for row in manifest['nets']:
         anchor = row['net']
         grp = row['group']
@@ -1650,7 +2222,13 @@ def model(root, raw, metrics, sources):
         if grp in group_to_sample:
             s_phase = group_to_sample[grp]
             cal = sample_status[s_phase]
-            if not cal['calibrated']:
+            if not cal['calibrated'] or not cal['has_margin'] or g40_seg_by_net is None:
+                group_error_bounds_missing += 1
+                reason_msg = (
+                    f'Missing G40 per-segment GRT measurements for {grp}'
+                    if g40_seg_by_net is None else
+                    f'Calibration sample {s_phase} missing/non-PASS or lacks GRT->RCX margin'
+                )
                 results.append({
                     'anchor': anchor,
                     'group': grp,
@@ -1661,13 +2239,14 @@ def model(root, raw, metrics, sources):
                     'upper_slew': None,
                     'upper_cap': None,
                     'status': 'UNKNOWN',
-                    'reason': f'Calibration sample {s_phase} missing or not PASS',
+                    'reason': reason_msg,
                 })
                 full2_plan[anchor] = None
                 continue
             env_ok, env_reason = _check_envelope_for_root(
                 row, m_row, root_bufs, root_swaps, terminal_nets, audit_insts,
-                pin_coords, grt_s, grt_c, 680.0,
+                pin_coords, macro_boxes, grt_s, grt_c, 680.0,
+                margin=cal['margin'], g40_seg_by_net=g40_seg_by_net, g40_guide_by_net=g40_guide_by_net,
             )
             if env_ok:
                 up_s, up_c, st = 0, 0, 'ENVELOPE_CALIBRATED'
@@ -1689,15 +2268,27 @@ def model(root, raw, metrics, sources):
             })
             full2_plan[anchor] = action
         else:
-            # data_short: uncalibrated by {QS, QU, QC}; keep conservative ceiling unless explicitly calibrated.
-            if optional_data_short_calibrated and grt_s == 0 and grt_c == 0:
+            # data_short: uncalibrated by {QS, QU, QC}; keep conservative ceiling unless strictly verified.
+            up_fail = upstream_audit['failed_drivers'].get(drv_inst)
+            ds_entry = ds_cal_roots.get(anchor) if optional_data_short_calibrated else None
+            ds_ok = (
+                optional_data_short_calibrated and ds_entry is not None and not up_fail and
+                grt_s == 0 and grt_c == 0 and
+                (g40_seg_by_net is not None and norm(m_row['branch']) in g40_seg_by_net) and
+                (max(finite(v) for v in g40_seg_by_net[norm(m_row['branch'])]['slew_ss_ns']) + ds_entry['slew_margin_ns'] <= 0.75) and
+                ((finite(g40_seg_by_net[norm(m_row['branch'])]['wire_pf']) +
+                  sum(finite(v) for v in g40_seg_by_net[norm(m_row['branch'])]['pin_diode_pf']) +
+                  ds_entry['cap_margin_pf']) <= min(0.16, 0.8 * min(0.20, finite(g40_seg_by_net[norm(m_row['branch'])]['liberty_limit_pf']))))
+            )
+            if ds_ok:
                 up_s, up_c, st = 0, 0, 'ENVELOPE_CALIBRATED'
-                action = 'none (explicit data_short RCX calibration clean)'
-                reason = 'explicit data_short calibration clean'
+                action = 'none (explicit verified data_short RCX calibration clean)'
+                reason = 'explicit verified data_short calibration clean'
             else:
                 up_s, up_c, st = max(base_s, grt_s), max(base_c, grt_c), 'UNVERIFIED_RCX_CONSERVATIVE_CEILING'
+                why = up_fail or ds_cal_reason
                 action = f'full2: verify data_short {drv_inst} under full1 RCX9; repair residual if max_ss > 0'
-                reason = 'uncalibrated by {QS,QU,QC}; retain max(base_RCX, G40_GRT) ceiling'
+                reason = f'uncalibrated ({why}); retain max(base_RCX, G40_GRT) ceiling'
             results.append({
                 'anchor': anchor,
                 'group': grp,
@@ -1712,9 +2303,15 @@ def model(root, raw, metrics, sources):
             })
             full2_plan[anchor] = action
 
-    # Any G40 GRT violations outside the 324 live subtrees are collateral additions.
-    collateral_slew = sorted(p for _c, k, p in g40_v if k == 'slew' and p not in all_subtree_pins and p not in base_repro_slew)
-    collateral_cap = sorted(p for _c, k, p in g40_v if k == 'cap' and p not in all_subtree_pins and p not in base_repro_cap)
+    # Any G40 GRT violations outside the 324 live subtrees (or upstream of data_short drivers) are collateral.
+    collateral_slew = sorted(
+        (p for _c, k, p in g40_v if k == 'slew' and p not in all_subtree_pins and p not in base_repro_slew),
+    )
+    collateral_cap = sorted(
+        (p for _c, k, p in g40_v if k == 'cap' and p not in all_subtree_pins and p not in base_repro_cap),
+    )
+    collateral_slew = sorted(set(collateral_slew) | (set(upstream_audit['extra_slew_pins']) - all_subtree_pins))
+    collateral_cap = sorted(set(collateral_cap) | (set(upstream_audit['extra_cap_pins']) - all_subtree_pins))
 
     model_unknown = sum(1 for x in results if x['upper_slew'] is None or x['upper_cap'] is None)
     calibrated_phases = sum(1 for v in sample_status.values() if v['calibrated'])
@@ -1751,20 +2348,24 @@ def model(root, raw, metrics, sources):
                'guide_annotation_errors', 'inherited_metrics_used', 'parent_errors', 'flow_id_errors'):
         if metrics.get(tk) not in (0,):
             timing_clock_errs += 1
-    if metrics.get('setup_min_ns') is None or metrics['setup_min_ns'] < 4.0:
-        timing_clock_errs += 1
-    if metrics.get('hold_min_ns') is None or metrics['hold_min_ns'] < 0.02:
-        timing_clock_errs += 1
-    if metrics.get('nom_ss_leaf_latency_max_ns') is None or metrics['nom_ss_leaf_latency_max_ns'] > 7.5:
-        timing_clock_errs += 1
-    if metrics.get('skew_delta_max_ns') is None or metrics['skew_delta_max_ns'] > 0.25:
-        timing_clock_errs += 1
+    for tk, lo in (('setup_min_ns', 4.0), ('hold_min_ns', 0.02), ('tt_setup_ns', 12.0),
+                   ('tt_hold_ns', 0.15), ('ff_hold_ns', 0.035), ('ss_resetn_hold_ns', 0.30)):
+        if metrics.get(tk) is None or metrics[tk] < lo:
+            timing_clock_errs += 1
+    for tk, hi in (('tt_rise_latency_ns', 3.197331), ('ss_leaf_latency_max_ns', 7.5),
+                   ('nom_ss_leaf_latency_max_ns', 7.5), ('latency_delta_max_ns', 0.50),
+                   ('skew_delta_max_ns', 0.25)):
+        if metrics.get(tk) is None or metrics[tk] > hi:
+            timing_clock_errs += 1
 
+    model_new_v = len(collateral_slew) + len(collateral_cap)
     full1_eligible = (
         model_unknown == 0 and
+        group_error_bounds_missing == 0 and
         calibrated_phases == 3 and
         samples_all_checked and
         samples_new_v == 0 and
+        model_new_v == 0 and
         metrics.get('grt_new_v') == 0 and
         timing_clock_errs == 0 and
         residual_upper_slew is not None and residual_upper_slew <= 60 and
@@ -1774,14 +2375,19 @@ def model(root, raw, metrics, sources):
     )
 
     doc = {
-        'schema': 'T052-d5-model-v1',
+        'schema': 'T052-d5-model-v2',
         'samples': sample_status,
         'calibrated_sample_phases': calibrated_phases,
+        'data_short_calibration_verified': optional_data_short_calibrated,
+        'data_short_calibration_reason': ds_cal_reason,
+        'data_short_upstream_audit': upstream_audit,
         'roots': results,
         'groups': group_summary,
         'unknown': model_unknown,
+        'group_error_bounds_missing': group_error_bounds_missing,
         'collateral_slew': collateral_slew,
         'collateral_cap': collateral_cap,
+        'model_new_v': model_new_v,
         'residual_upper_slew': residual_upper_slew,
         'residual_upper_cap': residual_upper_cap,
         'reduction_slew': reduction_slew,
@@ -1802,8 +2408,10 @@ def model(root, raw, metrics, sources):
         model_roots=len(results),
         calibrated_sample_phases=calibrated_phases,
         model_unknown=model_unknown,
+        model_new_v=model_new_v,
         samples_new_v=samples_new_v if samples_all_checked else None,
         model_coverage_missing=324 - len(results),
+        group_error_bounds_missing=group_error_bounds_missing,
         full2_plan_missing=sum(1 for v in full2_plan.values() if not v),
         model_timing_clock_errors=timing_clock_errs,
         reduction_slew=reduction_slew,
@@ -1822,6 +2430,18 @@ def verify_readonly(root):
     whitelist = read(root / R / 'whitelist.json')
     require(gates['schema'] == 'T052-gates-v1', 'Unexpected T052 gates schema')
 
+    # Check mapping_algorithm.sha256 whenever insert_t052.py is present in repo.
+    alg = plan.get('mapping_algorithm', {})
+    alg_file = root / alg.get('file', '')
+    alg_sha_verified = False
+    if alg_file.is_file():
+        require(isinstance(alg.get('sha256'), str) and sha(alg_file) == alg['sha256'],
+                'plan.json mapping_algorithm.sha256 missing or mismatches ' + alg.get('file', ''))
+        tree = ast.parse(alg_file.read_text())
+        require(any(isinstance(n, ast.FunctionDef) and n.name == alg.get('function') for n in tree.body),
+                'plan.json mapping_algorithm.function missing in ' + alg.get('file', ''))
+        alg_sha_verified = True
+
     # Verify every pinned input hash in plan.json['input_hashes']
     pinned = plan.get('input_hashes', {})
     require(len(pinned) > 0, 'plan.json missing frozen input_hashes')
@@ -1832,13 +2452,15 @@ def verify_readonly(root):
         require(actual_sha == expected_sha, f'Frozen input hash mismatch: {name}: {actual_sha} != {expected_sha}')
         checked_inputs += 1
 
-    # Rebuild 324 manifest, 620 pins, 208 exceptions, 1909 endpoints, and check whitelist
+    # Rebuild 324 manifest, 620 pins, 208 exceptions, 1909 endpoints, 16 macro outlines, and check whitelist
     built = _read_manifest_and_endpoints(root)
     short = [e for e in built['entries'] if e['group'] == 'data_short']
     delay = [e['driver'] for e in short if e['driver']['pin'].rsplit('/', 1)[0] in ['wire1977', 'wire3585', 'hold1936']]
     logic = [e['driver'] for e in short if e['driver'] not in delay]
     require({'logic': logic, 'delay_preserved': delay, 'policy': whitelist['policy']} == whitelist,
             'T052 whitelist mismatch against manifest-324')
+
+    upstream_audit = audit_whitelist_upstream_offline(root, built, whitelist)
 
     # Check real d36 and d42 DEFs for D2 (160 port-1 constant ties, 0 port-0 ties) and D3 (512 dout1_unused degree-1)
     def_stats = {}
@@ -1885,6 +2507,7 @@ def verify_readonly(root):
     summary = {
         'status': 'PASS',
         'frozen_inputs_verified': checked_inputs,
+        'mapping_algorithm_sha256_verified': alg_sha_verified,
         'roots': len(built['entries']),
         'pins': len(built['pins']),
         'slew': sum(r['check'] == 'slew' for r in built['selected']),
@@ -1892,7 +2515,12 @@ def verify_readonly(root):
         'exceptions_slew': len(built['exceptions']),
         'endpoints': len(built['endpoints']),
         'endpoint_kinds': built['endpoint_kinds'],
+        'macro_outlines_dbu': len(built['macro_outlines_dbu']),
         'undefined_endpoints': len(built['undefined']),
+        'upstream_whitelist_checked': len(upstream_audit['drivers']),
+        'upstream_nets': upstream_audit['upstream_nets'],
+        'upstream_violations': upstream_audit['upstream_violations'],
+        'upstream_max_post_upsize_cap_ratio': upstream_audit['max_post_upsize_cap_ratio'],
         'def_checks': def_stats,
         'd2_real_port1_exempt': d2_real['port1_exempt_count'],
         'd2_real_unexpected': len(d2_real['unexpected_pins']),
@@ -1959,14 +2587,15 @@ def _make_minimal_def(path, extra_terms_on_dout1=False):
 
 
 def _populate_sta_dir(sta_dir, def_path, leaves_sinks, setup_slack=5.0, hold_slack=0.1,
-                      latency_base=2.5, unannotated_pins=(), exempt_map=None,
+                      resetn_hold_slack=None, latency_base=2.5, unannotated_pins=(), exempt_map=None,
                       coverage_txt=None, cmd_txt=None, include_leaves_hash=True,
                       include_ann_ctx_hash=True, checks_violations=()):
     """Create a complete synthetic STA corner directory for offline fixture tests."""
     sta_dir = Path(sta_dir)
     sta_dir.mkdir(parents=True, exist_ok=True)
     for name in ('min', 'resetn-min', 'bank5_launch-min', 'bank5_capture-min', 'macro-min'):
-        _make_timing_rpt(sta_dir / (name + '.rpt'), hold_slack)
+        val = resetn_hold_slack if (name == 'resetn-min' and resetn_hold_slack is not None) else hold_slack
+        _make_timing_rpt(sta_dir / (name + '.rpt'), val)
     for name in ('max', 'resetn-max', 'bank5_launch-max', 'bank5_capture-max', 'macro-max'):
         _make_timing_rpt(sta_dir / (name + '.rpt'), setup_slack)
     _make_checks_rpt(sta_dir / 'checks.rpt', checks_violations)
@@ -2089,7 +2718,13 @@ def self_test(real_root):
                     ep_list.append({'net': r['net'], 'pin': x['pin'], 'kind': 'cell',
                                     'pin_bbox_dbu': [100000, 100000, 100200, 100200],
                                     'outline_dbu': None, 'point_dbu': [100100.0, 100100.0]})
-        write(rep_dir / 'B0/endpoints.json', {'counts': {'cell': len(ep_list)}, 'undefined': [], 'endpoints': ep_list})
+        ep_doc_b0 = {
+            'counts': {'cell': len(ep_list)},
+            'undefined': [],
+            'macro_outlines_dbu': {'g_cpu_sram.u_cpu_ram.g_bank[5].u_macro': [899760, 677280, 1582860, 1093820]},
+            'endpoints': ep_list,
+        }
+        write(rep_dir / 'B0/endpoints.json', ep_doc_b0)
 
         # Create clean DEF + baseline d42 checks.rpt with exact 351 slew / 284 cap from manifest-324
         def_fix = froot / 'fixture.def'
@@ -2124,9 +2759,12 @@ def self_test(real_root):
         write(base_raw / 'observations.json', base_obs)
         for stg, clist in [('d36', ['nom_' + p for p in PVT]), ('d39', ['nom_' + p for p in PVT]), ('d42', CORNERS)]:
             for c in clist:
+                lat_b = 2.5 if '_tt_' in c else (6.4 if ('_ss_' in c and stg != 'd42') else (6.8 if '_ss_' in c else 1.5))
                 _populate_sta_dir(
                     base_raw / stg / 'sta' / c, def_fix, sinks,
-                    latency_base=2.5 if stg != 'd42' else 2.8,
+                    setup_slack=13.0 if '_tt_' in c else 5.0,
+                    hold_slack=0.22 if '_tt_' in c else (0.05 if '_ff_' in c else 0.50),
+                    latency_base=lat_b,
                     unannotated_pins=['conb_p1/HI', 'g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/dout1[0]'],
                     exempt_map={'conb_p1/HI': 'constant-driver',
                                 'g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/dout1[0]': 'unconnected-dummy-output'},
@@ -2213,7 +2851,8 @@ def self_test(real_root):
 
         # Helper to build QS/QU/QC and G40 raw directories
         def setup_sample(phase, cap_max=0.145, macro_cap=0.0125, macro_lim=0.027559999999999998,
-                         skew_base=2.8, lat_base=2.8, new_v_clean=True):
+                         skew_base=0.10, lat_base=6.90, max_ss_lat=None, new_v_clean=True,
+                         grt_slew=0.35, rcx_slew=0.45, grt_cap_delta=0.02, write_grt_seg=True):
             write_lifecycle(phase)
             s_raw = froot / O / 'runs' / ('soc-T052-' + phase)
             write(s_raw / 'observations.json', {
@@ -2234,57 +2873,91 @@ def self_test(real_root):
             write(s_raw / '2-odb-reportdisconnectedpins/or_metrics_out.json',
                   {'design__disconnected_pin__count': 0, 'design__critical_disconnected_pin__count': 0})
             for c in CORNERS:
+                c_lat = 2.50 if '_tt_' in c else (1.50 if '_ff_' in c else (
+                    max_ss_lat if (c == 'max_ss_100C_1v60' and max_ss_lat is not None) else lat_base
+                ))
                 _populate_sta_dir(
                     s_raw / 'sta' / c, def_fix, sinks,
-                    latency_base=lat_base,
+                    setup_slack=13.0 if '_tt_' in c else (15.0 if '_ff_' in c else 5.0),
+                    hold_slack=0.22 if '_tt_' in c else (0.05 if '_ff_' in c else 0.50),
+                    resetn_hold_slack=0.45 if '_ss_' in c else None,
+                    latency_base=c_lat,
                     coverage_txt=p1_cov,
                     checks_violations=() if new_v_clean else [('cap', 'extra_bad/X', 0.20, 0.25, -0.05)],
                 )
-            # Adjust second sink latency to test skew_delta
-            if skew_base != 2.8:
-                with (s_raw / 'sta/nom_ss_100C_1v60/leaves.tsv').open('w') as f:
-                    f.write('pin\tedge\tclock\tlatency_ns\n')
-                    for idx, pin in enumerate(sinks):
-                        lat = lat_base + (0.0 if idx == 0 else skew_base)
-                        for edge in ('rise', 'fall'):
-                            f.write(f'{pin}\t{edge}\tclk\t{lat:.6f}\n')
-                w_path = s_raw / 'sta/nom_ss_100C_1v60/worker.json'
-                w_doc = read(w_path)
-                w_doc['source_hashes'][str(s_raw / 'sta/nom_ss_100C_1v60/leaves.tsv')] = sha(s_raw / 'sta/nom_ss_100C_1v60/leaves.tsv')
-                write(w_path, w_doc)
+            # Adjust second sink latency on nom_ss to test skew_delta
+            with (s_raw / 'sta/nom_ss_100C_1v60/leaves.tsv').open('w') as f:
+                f.write('pin\tedge\tclock\tlatency_ns\n')
+                for idx, pin in enumerate(sinks):
+                    lat = lat_base + (0.0 if idx == 0 else skew_base)
+                    for edge, off in (('rise', 0.0), ('fall', 0.1)):
+                        f.write(f'{pin}\t{edge}\tclk\t{lat + off:.6f}\n')
+            w_path = s_raw / 'sta/nom_ss_100C_1v60/worker.json'
+            w_doc = read(w_path)
+            w_doc['source_hashes'][str(s_raw / 'sta/nom_ss_100C_1v60/leaves.tsv')] = sha(s_raw / 'sta/nom_ss_100C_1v60/leaves.tsv')
+            write(w_path, w_doc)
+
             segs = [{'net': 'seg1', 'wire_pf': cap_max - 0.01, 'pin_diode_pf': [0.01], 'wire_um': 450.0,
-                     'loads': ['_u1_/A'], 'slew_ss_ns': [0.45], 'liberty_limit_pf': 0.20, 'macro_stub': False}]
+                     'loads': ['_u1_/A'], 'slew_ss_ns': [rcx_slew], 'liberty_limit_pf': 0.20, 'macro_stub': False}]
+            grt_segs = [{'net': 'seg1', 'wire_pf': max(0.01, cap_max - 0.01 - grt_cap_delta), 'pin_diode_pf': [0.01], 'wire_um': 450.0,
+                         'loads': ['_u1_/A'], 'slew_ss_ns': [grt_slew], 'liberty_limit_pf': 0.20, 'macro_stub': False}]
             if phase == 'QS':
                 segs.append({'net': SAMPLES['QS'], 'wire_pf': macro_cap - 0.002, 'pin_diode_pf': [0.002],
                              'wire_um': 18.0, 'loads': ['T052_buf_0/A'], 'slew_ss_ns': [0.35],
                              'liberty_limit_pf': macro_lim, 'macro_stub': True})
+                grt_segs.append({'net': SAMPLES['QS'], 'wire_pf': max(0.001, macro_cap - 0.004), 'pin_diode_pf': [0.002],
+                                 'wire_um': 18.0, 'loads': ['T052_buf_0/A'], 'slew_ss_ns': [0.25],
+                                 'liberty_limit_pf': macro_lim, 'macro_stub': True})
             write(s_raw / 'segments.json', {'roots': [SAMPLES[phase]], 'inserted_buffers': ['T052_buf_0'],
                                             'required_nets': [s['net'] for s in segs], 'segments': segs})
+            grt_seg_path = s_raw / 'grt-sta/nom_ss_100C_1v60/segments.json'
+            if write_grt_seg:
+                write(grt_seg_path, {'roots': [SAMPLES[phase]], 'inserted_buffers': ['T052_buf_0'],
+                                     'required_nets': [s['net'] for s in grt_segs], 'segments': grt_segs})
+            elif grt_seg_path.is_file():
+                grt_seg_path.unlink()
             with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
                 return collect(froot, phase)
 
-        # 5. Requirement 3 threshold checks: QS 0.0125 + IEEE float 0.027559999999999998 PASS, QU 0.145 PASS vs 0.165 FAIL, QC skew_delta +0.18 PASS vs +0.26 FAIL
+        # 5. Requirement 3 threshold + P1B-1 QC max_ss gate checks
         qs_res = setup_sample('QS', cap_max=0.145, macro_cap=0.0125, macro_lim=0.027559999999999998)
         check('Req3 QS passes 0.0125 pF & IEEE float 0.02756 tolerance',
               read(rep_dir / 'QS/verdict.json')['status'] == 'PASS')
         qu_pass = setup_sample('QU', cap_max=0.145)
         check('Req3 QU passes 0.145 <= 0.16 pF', read(rep_dir / 'QU/verdict.json')['status'] == 'PASS')
         qc_pass = setup_sample('QC', cap_max=0.145, lat_base=6.96, skew_base=0.19)
-        check('Req3 QC passes nom_ss latency 7.15 <= 7.5 & skew_delta +0.18 <= +0.25',
+        check('Req3 QC passes nom_ss latency 7.25 <= 7.5 & skew_delta +0.18 <= +0.25',
               read(rep_dir / 'QC/verdict.json')['status'] == 'PASS')
+
+        # P1B-1a: zero T051 gates dropped in soc-T052/gates.json
+        t051_gates = read(real_root / 'SoC/reports/m6-l2/soc-T051/gates.json')
+        check('P1B-1a zero T051 gates removed across all shared phases',
+              all(set(t051_gates['metrics'][ph]) <= set(gates_doc['metrics'][ph])
+                  for ph in ('B0', 'dry', 'BASE', 'C600', 'QC', 'G40')))
+
+        # P1B-1b: QC rejects max_ss_100C_1v60 > 7.5 ns even when nom_ss passes (7.01 <= 7.5)
+        setup_sample('QC', cap_max=0.145, lat_base=6.90, skew_base=0.01, max_ss_lat=7.60)
+        v_qc_maxss = read(rep_dir / 'QC/verdict.json')
+        qc_maxss_fails = {x['metric'] for x in v_qc_maxss['reasons']['numeric_failures']}
+        check('P1B-1b QC fails ss_leaf_latency_max_ns on max_ss=7.71 > 7.5 even while nom_ss=7.01 passes',
+              v_qc_maxss['status'] == 'FAIL' and 'ss_leaf_latency_max_ns' in qc_maxss_fails)
 
         # Adversarial Req3 FAIL checks (on QC, then restore QC PASS)
         setup_sample('QC', cap_max=0.165, lat_base=7.55, skew_base=0.27)
         v_qc_fail = read(rep_dir / 'QC/verdict.json')
         failed_metrics = {x['metric'] for x in v_qc_fail['reasons']['numeric_failures']}
-        check('Req3 rejects 0.165 pF cap, 7.55 ns latency, and +0.26 ns skew_delta',
+        check('Req3 rejects 0.165 pF cap, 7.92 ns latency, and +0.26 ns skew_delta',
               v_qc_fail['status'] == 'FAIL' and
-              {'segment_cap_max_pf', 'nom_ss_leaf_latency_max_ns', 'skew_delta_max_ns'} <= failed_metrics)
-        # Restore QC PASS
+              {'segment_cap_max_pf', 'nom_ss_leaf_latency_max_ns', 'ss_leaf_latency_max_ns', 'skew_delta_max_ns'} <= failed_metrics)
         setup_sample('QC', cap_max=0.145, lat_base=6.90, skew_base=0.10)
 
-        # 6. Build G40 fixture and test D5 (missing sample => UNKNOWN/blocked, all 3 PASS with 12 macro residual => PASS, extra => FAIL)
-        def setup_g40(narrow_macro_count=12, over_span_long=0, remove_qs=False):
+        # 6. Build G40 fixture and test D5 + P1B-1 + P1B-2 + P1B-3
+        def setup_g40(narrow_macro_count=12, over_span_long=0, remove_qs=False,
+                      unbuffer_anchor=None, partial_bypass_anchor=None,
+                      omit_g40_segments=False, high_slew_long_anchor=None,
+                      guide_over_anchor=None, extra_checks=(),
+                      tt_setup=13.0, tt_hold=0.22, ff_hold=0.05,
+                      ss_resetn_hold=0.45, tt_lat=2.55, ss_lat=6.50):
             if remove_qs and (rep_dir / 'QS/verdict.json').is_file():
                 (rep_dir / 'QS/verdict.json').unlink()
             write_lifecycle('G40')
@@ -2301,9 +2974,18 @@ def self_test(real_root):
                 '[INFO GRT-0096] Final congestion report:\nTotal 10 10 10.0% 0 / 0 / 0\n'
             )
             for c in ['nom_' + p for p in PVT]:
-                _populate_sta_dir(g40_raw / 'sta' / c, def_fix, sinks, latency_base=6.80, coverage_txt=p1_cov)
-            # Build G40 insertion.json + post-39 audit worker.json
-            ins_bufs, mapping = [], []
+                c_setup = tt_setup if '_tt_' in c else (15.0 if '_ff_' in c else 5.0)
+                c_hold = tt_hold if '_tt_' in c else (ff_hold if '_ff_' in c else 0.45)
+                c_resetn = ss_resetn_hold if '_ss_' in c else None
+                c_lat = tt_lat if '_tt_' in c else (1.55 if '_ff_' in c else ss_lat)
+                _populate_sta_dir(
+                    g40_raw / 'sta' / c, def_fix, sinks,
+                    setup_slack=c_setup, hold_slack=c_hold, resetn_hold_slack=c_resetn,
+                    latency_base=c_lat, coverage_txt=p1_cov,
+                    checks_violations=extra_checks if c == 'nom_ss_100C_1v60' else (),
+                )
+            # Build G40 insertion.json + post-39 audit worker.json + GRT per-segment data
+            ins_bufs, mapping, swaps, g40_segs = [], [], [], []
             term_nets, insts_map = {}, {}
             narrow_left = narrow_macro_count
             long_left = over_span_long
@@ -2314,33 +2996,88 @@ def self_test(real_root):
                 leaves = {lp: anchor for lp in r['functional_leaves']}
                 mapping.append({'anchor': anchor, 'group': grp, 'branch': anchor, 'sinks': leaves, 'mapped_nets': [anchor]})
                 term_nets[drv_pin] = anchor
-                if grp in ('macro_output', 'data_long', 'clock'):
+                loads = [x['pin'] for x in r['functional_loads']]
+                if grp in ('macro_output', 'data_long', 'clock') and anchor != unbuffer_anchor:
                     bname = f'T052_buf_{idx}'
                     out_net = bname + '_out'
                     if grp == 'macro_output' and narrow_left > 0:
                         stub_x = 128000
+                        wire_um_anchor = 27.0
                         narrow_left -= 1
                     elif grp == 'data_long' and long_left > 0:
                         stub_x = 900000
+                        wire_um_anchor = 810.0
                         long_left -= 1
                     else:
                         stub_x = 105000
+                        wire_um_anchor = 15.0 if grp == 'macro_output' else 120.0
                     site = {'x': stub_x, 'y': 100000, 'orient': 'R0', 'bbox': [stub_x, 100000, stub_x + 1840, 102720]}
-                    loads = [x['pin'] for x in r['functional_loads']][:12]
-                    for lp in loads:
-                        term_nets[lp] = out_net
+                    for l_idx, lp in enumerate(loads):
+                        term_nets[norm(lp)] = anchor if (anchor == partial_bypass_anchor and l_idx == 0) else out_net
                     term_nets[bname + '/A'] = anchor
                     term_nets[bname + '/X'] = out_net
                     master = 'sky130_fd_sc_hd__' + ('buf_2' if grp == 'macro_output' else 'clkbuf_8')
                     insts_map[bname] = [master, [site['x'], site['y']], site['orient'], 'FIRM']
                     ins_bufs.append({'instance': bname, 'master': master, 'site': site,
                                      'input_net': anchor, 'output_net': out_net, 'loads': loads})
+                    is_m = (grp == 'macro_output')
+                    g40_segs.append({
+                        'net': anchor,
+                        'wire_pf': 0.006 if is_m else 0.08,
+                        'pin_diode_pf': [0.002] if is_m else [0.01],
+                        'wire_um': wire_um_anchor,
+                        'slew_ss_ns': [0.59] if anchor == high_slew_long_anchor else [0.35],
+                        'liberty_limit_pf': 0.02756 if is_m else 0.20,
+                        'macro_stub': is_m,
+                    })
+                    g40_segs.append({
+                        'net': out_net,
+                        'wire_pf': 0.08,
+                        'pin_diode_pf': [0.01],
+                        'wire_um': 120.0,
+                        'slew_ss_ns': [0.35],
+                        'liberty_limit_pf': 0.20,
+                        'macro_stub': False,
+                    })
+                else:
+                    for lp in loads:
+                        term_nets.setdefault(norm(lp), anchor)
+                    g40_segs.append({
+                        'net': anchor,
+                        'wire_pf': 0.04,
+                        'pin_diode_pf': [0.01],
+                        'wire_um': 120.0,
+                        'slew_ss_ns': [0.30],
+                        'liberty_limit_pf': 0.20,
+                        'macro_stub': False,
+                    })
+            for item in wl_doc['logic']:
+                inst = norm(item['pin']).rsplit('/', 1)[0]
+                swaps.append({'instance': inst, 'from': 'sky130_fd_sc_hd__buf_1', 'to': 'sky130_fd_sc_hd__buf_2'})
+                up_net = 'up_net_' + inst
+                up_drv = 'up_drv_' + inst + '/X'
+                term_nets[inst + '/A'] = up_net
+                term_nets[up_drv] = up_net
+                g40_segs.append({
+                    'net': up_net, 'wire_pf': 0.04, 'pin_diode_pf': [0.01], 'wire_um': 60.0,
+                    'slew_ss_ns': [0.30], 'liberty_limit_pf': 0.20, 'macro_stub': False,
+                })
             write(g40_raw / '40-soc-insertchannelwaypoints/insertion.json', {
-                'mapping': mapping, 'buffers': ins_bufs, 'swaps': [],
+                'mapping': mapping, 'buffers': ins_bufs, 'swaps': swaps,
             })
             write(g40_raw / 'audits/openroad-resizertimingpostgrt/worker.json', {
                 'instances': insts_map, 'terminal_nets': term_nets, 'complete': 'T052_COMPLETE',
             })
+            seg_out = g40_raw / 'sta/nom_ss_100C_1v60/segments.json'
+            if not omit_g40_segments:
+                write(seg_out, {'segments': g40_segs})
+            elif seg_out.is_file():
+                seg_out.unlink()
+            guide_out = g40_raw / 'sta/nom_ss_100C_1v60/fresh.guide'
+            if guide_over_anchor:
+                guide_out.write_text(f'{guide_over_anchor}\n(\n0 0 750000 3000 met2\n)\n')
+            elif guide_out.is_file():
+                guide_out.unlink()
             with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
                 return collect(froot, 'G40')
 
@@ -2351,8 +3088,32 @@ def self_test(real_root):
               g40_ok['metrics']['residual_upper_slew'] == 54 and
               g40_ok['metrics']['residual_upper_cap'] == 12 and
               g40_ok['metrics']['model_unknown'] == 0 and
+              g40_ok['metrics']['group_error_bounds_missing'] == 0 and
               m_ok['full1_eligible'] is True and
               read(rep_dir / 'G40/verdict.json')['status'] == 'PASS')
+
+        # P1B-1c: G40 & C600 enforce restored timing gates (tt_setup, tt_hold, ff_hold, ss_resetn_hold, tt_rise_latency, latency_delta)
+        setup_g40(narrow_macro_count=12, tt_setup=11.5, tt_hold=0.10, ff_hold=0.02,
+                  ss_resetn_hold=0.20, tt_lat=3.25, ss_lat=7.00)
+        v_t_fail = read(rep_dir / 'G40/verdict.json')
+        t_fails = {x['metric'] for x in v_t_fail['reasons']['numeric_failures']}
+        check('P1B-1c G40 rejects tt_setup, tt_hold, ff_hold, ss_resetn_hold, tt_rise_latency, latency_delta violations',
+              v_t_fail['status'] == 'FAIL' and {
+                  'tt_setup_ns', 'tt_hold_ns', 'ff_hold_ns',
+                  'ss_resetn_hold_ns', 'tt_rise_latency_ns', 'latency_delta_max_ns',
+              } <= t_fails)
+        bad_c600_metrics = {k: (11.5 if k == 'tt_setup_ns' else 0.10 if k == 'tt_hold_ns' else 0.02 if k == 'ff_hold_ns'
+                                else 0.20 if k == 'ss_resetn_hold_ns' else 3.25 if k == 'tt_rise_latency_ns'
+                                else 0.60 if k == 'latency_delta_max_ns' else (0 if bounds[0] == 'eq' else bounds[1]))
+                            for k, bounds in gates_doc['metrics']['C600'].items()}
+        finish(froot, 'C600', bad_c600_metrics, {})
+        v_c600_fail = read(rep_dir / 'C600/verdict.json')
+        c600_fails = {x['metric'] for x in v_c600_fail['reasons']['numeric_failures']}
+        check('P1B-1c C600 gates.json rejects all 6 restored timing/latency metrics',
+              v_c600_fail['status'] == 'FAIL' and {
+                  'tt_setup_ns', 'tt_hold_ns', 'ff_hold_ns',
+                  'ss_resetn_hold_ns', 'tt_rise_latency_ns', 'latency_delta_max_ns',
+              } <= c600_fails)
 
         # 6b. Excess data_long envelope violations (15 roots > 680 um => > 60 slew) => FAIL H9 and blocks full1
         g40_over = setup_g40(narrow_macro_count=12, over_span_long=15, remove_qs=False)
@@ -2362,6 +3123,138 @@ def self_test(real_root):
               g40_over['metrics']['residual_upper_slew'] > 60 and
               m_over['full1_eligible'] is False and
               v_over['status'] == 'FAIL' and v_over['gates']['H9']['status'] == 'FAIL')
+
+        # P1B-2a: Unbuffered root and partial-bypass root remain conservative (!= 0) even with G40 checks.rpt == 0
+        first_long = next(r for r in manifest_real['nets'] if r['group'] == 'data_long')
+        unbuf_anchor = next(r['net'] for r in manifest_real['nets'] if r['net'] == 'g_cpu_sram.u_cpu_ram.rdata[10]')
+        setup_g40(narrow_macro_count=0, unbuffer_anchor=unbuf_anchor)
+        m_unbuf = read(rep_dir / 'model-324.json')
+        rec_unbuf = next(x for x in m_unbuf['roots'] if x['anchor'] == unbuf_anchor)
+        check('P1B-2a1 unbuffered rdata[10] cannot get upper=0 despite G40 checks.rpt == 0',
+              rec_unbuf['status'] == 'CONSERVATIVE_RESIDUAL' and (rec_unbuf['upper_slew'] + rec_unbuf['upper_cap']) > 0)
+
+        setup_g40(narrow_macro_count=0, partial_bypass_anchor=first_long['net'])
+        m_bypass = read(rep_dir / 'model-324.json')
+        rec_bypass = next(x for x in m_bypass['roots'] if x['anchor'] == first_long['net'])
+        check('P1B-2a2 partial bypass on data_long branch cannot get upper=0',
+              rec_bypass['status'] == 'CONSERVATIVE_RESIDUAL' and (rec_bypass['upper_slew'] + rec_bypass['upper_cap']) > 0)
+
+        # P1B-2b: Missing QU GRT margin or missing G40 segments.json forces UNKNOWN + CANNOT-VERIFY + blocks full1
+        setup_sample('QU', cap_max=0.145, write_grt_seg=False)
+        g40_no_margin = setup_g40(narrow_macro_count=0)
+        v_no_margin = read(rep_dir / 'G40/verdict.json')
+        check('P1B-2b1 missing QU grt-sta margin forces model_unknown==250 & CANNOT-VERIFY',
+              g40_no_margin['metrics']['model_unknown'] == 250 and
+              g40_no_margin['metrics']['group_error_bounds_missing'] == 250 and
+              v_no_margin['status'] == 'CANNOT-VERIFY' and
+              v_no_margin['gates']['H7']['status'] == 'CANNOT-VERIFY' and
+              read(rep_dir / 'model-324.json')['full1_eligible'] is False)
+        setup_sample('QU', cap_max=0.145, write_grt_seg=True)
+
+        g40_no_segs = setup_g40(narrow_macro_count=0, omit_g40_segments=True)
+        v_no_segs = read(rep_dir / 'G40/verdict.json')
+        check('P1B-2b2 missing G40 segments.json forces model_unknown==305 & CANNOT-VERIFY',
+              g40_no_segs['metrics']['model_unknown'] == 305 and
+              g40_no_segs['metrics']['group_error_bounds_missing'] == 305 and
+              v_no_segs['status'] == 'CANNOT-VERIFY' and
+              read(rep_dir / 'model-324.json')['full1_eligible'] is False)
+
+        # P1B-2c: G40 slew + GRT->RCX margin > 0.75 ns stays conservative despite checks.rpt == 0
+        setup_sample('QU', cap_max=0.145, grt_slew=0.35, rcx_slew=0.55)
+        setup_g40(narrow_macro_count=0, high_slew_long_anchor=first_long['net'])
+        rec_margin = next(x for x in read(rep_dir / 'model-324.json')['roots'] if x['anchor'] == first_long['net'])
+        check('P1B-2c G40 slew=0.59 + GRT->RCX margin=0.20 = 0.79 > 0.75 stays conservative',
+              rec_margin['status'] == 'CONSERVATIVE_RESIDUAL' and (rec_margin['upper_slew'] + rec_margin['upper_cap']) > 0)
+        setup_sample('QU', cap_max=0.145, grt_slew=0.35, rcx_slew=0.45)
+
+        # P1B-2d: Macro detour around bank[5] + fresh.guide > 680 um fail envelope despite Manhattan < 550 um
+        bank5_box = [[899760.0, 677280.0, 1582860.0, 1093820.0]]
+        check('P1B-2d1 _detour_span_um catches bank[5] detour (520 um Manhattan vs >1100 um detour)',
+              _segment_span_um([1200000, 620000], [1200000, 1140000]) < 550.0 and
+              _detour_span_um([1200000, 620000], [1200000, 1140000], bank5_box) > 680.0)
+        clk_target = next(r['net'] for r in manifest_real['nets'] if r['net'] == 'clknet_5_17_0_clk')
+        setup_g40(narrow_macro_count=0, guide_over_anchor=clk_target)
+        rec_guide = next(x for x in read(rep_dir / 'model-324.json')['roots'] if x['anchor'] == clk_target)
+        check('P1B-2d2 fresh.guide > 680 um on clknet_5_17_0_clk fails envelope despite short Manhattan',
+              rec_guide['status'] == 'CONSERVATIVE_RESIDUAL' and (rec_guide['upper_slew'] + rec_guide['upper_cap']) > 0)
+
+        # P1B-3: model-input.json verification & data_short upstream G40 audit
+        def pin_fixture_inputs(paths_list):
+            p_doc = read(rep_dir / 'plan.json')
+            p_doc['input_hashes'] = {str(p.relative_to(froot)): sha(p) for p in paths_list if p.is_file()}
+            write(rep_dir / 'plan.json', p_doc)
+
+        # P1B-3a: verified=true pointing to whitelist.json must be rejected and retain 54 slew
+        write(rep_dir / 'model-input.json', {
+            'schema': 'T052-model-input-v1',
+            'data_short_calibration': {
+                'verified': True,
+                'measure_path': R + '/whitelist.json',
+                'measure_sha256': sha(rep_dir / 'whitelist.json'),
+            },
+        })
+        pin_fixture_inputs([rep_dir / 'model-input.json', rep_dir / 'whitelist.json'])
+        g40_fake_cal = setup_g40(narrow_macro_count=0)
+        m_fake_cal = read(rep_dir / 'model-324.json')
+        check('P1B-3a model-input pointing to whitelist.json rejected & keeps 54 slew',
+              m_fake_cal['data_short_calibration_verified'] is False and
+              g40_fake_cal['metrics']['residual_upper_slew'] >= 54)
+
+        # P1B-3b: incomplete (18/19 roots) or mismatched sha256 calibration file must be rejected
+        ds_anchors = [r['net'] for r in manifest_real['nets'] if r['group'] == 'data_short']
+        cal_18 = {
+            'schema': 'T052-data-short-rcx-calibration-v1',
+            'parasitics': 'RCX', 'corners': CORNERS,
+            'status': 'PASS', 'unknown': 0, 'new_v': 0,
+            'roots': {a: {'violations_max_ss': 0, 'max_ss_slew_ns': 0.50, 'max_ss_cap_pf': 0.10,
+                          'slew_margin_ns': 0.10, 'cap_margin_pf': 0.02} for a in ds_anchors[:-1]},
+        }
+        write(rep_dir / 'ds-cal-18.json', cal_18)
+        write(rep_dir / 'model-input.json', {
+            'schema': 'T052-model-input-v1',
+            'data_short_calibration': {
+                'verified': True,
+                'measure_path': R + '/ds-cal-18.json',
+                'measure_sha256': sha(rep_dir / 'ds-cal-18.json'),
+            },
+        })
+        pin_fixture_inputs([rep_dir / 'model-input.json', rep_dir / 'ds-cal-18.json'])
+        g40_18 = setup_g40(narrow_macro_count=0)
+        check('P1B-3b 18/19 data_short calibration roots rejected & keeps 54 slew',
+              read(rep_dir / 'model-324.json')['data_short_calibration_verified'] is False and
+              g40_18['metrics']['residual_upper_slew'] >= 54)
+
+        # P1B-3c: Valid 19-root calibration clears clean data_short, EXCEPT upstream slew violation adds collateral & blocks 0
+        cal_19 = dict(cal_18)
+        cal_19['roots'] = {a: {'violations_max_ss': 0, 'max_ss_slew_ns': 0.50, 'max_ss_cap_pf': 0.10,
+                               'slew_margin_ns': 0.10, 'cap_margin_pf': 0.02} for a in ds_anchors}
+        write(rep_dir / 'ds-cal-19.json', cal_19)
+        write(rep_dir / 'model-input.json', {
+            'schema': 'T052-model-input-v1',
+            'data_short_calibration': {
+                'verified': True,
+                'measure_path': R + '/ds-cal-19.json',
+                'measure_sha256': sha(rep_dir / 'ds-cal-19.json'),
+            },
+        })
+        pin_fixture_inputs([rep_dir / 'model-input.json', rep_dir / 'ds-cal-19.json'])
+        first_logic_pin = norm(wl_doc['logic'][0]['pin'])
+        first_ds_row = next(r for r in manifest_real['nets'] if norm(r['driver']['pin']) == first_logic_pin)
+        first_ds_inst = first_logic_pin.rsplit('/', 1)[0]
+        up_viol_pin = first_ds_inst + '/A'
+        g40_up_bad = setup_g40(narrow_macro_count=0, extra_checks=[('slew', up_viol_pin, 0.75, 0.85, -0.10)])
+        m_up_bad = read(rep_dir / 'model-324.json')
+        rec_ds0 = next(x for x in m_up_bad['roots'] if x['anchor'] == first_ds_row['net'])
+        check('P1B-3c upstream slew violation on data_short driver adds collateral_slew, increments model_new_v, and blocks 0',
+              m_up_bad['data_short_calibration_verified'] is True and
+              up_viol_pin in m_up_bad['collateral_slew'] and
+              g40_up_bad['metrics']['model_new_v'] >= 1 and
+              rec_ds0['status'] != 'ENVELOPE_CALIBRATED' and
+              rec_ds0['upper_slew'] > 0 and
+              m_up_bad['full1_eligible'] is False)
+        (rep_dir / 'model-input.json').unlink()
+        pin_fixture_inputs([])
+        g40_ok = setup_g40(narrow_macro_count=12, over_span_long=0, remove_qs=False)
 
         # 6c. Missing QS calibration => macro_output 51 roots UNKNOWN => CANNOT-VERIFY and blocks full1
         g40_miss_qs = setup_g40(narrow_macro_count=0, over_span_long=0, remove_qs=True)
