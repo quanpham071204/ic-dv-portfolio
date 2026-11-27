@@ -25,7 +25,8 @@ if _SOC_DIR not in sys.path:
 
 from measure_t052 import (read, write, sha, require, norm, pin_edge, PVT, checks,
                           walk_paths, annotation_context, sta_target_groups,
-                          sta_worker_source_hashes, grt_guide_wire_um)
+                          sta_worker_source_hashes, grt_guide_wire_um,
+                          DEFAULT_SERIES, normalize_series)
 
 from insert_t052 import (COMPLETE_MARKER, TRANSPARENT, load_design, tcl, quote, bbox, point,
                          terminal_index, same_net, insert_buffer, select_site, signal_partition,
@@ -998,13 +999,171 @@ def self_test():
               set(g40_seg_doc['required_nets']) == {'g_cpu_sram.u_cpu_ram.rdata[0]', 'T052_net_0'} and
               not (g40_seg_dir / 'segment-check.rpt').exists())
 
+    # 6. flow_t052 offline branch coverage: /out/runtime mkdir, exit code propagation, G40 -r2 seal, finalize_observations
+    import flow_t052
+    with tempfile.TemporaryDirectory() as td:
+        tp = Path(td)
+        work_mock = tp / 'work'
+        pdk_mock = tp / 'pdk'
+        out_mock = tp / 'out'
+        pdk_mock.mkdir()
+        write(work_mock / 'openlane/soc/runs/soc-25mhz-T042-d/resolved.json', {'EXISTING': 1})
+        write(work_mock / 'openlane/soc/runs/soc-25mhz-T042-d/29-openroad-detailedplacement/state_out.json', {
+            'odb': '/work/openlane/soc/runs/soc-25mhz-T042-d/29-openroad-detailedplacement/soc_top.odb',
+            'def': '/work/openlane/soc/runs/soc-25mhz-T042-d/29-openroad-detailedplacement/soc_top.def',
+            'nl': '/work/openlane/soc/runs/soc-25mhz-T042-d/29-openroad-detailedplacement/soc_top.nl.v',
+            'pnl': '/work/openlane/soc/runs/soc-25mhz-T042-d/29-openroad-detailedplacement/soc_top.pnl.v',
+            'sdc': '/work/openlane/soc/runs/soc-25mhz-T042-d/29-openroad-detailedplacement/soc_top.sdc',
+            'metrics': {'stale': 1},
+        })
+        for fn in ('soc_top.odb', 'soc_top.def', 'soc_top.nl.v', 'soc_top.pnl.v', 'soc_top.sdc'):
+            (work_mock / 'openlane/soc/runs/soc-25mhz-T042-d/29-openroad-detailedplacement' / fn).write_text(fn + '\n')
+
+        plan_file = tp / 'plan.json'
+        write(plan_file, {
+            'phases': {
+                'C600': {
+                    'initial_state': 'SoC/openlane/soc/runs/soc-25mhz-T042-d/29-openroad-detailedplacement/state_out.json',
+                    'step_ids': ['OpenROAD.CTS', 'SoC.InsertChannelWaypoints', 'OpenROAD.RepairAntennas',
+                                 'OpenROAD.ResizerTimingPostGRT', 'SoC.STAMidPNR3Corner'],
+                    'config_overrides': {'CTS_CLK_MAX_WIRE_LENGTH': 600},
+                    'insertion': False,
+                },
+                'G40': {
+                    'initial_state': 'C600:checkpoint36',
+                    'step_ids': ['SoC.InsertChannelWaypoints', 'OpenROAD.RepairAntennas',
+                                 'OpenROAD.ResizerTimingPostGRT', 'SoC.STAMidPNR3Corner'],
+                    'config_overrides': {'CTS_CLK_MAX_WIRE_LENGTH': 600},
+                    'insertion': True,
+                },
+            }
+        })
+
+        orig_path = Path
+        def map_container_path(p):
+            sp = str(p)
+            if sp == '/work' or sp.startswith('/work/'):
+                return work_mock / sp[6:] if sp != '/work' else work_mock
+            if sp == '/pdk' or sp.startswith('/pdk/'):
+                return pdk_mock / sp[5:] if sp != '/pdk' else pdk_mock
+            if sp == '/out' or sp.startswith('/out/'):
+                return out_mock / sp[5:] if sp != '/out' else out_mock
+            return orig_path(p)
+
+        fake_cli_calls = []
+        fake_cli_rc = {'val': 0}
+        fake_cli = types.SimpleNamespace(main=lambda args=None, standalone_mode=True: (fake_cli_calls.append(args), fake_cli_rc['val'])[1])
+        fake_ol = types.ModuleType('openlane')
+        fake_ol.__main__ = types.ModuleType('openlane.__main__')
+        fake_ol.__main__.cli = fake_cli
+
+        out_c600 = out_mock
+        out_c600.mkdir(parents=True, exist_ok=True)
+        with patch.object(flow_t052, 'Path', map_container_path), \
+             patch.object(flow_t052, 'registered_flow', lambda: None), \
+             patch.dict(flow_t052.ACTIVE, {}, clear=True), \
+             patch.dict(sys.modules, {'openlane': fake_ol, 'openlane.__main__': fake_ol.__main__}), \
+             patch.object(sys, 'argv', ['flow_t052.py', '--phase', 'C600', '--series', 'r2',
+                                        '--plan', str(plan_file), '--output', '/out']):
+            flow_t052.main()
+        check('flow_t052 C600 creates /out/runtime, overrides DESIGN_DIR, & merges CTS600 override',
+              (out_c600 / 'runtime').is_dir() and len(fake_cli_calls) == 1 and
+              read(out_c600 / 'runtime-config.json')['CTS_CLK_MAX_WIRE_LENGTH'] == 600 and
+              read(out_c600 / 'runtime-config.json')['DESIGN_DIR'] == str(out_c600 / 'runtime') and
+              read(out_c600 / 'initial-state.json')['metrics'] == {})
+
+        fake_cli_rc['val'] = 2
+        rc_exited = None
+        try:
+            with patch.object(flow_t052, 'Path', map_container_path), \
+                 patch.object(flow_t052, 'registered_flow', lambda: None), \
+                 patch.dict(flow_t052.ACTIVE, {}, clear=True), \
+                 patch.dict(sys.modules, {'openlane': fake_ol, 'openlane.__main__': fake_ol.__main__}), \
+                 patch.object(sys, 'argv', ['flow_t052.py', '--phase', 'C600', '--series', 'r2',
+                                            '--plan', str(plan_file), '--output', '/out/scratch/c600-startup', '--startup-probe']):
+                flow_t052.main()
+        except SystemExit as exc:
+            rc_exited = exc.code
+        check('flow_t052 --startup-probe creates probe runtime & propagates non-zero cli.main return code',
+              rc_exited == 2 and (out_mock / 'scratch/c600-startup/runtime').is_dir())
+
+        # G40 -r2 initial_state validates C600-r2 runner-seal.json and rejects tampered seal or CANNOT-VERIFY r1
+        c600_step_dir = work_mock / 'openlane/soc/runs/soc-T052-C600-r2/36-openroad-repairdesignpostgrt'
+        ckpt_views = {}
+        for fn, ext in [('odb', 'soc_top.odb'), ('def', 'soc_top.def'), ('nl', 'soc_top.nl.v'), ('pnl', 'soc_top.pnl.v'), ('sdc', 'soc_top.sdc')]:
+            vp = c600_step_dir / ext
+            vp.parent.mkdir(parents=True, exist_ok=True)
+            vp.write_text(ext + '\n')
+            ckpt_views[fn] = '/out/36-openroad-repairdesignpostgrt/' + ext
+        write(c600_step_dir / 'config.json', {'meta': {'step': 'OpenROAD.RepairDesignPostGRT'}})
+        ckpt_state_path = c600_step_dir / 'state_out.json'
+        write(ckpt_state_path, {**ckpt_views, 'metrics': {'old': 1}})
+        rep_r2 = work_mock / 'reports/m6-l2/soc-T052/C600-r2'
+        write(rep_r2 / 'verdict.json', {'status': 'PASS', 'unknown': 0})
+        sink_map_p = rep_r2 / 'sink-map.json'
+        write(sink_map_p, {'unknown': 0, 'roots': []})
+        write(rep_r2 / 'measure.json', {
+            'checkpoint36': 'SoC/openlane/soc/runs/soc-T052-C600-r2/36-openroad-repairdesignpostgrt/state_out.json',
+            'sink_map': 'SoC/reports/m6-l2/soc-T052/C600-r2/sink-map.json',
+        })
+        seal_r2 = {
+            'SoC/openlane/soc/runs/soc-T052-C600-r2/36-openroad-repairdesignpostgrt/state_out.json': sha(ckpt_state_path),
+            'SoC/reports/m6-l2/soc-T052/C600-r2/sink-map.json': sha(sink_map_p),
+        }
+        write(rep_r2 / 'runner-seal.json', seal_r2)
+        write(work_mock / 'reports/m6-l2/soc-T052/C600/verdict.json', {'status': 'CANNOT-VERIFY', 'unknown': 23})
+        write(work_mock / 'reports/m6-l2/soc-T052/C600/measure.json', {})
+        write(work_mock / 'reports/m6-l2/soc-T052/C600/runner-seal.json', {})
+
+        with patch.object(flow_t052, 'Path', map_container_path), \
+             patch.object(flow_t052, 'report_dir', lambda: work_mock / 'reports/m6-l2/soc-T052'):
+            g40_path, g40_st = flow_t052.initial_state('G40', read(plan_file)['phases']['G40'], series='r2')
+            tamper_rejected = False
+            write(rep_r2 / 'runner-seal.json', {**seal_r2, 'SoC/reports/m6-l2/soc-T052/C600-r2/sink-map.json': '0' * 64})
+            try:
+                flow_t052.initial_state('G40', read(plan_file)['phases']['G40'], series='r2')
+            except ValueError:
+                tamper_rejected = True
+            r1_rejected = False
+            try:
+                flow_t052.initial_state('G40', read(plan_file)['phases']['G40'], series='r1')
+            except ValueError:
+                r1_rejected = True
+        check('flow_t052 G40 -r2 initial_state resolves soc-T052-C600-r2 & rejects tampered seal / r1',
+              g40_st['odb'].endswith('/soc-T052-C600-r2/36-openroad-repairdesignpostgrt/soc_top.odb') and
+              g40_st['metrics'] == {} and tamper_rejected and r1_rejected)
+
+        # finalize_observations on C600 (buffers=[], 2 audits)
+        fin_out = out_mock / 'fin_c600'
+        init_src = work_mock / 'openlane/soc/runs/soc-25mhz-T042-d/29-openroad-detailedplacement/soc_top.odb'
+        write(fin_out / 'initial-state.json', {'odb': str(init_src), 'metrics': {}})
+        c600_ids = read(plan_file)['phases']['C600']['step_ids']
+        write(fin_out / 'flow-ids.json', {'requested': c600_ids})
+        write(fin_out / '40-soc-insertchannelwaypoints/insertion.json', {
+            'buffers': [], 'before_partition': {'sha256': 'x'}, 'after_contracted_partition': {'sha256': 'x'},
+        })
+        for aud in ('openroad-repairantennas', 'openroad-resizertimingpostgrt'):
+            write(fin_out / 'audits' / aud / 'worker.json', {
+                'complete': COMPLETE_MARKER, 'comparisons': {'pg_errors': []}, 'instances': {},
+                'terminal_nets': {}, 'contracted_partition': {'sha256': 'x'}, 'source_hashes': {},
+            })
+        with patch.object(flow_t052, 'Path', map_container_path), \
+             patch.dict(flow_t052.ACTIVE, {'phase': 'C600', 'series': 'r2', 'plan': read(plan_file)['phases']['C600'],
+                                           'out_root': str(fin_out)}, clear=True):
+            flow_t052.finalize_observations('C600')
+        fin_obs = read(fin_out / 'observations.json')
+        check('flow_t052 finalize_observations validates C600 empty buffers & 2 audits',
+              fin_obs['complete'] == COMPLETE_MARKER and
+              fin_obs['comparisons']['waypoint_audit_errors'] == [{'subject': 'insertion disabled', 'expected': False, 'observed': False}])
+
     return {'status': 'PASS', 'tests_passed': len(tests), 'tests': tests}
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--self-test', action='store_true', help='Run offline fixture tests for P1A-1, P1A-2, P1A-3, and Bug #6')
+    p.add_argument('--self-test', action='store_true', help='Run offline fixture tests for P1A-1, P1A-2, P1A-3, Bug #6, and flow_t052')
     p.add_argument('--phase', choices=['dry'])
+    p.add_argument('--series', default=os.environ.get('T052_SERIES', DEFAULT_SERIES))
     p.add_argument('--plan', type=Path)
     p.add_argument('--output', type=Path)
     args = p.parse_args()
@@ -1020,6 +1179,7 @@ def main():
     cls = registered_flow()
     config = read(Path('/work/openlane/soc/runs/soc-25mhz-T042-d/resolved.json'))
     config['meta'] = {'flow': 'SoCT052'}
+    config['DESIGN_DIR'] = '/out/dry-design'
     Path('/out/dry-design').mkdir(exist_ok=True)
     # Instantiate without start(): validate registered classes/config in the
     # pinned image before opening BASE or a candidate tag.
@@ -1032,6 +1192,18 @@ def main():
     actual = ids[ids.index('OpenROAD.CTS'):ids.index('OpenROAD.STAPostPNR')+1]
     expected = read(args.plan)['phases']['C600']['step_ids']
     comparisons['flow_id_errors'].append({'subject': 'C600 segment', 'expected': expected, 'observed': actual[:len(expected)]})
+    series_arg = normalize_series(args.series)
+    startup_cmd = [sys.executable, '/work/openlane/soc/flow_t052.py', '--phase', 'C600',
+                   '--series', series_arg or 'r1', '--plan', str(args.plan),
+                   '--output', '/out/scratch/c600-startup', '--startup-probe']
+    subprocess.run(startup_cmd, check=True)
+    sp = read('/out/scratch/c600-startup/startup-probe.json')
+    comparisons['flow_id_errors'].append({
+        'subject': 'C600 cli.main startup probe',
+        'expected': [COMPLETE_MARKER, True, True, 600, 'OpenROAD.CTS'],
+        'observed': [sp.get('complete'), sp.get('flow_started'), sp.get('runtime_dir_exists'),
+                     sp.get('cts_clk_max_wire_length'), sp.get('stopped_before_step')],
+    })
     for name in ['Odb.DiodesOnPorts', 'OpenROAD.RepairAntennas', 'OpenROAD.ResizerTimingPostGRT', 'SoC.RepairAntennasPostDRT']:
         comparisons['standard_steps_missing'].append({'subject': name, 'expected': 1, 'observed': ids.count(name)})
     comparisons['tail_forbidden_steps'].append({'subject': 'sample tail', 'expected': [],

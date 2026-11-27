@@ -14,9 +14,27 @@ import re
 import sys
 
 try:
-    from measure_t052 import read, write, sha, require, norm, PVT, CORNERS
+    from measure_t052 import (read, write, sha, require, norm, PVT, CORNERS,
+                              DEFAULT_SERIES, normalize_series, phase_tag, phase_report_dir_name)
 except ModuleNotFoundError:
     from measure_t051 import read, write, sha, require, norm, PVT, CORNERS
+    DEFAULT_SERIES = 'r2'
+
+    def normalize_series(series=None):
+        val = (os.environ.get('T052_SERIES', '') if series is None else str(series)).strip()
+        return '' if val.lower() in ('', 'r1', 'none') else val
+
+    def phase_tag(phase, series=None):
+        s = normalize_series(series)
+        if phase == 'dry':
+            return f'dry-T052-{s}' if s else 'dry-T052'
+        return f'soc-T052-{phase}-{s}' if s else f'soc-T052-{phase}'
+
+    def phase_report_dir_name(phase, series=None):
+        if phase == 'B0':
+            return 'B0'
+        s = normalize_series(series)
+        return f'{phase}-{s}' if s else phase
 
 from insert_t052 import COMPLETE_MARKER, spef_signal_topology, compare_odb_and_spef_topology
 
@@ -45,14 +63,14 @@ def source_path(name):
     return path
 
 
-def container_state(state, state_path):
+def container_state(state, state_path, series=None):
     """Resolve C600 /out views against its actual producing step under /work.
 
     This binding comes from measure.checkpoint36, never a guessed ordinal.
     Other /work and /pdk support views must exist before any flow is started.
     """
     state_path = Path(state_path)
-    c600_root = '/work/openlane/soc/runs/soc-T052-C600'
+    c600_root = '/work/openlane/soc/runs/' + phase_tag('C600', series)
     def transform(value):
         if isinstance(value, dict):
             return {k: transform(v) for k, v in value.items()}
@@ -76,27 +94,29 @@ def container_state(state, state_path):
     return result
 
 
-def initial_state(phase, plan):
+def initial_state(phase, plan, series=None):
     name = plan['initial_state']
     if phase != 'G40':
         path = source_path(name)
     else:
         require(name == 'C600:checkpoint36', 'G40 needs symbolic C600 checkpoint')
         rep = report_dir()
-        measure = read(rep/'C600/measure.json')
-        verdict = read(rep/'C600/verdict.json')
-        seal = read(rep/'C600/runner-seal.json')
+        c600_dir = rep / phase_report_dir_name('C600', series)
+        c600_tag = phase_tag('C600', series)
+        measure = read(c600_dir / 'measure.json')
+        verdict = read(c600_dir / 'verdict.json')
+        seal = read(c600_dir / 'runner-seal.json')
         require(verdict['status'] == 'PASS' and verdict['unknown'] == 0, 'C600 is not PASS')
         path = source_path(measure['checkpoint36'])
-        require(path.parent.parent == Path('/work/openlane/soc/runs/soc-T052-C600') and
+        require(path.parent.parent == Path('/work/openlane/soc/runs/' + c600_tag) and
                 re.fullmatch(r'\d+-openroad-repairdesignpostgrt', path.parent.name), 'Wrong C600 producing step')
         config = read(path.parent/'config.json')
         require(config['meta']['step'] == 'OpenROAD.RepairDesignPostGRT', 'C600 checkpoint metadata differs')
-        for name, expected in seal.items():
-            require(sha(source_path(name)) == expected, 'C600 phase seal changed: '+name)
+        for seal_name, expected in seal.items():
+            require(sha(source_path(seal_name)) == expected, 'C600 phase seal changed: '+seal_name)
         require(measure['sink_map'] in seal and measure['checkpoint36'] in seal, 'Checkpoint/mapping is unsealed')
     require(path.is_file(), 'Missing initial state')
-    return path, container_state(read(path), path)
+    return path, container_state(read(path), path, series=series)
 
 
 def worker_request(state, mode, output, corner=None, parasitics=None, spef=None):
@@ -157,7 +177,9 @@ def registered_flow():
         outputs = []
 
         def run(self, state_in, **kwargs):
-            measure_state(state_in, '/out/sta' if ACTIVE['phase'] in ['C600', 'G40'] else '/out/grt-sta', 'GRT')
+            out_root = Path(ACTIVE.get('out_root', '/out'))
+            sub = str(out_root / ('sta' if ACTIVE['phase'] in ['C600', 'G40'] else 'grt-sta'))
+            measure_state(state_in, sub, 'GRT')
             return {}, {}
 
     class FinalSTA(Step):
@@ -167,7 +189,8 @@ def registered_flow():
         outputs = []
 
         def run(self, state_in, **kwargs):
-            measure_state(state_in, '/out/sta', 'RCX')
+            out_root = Path(ACTIVE.get('out_root', '/out'))
+            measure_state(state_in, str(out_root / 'sta'), 'RCX')
             return {}, {}
 
     @Flow.factory.register()
@@ -184,10 +207,38 @@ def registered_flow():
             require(frm == expected[0] and to == expected[-1], 'Unregistered flow boundary')
             actual = ids[ids.index(frm):ids.index(to)+1]
             require(actual == expected and not any(re.search('magic|streamout|klayout|netgen|lvs', s, re.I) for s in actual), 'Factory segment differs from frozen plan')
-            write('/out/flow-ids.json', {'factory': ids, 'requested': actual})
-            # OpenLane's CLI owns its bookkeeping under /out/runtime. Its step
-            # outputs go directly in /out, as required by runner.checkpoint36.
-            self.run_dir = '/out'
+            out_root = Path(ACTIVE.get('out_root', '/out'))
+            write(out_root / 'flow-ids.json', {'factory': ids, 'requested': actual})
+            # OpenLane's CLI owns its bookkeeping under <out_root>/runtime. Its step
+            # outputs go directly in out_root, as required by runner.checkpoint36.
+            self.run_dir = str(out_root)
+            if ACTIVE.get('startup_probe'):
+                require(Path(self.design_dir).resolve() == (out_root / 'runtime').resolve(),
+                        'Startup probe design_dir differs from writable runtime directory: ' + str(self.design_dir))
+                cts_len = int(self.config['CTS_CLK_MAX_WIRE_LENGTH'])
+                expected_cts = ACTIVE['plan']['config_overrides'].get('CTS_CLK_MAX_WIRE_LENGTH')
+                if expected_cts is not None:
+                    require(cts_len == int(expected_cts), 'Startup probe CTS_CLK_MAX_WIRE_LENGTH mismatch')
+                instantiated = [cls(config=self.config, state_in=initial_state) for cls in self.Steps]
+                first_step = next(s for s in instantiated if s.id == frm)
+                first_step_dir = Path(self.dir_for_step(first_step))
+                require(first_step_dir.parent.resolve() == out_root.resolve(),
+                        'Startup probe step_dir outside out_root: ' + str(first_step_dir))
+                write(out_root / 'startup-probe.json', {
+                    'phase': ACTIVE['phase'],
+                    'series': ACTIVE.get('series', ''),
+                    'cli_parsed': True,
+                    'flow_started': True,
+                    'design_dir': str(self.design_dir),
+                    'run_dir': str(self.run_dir),
+                    'first_step_dir': str(first_step_dir),
+                    'runtime_dir_exists': (out_root / 'runtime').is_dir(),
+                    'cts_clk_max_wire_length': cts_len,
+                    'stopped_before_step': frm,
+                    'requested_steps': actual,
+                    'complete': COMPLETE_MARKER,
+                })
+                return initial_state, []
             result = super().run(initial_state, frm=frm, to=to, **kwargs)
             finalize_observations(ACTIVE['phase'])
             return result
@@ -201,7 +252,8 @@ def registered_flow():
             views, metrics = cls.run(self, state_in, **kwargs)
             from openlane.state import State
             state = State(state_in, overrides=views)
-            spawn_worker(worker_request(state, 'audit', Path('/out/audits')/self.id.lower().replace('.', '-')))
+            out_root = Path(ACTIVE.get('out_root', '/out'))
+            spawn_worker(worker_request(state, 'audit', out_root / 'audits' / self.id.lower().replace('.', '-')))
             return views, metrics
         return type(cls.__name__+'T052Audit', (cls,), {'id': cls.id, 'run': run})
     SoCT052.Steps = [audited(s) if s.id in ['OpenROAD.RepairAntennas', 'OpenROAD.ResizerTimingPostGRT',
@@ -210,21 +262,22 @@ def registered_flow():
 
 
 def finalize_observations(phase):
+    out_root = Path(ACTIVE.get('out_root', '/out'))
     comparisons = {'parent_errors': [], 'flow_id_errors': [], 'inherited_metrics_used': [],
                    'waypoint_audit_errors': [], 'equivalence_errors': []}
-    parent = read('/out/initial-state.json')
+    parent = read(out_root / 'initial-state.json')
     comparisons['inherited_metrics_used'].append({'subject': 'initial metrics', 'expected': {}, 'observed': parent['metrics']})
-    ids = read('/out/flow-ids.json')['requested']
+    ids = read(out_root / 'flow-ids.json')['requested']
     comparisons['flow_id_errors'].append({'subject': 'complete requested IDs', 'expected': ACTIVE['plan']['step_ids'], 'observed': ids})
-    path, state = initial_state(phase, ACTIVE['plan'])
+    path, state = initial_state(phase, ACTIVE['plan'], series=ACTIVE.get('series'))
     comparisons['parent_errors'].append({'subject': 'initial ODB', 'expected': sha(state['odb']), 'observed': sha(parent['odb'])})
-    hooks = list(Path('/out').glob('*-soc-insertchannelwaypoints/insertion.json'))
+    hooks = list(out_root.glob('*-soc-insertchannelwaypoints/insertion.json'))
     require(len(hooks) == 1, 'No unique insertion evidence')
     insertion = read(hooks[0])
     comparisons['equivalence_errors'].append({'subject': 'contract noninverting buffers', 'expected': insertion['before_partition'],
                                               'observed': insertion['after_contracted_partition']})
     hashes = {str(hooks[0]): sha(hooks[0]), str(path): sha(path)}
-    audits = list(Path('/out/audits').glob('*/worker.json'))
+    audits = list((out_root / 'audits').glob('*/worker.json'))
     expected_audits = {s.lower().replace('.', '-') for s in ids if s in [
         'OpenROAD.RepairAntennas', 'OpenROAD.ResizerTimingPostGRT', 'SoC.RepairAntennasPostDRT']}
     require({p.parent.name for p in audits} == expected_audits, 'Missing post-repair audit')
@@ -250,17 +303,17 @@ def finalize_observations(phase):
     if not insertion['buffers']:
         comparisons['waypoint_audit_errors'].append({'subject': 'insertion disabled', 'expected': False, 'observed': ACTIVE['plan']['insertion']})
     # Source hashes include primitive reports, not producer status summaries.
-    for p in Path('/out').rglob('worker.json'):
+    for p in out_root.rglob('worker.json'):
         doc = read(p)
         hashes[str(p)] = sha(p)
         hashes.update(doc.get('source_hashes', {}))
     if phase in ['QS', 'QU', 'QC']:
         import shutil
-        source = Path('/out/sta/max_ss_100C_1v60/segments.json')
+        source = out_root / 'sta/max_ss_100C_1v60/segments.json'
         require(source.is_file(), 'No measured sample segments')
-        shutil.copyfile(source, '/out/segments.json')
-    write('/out/observations.json', {'phase': phase, 'comparisons': comparisons,
-                                   'source_hashes': hashes, 'complete': COMPLETE_MARKER})
+        shutil.copyfile(source, out_root / 'segments.json')
+    write(out_root / 'observations.json', {'phase': phase, 'comparisons': comparisons,
+                                           'source_hashes': hashes, 'complete': COMPLETE_MARKER})
 
 
 def spawn_worker_insert(request):
@@ -338,30 +391,47 @@ def run_baseline(plan):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--phase', choices=['BASE', 'C600', 'QS', 'QU', 'QC', 'G40'], required=True)
+    p.add_argument('--series', default=os.environ.get('T052_SERIES', DEFAULT_SERIES))
     p.add_argument('--plan', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--startup-probe', action='store_true', help='Validate CLI parse and Flow startup before step 0 without running EDA steps')
     args = p.parse_args()
-    require(args.output.resolve() == Path('/out') and Path('/work').is_dir() and Path('/pdk').is_dir(), 'Runner mounts required')
+    out_root = args.output.resolve()
+    require(Path('/work').is_dir() and Path('/pdk').is_dir(), 'Runner mounts required')
+    if args.startup_probe:
+        require(args.phase != 'BASE', 'Startup probe is only for flow phases')
+        require(out_root.is_relative_to(Path('/out')) and out_root != Path('/out'), 'Startup probe output must stay inside /out subdir')
+        out_root.mkdir(parents=True, exist_ok=True)
+    else:
+        require(out_root == Path('/out'), 'Runner /out mount required')
+    series = normalize_series(args.series)
     plan = read(args.plan)['phases'][args.phase]
     if args.phase == 'BASE':
         require(plan['mode'] == 'read-only-sta' and plan['step_ids'] == [], 'Wrong BASE mode')
         run_baseline(plan)
         return
-    path, state = initial_state(args.phase, plan)
+    path, state = initial_state(args.phase, plan, series=series)
+    runtime_dir = out_root / 'runtime'
+    runtime_dir.mkdir(parents=True, exist_ok=True)
     config = read(Path(BASE)/'resolved.json')
     config['meta'] = {'flow': 'SoCT052'}
+    config['DESIGN_DIR'] = str(runtime_dir)
     require(plan['config_overrides'] == ({'CTS_CLK_MAX_WIRE_LENGTH': 600} if args.phase in ['C600', 'G40'] else {}), 'Unapproved override')
     config.update(plan['config_overrides'])
-    ACTIVE.update(phase=args.phase, plan=plan, config=config)
+    ACTIVE.update(phase=args.phase, plan=plan, config=config, series=series,
+                  startup_probe=bool(args.startup_probe), out_root=str(out_root))
     registered_flow()
-    write('/out/runtime-config.json', config)
-    write('/out/initial-state.json', state)
+    write(out_root / 'runtime-config.json', config)
+    write(out_root / 'initial-state.json', state)
     # Use the image CLI, without dockerized mode, package download, overwrite,
-    # retry or any phase expansion. Every writable path is under /out.
+    # retry or any phase expansion. Every writable path is under out_root.
     from openlane.__main__ import cli
-    cli.main(args=['--manual-pdk', '--pdk-root', '/pdk', '--pdk', 'sky130A', '--design-dir', '/out/runtime',
-                   '--run-tag', 'runtime', '--with-initial-state', '/out/initial-state.json',
-                   '--from', plan['step_ids'][0], '--to', plan['step_ids'][-1], '/out/runtime-config.json'], standalone_mode=False)
+    rc = cli.main(args=['--manual-pdk', '--pdk-root', '/pdk', '--pdk', 'sky130A', '--design-dir', str(runtime_dir),
+                        '--run-tag', 'runtime', '--with-initial-state', str(out_root / 'initial-state.json'),
+                        '--from', plan['step_ids'][0], '--to', plan['step_ids'][-1], str(out_root / 'runtime-config.json')],
+                  standalone_mode=False)
+    if rc not in (None, 0):
+        sys.exit(int(rc))
 
 
 if __name__ == '__main__':

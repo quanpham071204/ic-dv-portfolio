@@ -27,6 +27,51 @@ from unittest.mock import patch
 O = 'SoC/openlane/soc'
 R = 'SoC/reports/m6-l2/soc-T052'
 D = O + '/runs/soc-25mhz-T042-d'
+DEFAULT_SERIES = 'r2'
+_REPO_ROOT = Path(__file__).resolve().parents[3].resolve()
+
+
+def normalize_series(series=None):
+    """Normalize screening series tag suffix; r1/none/empty maps to legacy unsuffixed."""
+    val = os.environ.get('T052_SERIES', '') if series is None else str(series)
+    val = val.strip()
+    if val.lower() in ('', 'r1', 'none'):
+        return ''
+    require(bool(re.fullmatch(r'[A-Za-z0-9_-]+', val)), 'Invalid T052 series name: ' + val)
+    return val
+
+
+def phase_tag(phase, series=None):
+    """Return container/run tag directory name for a phase and series."""
+    s = normalize_series(series)
+    if phase == 'dry':
+        return f'dry-T052-{s}' if s else 'dry-T052'
+    return f'soc-T052-{phase}-{s}' if s else f'soc-T052-{phase}'
+
+
+def phase_report_dir_name(phase, series=None):
+    """Return report subdirectory name under R for a phase and series."""
+    if phase == 'B0':
+        return 'B0'
+    s = normalize_series(series)
+    return f'{phase}-{s}' if s else phase
+
+
+def phase_report_rel(phase, series=None):
+    """Return repo-relative report folder path for a phase and series."""
+    return f'{R}/{phase_report_dir_name(phase, series)}'
+
+
+def model_report_rel(series=None):
+    """Return repo-relative D5 model report path for a series."""
+    s = normalize_series(series)
+    return f'{R}/model-324-{s}.json' if s else f'{R}/model-324.json'
+
+
+def _guard_frozen_r1(root, phase, series=None):
+    """Prevent overwriting frozen r1 evidence in the real repository worktree."""
+    if Path(root).resolve() == _REPO_ROOT and normalize_series(series) == '' and phase in ('B0', 'dry', 'BASE', 'C600'):
+        raise ValueError(f'Refusing to overwrite frozen r1 evidence for {phase}; pass --series r2')
 PVT = ['tt_025C_1v80', 'ss_100C_1v60', 'ff_n40C_1v95']
 CORNERS = sorted(rc + '_' + p for rc in ['min', 'nom', 'max'] for p in PVT)
 SAMPLES = {'QS': 'g_tensor_sram.u_tensor_ram.dout[7][7]', 'QU': '_16400_', 'QC': 'net6044'}
@@ -158,7 +203,7 @@ def baseline_root(root):
     return Path(root).resolve()
 
 
-def resolve(root, name, phase=None):
+def resolve(root, name, phase=None, series=None):
     """Resolve repo, PDK, and read-only historical baseline paths cleanly."""
     root = Path(root).resolve()
     pdk = pdk_root().resolve()
@@ -174,7 +219,7 @@ def resolve(root, name, phase=None):
         p = pdk / name[5:]
     elif name.startswith('/out/'):
         require(phase in ['dry', 'BASE', 'C600', 'QS', 'QU', 'QC', 'G40'], 'Unbound /out path')
-        p = root / O / 'runs' / ('dry-T052' if phase == 'dry' else 'soc-T052-' + phase) / name[5:]
+        p = root / O / 'runs' / phase_tag(phase, series) / name[5:]
     elif Path(name).is_absolute():
         p = Path(name)
         if not p.is_file() and str(p).startswith(str(_real_home() / 'm6-pdk')):
@@ -531,12 +576,14 @@ def slack(path):
     return min(values)
 
 
-def _baseline_sta_path(root, stage, corner, filename):
-    """Resolve baseline STA report from T042-d attempt-d or BASE outputs."""
-    base_run = Path(root) / O / 'runs/soc-T052-BASE'
-    cand = base_run / stage / 'sta' / corner / filename
-    if cand.is_file():
-        return cand
+def _baseline_sta_path(root, stage, corner, filename, series=None):
+    """Resolve baseline STA report from series BASE outputs, legacy BASE, or attempt-d."""
+    candidates = [Path(root) / O / 'runs' / phase_tag('BASE', series) / stage / 'sta' / corner / filename]
+    if normalize_series(series):
+        candidates.append(Path(root) / O / 'runs/soc-T052-BASE' / stage / 'sta' / corner / filename)
+    for cand in candidates:
+        if cand.is_file():
+            return cand
     return resolve(root, f'SoC/reports/m6-l2/soc-T042/attempt-d/sta/{corner}/{filename}')
 
 
@@ -1145,8 +1192,9 @@ def _check_rule(key, x, op, bound):
     raise ValueError('Unsupported operator: ' + str(op))
 
 
-def finish(root, phase, metrics, sources, extra=None):
+def finish(root, phase, metrics, sources, extra=None, series=None):
     """Score metrics against gates.json contract and write measure.json + verdict.json."""
+    _guard_frozen_r1(root, phase, series)
     contract = read(root / R / 'gates.json')
     rules = contract['metrics'][phase]
     missing, failed = [], []
@@ -1221,8 +1269,9 @@ def finish(root, phase, metrics, sources, extra=None):
         'gates': {'H' + str(i): {'status': gate_status(i), 'sources': names if i in applicable else []} for i in range(1, 10)},
         'reasons': {'missing': missing, 'numeric_failures': failed},
     }
-    write(root / R / phase / 'measure.json', value)
-    write(root / R / phase / 'verdict.json', verdict)
+    rep_rel = phase_report_rel(phase, series)
+    write(root / rep_rel / 'measure.json', value)
+    write(root / rep_rel / 'verdict.json', verdict)
     return value
 
 
@@ -1253,7 +1302,7 @@ def _expected_inputs_map(root):
     return plan.get('input_hashes', {})
 
 
-def _validate_worker_hashes(root, phase, worker_doc, directory, sources, expected_inputs):
+def _validate_worker_hashes(root, phase, worker_doc, directory, sources, expected_inputs, series=None):
     """Verify worker.json source_hashes and require leaves.tsv and annotation-context.json."""
     worker_hashes = worker_doc.get('source_hashes')
     if not isinstance(worker_hashes, dict) or not worker_hashes:
@@ -1264,7 +1313,7 @@ def _validate_worker_hashes(root, phase, worker_doc, directory, sources, expecte
         if not (isinstance(expected_sha, str) and re.fullmatch(r'[0-9a-f]{64}', expected_sha)):
             bad += 1
             continue
-        p = resolve(root, src_name, phase)
+        p = resolve(root, src_name, phase, series)
         _pin_file(root, p, sources, expected_inputs)
         if sha(p) != expected_sha:
             bad += 1
@@ -1282,22 +1331,23 @@ def _validate_worker_hashes(root, phase, worker_doc, directory, sources, expecte
     return bad
 
 
-def _load_worker_def_context(root, phase, worker_doc):
+def _load_worker_def_context(root, phase, worker_doc, series=None):
     """Load DEF components, nets, terminals, and conb nets from worker.json if DEF is pinned."""
     for src_name in worker_doc.get('source_hashes', {}):
         if src_name.endswith('.def'):
-            def_path = resolve(root, src_name, phase)
+            def_path = resolve(root, src_name, phase, series)
             components, nets, terminals = def_components_and_nets(def_path)
             return components, nets, terminals, def_conb_nets(components, terminals)
     return None, None, None, None
 
 
-def collect(root, phase):
+def collect(root, phase, series=None):
     """Reduce completed raw files; never interpret a producer's PASS as a count."""
     root = Path(root).resolve()
-    folder = root / R / phase
+    _guard_frozen_r1(root, phase, series)
+    folder = root / phase_report_rel(phase, series)
     require((folder / 'started.json').is_file() and (folder / 'finished.json').is_file(), 'Tag was not completed')
-    raw = root / O / 'runs' / ('dry-T052' if phase == 'dry' else 'soc-T052-' + phase)
+    raw = root / O / 'runs' / phase_tag(phase, series)
     metrics = {k: None for k in read(root / R / 'gates.json')['metrics'][phase]}
     sources, errors = {}, []
     expected_inputs = _expected_inputs_map(root)
@@ -1319,7 +1369,7 @@ def collect(root, phase):
             if category in metrics:
                 metrics[category] = sum(x['expected'] != x['observed'] for x in rows)
         for name, expected_sha in doc['source_hashes'].items():
-            require(sha(pin(resolve(root, name, phase))) == expected_sha, 'Raw report source hash differs')
+            require(sha(pin(resolve(root, name, phase, series))) == expected_sha, 'Raw report source hash differs')
         if phase == 'dry':
             ids = doc['flow_ids']
             metrics['hook_occurrences'] = ids.count('SoC.InsertChannelWaypoints')
@@ -1335,14 +1385,14 @@ def collect(root, phase):
             doc = read(pin(worker))
             directory = worker.parent
             require(doc['complete'] in COMPLETE_MARKERS, 'STA completion marker missing')
-            marker_errors.append(_validate_worker_hashes(root, phase, doc, directory, sources, expected_inputs))
+            marker_errors.append(_validate_worker_hashes(root, phase, doc, directory, sources, expected_inputs, series))
             cmds_path = directory / 'commands.tcl'
             if cmds_path.is_file():
                 cmds_txt = cmds_path.read_text()
                 if re.search(r'get_pins\s+\{\*?u_macro\*\}', cmds_txt):
                     coverage_missing.append(True)
                     errors.append('Deprecated D1 macro selector without "/" in ' + str(cmds_path))
-            components, nets, def_terminals, conb_nets = _load_worker_def_context(root, phase, doc)
+            components, nets, def_terminals, conb_nets = _load_worker_def_context(root, phase, doc, series)
             coverage_text = pin(directory / 'coverage.rpt').read_text()
             cov_res = check_setup_coverage(coverage_text, def_terminals, conb_nets)
             coverage_missing.append(cov_res['missing_count'] > 0)
@@ -1428,7 +1478,21 @@ def collect(root, phase):
                 ('open', 'odb-reportdisconnectedpins', 'design__critical_disconnected_pin__count'),
             ]:
                 try:
-                    value = native(slug, src_key)
+                    if key == 'drt_drc':
+                        try:
+                            value = native(slug, src_key)
+                        except ValueError:
+                            ant_paths = list(raw.glob('*-openroad-checkantennas-1/or_metrics_out.json'))
+                            rep_paths = list(raw.glob('*-soc-repairantennaspostdrt/or_metrics_out.json'))
+                            require(len(ant_paths) == 1 and len(rep_paths) == 1,
+                                    'Missing post-DRT antenna/repair metrics for drt_drc fallback')
+                            ant_val = native('openroad-checkantennas-1', 'antenna__violating__nets')
+                            require(ant_val == 0,
+                                    'RepairAntennasPostDRT omitted route__drc_errors despite nonzero antennas')
+                            pin(rep_paths[0])
+                            value = native('openroad-detailedrouting', 'route__drc_errors')
+                    else:
+                        value = native(slug, src_key)
                     require(value.is_integer() and value >= 0, 'Invalid measured native count')
                     metrics[key] = int(value)
                 except (ValueError, OSError, KeyError, TypeError) as e:
@@ -1470,7 +1534,7 @@ def collect(root, phase):
                     metrics['ss_resetn_hold_ns'] = slack(pin(raw / 'sta' / ('nom_' + PVT[1]) / 'resetn-min.rpt'))
                 except (ValueError, OSError) as e:
                     errors.append(str(e))
-            base = read(pin(root / R / 'BASE' / 'clock-leaves.json'))
+            base = read(pin(root / phase_report_rel('BASE', series) / 'clock-leaves.json'))
             latency_delta, skew_delta, ss_max, nom_ss_max, tt_rise = [], [], [], [], []
             for c, table in leaves.items():
                 for edge in ['rise', 'fall']:
@@ -1499,7 +1563,7 @@ def collect(root, phase):
             exceptions = set(read(pin(resolve(root, 'SoC/reports/m6-l2/soc-T043/baseline/exceptions.json'))))
             require(len(exceptions) == 208, 'Exception list differs')
             cur = {c: checks(pin(raw / 'sta' / c / 'checks.rpt'), 'ANY_COMPLETE') for c in expected}
-            base_raw = root / O / 'runs/soc-T052-BASE'
+            base_raw = root / O / 'runs' / phase_tag('BASE', series)
             old = {
                 c: checks(pin(base_raw / ('d39' if phase == 'G40' else 'd42') / 'sta' / c / 'checks.rpt'), 'ANY_COMPLETE')
                 for c in expected
@@ -1576,13 +1640,13 @@ def collect(root, phase):
             state = read(pin(p))
             pin(configs[0])
             for fmt in ['odb', 'def', 'nl', 'pnl', 'sdc']:
-                view = resolve(root, state[fmt], phase)
+                view = resolve(root, state[fmt], phase, series)
                 require(view.parent == p.parent, 'Checkpoint view from another step')
                 pin(view)
             cts = list(raw.glob('*-openroad-cts/config.json'))
             require(len(cts) == 1 and read(pin(cts[0]))['CTS_CLK_MAX_WIRE_LENGTH'] == 600, 'CTS600 config missing')
             from insert_t052 import map_def_sinks
-            mapping = map_def_sinks(resolve(root, state['def'], phase), read(root / R / 'manifest-324.json'))
+            mapping = map_def_sinks(resolve(root, state['def'], phase, series), read(root / R / 'manifest-324.json'))
             extra['checkpoint36'] = str(p.relative_to(root))
             mapping.update(checkpoint36=extra['checkpoint36'], mapping_algorithm=read(root / R / 'plan.json')['mapping_algorithm'])
             write(folder / 'sink-map.json', mapping)
@@ -1591,11 +1655,11 @@ def collect(root, phase):
         attempt(checkpoint)
 
     if phase == 'G40':
-        attempt(lambda: model(root, raw, metrics, sources))
+        attempt(lambda: model(root, raw, metrics, sources, series=series))
 
     if not errors and all(v is not None for k, v in metrics.items() if k != 'unknown'):
         metrics['unknown'] = 0
-    return finish(root, phase, metrics, sources, extra)
+    return finish(root, phase, metrics, sources, extra, series=series)
 
 
 def _site_center_dbu(site):
@@ -2051,7 +2115,7 @@ def _check_envelope_for_root(row, mapping_row, root_bufs, root_swaps, terminal_n
     return True, 'matched calibrated envelope with GRT->RCX margin'
 
 
-def model(root, raw, metrics, sources):
+def model(root, raw, metrics, sources, series=None):
     """Evaluate D5 honestly: mechanism-envelope calibration from {QS, QU, QC} GRT->RCX margin + G40.
 
     Unlike T051, this model does not demand >= 2 calibration samples per fine
@@ -2076,7 +2140,7 @@ def model(root, raw, metrics, sources):
         sources.update({k: v for k, v in built['sources'].items() if not Path(k).is_absolute()})
 
     exceptions = set(read(resolve(root, 'SoC/reports/m6-l2/soc-T043/baseline/exceptions.json')))
-    base_max_ss_path = _baseline_sta_path(root, 'd42', 'max_ss_100C_1v60', 'checks.rpt')
+    base_max_ss_path = _baseline_sta_path(root, 'd42', 'max_ss_100C_1v60', 'checks.rpt', series=series)
     base_max_ss = checks(base_max_ss_path, 'ANY_COMPLETE' if 'soc-T052-BASE' in str(base_max_ss_path) else None)
     if base_max_ss_path.is_relative_to(root):
         sources[str(base_max_ss_path.relative_to(root))] = sha(base_max_ss_path)
@@ -2129,11 +2193,13 @@ def model(root, raw, metrics, sources):
     samples_new_v = 0
     samples_all_checked = True
     for s_phase, s_root in SAMPLES.items():
-        m_path = root / R / s_phase / 'measure.json'
-        v_path = root / R / s_phase / 'verdict.json'
-        seg_path = root / O / 'runs' / ('soc-T052-' + s_phase) / 'segments.json'
-        grt_seg_path = root / O / 'runs' / ('soc-T052-' + s_phase) / 'grt-sta/nom_ss_100C_1v60/segments.json'
-        chk_path = root / O / 'runs' / ('soc-T052-' + s_phase) / 'sta/max_ss_100C_1v60/checks.rpt'
+        s_rep_rel = phase_report_rel(s_phase, series)
+        s_tag = phase_tag(s_phase, series)
+        m_path = root / s_rep_rel / 'measure.json'
+        v_path = root / s_rep_rel / 'verdict.json'
+        seg_path = root / O / 'runs' / s_tag / 'segments.json'
+        grt_seg_path = root / O / 'runs' / s_tag / 'grt-sta/nom_ss_100C_1v60/segments.json'
+        chk_path = root / O / 'runs' / s_tag / 'sta/max_ss_100C_1v60/checks.rpt'
         if not (m_path.is_file() and v_path.is_file() and seg_path.is_file() and grt_seg_path.is_file() and chk_path.is_file()):
             sample_status[s_phase] = {
                 'calibrated': False,
@@ -2400,7 +2466,7 @@ def model(root, raw, metrics, sources):
         ),
         'measurement_status': 'CHƯA KIỂM' if model_unknown else 'MEASURED',
     }
-    model_out = root / R / 'model-324.json'
+    model_out = root / model_report_rel(series)
     write(model_out, doc)
     sources[str(model_out.relative_to(root))] = sha(model_out)
 
@@ -2852,9 +2918,10 @@ def self_test(real_root):
         # Helper to build QS/QU/QC and G40 raw directories
         def setup_sample(phase, cap_max=0.145, macro_cap=0.0125, macro_lim=0.027559999999999998,
                          skew_base=0.10, lat_base=6.90, max_ss_lat=None, new_v_clean=True,
-                         grt_slew=0.35, rcx_slew=0.45, grt_cap_delta=0.02, write_grt_seg=True):
-            write_lifecycle(phase)
-            s_raw = froot / O / 'runs' / ('soc-T052-' + phase)
+                         grt_slew=0.35, rcx_slew=0.45, grt_cap_delta=0.02, write_grt_seg=True,
+                         series=None, skip_post_drt_drc=False):
+            write_lifecycle(phase_report_dir_name(phase, series))
+            s_raw = froot / O / 'runs' / phase_tag(phase, series)
             write(s_raw / 'observations.json', {
                 'phase': phase, 'complete': 'T052_COMPLETE', 'source_hashes': {},
                 'comparisons': {k: [{'subject': 'x', 'expected': 1, 'observed': 1}] for k in (
@@ -2870,6 +2937,9 @@ def self_test(real_root):
                               ('soc-repairantennaspostdrt', 'route__drc_errors'),
                               ('odb-reportdisconnectedpins', 'design__disconnected_pin__count')]:
                 write(s_raw / ('2-' + slug) / 'or_metrics_out.json', {key: 0})
+            if skip_post_drt_drc:
+                write(s_raw / '1-openroad-detailedrouting/or_metrics_out.json', {'route__drc_errors': 0})
+                write(s_raw / '2-soc-repairantennaspostdrt/or_metrics_out.json', {'antenna_diodes_count': 42})
             write(s_raw / '2-odb-reportdisconnectedpins/or_metrics_out.json',
                   {'design__disconnected_pin__count': 0, 'design__critical_disconnected_pin__count': 0})
             for c in CORNERS:
@@ -2917,7 +2987,7 @@ def self_test(real_root):
             elif grt_seg_path.is_file():
                 grt_seg_path.unlink()
             with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
-                return collect(froot, phase)
+                return collect(froot, phase, series=series)
 
         # 5. Requirement 3 threshold + P1B-1 QC max_ss gate checks
         qs_res = setup_sample('QS', cap_max=0.145, macro_cap=0.0125, macro_lim=0.027559999999999998)
@@ -3295,13 +3365,130 @@ def self_test(real_root):
               ('cap', 'T052_buf_0/X') in parsed_buf and ('cap', 'after_buf/X') in parsed_buf and
               parsed_buf[('cap', 'after_buf/X')]['violated'] is True)
 
+        # 7. Series -r2 isolation, r1 freeze protection, seal_phase, and drt_drc zero-round fallback
+        write_lifecycle('BASE-r2')
+        base_r2_raw = froot / O / 'runs/soc-T052-BASE-r2'
+        write(base_r2_raw / 'observations.json', base_obs)
+        for stg, clist in [('d36', ['nom_' + p for p in PVT]), ('d39', ['nom_' + p for p in PVT]), ('d42', CORNERS)]:
+            for c in clist:
+                lat_b = 2.5 if '_tt_' in c else (6.4 if ('_ss_' in c and stg != 'd42') else (6.8 if '_ss_' in c else 1.5))
+                _populate_sta_dir(
+                    base_r2_raw / stg / 'sta' / c, def_fix, sinks,
+                    setup_slack=13.0 if '_tt_' in c else 5.0,
+                    hold_slack=0.22 if '_tt_' in c else (0.05 if '_ff_' in c else 0.50),
+                    latency_base=lat_b, coverage_txt=p1_cov,
+                    cmd_txt='report_checks -through [get_pins {*u_macro/*}]\n',
+                    checks_violations=base_viols if (stg == 'd42' and c == 'max_ss_100C_1v60') else (),
+                )
+        with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
+            collect(froot, 'BASE', series='r2')
+
+        write_lifecycle('C600-r2')
+        c600_r2_raw = froot / O / 'runs/soc-T052-C600-r2'
+        ckpt_dir = c600_r2_raw / '07-openroad-repairdesignpostgrt'
+        ckpt_state = {'odb': '/out/07-openroad-repairdesignpostgrt/soc_top.odb',
+                      'def': str(ckpt_dir / 'soc_top.def'),
+                      'nl': '/out/07-openroad-repairdesignpostgrt/soc_top.nl.v',
+                      'pnl': '/out/07-openroad-repairdesignpostgrt/soc_top.pnl.v',
+                      'sdc': '/out/07-openroad-repairdesignpostgrt/soc_top.sdc'}
+        ckpt_dir.mkdir(parents=True, exist_ok=True)
+        for vname in ('soc_top.odb', 'soc_top.nl.v', 'soc_top.pnl.v', 'soc_top.sdc'):
+            (ckpt_dir / vname).write_text(vname + '\n')
+        import shutil
+        shutil.copy2(def_fix, ckpt_dir / 'soc_top.def')
+        write(ckpt_dir / 'config.json', {'meta': {'step': 'OpenROAD.RepairDesignPostGRT'}})
+        write(ckpt_dir / 'state_out.json', ckpt_state)
+        write(c600_r2_raw / '01-openroad-cts/config.json', {'CTS_CLK_MAX_WIRE_LENGTH': 600})
+        write(c600_r2_raw / 'observations.json', {
+            'phase': 'C600', 'complete': 'T052_COMPLETE', 'source_hashes': {},
+            'comparisons': {k: [{'subject': 'x', 'expected': 1, 'observed': 1}] for k in (
+                'flow_id_errors', 'inherited_metrics_used', 'parent_errors', 'placement_errors',
+                'pg_errors', 'topology_errors', 'equivalence_errors', 'waypoint_audit_errors',
+            )},
+        })
+        (c600_r2_raw / '05-openroad-resizertimingpostgrt').mkdir(parents=True, exist_ok=True)
+        (c600_r2_raw / '05-openroad-resizertimingpostgrt/openroad-resizertimingpostgrt.log').write_text(
+            '[INFO GRT-0096] Final congestion report:\nTotal 10 10 10.0% 0 / 0 / 0\n'
+        )
+        for c in ['nom_' + p for p in PVT]:
+            _populate_sta_dir(
+                c600_r2_raw / 'sta' / c, def_fix, sinks,
+                setup_slack=13.0 if '_tt_' in c else 5.0,
+                hold_slack=0.22 if '_tt_' in c else (0.05 if '_ff_' in c else 0.45),
+                resetn_hold_slack=0.45 if '_ss_' in c else None,
+                latency_base=2.55 if '_tt_' in c else (1.55 if '_ff_' in c else 6.50),
+                coverage_txt=p1_cov,
+            )
+        from unittest.mock import patch as _p
+        with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
+            with _p('insert_t052.map_def_sinks', return_value={'unknown': 0, 'roots': []}):
+                collect(froot, 'C600', series='r2')
+        c600_seal = seal_phase(froot, 'C600', series='r2')
+        check('C600-r2 PASS + seal_phase records checkpoint36 & sink_map cleanly',
+              read(rep_dir / 'C600-r2/verdict.json')['status'] == 'PASS' and
+              (R + '/C600-r2/sink-map.json') in c600_seal and
+              'SoC/openlane/soc/runs/soc-T052-C600-r2/07-openroad-repairdesignpostgrt/state_out.json' in c600_seal)
+
+        # Sample QS-r2 with 0-round SoC.RepairAntennasPostDRT (route__drc_errors omitted, falls back to DetailedRouting)
+        qs_r2_res = setup_sample('QS', cap_max=0.145, series='r2', skip_post_drt_drc=True)
+        with patch.dict(os.environ, {'T052_SERIES': 'r2'}):
+            env_series_ok = (normalize_series() == 'r2' and phase_tag('C600') == 'soc-T052-C600-r2' and phase_tag('C600', 'r1') == 'soc-T052-C600')
+        check('Series r2 QS passes, drt_drc falls back to DetailedRouting, & T052_SERIES env works',
+              read(rep_dir / 'QS-r2/verdict.json')['status'] == 'PASS' and qs_r2_res['metrics']['drt_drc'] == 0 and env_series_ok)
+
+        frozen_blocked = False
+        try:
+            collect(real_root, 'BASE', series='')
+        except ValueError:
+            frozen_blocked = True
+        check('r1 overwrite guard blocks mutating frozen real_root BASE without --series r2', frozen_blocked)
+
     return {'status': 'PASS', 'tests_passed': len(tests_run), 'tests': tests_run}
+
+
+def seal_phase(root, phase, series=None):
+    """Seal completed PASS phase evidence and checkpoint views into runner-seal.json."""
+    root = Path(root).resolve()
+    rep_rel = phase_report_rel(phase, series)
+    folder = root / rep_rel
+    verdict = read(folder / 'verdict.json')
+    measure = read(folder / 'measure.json')
+    require(verdict['status'] == 'PASS' and verdict['unknown'] == 0, f'{rep_rel} is not PASS')
+    seal = {}
+    for fname in ('measure.json', 'verdict.json', 'started.json', 'finished.json'):
+        fpath = folder / fname
+        require(fpath.is_file(), f'Missing {rep_rel}/{fname}')
+        seal[str(fpath.relative_to(root))] = sha(fpath)
+    for k, v in measure.get('sources', {}).items():
+        kp = root / k
+        if kp.is_file():
+            require(sha(kp) == v, f'Sealed source hash mismatch: {k}')
+            seal[k] = v
+    if phase == 'C600':
+        ckpt_rel = measure.get('checkpoint36')
+        sink_rel = measure.get('sink_map')
+        require(isinstance(ckpt_rel, str) and isinstance(sink_rel, str), 'Missing checkpoint36 or sink_map in C600 measure.json')
+        ckpt_path = root / ckpt_rel
+        sink_path = root / sink_rel
+        cfg_path = ckpt_path.parent / 'config.json'
+        require(ckpt_path.is_file() and sink_path.is_file() and cfg_path.is_file(), 'Missing C600 checkpoint artifacts')
+        state = read(ckpt_path)
+        for p in (ckpt_path, sink_path, cfg_path):
+            seal[str(p.relative_to(root))] = sha(p)
+        for fmt in ('odb', 'def', 'nl', 'pnl', 'sdc'):
+            vp = resolve(root, state[fmt], phase, series)
+            require(vp.is_relative_to(root), f'C600 view outside repo: {vp}')
+            seal[str(vp.relative_to(root))] = sha(vp)
+    write(folder / 'runner-seal.json', seal)
+    return seal
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[3])
     parser.add_argument('--phase', choices=['B0', 'dry', 'BASE', 'C600', 'QS', 'QU', 'QC', 'G40'])
+    parser.add_argument('--series', default=os.environ.get('T052_SERIES', DEFAULT_SERIES))
+    parser.add_argument('--seal-phase', action='store_true', help='Write runner-seal.json for a completed PASS phase')
     parser.add_argument('--verify-readonly', action='store_true', help='Verify real T042-d/PDK inputs and D1/D2/D3 rules offline')
     parser.add_argument('--self-test', action='store_true', help='Run isolated fixture tests for D1-D5, codexA, and Hop2 gates')
     args = parser.parse_args()
@@ -3313,6 +3500,10 @@ def main():
         print(json.dumps(verify_readonly(root), ensure_ascii=False, indent=2))
         return
     require(args.phase is not None, 'Specify --phase, --verify-readonly, or --self-test')
+    if args.seal_phase:
+        require(args.phase != 'B0', 'B0 uses hashes.json instead of runner-seal.json')
+        print(json.dumps(seal_phase(root, args.phase, series=args.series), ensure_ascii=False, indent=2))
+        return
     if args.phase == 'B0':
         require(
             not (root / R / 'hashes.json').exists() and
@@ -3325,10 +3516,10 @@ def main():
         except (ValueError, OSError, KeyError, TypeError, IndexError) as exc:
             metrics = {key: None for key in read(root / R / 'gates.json')['metrics']['B0']}
             finish(root, 'B0', metrics, {O + '/measure_t052.py': sha(Path(__file__))},
-                   {'errors': [type(exc).__name__ + ': ' + str(exc)]})
+                   {'errors': [type(exc).__name__ + ': ' + str(exc)]}, series='')
             raise
     else:
-        collect(root, args.phase)
+        collect(root, args.phase, series=args.series)
 
 
 if __name__ == '__main__':
