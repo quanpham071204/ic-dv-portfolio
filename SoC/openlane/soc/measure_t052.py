@@ -69,9 +69,65 @@ def model_report_rel(series=None):
 
 
 def _guard_frozen_r1(root, phase, series=None):
-    """Prevent overwriting frozen r1 evidence in the real repository worktree."""
-    if Path(root).resolve() == _REPO_ROOT and normalize_series(series) == '' and phase in ('B0', 'dry', 'BASE', 'C600'):
-        raise ValueError(f'Refusing to overwrite frozen r1 evidence for {phase}; pass --series r2')
+    """Prevent mutating or sealing frozen r1 phases whenever r1 evidence exists under root."""
+    if normalize_series(series) != '':
+        return
+    rep = Path(root).resolve() / R
+    if phase == 'B0':
+        has_r1 = (
+            (rep / 'hashes.json').exists() or
+            (rep / 'B0/verdict.json').exists() or
+            (rep / 'B0/measure.json').exists() or
+            any((rep / p).exists() for p in ('dry', 'BASE', 'C600'))
+        )
+    else:
+        has_r1 = (
+            (rep / 'hashes.json').exists() or
+            any((rep / p).exists() for p in ('B0', 'dry', 'BASE', 'C600'))
+        )
+    if Path(root).resolve() == _REPO_ROOT and phase in ('B0', 'dry', 'BASE', 'C600'):
+        has_r1 = True
+    if has_r1:
+        raise ValueError(f'Refusing to mutate or seal frozen r1 evidence for {phase}; pass --series r2')
+
+
+def _require_unsealed_phase(root, phase, series=None):
+    """Refuse overwriting or re-sealing any phase once runner-seal.json exists."""
+    rep_rel = phase_report_rel(phase, series)
+    seal_path = Path(root).resolve() / rep_rel / 'runner-seal.json'
+    require(not seal_path.exists(),
+            f'Refusing to modify or overwrite sealed phase: {rep_rel}/runner-seal.json already exists')
+
+
+class _MissingMetricKeyError(Exception):
+    """Raised only when valid metrics JSON lacks the requested top-level key."""
+
+
+class _MetricsObjectPairs(list):
+    """Sentinel wrapper distinguishing top-level JSON objects during streaming parse."""
+
+
+def _parse_metrics_objects(text):
+    """Parse one or more concatenated JSON objects preserving duplicate top-level key order."""
+    require(isinstance(text, str), 'Metrics JSON must be text')
+    decoder = json.JSONDecoder(
+        object_pairs_hook=_MetricsObjectPairs,
+        parse_constant=lambda x: (_ for _ in ()).throw(ValueError('Nonfinite JSON constant: ' + str(x))),
+    )
+    idx = 0
+    n = len(text)
+    while idx < n and text[idx].isspace():
+        idx += 1
+    require(idx < n, 'Empty metrics JSON')
+    all_pairs = []
+    while idx < n:
+        obj, end = decoder.raw_decode(text, idx)
+        require(isinstance(obj, _MetricsObjectPairs), 'Metrics JSON root must be an object')
+        all_pairs.extend(obj)
+        idx = end
+        while idx < n and text[idx].isspace():
+            idx += 1
+    return all_pairs
 PVT = ['tt_025C_1v80', 'ss_100C_1v60', 'ff_n40C_1v95']
 CORNERS = sorted(rc + '_' + p for rc in ['min', 'nom', 'max'] for p in PVT)
 SAMPLES = {'QS': 'g_tensor_sram.u_tensor_ram.dout[7][7]', 'QU': '_16400_', 'QC': 'net6044'}
@@ -925,6 +981,7 @@ def audit_whitelist_upstream_offline(root, built, whitelist, sources=None):
 def b0(root):
     """Rebuild source identities, replay, and pin inputs before any T052 tag starts."""
     root = Path(root).resolve()
+    _guard_frozen_r1(root, 'B0', '')
     out = root / R
     require(not any(out.rglob('started.json')), 'B0 cannot run after a tag started')
     built = _read_manifest_and_endpoints(root)
@@ -1195,6 +1252,7 @@ def _check_rule(key, x, op, bound):
 def finish(root, phase, metrics, sources, extra=None, series=None):
     """Score metrics against gates.json contract and write measure.json + verdict.json."""
     _guard_frozen_r1(root, phase, series)
+    _require_unsealed_phase(root, phase, series)
     contract = read(root / R / 'gates.json')
     rules = contract['metrics'][phase]
     missing, failed = [], []
@@ -1345,6 +1403,7 @@ def collect(root, phase, series=None):
     """Reduce completed raw files; never interpret a producer's PASS as a count."""
     root = Path(root).resolve()
     _guard_frozen_r1(root, phase, series)
+    _require_unsealed_phase(root, phase, series)
     folder = root / phase_report_rel(phase, series)
     require((folder / 'started.json').is_file() and (folder / 'finished.json').is_file(), 'Tag was not completed')
     raw = root / O / 'runs' / phase_tag(phase, series)
@@ -1454,10 +1513,12 @@ def collect(root, phase, series=None):
         def native(slug, key):
             paths = list(raw.glob('*-' + slug + '/or_metrics_out.json'))
             require(len(paths) == 1, 'No unique fresh native report: ' + slug)
-            pairs = json.loads(pin(paths[0]).read_text(), object_pairs_hook=list)
+            pairs = _parse_metrics_objects(pin(paths[0]).read_text())
             values = [v for k, v in pairs if k == key]
-            require(values, 'Missing fresh native metric: ' + key)
-            return finite(values[-1])
+            if not values:
+                raise _MissingMetricKeyError('Missing fresh native metric: ' + key)
+            parsed = [finite(v) for v in values]
+            return parsed[-1]
         if phase not in ['dry', 'BASE']:
             paths = list(raw.glob('*-openroad-resizertimingpostgrt/openroad-resizertimingpostgrt.log'))
             require(len(paths) == 1, 'No fresh post-GRT log')
@@ -1481,21 +1542,34 @@ def collect(root, phase, series=None):
                     if key == 'drt_drc':
                         try:
                             value = native(slug, src_key)
-                        except ValueError:
-                            ant_paths = list(raw.glob('*-openroad-checkantennas-1/or_metrics_out.json'))
+                        except _MissingMetricKeyError:
                             rep_paths = list(raw.glob('*-soc-repairantennaspostdrt/or_metrics_out.json'))
-                            require(len(ant_paths) == 1 and len(rep_paths) == 1,
+                            ant_paths = list(raw.glob('*-openroad-checkantennas-1/or_metrics_out.json'))
+                            require(len(rep_paths) == 1 and len(ant_paths) == 1,
                                     'Missing post-DRT antenna/repair metrics for drt_drc fallback')
+                            rep_pairs = _parse_metrics_objects(pin(rep_paths[0]).read_text())
+                            rep_ant_vals = [v for k, v in rep_pairs if k == 'antenna__violating__nets']
+                            require(rep_ant_vals,
+                                    'RepairAntennasPostDRT missing initial antenna__violating__nets measurement')
+                            rep_ant_nums = [finite(v) for v in rep_ant_vals]
+                            require(rep_ant_nums[0].is_integer() and int(rep_ant_nums[0]) == 0 and
+                                    all(x.is_integer() and int(x) == 0 for x in rep_ant_nums),
+                                    'RepairAntennasPostDRT omitted route__drc_errors despite nonzero initial/loop antennas')
+                            rep_dir = rep_paths[0].parent
+                            round_artifacts = sorted(
+                                list(rep_dir.rglob('round-*.drc')) + list(rep_dir.rglob('antenna-after-*.rpt'))
+                            )
+                            require(not round_artifacts,
+                                    'RepairAntennasPostDRT ran repair rounds without reporting route__drc_errors')
                             ant_val = native('openroad-checkantennas-1', 'antenna__violating__nets')
                             require(ant_val == 0,
-                                    'RepairAntennasPostDRT omitted route__drc_errors despite nonzero antennas')
-                            pin(rep_paths[0])
+                                    'CheckAntennas-1 reported nonzero antennas despite missing route__drc_errors')
                             value = native('openroad-detailedrouting', 'route__drc_errors')
                     else:
                         value = native(slug, src_key)
                     require(value.is_integer() and value >= 0, 'Invalid measured native count')
                     metrics[key] = int(value)
-                except (ValueError, OSError, KeyError, TypeError) as e:
+                except (_MissingMetricKeyError, ValueError, OSError, KeyError, TypeError) as e:
                     errors.append(key + ': ' + str(e))
 
     if phase not in ['dry', 'BASE']:
@@ -2813,9 +2887,10 @@ def self_test(real_root):
                 'reason': None, 'peak_rss_mb': 256.0,
             })
 
-        # 4a. BASE PASS + codexA checks
-        write_lifecycle('BASE')
-        base_raw = froot / O / 'runs/soc-T052-BASE'
+        # 4a. BASE PASS + codexA checks (use series='s0' because froot already holds synthetic B0/endpoints.json)
+        s0 = 's0'
+        write_lifecycle(phase_report_dir_name('BASE', s0))
+        base_raw = froot / O / 'runs' / phase_tag('BASE', s0)
         p1_cov = 'Warning: There are 10 unconstrained endpoints.\n' + '\n'.join(
             f'  g_cpu_sram.u_cpu_ram.g_bank[0].u_macro/{p}' for p in ([f'addr1[{i}]' for i in range(9)] + ['csb1'])
         ) + '\nT052_COMPLETE\n'
@@ -2839,9 +2914,9 @@ def self_test(real_root):
                     checks_violations=base_viols if (stg == 'd42' and c == 'max_ss_100C_1v60') else (),
                 )
         with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
-            base_res = collect(froot, 'BASE')
+            base_res = collect(froot, 'BASE', series=s0)
         check('BASE PASS + codexA annotation_errors==0 recorded despite omitted from gates.json',
-              base_res['metrics']['annotation_errors'] == 0 and read(rep_dir / 'BASE/verdict.json')['status'] == 'PASS')
+              base_res['metrics']['annotation_errors'] == 0 and read(rep_dir / 'BASE-s0/verdict.json')['status'] == 'PASS')
 
         # 4b. codexA #1: unexplained annotation on BASE MUST FAIL H1 even though BASE gates.json omits guide_annotation_errors
         _populate_sta_dir(
@@ -2849,8 +2924,8 @@ def self_test(real_root):
             unannotated_pins=['cell_0/X'], exempt_map={}, coverage_txt=p1_cov,
         )
         with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
-            base_bad_ann = collect(froot, 'BASE')
-        v_bad_ann = read(rep_dir / 'BASE/verdict.json')
+            base_bad_ann = collect(froot, 'BASE', series=s0)
+        v_bad_ann = read(rep_dir / 'BASE-s0/verdict.json')
         check('codexA #1: BASE unexplained annotation fails H1',
               base_bad_ann['metrics']['annotation_errors'] == 1 and
               v_bad_ann['status'] == 'FAIL' and v_bad_ann['gates']['H1']['status'] == 'FAIL')
@@ -2862,10 +2937,10 @@ def self_test(real_root):
             coverage_txt=p1_cov, include_leaves_hash=False,
         )
         with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
-            base_miss_lh = collect(froot, 'BASE')
+            base_miss_lh = collect(froot, 'BASE', series=s0)
         check('codexA #2a: omitting leaves.tsv from worker.json fails marker_hash_errors',
               base_miss_lh['metrics']['marker_hash_errors'] >= 1 and
-              read(rep_dir / 'BASE/verdict.json')['status'] == 'FAIL')
+              read(rep_dir / 'BASE-s0/verdict.json')['status'] == 'FAIL')
 
         _populate_sta_dir(
             base_raw / 'd36/sta/nom_tt_025C_1v80', def_fix, sinks,
@@ -2873,10 +2948,10 @@ def self_test(real_root):
             coverage_txt=p1_cov, include_ann_ctx_hash=False,
         )
         with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
-            base_miss_ac = collect(froot, 'BASE')
+            base_miss_ac = collect(froot, 'BASE', series=s0)
         check('codexA #2b: omitting annotation-context.json from worker.json fails marker_hash_errors',
               base_miss_ac['metrics']['marker_hash_errors'] >= 1 and
-              read(rep_dir / 'BASE/verdict.json')['status'] == 'FAIL')
+              read(rep_dir / 'BASE-s0/verdict.json')['status'] == 'FAIL')
 
         # Restore and tamper leaves.tsv without updating worker.json
         _populate_sta_dir(
@@ -2887,10 +2962,10 @@ def self_test(real_root):
         with (base_raw / 'd36/sta/nom_tt_025C_1v80/leaves.tsv').open('a') as tf:
             tf.write('# tampered\n')
         with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
-            base_tampered = collect(froot, 'BASE')
+            base_tampered = collect(froot, 'BASE', series=s0)
         check('codexA #2c: tampered leaves.tsv hash mismatch fails marker_hash_errors',
               base_tampered['metrics']['marker_hash_errors'] >= 1 and
-              read(rep_dir / 'BASE/verdict.json')['status'] == 'FAIL')
+              read(rep_dir / 'BASE-s0/verdict.json')['status'] == 'FAIL')
 
         # 4d. D1: deprecated {*u_macro*} selector without '/' in commands.tcl must trigger coverage_missing + error
         _populate_sta_dir(
@@ -2899,10 +2974,10 @@ def self_test(real_root):
             coverage_txt=p1_cov, cmd_txt='report_checks -through [get_pins {*u_macro*}]\n',
         )
         with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
-            base_bad_d1 = collect(froot, 'BASE')
+            base_bad_d1 = collect(froot, 'BASE', series=s0)
         check('D1 deprecated {*u_macro*} in commands.tcl caught and blocks PASS',
               base_bad_d1['metrics']['coverage_missing'] >= 1 and
-              read(rep_dir / 'BASE/verdict.json')['status'] == 'CANNOT-VERIFY')
+              read(rep_dir / 'BASE-s0/verdict.json')['status'] == 'CANNOT-VERIFY')
 
         # Restore clean BASE before candidate/D5 fixtures
         _populate_sta_dir(
@@ -2913,15 +2988,19 @@ def self_test(real_root):
             coverage_txt=p1_cov, cmd_txt='report_checks -through [get_pins {*u_macro/*}]\n',
         )
         with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
-            collect(froot, 'BASE')
+            collect(froot, 'BASE', series=s0)
 
         # Helper to build QS/QU/QC and G40 raw directories
         def setup_sample(phase, cap_max=0.145, macro_cap=0.0125, macro_lim=0.027559999999999998,
                          skew_base=0.10, lat_base=6.90, max_ss_lat=None, new_v_clean=True,
                          grt_slew=0.35, rcx_slew=0.45, grt_cap_delta=0.02, write_grt_seg=True,
-                         series=None, skip_post_drt_drc=False):
-            write_lifecycle(phase_report_dir_name(phase, series))
+                         series='s0', skip_post_drt_drc=False, step41_drc=0, step44_ant=0,
+                         step42_raw=None, extra_step42_files=None):
+            import shutil
             s_raw = froot / O / 'runs' / phase_tag(phase, series)
+            if s_raw.exists():
+                shutil.rmtree(s_raw)
+            write_lifecycle(phase_report_dir_name(phase, series))
             write(s_raw / 'observations.json', {
                 'phase': phase, 'complete': 'T052_COMPLETE', 'source_hashes': {},
                 'comparisons': {k: [{'subject': 'x', 'expected': 1, 'observed': 1}] for k in (
@@ -2933,15 +3012,24 @@ def self_test(real_root):
             (s_raw / '1-openroad-resizertimingpostgrt/openroad-resizertimingpostgrt.log').write_text(
                 '[INFO GRT-0096] Final congestion report:\nTotal 10 10 10.0% 0 / 0 / 0\n'
             )
-            for slug, key in [('openroad-checkantennas-1', 'antenna__violating__nets'),
-                              ('soc-repairantennaspostdrt', 'route__drc_errors'),
-                              ('odb-reportdisconnectedpins', 'design__disconnected_pin__count')]:
-                write(s_raw / ('2-' + slug) / 'or_metrics_out.json', {key: 0})
-            if skip_post_drt_drc:
-                write(s_raw / '1-openroad-detailedrouting/or_metrics_out.json', {'route__drc_errors': 0})
-                write(s_raw / '2-soc-repairantennaspostdrt/or_metrics_out.json', {'antenna_diodes_count': 42})
+            write(s_raw / '1-openroad-detailedrouting/or_metrics_out.json', {'route__drc_errors': step41_drc})
+            write(s_raw / '2-openroad-checkantennas-1/or_metrics_out.json', {'antenna__violating__nets': step44_ant})
             write(s_raw / '2-odb-reportdisconnectedpins/or_metrics_out.json',
                   {'design__disconnected_pin__count': 0, 'design__critical_disconnected_pin__count': 0})
+            step42_dir = s_raw / '2-soc-repairantennaspostdrt'
+            step42_dir.mkdir(parents=True, exist_ok=True)
+            if step42_raw is not None:
+                if step42_raw != '__OMIT__':
+                    (step42_dir / 'or_metrics_out.json').write_text(step42_raw)
+            elif skip_post_drt_drc:
+                write(step42_dir / 'or_metrics_out.json', {'antenna__violating__nets': 0, 'antenna_diodes_count': 42})
+            else:
+                write(step42_dir / 'or_metrics_out.json', {'route__drc_errors': 0})
+            if extra_step42_files:
+                for rel, content in extra_step42_files.items():
+                    ep = step42_dir / rel
+                    ep.parent.mkdir(parents=True, exist_ok=True)
+                    ep.write_text(content)
             for c in CORNERS:
                 c_lat = 2.50 if '_tt_' in c else (1.50 if '_ff_' in c else (
                     max_ss_lat if (c == 'max_ss_100C_1v60' and max_ss_lat is not None) else lat_base
@@ -2992,12 +3080,12 @@ def self_test(real_root):
         # 5. Requirement 3 threshold + P1B-1 QC max_ss gate checks
         qs_res = setup_sample('QS', cap_max=0.145, macro_cap=0.0125, macro_lim=0.027559999999999998)
         check('Req3 QS passes 0.0125 pF & IEEE float 0.02756 tolerance',
-              read(rep_dir / 'QS/verdict.json')['status'] == 'PASS')
+              read(rep_dir / 'QS-s0/verdict.json')['status'] == 'PASS')
         qu_pass = setup_sample('QU', cap_max=0.145)
-        check('Req3 QU passes 0.145 <= 0.16 pF', read(rep_dir / 'QU/verdict.json')['status'] == 'PASS')
+        check('Req3 QU passes 0.145 <= 0.16 pF', read(rep_dir / 'QU-s0/verdict.json')['status'] == 'PASS')
         qc_pass = setup_sample('QC', cap_max=0.145, lat_base=6.96, skew_base=0.19)
         check('Req3 QC passes nom_ss latency 7.25 <= 7.5 & skew_delta +0.18 <= +0.25',
-              read(rep_dir / 'QC/verdict.json')['status'] == 'PASS')
+              read(rep_dir / 'QC-s0/verdict.json')['status'] == 'PASS')
 
         # P1B-1a: zero T051 gates dropped in soc-T052/gates.json
         t051_gates = read(real_root / 'SoC/reports/m6-l2/soc-T051/gates.json')
@@ -3007,14 +3095,14 @@ def self_test(real_root):
 
         # P1B-1b: QC rejects max_ss_100C_1v60 > 7.5 ns even when nom_ss passes (7.01 <= 7.5)
         setup_sample('QC', cap_max=0.145, lat_base=6.90, skew_base=0.01, max_ss_lat=7.60)
-        v_qc_maxss = read(rep_dir / 'QC/verdict.json')
+        v_qc_maxss = read(rep_dir / 'QC-s0/verdict.json')
         qc_maxss_fails = {x['metric'] for x in v_qc_maxss['reasons']['numeric_failures']}
         check('P1B-1b QC fails ss_leaf_latency_max_ns on max_ss=7.71 > 7.5 even while nom_ss=7.01 passes',
               v_qc_maxss['status'] == 'FAIL' and 'ss_leaf_latency_max_ns' in qc_maxss_fails)
 
         # Adversarial Req3 FAIL checks (on QC, then restore QC PASS)
         setup_sample('QC', cap_max=0.165, lat_base=7.55, skew_base=0.27)
-        v_qc_fail = read(rep_dir / 'QC/verdict.json')
+        v_qc_fail = read(rep_dir / 'QC-s0/verdict.json')
         failed_metrics = {x['metric'] for x in v_qc_fail['reasons']['numeric_failures']}
         check('Req3 rejects 0.165 pF cap, 7.92 ns latency, and +0.26 ns skew_delta',
               v_qc_fail['status'] == 'FAIL' and
@@ -3027,11 +3115,11 @@ def self_test(real_root):
                       omit_g40_segments=False, high_slew_long_anchor=None,
                       guide_over_anchor=None, extra_checks=(),
                       tt_setup=13.0, tt_hold=0.22, ff_hold=0.05,
-                      ss_resetn_hold=0.45, tt_lat=2.55, ss_lat=6.50):
-            if remove_qs and (rep_dir / 'QS/verdict.json').is_file():
-                (rep_dir / 'QS/verdict.json').unlink()
-            write_lifecycle('G40')
-            g40_raw = froot / O / 'runs/soc-T052-G40'
+                      ss_resetn_hold=0.45, tt_lat=2.55, ss_lat=6.50, series='s0'):
+            if remove_qs and (rep_dir / phase_report_dir_name('QS', series) / 'verdict.json').is_file():
+                (rep_dir / phase_report_dir_name('QS', series) / 'verdict.json').unlink()
+            write_lifecycle(phase_report_dir_name('G40', series))
+            g40_raw = froot / O / 'runs' / phase_tag('G40', series)
             write(g40_raw / 'observations.json', {
                 'phase': 'G40', 'complete': 'T052_COMPLETE', 'source_hashes': {},
                 'comparisons': {k: [{'subject': 'x', 'expected': 1, 'observed': 1}] for k in (
@@ -3149,23 +3237,23 @@ def self_test(real_root):
             elif guide_out.is_file():
                 guide_out.unlink()
             with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
-                return collect(froot, 'G40')
+                return collect(froot, 'G40', series=s0)
 
         # 6a. G40 with 12 narrow-channel macro stubs (>25um -> 12 conservative cap residual) + 19 uncalibrated data_short (54 slew)
         g40_ok = setup_g40(narrow_macro_count=12, over_span_long=0, remove_qs=False)
-        m_ok = read(rep_dir / 'model-324.json')
+        m_ok = read(rep_dir / 'model-324-s0.json')
         check('D5 calibrated QS/QU/QC + 12 narrow macro + 54 uncalibrated data_short => 54S/12C PASS',
               g40_ok['metrics']['residual_upper_slew'] == 54 and
               g40_ok['metrics']['residual_upper_cap'] == 12 and
               g40_ok['metrics']['model_unknown'] == 0 and
               g40_ok['metrics']['group_error_bounds_missing'] == 0 and
               m_ok['full1_eligible'] is True and
-              read(rep_dir / 'G40/verdict.json')['status'] == 'PASS')
+              read(rep_dir / 'G40-s0/verdict.json')['status'] == 'PASS')
 
         # P1B-1c: G40 & C600 enforce restored timing gates (tt_setup, tt_hold, ff_hold, ss_resetn_hold, tt_rise_latency, latency_delta)
         setup_g40(narrow_macro_count=12, tt_setup=11.5, tt_hold=0.10, ff_hold=0.02,
                   ss_resetn_hold=0.20, tt_lat=3.25, ss_lat=7.00)
-        v_t_fail = read(rep_dir / 'G40/verdict.json')
+        v_t_fail = read(rep_dir / 'G40-s0/verdict.json')
         t_fails = {x['metric'] for x in v_t_fail['reasons']['numeric_failures']}
         check('P1B-1c G40 rejects tt_setup, tt_hold, ff_hold, ss_resetn_hold, tt_rise_latency, latency_delta violations',
               v_t_fail['status'] == 'FAIL' and {
@@ -3176,8 +3264,8 @@ def self_test(real_root):
                                 else 0.20 if k == 'ss_resetn_hold_ns' else 3.25 if k == 'tt_rise_latency_ns'
                                 else 0.60 if k == 'latency_delta_max_ns' else (0 if bounds[0] == 'eq' else bounds[1]))
                             for k, bounds in gates_doc['metrics']['C600'].items()}
-        finish(froot, 'C600', bad_c600_metrics, {})
-        v_c600_fail = read(rep_dir / 'C600/verdict.json')
+        finish(froot, 'C600', bad_c600_metrics, {}, series=s0)
+        v_c600_fail = read(rep_dir / 'C600-s0/verdict.json')
         c600_fails = {x['metric'] for x in v_c600_fail['reasons']['numeric_failures']}
         check('P1B-1c C600 gates.json rejects all 6 restored timing/latency metrics',
               v_c600_fail['status'] == 'FAIL' and {
@@ -3187,8 +3275,8 @@ def self_test(real_root):
 
         # 6b. Excess data_long envelope violations (15 roots > 680 um => > 60 slew) => FAIL H9 and blocks full1
         g40_over = setup_g40(narrow_macro_count=12, over_span_long=15, remove_qs=False)
-        m_over = read(rep_dir / 'model-324.json')
-        v_over = read(rep_dir / 'G40/verdict.json')
+        m_over = read(rep_dir / 'model-324-s0.json')
+        v_over = read(rep_dir / 'G40-s0/verdict.json')
         check('D5 over-budget residual_upper_slew > 60 fails H9 and blocks full1',
               g40_over['metrics']['residual_upper_slew'] > 60 and
               m_over['full1_eligible'] is False and
@@ -3198,13 +3286,13 @@ def self_test(real_root):
         first_long = next(r for r in manifest_real['nets'] if r['group'] == 'data_long')
         unbuf_anchor = next(r['net'] for r in manifest_real['nets'] if r['net'] == 'g_cpu_sram.u_cpu_ram.rdata[10]')
         setup_g40(narrow_macro_count=0, unbuffer_anchor=unbuf_anchor)
-        m_unbuf = read(rep_dir / 'model-324.json')
+        m_unbuf = read(rep_dir / 'model-324-s0.json')
         rec_unbuf = next(x for x in m_unbuf['roots'] if x['anchor'] == unbuf_anchor)
         check('P1B-2a1 unbuffered rdata[10] cannot get upper=0 despite G40 checks.rpt == 0',
               rec_unbuf['status'] == 'CONSERVATIVE_RESIDUAL' and (rec_unbuf['upper_slew'] + rec_unbuf['upper_cap']) > 0)
 
         setup_g40(narrow_macro_count=0, partial_bypass_anchor=first_long['net'])
-        m_bypass = read(rep_dir / 'model-324.json')
+        m_bypass = read(rep_dir / 'model-324-s0.json')
         rec_bypass = next(x for x in m_bypass['roots'] if x['anchor'] == first_long['net'])
         check('P1B-2a2 partial bypass on data_long branch cannot get upper=0',
               rec_bypass['status'] == 'CONSERVATIVE_RESIDUAL' and (rec_bypass['upper_slew'] + rec_bypass['upper_cap']) > 0)
@@ -3212,27 +3300,27 @@ def self_test(real_root):
         # P1B-2b: Missing QU GRT margin or missing G40 segments.json forces UNKNOWN + CANNOT-VERIFY + blocks full1
         setup_sample('QU', cap_max=0.145, write_grt_seg=False)
         g40_no_margin = setup_g40(narrow_macro_count=0)
-        v_no_margin = read(rep_dir / 'G40/verdict.json')
+        v_no_margin = read(rep_dir / 'G40-s0/verdict.json')
         check('P1B-2b1 missing QU grt-sta margin forces model_unknown==250 & CANNOT-VERIFY',
               g40_no_margin['metrics']['model_unknown'] == 250 and
               g40_no_margin['metrics']['group_error_bounds_missing'] == 250 and
               v_no_margin['status'] == 'CANNOT-VERIFY' and
               v_no_margin['gates']['H7']['status'] == 'CANNOT-VERIFY' and
-              read(rep_dir / 'model-324.json')['full1_eligible'] is False)
+              read(rep_dir / 'model-324-s0.json')['full1_eligible'] is False)
         setup_sample('QU', cap_max=0.145, write_grt_seg=True)
 
         g40_no_segs = setup_g40(narrow_macro_count=0, omit_g40_segments=True)
-        v_no_segs = read(rep_dir / 'G40/verdict.json')
+        v_no_segs = read(rep_dir / 'G40-s0/verdict.json')
         check('P1B-2b2 missing G40 segments.json forces model_unknown==305 & CANNOT-VERIFY',
               g40_no_segs['metrics']['model_unknown'] == 305 and
               g40_no_segs['metrics']['group_error_bounds_missing'] == 305 and
               v_no_segs['status'] == 'CANNOT-VERIFY' and
-              read(rep_dir / 'model-324.json')['full1_eligible'] is False)
+              read(rep_dir / 'model-324-s0.json')['full1_eligible'] is False)
 
         # P1B-2c: G40 slew + GRT->RCX margin > 0.75 ns stays conservative despite checks.rpt == 0
         setup_sample('QU', cap_max=0.145, grt_slew=0.35, rcx_slew=0.55)
         setup_g40(narrow_macro_count=0, high_slew_long_anchor=first_long['net'])
-        rec_margin = next(x for x in read(rep_dir / 'model-324.json')['roots'] if x['anchor'] == first_long['net'])
+        rec_margin = next(x for x in read(rep_dir / 'model-324-s0.json')['roots'] if x['anchor'] == first_long['net'])
         check('P1B-2c G40 slew=0.59 + GRT->RCX margin=0.20 = 0.79 > 0.75 stays conservative',
               rec_margin['status'] == 'CONSERVATIVE_RESIDUAL' and (rec_margin['upper_slew'] + rec_margin['upper_cap']) > 0)
         setup_sample('QU', cap_max=0.145, grt_slew=0.35, rcx_slew=0.45)
@@ -3244,7 +3332,7 @@ def self_test(real_root):
               _detour_span_um([1200000, 620000], [1200000, 1140000], bank5_box) > 680.0)
         clk_target = next(r['net'] for r in manifest_real['nets'] if r['net'] == 'clknet_5_17_0_clk')
         setup_g40(narrow_macro_count=0, guide_over_anchor=clk_target)
-        rec_guide = next(x for x in read(rep_dir / 'model-324.json')['roots'] if x['anchor'] == clk_target)
+        rec_guide = next(x for x in read(rep_dir / 'model-324-s0.json')['roots'] if x['anchor'] == clk_target)
         check('P1B-2d2 fresh.guide > 680 um on clknet_5_17_0_clk fails envelope despite short Manhattan',
               rec_guide['status'] == 'CONSERVATIVE_RESIDUAL' and (rec_guide['upper_slew'] + rec_guide['upper_cap']) > 0)
 
@@ -3265,7 +3353,7 @@ def self_test(real_root):
         })
         pin_fixture_inputs([rep_dir / 'model-input.json', rep_dir / 'whitelist.json'])
         g40_fake_cal = setup_g40(narrow_macro_count=0)
-        m_fake_cal = read(rep_dir / 'model-324.json')
+        m_fake_cal = read(rep_dir / 'model-324-s0.json')
         check('P1B-3a model-input pointing to whitelist.json rejected & keeps 54 slew',
               m_fake_cal['data_short_calibration_verified'] is False and
               g40_fake_cal['metrics']['residual_upper_slew'] >= 54)
@@ -3291,7 +3379,7 @@ def self_test(real_root):
         pin_fixture_inputs([rep_dir / 'model-input.json', rep_dir / 'ds-cal-18.json'])
         g40_18 = setup_g40(narrow_macro_count=0)
         check('P1B-3b 18/19 data_short calibration roots rejected & keeps 54 slew',
-              read(rep_dir / 'model-324.json')['data_short_calibration_verified'] is False and
+              read(rep_dir / 'model-324-s0.json')['data_short_calibration_verified'] is False and
               g40_18['metrics']['residual_upper_slew'] >= 54)
 
         # P1B-3c: Valid 19-root calibration clears clean data_short, EXCEPT upstream slew violation adds collateral & blocks 0
@@ -3313,7 +3401,7 @@ def self_test(real_root):
         first_ds_inst = first_logic_pin.rsplit('/', 1)[0]
         up_viol_pin = first_ds_inst + '/A'
         g40_up_bad = setup_g40(narrow_macro_count=0, extra_checks=[('slew', up_viol_pin, 0.75, 0.85, -0.10)])
-        m_up_bad = read(rep_dir / 'model-324.json')
+        m_up_bad = read(rep_dir / 'model-324-s0.json')
         rec_ds0 = next(x for x in m_up_bad['roots'] if x['anchor'] == first_ds_row['net'])
         check('P1B-3c upstream slew violation on data_short driver adds collateral_slew, increments model_new_v, and blocks 0',
               m_up_bad['data_short_calibration_verified'] is True and
@@ -3328,8 +3416,8 @@ def self_test(real_root):
 
         # 6c. Missing QS calibration => macro_output 51 roots UNKNOWN => CANNOT-VERIFY and blocks full1
         g40_miss_qs = setup_g40(narrow_macro_count=0, over_span_long=0, remove_qs=True)
-        v_miss_qs = read(rep_dir / 'G40/verdict.json')
-        m_miss_qs = read(rep_dir / 'model-324.json')
+        v_miss_qs = read(rep_dir / 'G40-s0/verdict.json')
+        m_miss_qs = read(rep_dir / 'model-324-s0.json')
         check('D5 missing QS forces model_unknown==51, CANNOT-VERIFY on H7/H9, blocks full1',
               g40_miss_qs['metrics']['model_unknown'] == 51 and
               g40_miss_qs['metrics']['residual_upper_slew'] is None and
@@ -3343,8 +3431,8 @@ def self_test(real_root):
         bad_metrics['setup_min_ns'] = None
         bad_metrics['hold_min_ns'] = None
         bad_metrics['unknown'] = None
-        fin_bad = finish(froot, 'G40', bad_metrics, g40_ok['sources'])
-        v_bad = read(rep_dir / 'G40/verdict.json')
+        fin_bad = finish(froot, 'G40', bad_metrics, g40_ok['sources'], series=s0)
+        v_bad = read(rep_dir / 'G40-s0/verdict.json')
         check('finish() exact unknown recount (2 missing => verdict.unknown==2, status==CANNOT-VERIFY)',
               v_bad['unknown'] == 2 and fin_bad['metrics']['unknown'] == 2 and
               v_bad['status'] == 'CANNOT-VERIFY' and
@@ -3429,6 +3517,57 @@ def self_test(real_root):
               (R + '/C600-r2/sink-map.json') in c600_seal and
               'SoC/openlane/soc/runs/soc-T052-C600-r2/07-openroad-repairdesignpostgrt/state_out.json' in c600_seal)
 
+        # B2 tests: second seal_phase, collect(), & finish() refuse existing runner-seal.json; deleted source refuses
+        b2_blocked = {'reseal': False, 'collect': False, 'finish': False, 'deleted_source': False}
+        seal_sha_before = sha(rep_dir / 'C600-r2/runner-seal.json')
+        for label, fn in [
+            ('reseal', lambda: seal_phase(froot, 'C600', series='r2')),
+            ('collect', lambda: collect(froot, 'C600', series='r2')),
+            ('finish', lambda: finish(froot, 'C600', {}, {}, series='r2')),
+        ]:
+            try:
+                fn()
+            except ValueError:
+                b2_blocked[label] = True
+        with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
+            write_lifecycle('BASE-r3')
+            base_r3_raw = froot / O / 'runs/soc-T052-BASE-r3'
+            write(base_r3_raw / 'observations.json', base_obs)
+            for stg, clist in [('d36', ['nom_' + p for p in PVT]), ('d39', ['nom_' + p for p in PVT]), ('d42', CORNERS)]:
+                for c in clist:
+                    _populate_sta_dir(base_r3_raw / stg / 'sta' / c, def_fix, sinks, coverage_txt=p1_cov)
+            collect(froot, 'BASE', series='r3')
+        (base_r3_raw / 'observations.json').unlink()
+        try:
+            seal_phase(froot, 'BASE', series='r3')
+        except ValueError:
+            b2_blocked['deleted_source'] = True
+        check('B2 refuses re-seal, collect/finish after seal, and deleted source in measure.sources',
+              all(b2_blocked.values()) and sha(rep_dir / 'C600-r2/runner-seal.json') == seal_sha_before)
+
+        # B1 tests: 5 standard fixtures + 3 false-PASS fixtures + repair round artifacts guard
+        b1_cases = [
+            ('std1_before0_step41_0', 0, json.dumps({'antenna__violating__nets': 0, 'antenna_diodes_count': 42}), 0, None, 0, 'PASS', 'PASS'),
+            ('std2_before0_step41_4', 4, json.dumps({'antenna__violating__nets': 0, 'antenna_diodes_count': 42}), 0, None, 4, 'FAIL', 'FAIL'),
+            ('std3_step42_3', 0, json.dumps({'antenna__violating__nets': 232, 'route__drc_errors': 3}), 0, None, 3, 'FAIL', 'FAIL'),
+            ('std4_ant2_missing_drc', 0, json.dumps({'antenna__violating__nets': 2, 'antenna_diodes_count': 42}), 2, None, None, 'CANNOT-VERIFY', 'CANNOT-VERIFY'),
+            ('std5_missing_file', 0, '__OMIT__', 0, None, None, 'CANNOT-VERIFY', 'CANNOT-VERIFY'),
+            ('b1a_drc_null', 0, json.dumps({'antenna__violating__nets': 0, 'route__drc_errors': None}), 0, None, None, 'CANNOT-VERIFY', 'CANNOT-VERIFY'),
+            ('b1b_json_corrupt', 0, '{"antenna__violating__nets": 0, "route__drc_', 0, None, None, 'CANNOT-VERIFY', 'CANNOT-VERIFY'),
+            ('b1c_before232_after0', 0,
+             '{"antenna__violating__nets": 232, "antenna_diodes_count": 327}\n{"antenna__violating__nets": 0, "antenna_diodes_count": "2499"}\n',
+             0, {'round-1.drc': '', 'antenna-after-1.rpt': ''}, None, 'CANNOT-VERIFY', 'CANNOT-VERIFY'),
+            ('b1_round_artifact_present', 0, json.dumps({'antenna__violating__nets': 0}), 0, {'round-1.drc': ''}, None, 'CANNOT-VERIFY', 'CANNOT-VERIFY'),
+        ]
+        for cname, s41, s42, s44, extra42, exp_drc, exp_status, exp_h4 in b1_cases:
+            res_b1 = setup_sample('QS', cap_max=0.145, series='r2', step41_drc=s41,
+                                  step42_raw=s42, step44_ant=s44, extra_step42_files=extra42)
+            v_b1 = read(rep_dir / 'QS-r2/verdict.json')
+            check(f'B1 {cname} => drt_drc={exp_drc}, status={exp_status}, H4={exp_h4}',
+                  res_b1['metrics']['drt_drc'] == exp_drc and
+                  v_b1['status'] == exp_status and
+                  v_b1['gates']['H4']['status'] == exp_h4)
+
         # Sample QS-r2 with 0-round SoC.RepairAntennasPostDRT (route__drc_errors omitted, falls back to DetailedRouting)
         qs_r2_res = setup_sample('QS', cap_max=0.145, series='r2', skip_post_drt_drc=True)
         with patch.dict(os.environ, {'T052_SERIES': 'r2'}):
@@ -3436,12 +3575,26 @@ def self_test(real_root):
         check('Series r2 QS passes, drt_drc falls back to DetailedRouting, & T052_SERIES env works',
               read(rep_dir / 'QS-r2/verdict.json')['status'] == 'PASS' and qs_r2_res['metrics']['drt_drc'] == 0 and env_series_ok)
 
-        frozen_blocked = False
-        try:
-            collect(real_root, 'BASE', series='')
-        except ValueError:
-            frozen_blocked = True
-        check('r1 overwrite guard blocks mutating frozen real_root BASE without --series r2', frozen_blocked)
+        # B3 tests: guard blocks real_root AND any other worktree containing r1 evidence across seal_phase, collect, finish
+        other_wt = Path(td) / 'other_wt'
+        write(other_wt / R / 'gates.json', gates_doc)
+        write(other_wt / R / 'BASE/verdict.json', {'status': 'PASS', 'unknown': 0})
+        write(other_wt / R / 'BASE/measure.json', {'phase': 'BASE', 'metrics': {}, 'sources': {}})
+        other_sha_before = sha(other_wt / R / 'BASE/measure.json')
+        b3_blocked = {'real_collect': False, 'real_seal': False, 'other_collect': False, 'other_seal': False, 'other_finish': False}
+        for key, fn in [
+            ('real_collect', lambda: collect(real_root, 'BASE', series='')),
+            ('real_seal', lambda: seal_phase(real_root, 'BASE', series='r1')),
+            ('other_collect', lambda: collect(other_wt, 'BASE', series='r1')),
+            ('other_seal', lambda: seal_phase(other_wt, 'BASE', series='r1')),
+            ('other_finish', lambda: finish(other_wt, 'BASE', {}, {}, series='r1')),
+        ]:
+            try:
+                fn()
+            except ValueError:
+                b3_blocked[key] = True
+        check('B3 r1 guard blocks collect, seal_phase, & finish on real_root and any worktree with r1 evidence',
+              all(b3_blocked.values()) and sha(other_wt / R / 'BASE/measure.json') == other_sha_before)
 
     return {'status': 'PASS', 'tests_passed': len(tests_run), 'tests': tests_run}
 
@@ -3449,6 +3602,8 @@ def self_test(real_root):
 def seal_phase(root, phase, series=None):
     """Seal completed PASS phase evidence and checkpoint views into runner-seal.json."""
     root = Path(root).resolve()
+    _guard_frozen_r1(root, phase, series)
+    _require_unsealed_phase(root, phase, series)
     rep_rel = phase_report_rel(phase, series)
     folder = root / rep_rel
     verdict = read(folder / 'verdict.json')
@@ -3459,11 +3614,12 @@ def seal_phase(root, phase, series=None):
         fpath = folder / fname
         require(fpath.is_file(), f'Missing {rep_rel}/{fname}')
         seal[str(fpath.relative_to(root))] = sha(fpath)
-    for k, v in measure.get('sources', {}).items():
-        kp = root / k
-        if kp.is_file():
-            require(sha(kp) == v, f'Sealed source hash mismatch: {k}')
-            seal[k] = v
+    sources_map = measure.get('sources')
+    require(isinstance(sources_map, dict) and bool(sources_map), f'Missing sources in {rep_rel}/measure.json')
+    for k, v in sources_map.items():
+        kp = resolve(root, k, phase, series)
+        require(sha(kp) == v, f'Sealed source hash mismatch: {k}')
+        seal[k] = v
     if phase == 'C600':
         ckpt_rel = measure.get('checkpoint36')
         sink_rel = measure.get('sink_map')

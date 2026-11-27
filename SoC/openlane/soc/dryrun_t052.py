@@ -1133,6 +1133,75 @@ def self_test():
               g40_st['odb'].endswith('/soc-T052-C600-r2/36-openroad-repairdesignpostgrt/soc_top.odb') and
               g40_st['metrics'] == {} and tamper_rejected and r1_rejected)
 
+        # B2 & B3 end-to-end seal + G40 immutability checks via measure_t052.seal_phase
+        import measure_t052
+        seal_root = tp / 'seal_root'
+        seal_soc = seal_root / 'SoC'
+        seal_c_dir = seal_soc / 'openlane/soc/runs/soc-T052-C600-r2/36-openroad-repairdesignpostgrt'
+        seal_c_views = {}
+        for fn, ext in [('odb', 'soc_top.odb'), ('def', 'soc_top.def'), ('nl', 'soc_top.nl.v'), ('pnl', 'soc_top.pnl.v'), ('sdc', 'soc_top.sdc')]:
+            vp = seal_c_dir / ext
+            vp.parent.mkdir(parents=True, exist_ok=True)
+            vp.write_text(ext + '\n')
+            seal_c_views[fn] = '/out/36-openroad-repairdesignpostgrt/' + ext
+        write(seal_c_dir / 'config.json', {'meta': {'step': 'OpenROAD.RepairDesignPostGRT'}})
+        seal_ckpt = seal_c_dir / 'state_out.json'
+        write(seal_ckpt, {**seal_c_views, 'metrics': {}})
+        obs_rel = 'SoC/openlane/soc/runs/soc-T052-C600-r2/observations.json'
+        write(seal_root / obs_rel, {'phase': 'C600', 'complete': COMPLETE_MARKER})
+        seal_rep = seal_root / 'SoC/reports/m6-l2/soc-T052/C600-r2'
+        write(seal_rep / 'started.json', {'parent_hashes': {}})
+        write(seal_rep / 'finished.json', {'exit': 0})
+        write(seal_rep / 'verdict.json', {'status': 'PASS', 'unknown': 0})
+        seal_sink = seal_rep / 'sink-map.json'
+        write(seal_sink, {'unknown': 0, 'roots': []})
+        write(seal_rep / 'measure.json', {
+            'checkpoint36': 'SoC/openlane/soc/runs/soc-T052-C600-r2/36-openroad-repairdesignpostgrt/state_out.json',
+            'sink_map': 'SoC/reports/m6-l2/soc-T052/C600-r2/sink-map.json',
+            'sources': {obs_rel: sha(seal_root / obs_rel)},
+        })
+        sealed = measure_t052.seal_phase(seal_root, 'C600', series='r2')
+        def map_seal_path(p):
+            sp = str(p)
+            if sp == '/work' or sp.startswith('/work/'):
+                return seal_soc / sp[6:] if sp != '/work' else seal_soc
+            return orig_path(p)
+        with patch.object(flow_t052, 'Path', map_seal_path), \
+             patch.object(flow_t052, 'report_dir', lambda: seal_soc / 'reports/m6-l2/soc-T052'):
+            _gp, gst_ok = flow_t052.initial_state('G40', read(plan_file)['phases']['G40'], series='r2')
+            write(seal_sink, {'unknown': 0, 'roots': ['tampered']})
+            reseal_err = False
+            try:
+                measure_t052.seal_phase(seal_root, 'C600', series='r2')
+            except ValueError:
+                reseal_err = True
+            collect_err = False
+            try:
+                measure_t052.collect(seal_root, 'C600', series='r2')
+            except ValueError:
+                collect_err = True
+            g40_still_rejects = False
+            try:
+                flow_t052.initial_state('G40', read(plan_file)['phases']['G40'], series='r2')
+            except ValueError:
+                g40_still_rejects = True
+        r1_other_wt = tp / 'other_wt'
+        write(r1_other_wt / 'SoC/reports/m6-l2/soc-T052/B0/verdict.json', {'status': 'PASS'})
+        write(r1_other_wt / 'SoC/reports/m6-l2/soc-T052/BASE/verdict.json', {'status': 'PASS', 'unknown': 0})
+        r1_seal_err = False
+        try:
+            measure_t052.seal_phase(r1_other_wt, 'BASE', series='r1')
+        except ValueError:
+            r1_seal_err = True
+        r1_collect_err = False
+        try:
+            measure_t052.collect(r1_other_wt, 'BASE', series='r1')
+        except ValueError:
+            r1_collect_err = True
+        check('B2/B3 seal_phase & G40 reject re-seal, collect-after-seal, tampered sink-map, & other_wt r1',
+              obs_rel in sealed and gst_ok['metrics'] == {} and
+              reseal_err and collect_err and g40_still_rejects and r1_seal_err and r1_collect_err)
+
         # finalize_observations on C600 (buffers=[], 2 audits)
         fin_out = out_mock / 'fin_c600'
         init_src = work_mock / 'openlane/soc/runs/soc-25mhz-T042-d/29-openroad-detailedplacement/soc_top.odb'

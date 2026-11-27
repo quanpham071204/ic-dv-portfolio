@@ -57,6 +57,31 @@ cleanup_ro_mountpoints() {
   fi
 }
 
+guard_series_not_frozen_r1() {
+  local repo_root="$1"
+  local raw_series="$2"
+  local rep_root="$repo_root/SoC/reports/m6-l2/soc-T052"
+  python3 - "$rep_root" "$raw_series" <<'PY'
+from pathlib import Path
+import sys
+
+rep = Path(sys.argv[1])
+raw = sys.argv[2].strip().lower()
+if raw in ('', 'r1', 'none'):
+    has_r1 = (
+        (rep / 'hashes.json').exists() or
+        any((rep / name).exists() for name in ('B0', 'dry', 'BASE', 'C600'))
+    )
+    if has_r1:
+        sys.stderr.write(
+            'Refusing unsuffixed/r1 series while frozen r1 evidence exists under '
+            f'{rep}; pass --series r2\n'
+        )
+        raise SystemExit(64)
+PY
+}
+
+
 print_command_argv() {
   local phase="$1"
   local series="${2:-${T052_SERIES:-r2}}"
@@ -131,6 +156,22 @@ PY
   cleanup_ro_mountpoints
   test -f "$tmp/SoC/openlane/soc/runs/soc-25mhz-T042-d/marker.txt"
   rm -rf "$tmp"
+  mkdir -p "$tmp/SoC/reports/m6-l2/soc-T052/BASE"
+  if guard_series_not_frozen_r1 "$tmp" r1 2>/dev/null; then
+    echo "Expected guard_series_not_frozen_r1 to block r1 when BASE exists" >&2
+    return 1
+  fi
+  if guard_series_not_frozen_r1 "$tmp" "" 2>/dev/null; then
+    echo "Expected guard_series_not_frozen_r1 to block empty series when BASE exists" >&2
+    return 1
+  fi
+  guard_series_not_frozen_r1 "$tmp" r2
+  rm -rf "$tmp"
+  mkdir -p "$tmp/SoC/reports/m6-l2/soc-T052"
+  guard_series_not_frozen_r1 "$tmp" r1
+  rm -rf "$tmp"
+  grep -Fq -- '--name "$probe_name"' "$SCRIPT_DIR/run_t052_tag.sh"
+  grep -Fq -- '--label "t052.screen=startup-probe"' "$SCRIPT_DIR/run_t052_tag.sh"
   trap - RETURN
   echo '{"status":"PASS","self_test":"run_t052_tag.sh"}'
 }
@@ -138,7 +179,8 @@ PY
 run_startup_probe() {
   local scratch_dir="$1"
   local series="$2"
-  local rhome t042d_dir pdk_dir lockfile pre_hashes post_hashes
+  local rhome t042d_dir pdk_dir lockfile pre_hashes post_hashes safe_series probe_name
+  guard_series_not_frozen_r1 "$DEFAULT_REPO_ROOT" "$series"
   [[ "$scratch_dir" == /* ]] || { echo "Scratch dir must be absolute: $scratch_dir" >&2; exit 64; }
   python3 - "$scratch_dir" "$DEFAULT_REPO_ROOT" <<'PY'
 from pathlib import Path
@@ -188,7 +230,11 @@ for a in argv:
 PY
 )
 
+  safe_series="$(printf '%s' "${series:-r2}" | tr -cs 'A-Za-z0-9_.-' '-')"
+  probe_name="t052-startup-probe-${safe_series}-$$"
   docker run --rm --network=none --pull=never --memory=8g --read-only \
+    --name "$probe_name" \
+    --label "t052.screen=startup-probe" \
     --user "$(id -u):$(id -g)" \
     -e HOME=/out -e TMPDIR=/out -e PYTHONDONTWRITEBYTECODE=1 \
     -v "$DEFAULT_REPO_ROOT/SoC:/work:ro" \
@@ -250,6 +296,7 @@ case "$mode" in
           ;;
         dry|dry-startup|BASE|C600|QS|QU|QC|G40)
           [ $# -eq 1 ] || usage
+          guard_series_not_frozen_r1 "$DEFAULT_REPO_ROOT" "$series"
           print_command_argv "$1" "$series"
           exit 0
           ;;
