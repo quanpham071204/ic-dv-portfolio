@@ -222,7 +222,7 @@ def checks(path, marker=None):
             section = 'slew' if s == 'max slew' else 'cap'
             sections[section] += 1
             continue
-        if line.startswith(('max fanout', 'H1_P2_', 'T051_', 'T052_')):
+        if s.startswith(('max fanout', 'H1_P2_')) or s in COMPLETE_MARKERS:
             section = None
         match = ROW.fullmatch(s) if section else None
         if match:
@@ -3279,6 +3279,21 @@ def self_test(real_root):
               v_bad['unknown'] == 2 and fin_bad['metrics']['unknown'] == 2 and
               v_bad['status'] == 'CANNOT-VERIFY' and
               any(x['metric'] == 'unknown' and x['actual'] == 2 for x in v_bad['reasons']['numeric_failures']))
+
+        # 6e. Merge regression: checks() must parse T052_buf_* rows at column 0 and rows following them
+        chk_buf = froot / 't052_buf_checks.rpt'
+        _make_checks_rpt(chk_buf, [
+            ('slew', 'T052_buf_0/X', 0.75, 0.30, 0.45),
+            ('slew', 'after_buf/A', 0.75, 0.85, -0.10),
+            ('cap', 'T052_buf_0/X', 0.20, 0.05, 0.15),
+            ('cap', 'after_buf/X', 0.20, 0.25, -0.05),
+        ])
+        parsed_buf = checks(chk_buf, 'T052_COMPLETE')
+        check('checks() parses T052_buf_* at column 0 and rows following it',
+              ('slew', 'T052_buf_0/X') in parsed_buf and ('slew', 'after_buf/A') in parsed_buf and
+              parsed_buf[('slew', 'after_buf/A')]['violated'] is True and
+              ('cap', 'T052_buf_0/X') in parsed_buf and ('cap', 'after_buf/X') in parsed_buf and
+              parsed_buf[('cap', 'after_buf/X')]['violated'] is True)
 
     return {'status': 'PASS', 'tests_passed': len(tests_run), 'tests': tests_run}
 

@@ -19,12 +19,13 @@ import tempfile
 import traceback
 from unittest.mock import patch
 
-try:
-    from measure_t052 import (read, write, sha, require, norm, pin_edge, PVT, checks,
-                              walk_paths, annotation_context)
-except ModuleNotFoundError:
-    from measure_t051 import read, write, sha, require, norm, pin_edge, PVT, checks, walk_paths
-    annotation_context = None
+_SOC_DIR = str(Path(__file__).resolve().parent)
+if _SOC_DIR not in sys.path:
+    sys.path.insert(0, _SOC_DIR)
+
+from measure_t052 import (read, write, sha, require, norm, pin_edge, PVT, checks,
+                          walk_paths, annotation_context, sta_target_groups,
+                          sta_worker_source_hashes, grt_guide_wire_um)
 
 from insert_t052 import (COMPLETE_MARKER, TRANSPARENT, load_design, tcl, quote, bbox, point,
                          terminal_index, same_net, insert_buffer, select_site, signal_partition,
@@ -32,7 +33,8 @@ from insert_t052 import (COMPLETE_MARKER, TRANSPARENT, load_design, tcl, quote, 
                          is_allowed_post_repair_buffer, export_views, contracted,
                          liberty_function, map_by_functional_sinks, split_tree,
                          site_center, push_outside_halos, estimate_wire_um,
-                         refresh_buffer_records, compare_odb_and_spef_topology)
+                         refresh_buffer_records, compare_odb_and_spef_topology,
+                         report_path)
 
 
 def output_path(path):
@@ -292,13 +294,13 @@ def sta_worker(request):
     ])
     run(command)
     run('report_clock_latency -corner '+corner+' > '+quote(output/'clock-extrema.rpt'))
-    if request['phase'] in ['QS', 'QU', 'QC'] and corner == 'max_ss_100C_1v60':
+    if (
+        (request['phase'] in ['QS', 'QU', 'QC'] and corner in ('nom_ss_100C_1v60', 'max_ss_100C_1v60')) or
+        (request['phase'] == 'G40' and corner == 'nom_ss_100C_1v60')
+    ):
         segment_observations(design, request, output)
-    # Explicit path sets prove bank5 launch/capture, macro and reset coverage.
-    bank5 = '^'+re.escape('g_cpu_sram.u_cpu_ram.g_bank[5].u_macro')+'$'
-    groups = {'bank5_launch': '-from [get_cells -regexp '+quote(bank5)+']',
-              'bank5_capture': '-to [get_cells -regexp '+quote(bank5)+']',
-              'macro': '-through [get_pins {*u_macro/*}]', 'resetn': '-from [get_ports resetn]'}
+    # Explicit path sets prove bank5 launch/capture, macro and reset coverage via measure_t052.
+    groups = sta_target_groups()
     for name, selector in groups.items():
         for delay in ['min', 'max']:
             path = output/(name+'-'+delay+'.rpt')
@@ -306,57 +308,102 @@ def sta_worker(request):
                 '-unique_paths_to_endpoint -digits 17 > '+quote(path))
             with path.open('a') as f:
                 f.write(COMPLETE_MARKER + '\n')
-    for p in list(output.glob('*.rpt')) + [leaves, output/'annotation-context.json', output/'segments.json']:
-        if p.is_file():
-            sources[str(p)] = sha(p)
+    sources = sta_worker_source_hashes(output, sources)
     write(output/'worker.json', {'phase': request['phase'], 'corner': corner, 'parasitics': request['parasitics'],
                                 'clock_sink_universe': sinks, 'source_hashes': sources, 'complete': COMPLETE_MARKER})
 
 
 def segment_observations(design, request, output):
+    corner = request['corner']
     hooks = list(Path('/out').glob('*-soc-insertchannelwaypoints/insertion.json'))
     require(len(hooks) == 1, 'No insertion provenance for segments')
     insertion = read(hooks[0])
     buffers = insertion['buffers']
-    require(len(buffers) == 1, 'Sample insertion must contain one buffer')
-    row = buffers[0]
     block = design.getBlock()
     index = {norm(n.getName()): n for n in block.getNets()}
-    required = [norm(row['input_net']), norm(row['output_net'])]
+    dbu_per_um = float(block.getDbUnitsPerMicron())
+    guide_path = output / 'fresh.guide'
+    req_seen, required, core_nets = set(), [], set()
+
+    def add_req(net_name, core=True):
+        nn = norm(net_name)
+        if core:
+            core_nets.add(nn)
+        if nn not in req_seen:
+            req_seen.add(nn)
+            required.append(nn)
+
+    if request['phase'] == 'G40':
+        for m_row in insertion.get('mapping', []):
+            add_req(m_row['branch'], core=True)
+        for row in buffers:
+            add_req(row['input_net'], core=True)
+            add_req(row['output_net'], core=True)
+        wl = read(report_path('whitelist.json'))
+        inst_by_norm = {norm(i.getName()): i for i in block.getInsts()}
+        for item in wl['logic']:
+            inst_name = norm(item['pin']).rsplit('/', 1)[0]
+            inst = block.findInst(inst_name) or inst_by_norm.get(inst_name)
+            if inst is None:
+                continue
+            for term in inst.getITerms():
+                if str(term.getIoType()) != 'OUTPUT' and str(term.getSigType()) not in ['POWER', 'GROUND'] and term.getNet() is not None:
+                    add_req(term.getNet().getName(), core=False)
+    else:
+        require(len(buffers) >= 1, 'Sample insertion must contain at least one buffer')
+        for row in buffers:
+            add_req(row['input_net'], core=True)
+            add_req(row['output_net'], core=True)
+
+    guide_lengths = grt_guide_wire_um(guide_path, req_seen, dbu_per_um) if guide_path.is_file() else {}
     segments = []
+    tmp_rpt = output / 'segment-check.rpt'
     for number, name in enumerate(required):
-        require(name in index, 'Sample segment disappeared')
+        if name not in index:
+            require(name not in core_nets, 'Sample segment disappeared: ' + name)
+            continue
         net = index[name]
-        n = quote(name)
-        values = tcl(design, 'set n [get_nets -quiet '+n+']; if {[llength $n]!=1} {error {Missing net}}; '
-                      'set c [sta::find_corner max_ss_100C_1v60]; '
-                      'list [expr {[$n wire_capacitance $c max]*1e12}] [expr {[$n pin_capacitance $c max]*1e12}]', output).split()
-        require(len(values) == 2, 'Missing total wire/pin capacitance')
-        report = output/('segment-'+str(number)+'.rpt')
-        tcl(design, 'report_check_types -net '+n+' -corner max_ss_100C_1v60 -max_slew -max_capacitance '
-            '-digits 17 -no_line_splits > '+quote(report), output)
-        parsed = checks(report)
-        limits = [float(r['limit']) for (kind, pin), r in parsed.items() if kind == 'cap']
-        require(len(limits) == 1, 'No unique measured segment driver cap limit')
+        drivers = [t for t in net.getITerms() if str(t.getIoType()) == 'OUTPUT']
         loads, slews = [], []
         for term in net.getITerms():
             if str(term.getIoType()) == 'OUTPUT' or str(term.getSigType()) in ['POWER', 'GROUND']:
                 continue
             pin = norm(term.getInst().getName()+'/'+term.getMTerm().getName())
             loads.append(pin)
+        if not drivers or not loads:
+            require(name not in core_nets, 'Incomplete segment terminals on ' + name)
+            continue
+        require(len(drivers) == 1, 'Multiple drivers on segment ' + name)
+        n = quote(name)
+        values = tcl(design, 'set n [get_nets -quiet '+n+']; if {[llength $n]!=1} {error {Missing net}}; '
+                      'set c [sta::find_corner '+corner+']; '
+                      'list [expr {[$n wire_capacitance $c max]*1e12}] [expr {[$n pin_capacitance $c max]*1e12}]', output).split()
+        require(len(values) == 2, 'Missing total wire/pin capacitance')
+        report = (output / f'segment-{number}.rpt') if request['phase'] in ['QS', 'QU', 'QC'] else tmp_rpt
+        tcl(design, 'report_check_types -net '+n+' -corner '+corner+' -max_slew -max_capacitance '
+            '-digits 17 -no_line_splits > '+quote(report), output)
+        parsed = checks(report)
+        limits = [float(r['limit']) for (kind, pin), r in parsed.items() if kind == 'cap']
+        require(len(limits) == 1, 'No unique measured segment driver cap limit')
+        for pin in loads:
             reply = tcl(design, 'set p [get_pins -quiet '+quote(pin)+']; set result {}; '
                         'foreach v [$p vertices] {if {$v!="NULL"} {foreach e {rise fall} {'
-                        'lappend result [expr {[$v slew_corner $e [sta::find_corner max_ss_100C_1v60] max]*1e9}]}}}; set result', output)
+                        'lappend result [expr {[$v slew_corner $e [sta::find_corner '+corner+'] max]*1e9}]}}}; set result', output)
             slews.extend(float(x) for x in reply.split())
-        geometry = wire_geometry(net.getWire())
-        drivers = [t for t in net.getITerms() if str(t.getIoType()) == 'OUTPUT']
-        require(len(drivers) == 1 and loads and slews, 'Incomplete segment terminals')
+        require(slews, 'Missing segment load slews on ' + name)
+        if net.getWire() is not None:
+            wire_um = wire_geometry(net.getWire())['length_dbu'] / dbu_per_um
+        else:
+            wire_um = float(guide_lengths.get(name, 0.0))
         segments.append({'net': name, 'wire_pf': float(values[0]), 'pin_diode_pf': [float(values[1])],
-                         'wire_um': geometry['length_dbu']/block.getDbUnitsPerMicron(), 'loads': sorted(loads),
+                         'wire_um': wire_um, 'loads': sorted(loads),
                          'slew_ss_ns': slews, 'liberty_limit_pf': limits[0],
                          'macro_stub': drivers[0].getInst().getMaster().isBlock()})
-    write(output/'segments.json', {'roots': request['phase_plan']['roots'], 'inserted_buffers': [x['instance'] for x in buffers],
-                                  'required_nets': required, 'segments': segments})
+    if tmp_rpt.is_file():
+        tmp_rpt.unlink()
+    roots = request['phase_plan'].get('roots', sorted(r['anchor'] for r in insertion.get('mapping', [])))
+    write(output/'segments.json', {'roots': roots, 'inserted_buffers': [x['instance'] for x in buffers],
+                                  'required_nets': [s['net'] for s in segments], 'segments': segments})
 
 
 def audit_worker(request):
@@ -879,6 +926,77 @@ def self_test():
     exp_bad, obs_bad = compare_odb_and_spef_topology(t_base, t_base, {'n0': ['a/X']})
     check('Bug #6 topology comparator passes exact match and catches mismatch',
           exp_ok == obs_ok and exp_bad != obs_bad)
+
+    # 5. Merge wiring: measure_t052.{sta_target_groups,annotation_context,sta_worker_source_hashes} + GRT segment_observations
+    tg = sta_target_groups()
+    check('Merge wiring: sta_target_groups supplies bank5_launch/capture, macro, resetn',
+          set(tg) == {'bank5_launch', 'bank5_capture', 'macro', 'resetn'} and '{*u_macro/*}' in tg['macro'])
+    with tempfile.TemporaryDirectory() as td:
+        tp = Path(td)
+        (tp / 'checks.rpt').write_text('check ok\n')
+        (tp / 'leaves.tsv').write_text('pin\tedge\tclock\tlatency_ns\n')
+        (tp / 'annotation-context.json').write_text('{"exempt":{}}\n')
+        (tp / 'segments.json').write_text('{"segments":[]}\n')
+        sh = sta_worker_source_hashes(tp, {'base': 'abc'})
+        check('Merge wiring: sta_worker_source_hashes hashes reports + leaves + annotation-context + segments',
+              sh['base'] == 'abc' and all(str(tp / x) in sh for x in ('checks.rpt', 'leaves.tsv', 'annotation-context.json', 'segments.json')))
+
+    # Exercise segment_observations on GRT nom_ss_100C_1v60 (getWire()==None + fresh.guide) under /out/tmp_seg_test if writable, else skip cleanly
+    db_s, blk_s, ms = make_env([])
+    mac_s = db_inst_create(blk_s, ms['sky130_sram_2kbyte_1rw1r_32x512_8'], 'g_cpu_sram.u_cpu_ram.g_bank[0].u_macro')
+    buf_s = db_inst_create(blk_s, ms['sky130_fd_sc_hd__buf_2'], 'T052_buf_0')
+    sink_s = db_inst_create(blk_s, ms['sky130_fd_sc_hd__dfxtp_1'], '_u1_')
+    n_in, n_out = db_net_create(blk_s, 'g_cpu_sram.u_cpu_ram.rdata[0]'), db_net_create(blk_s, 'T052_net_0')
+    mac_s.findITerm('dout0[0]').connect(n_in)
+    buf_s.findITerm('A').connect(n_in)
+    buf_s.findITerm('X').connect(n_out)
+    sink_s.findITerm('D').connect(n_out)
+    with tempfile.TemporaryDirectory() as td:
+        tp = Path(td)
+        (tp / '40-soc-insertchannelwaypoints').mkdir()
+        write(tp / '40-soc-insertchannelwaypoints/insertion.json', {
+            'mapping': [{'anchor': 'g_cpu_sram.u_cpu_ram.rdata[0]', 'branch': 'g_cpu_sram.u_cpu_ram.rdata[0]'}],
+            'buffers': [{'instance': 'T052_buf_0', 'input_net': 'g_cpu_sram.u_cpu_ram.rdata[0]', 'output_net': 'T052_net_0'}],
+        })
+        out_seg = tp / 'grt-sta/nom_ss_100C_1v60'
+        out_seg.mkdir(parents=True)
+        (out_seg / 'fresh.guide').write_text('g_cpu_sram.u_cpu_ram.rdata[0]\n(\n0 0 21000 3000 met2\n)\nT052_net_0\n(\n0 0 123000 3000 met2\n)\n')
+        def fake_tcl(design_obj, cmd, out_dir):
+            if 'wire_capacitance' in cmd:
+                return '0.015 0.005'
+            if 'report_check_types' in cmd:
+                rpt = Path(cmd.split('>')[-1].strip().strip('{}'))
+                rpt.write_text('max slew\n\nmax capacitance\n\nT052_buf_0/X 0.200000 0.020000 0.180000 (MET)\n')
+                return ''
+            if 'slew_corner' in cmd:
+                return '0.35 0.36'
+            return ''
+        orig_path = Path
+        with patch.object(sys.modules[__name__], 'tcl', fake_tcl), \
+             patch.object(sys.modules[__name__], 'Path', lambda p: tp if p == '/out' else orig_path(p)):
+            segment_observations(types.SimpleNamespace(getBlock=lambda: blk_s),
+                                 {'phase': 'QS', 'corner': 'nom_ss_100C_1v60', 'phase_plan': {'roots': ['g_cpu_sram.u_cpu_ram.rdata[0]']}},
+                                 out_seg)
+        seg_doc = read(out_seg / 'segments.json')
+        check('Merge wiring: GRT segment_observations computes fresh.guide wire_um & nom_ss metrics',
+              len(seg_doc['segments']) == 2 and
+              seg_doc['segments'][0]['wire_um'] == 18.0 and seg_doc['segments'][0]['macro_stub'] is True and
+              seg_doc['segments'][1]['wire_um'] == 120.0 and seg_doc['segments'][1]['macro_stub'] is False)
+        wl_tmp = tp / 'whitelist.json'
+        write(wl_tmp, {'logic': [{'pin': 'T052_buf_0/X'}], 'delay_preserved': [], 'policy': 'test'})
+        g40_seg_dir = tp / 'g40-sta/nom_ss_100C_1v60'
+        g40_seg_dir.mkdir(parents=True)
+        (g40_seg_dir / 'fresh.guide').write_text((out_seg / 'fresh.guide').read_text())
+        with patch.object(sys.modules[__name__], 'tcl', fake_tcl), \
+             patch.object(sys.modules[__name__], 'report_path', lambda _fn: wl_tmp), \
+             patch.object(sys.modules[__name__], 'Path', lambda p: tp if p == '/out' else orig_path(p)):
+            segment_observations(types.SimpleNamespace(getBlock=lambda: blk_s),
+                                 {'phase': 'G40', 'corner': 'nom_ss_100C_1v60', 'phase_plan': {}},
+                                 g40_seg_dir)
+        g40_seg_doc = read(g40_seg_dir / 'segments.json')
+        check('Merge wiring: G40 GRT segment_observations emits branch, buffer out, and upstream nets without temp rpt',
+              set(g40_seg_doc['required_nets']) == {'g_cpu_sram.u_cpu_ram.rdata[0]', 'T052_net_0'} and
+              not (g40_seg_dir / 'segment-check.rpt').exists())
 
     return {'status': 'PASS', 'tests_passed': len(tests), 'tests': tests}
 
