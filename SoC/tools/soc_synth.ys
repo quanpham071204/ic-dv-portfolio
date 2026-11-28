@@ -1,0 +1,25 @@
+# Synthesis smoke test of the whole SoC with Yosys (generic gates).
+# Purpose: show that every block in rtl/soc, the NNA and PicoRV32 synthesise
+# together, and give a first cell count. The two RAMs are kept as memory
+# cells (memory -nomap): on silicon they are SRAM macros, on an FPGA block
+# RAM, never flip-flops. Not a timing or area sign-off.
+read_verilog -sv rtl/soc/soc_top.sv rtl/soc/soc_ram.sv rtl/soc/soc_tensor_mux.sv rtl/soc/soc_apb_bridge.sv rtl/soc/soc_uart_tx.sv rtl/nna.sv rtl/nna_regs.sv rtl/nna_engine.sv rtl/third_party/picorv32.v
+hierarchy -check -top soc_top
+proc
+flatten
+opt -fast
+fsm
+opt
+wreduce
+alumacc
+share
+opt
+memory -nomap
+opt -full
+techmap
+opt -fast
+# Use the default ABC script; newer Yosys versions removed -fast.
+abc
+opt_clean
+check -assert
+stat

@@ -1,0 +1,15 @@
+{
+  "incident_source": "/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T047/b0/concurrency-pid12505.json",
+  "incident_source_sha256": "3a02ca30836587f62e895f04b055830774b231207d81bf230e6112c188bf7dbc",
+  "reported_incident": "Two independent runner invocations with identical task and shared output paths. dryrun_t047.py changed concurrently; local JSON reader expected steps but found numbered_steps, raising KeyError. No screening tags launched by PID12505.",
+  "reported_runner_action": "SIGSTOP to prevent duplicate automatic continuation; Codex and other runner not terminated",
+  "current_process_snapshot": "  PID  PPID STAT COMMAND\n12316   347 S    bash\n12371 12370 Sl   codex\n12455   347 T    bash\n",
+  "source_files_kept_unmodified_unstaged": [
+    "SoC/reports/m6-l2/soc-T047/b0/concurrency-pid12505.json",
+    "SoC/reports/m6-l2/soc-T047/b0/host-preflight.json",
+    "SoC/reports/m6-l2/soc-T047/b0/image-discovery.json",
+    "SoC/reports/m6-l2/soc-T047/b0/image-discovery.stderr.txt"
+  ],
+  "container_command_of_other_session": null,
+  "note": "Duplicate runner incident reported by the other session; current process snapshot confirms PID12455 is stopped. No action taken on other processes."
+}

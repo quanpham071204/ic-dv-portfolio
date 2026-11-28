@@ -1,0 +1,778 @@
+[Sun Nov 15 12:37:42 2026] Linux version 6.6.87.2-microsoft-standard-WSL2 (root@439a258ad544) (gcc (GCC) 11.2.0, GNU ld (GNU Binutils) 2.37) #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025
+[Sun Nov 15 12:37:42 2026] Command line: initrd=\initrd.img WSL_ROOT_INIT=1 panic=-1 nr_cpus=8 hv_utils.timesync_implicit=1 console=hvc0 debug pty.legacy_count=0 WSL_ENABLE_CRASH_DUMP=1
+[Sun Nov 15 12:37:42 2026] KERNEL supported cpus:
+[Sun Nov 15 12:37:42 2026]   Intel GenuineIntel
+[Sun Nov 15 12:37:42 2026]   AMD AuthenticAMD
+[Sun Nov 15 12:37:42 2026] BIOS-provided physical RAM map:
+[Sun Nov 15 12:37:42 2026] BIOS-e820: [mem 0x0000000000000000-0x000000000009ffff] usable
+[Sun Nov 15 12:37:42 2026] BIOS-e820: [mem 0x00000000000e0000-0x00000000000e0fff] reserved
+[Sun Nov 15 12:37:42 2026] BIOS-e820: [mem 0x0000000000100000-0x00000000001fffff] ACPI data
+[Sun Nov 15 12:37:42 2026] BIOS-e820: [mem 0x0000000000200000-0x00000000f7ffffff] usable
+[Sun Nov 15 12:37:42 2026] BIOS-e820: [mem 0x0000000100000000-0x0000000687ffffff] usable
+[Sun Nov 15 12:37:42 2026] NX (Execute Disable) protection: active
+[Sun Nov 15 12:37:42 2026] APIC: Static calls initialized
+[Sun Nov 15 12:37:42 2026] DMI not present or invalid.
+[Sun Nov 15 12:37:42 2026] Hypervisor detected: Microsoft Hyper-V
+[Sun Nov 15 12:37:42 2026] Hyper-V: privilege flags low 0xae7f, high 0x3b8030, hints 0x9a4e24, misc 0xe4bed7b6
+[Sun Nov 15 12:37:42 2026] Hyper-V: Nested features: 0x3e0101
+[Sun Nov 15 12:37:42 2026] Hyper-V: LAPIC Timer Frequency: 0xc3500
+[Sun Nov 15 12:37:42 2026] Hyper-V: Using hypercall for remote TLB flush
+[Sun Nov 15 12:37:42 2026] clocksource: hyperv_clocksource_tsc_page: mask: 0xffffffffffffffff max_cycles: 0x24e6a1710, max_idle_ns: 440795202120 ns
+[Sun Nov 15 12:37:42 2026] clocksource: hyperv_clocksource_msr: mask: 0xffffffffffffffff max_cycles: 0x24e6a1710, max_idle_ns: 440795202120 ns
+[Sun Nov 15 12:37:42 2026] tsc: Detected 3302.403 MHz processor
+[Sun Nov 15 12:37:42 2026] e820: update [mem 0x00000000-0x00000fff] usable ==> reserved
+[Sun Nov 15 12:37:42 2026] e820: remove [mem 0x000a0000-0x000fffff] usable
+[Sun Nov 15 12:37:42 2026] last_pfn = 0x688000 max_arch_pfn = 0x400000000
+[Sun Nov 15 12:37:42 2026] MTRR map: 5 entries (4 fixed + 1 variable; max 20), built from 8 variable MTRRs
+[Sun Nov 15 12:37:42 2026] x86/PAT: Configuration [0-7]: WB  WC  UC- UC  WB  WP  UC- WT  
+[Sun Nov 15 12:37:42 2026] last_pfn = 0xf8000 max_arch_pfn = 0x400000000
+[Sun Nov 15 12:37:42 2026] Using GB pages for direct mapping
+[Sun Nov 15 12:37:42 2026] RAMDISK: [mem 0x04be4000-0x04e7ffff]
+[Sun Nov 15 12:37:42 2026] ACPI: Early table checksum verification disabled
+[Sun Nov 15 12:37:42 2026] ACPI: RSDP 0x00000000000E0000 000024 (v02 VRTUAL)
+[Sun Nov 15 12:37:42 2026] ACPI: XSDT 0x0000000000100000 000044 (v01 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[Sun Nov 15 12:37:42 2026] ACPI: FACP 0x0000000000101000 000114 (v06 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[Sun Nov 15 12:37:42 2026] ACPI: DSDT 0x00000000001011B8 01E11C (v02 MSFTVM DSDT01   00000001 INTL 20230628)
+[Sun Nov 15 12:37:42 2026] ACPI: FACS 0x0000000000101114 000040
+[Sun Nov 15 12:37:42 2026] ACPI: OEM0 0x0000000000101154 000064 (v01 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT 0x000000000011F2D4 000330 (v02 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[Sun Nov 15 12:37:42 2026] ACPI: APIC 0x000000000011F604 000088 (v04 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[Sun Nov 15 12:37:42 2026] ACPI: Reserving FACP table memory at [mem 0x101000-0x101113]
+[Sun Nov 15 12:37:42 2026] ACPI: Reserving DSDT table memory at [mem 0x1011b8-0x11f2d3]
+[Sun Nov 15 12:37:42 2026] ACPI: Reserving FACS table memory at [mem 0x101114-0x101153]
+[Sun Nov 15 12:37:42 2026] ACPI: Reserving OEM0 table memory at [mem 0x101154-0x1011b7]
+[Sun Nov 15 12:37:42 2026] ACPI: Reserving SRAT table memory at [mem 0x11f2d4-0x11f603]
+[Sun Nov 15 12:37:42 2026] ACPI: Reserving APIC table memory at [mem 0x11f604-0x11f68b]
+[Sun Nov 15 12:37:42 2026] SRAT: PXM 0 -> APIC 0x00 -> Node 0
+[Sun Nov 15 12:37:42 2026] SRAT: PXM 0 -> APIC 0x01 -> Node 0
+[Sun Nov 15 12:37:42 2026] SRAT: PXM 0 -> APIC 0x02 -> Node 0
+[Sun Nov 15 12:37:42 2026] SRAT: PXM 0 -> APIC 0x03 -> Node 0
+[Sun Nov 15 12:37:42 2026] SRAT: PXM 0 -> APIC 0x04 -> Node 0
+[Sun Nov 15 12:37:42 2026] SRAT: PXM 0 -> APIC 0x05 -> Node 0
+[Sun Nov 15 12:37:42 2026] SRAT: PXM 0 -> APIC 0x06 -> Node 0
+[Sun Nov 15 12:37:42 2026] SRAT: PXM 0 -> APIC 0x07 -> Node 0
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x00000000-0xf7ffffff] hotplug
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x100000000-0x687ffffff] hotplug
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x688000000-0x9ffdfffff] hotplug
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x1000000000-0xffffffffff] hotplug
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x10000000000-0x1ffffffffff] hotplug
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x20000000000-0x3ffffffffff] hotplug
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x40000000000-0x7ffffffffff] hotplug
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x80000000000-0xfffffffffff] hotplug
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x100000000000-0x1fffffffffff] hotplug
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x200000000000-0x3fffffffffff] hotplug
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x400000000000-0x7fffffffffff] hotplug
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x800000000000-0xffffffffffff] hotplug
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x1000000000000-0x1ffffffffffff] hotplug
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x2000000000000-0x3ffffffffffff] hotplug
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x4000000000000-0x7ffffffffffff] hotplug
+[Sun Nov 15 12:37:42 2026] ACPI: SRAT: Node 0 PXM 0 [mem 0x8000000000000-0xfffffffffffff] hotplug
+[Sun Nov 15 12:37:42 2026] NUMA: Node 0 [mem 0x00000000-0xf7ffffff] + [mem 0x100000000-0x687ffffff] -> [mem 0x00000000-0x687ffffff]
+[Sun Nov 15 12:37:42 2026] NODE_DATA(0) allocated [mem 0x687fde000-0x687ffffff]
+[Sun Nov 15 12:37:42 2026] Zone ranges:
+[Sun Nov 15 12:37:42 2026]   DMA32    [mem 0x0000000000001000-0x00000000ffffffff]
+[Sun Nov 15 12:37:42 2026]   Normal   [mem 0x0000000100000000-0x0000000687ffffff]
+[Sun Nov 15 12:37:42 2026]   Device   empty
+[Sun Nov 15 12:37:42 2026] Movable zone start for each node
+[Sun Nov 15 12:37:42 2026] Early memory node ranges
+[Sun Nov 15 12:37:42 2026]   node   0: [mem 0x0000000000001000-0x000000000009ffff]
+[Sun Nov 15 12:37:42 2026]   node   0: [mem 0x0000000000200000-0x00000000f7ffffff]
+[Sun Nov 15 12:37:42 2026]   node   0: [mem 0x0000000100000000-0x0000000687ffffff]
+[Sun Nov 15 12:37:42 2026] Initmem setup node 0 [mem 0x0000000000001000-0x0000000687ffffff]
+[Sun Nov 15 12:37:42 2026] On node 0, zone DMA32: 1 pages in unavailable ranges
+[Sun Nov 15 12:37:42 2026] On node 0, zone DMA32: 352 pages in unavailable ranges
+[Sun Nov 15 12:37:42 2026] ACPI: PM-Timer IO Port: 0x408
+[Sun Nov 15 12:37:42 2026] ACPI: LAPIC_NMI (acpi_id[0x01] dfl dfl lint[0x1])
+[Sun Nov 15 12:37:42 2026] IOAPIC[0]: apic_id 8, version 17, address 0xfec00000, GSI 0-23
+[Sun Nov 15 12:37:42 2026] ACPI: INT_SRC_OVR (bus 0 bus_irq 9 global_irq 9 high level)
+[Sun Nov 15 12:37:42 2026] ACPI: Using ACPI (MADT) for SMP configuration information
+[Sun Nov 15 12:37:42 2026] TSC deadline timer available
+[Sun Nov 15 12:37:42 2026] smpboot: Allowing 8 CPUs, 0 hotplug CPUs
+[Sun Nov 15 12:37:42 2026] PM: hibernation: Registered nosave memory: [mem 0x00000000-0x00000fff]
+[Sun Nov 15 12:37:42 2026] PM: hibernation: Registered nosave memory: [mem 0x000a0000-0x000dffff]
+[Sun Nov 15 12:37:42 2026] PM: hibernation: Registered nosave memory: [mem 0x000e0000-0x000e0fff]
+[Sun Nov 15 12:37:42 2026] PM: hibernation: Registered nosave memory: [mem 0x000e1000-0x000fffff]
+[Sun Nov 15 12:37:42 2026] PM: hibernation: Registered nosave memory: [mem 0x00100000-0x001fffff]
+[Sun Nov 15 12:37:42 2026] PM: hibernation: Registered nosave memory: [mem 0xf8000000-0xffffffff]
+[Sun Nov 15 12:37:42 2026] [mem 0xf8000000-0xffffffff] available for PCI devices
+[Sun Nov 15 12:37:42 2026] Booting paravirtualized kernel on Hyper-V
+[Sun Nov 15 12:37:42 2026] clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645519600211568 ns
+[Sun Nov 15 12:37:42 2026] setup_percpu: NR_CPUS:8192 nr_cpumask_bits:8 nr_cpu_ids:8 nr_node_ids:1
+[Sun Nov 15 12:37:42 2026] percpu: Embedded 63 pages/cpu s221184 r8192 d28672 u262144
+[Sun Nov 15 12:37:42 2026] pcpu-alloc: s221184 r8192 d28672 u262144 alloc=1*2097152
+[Sun Nov 15 12:37:42 2026] pcpu-alloc: [0] 0 1 2 3 4 5 6 7 
+[Sun Nov 15 12:37:42 2026] Hyper-V: PV spinlocks enabled
+[Sun Nov 15 12:37:42 2026] PV qspinlock hash table entries: 256 (order: 0, 4096 bytes, linear)
+[Sun Nov 15 12:37:42 2026] Kernel command line: initrd=\initrd.img WSL_ROOT_INIT=1 panic=-1 nr_cpus=8 hv_utils.timesync_implicit=1 console=hvc0 debug pty.legacy_count=0 WSL_ENABLE_CRASH_DUMP=1
+[Sun Nov 15 12:37:42 2026] Unknown kernel command line parameters "WSL_ROOT_INIT=1 WSL_ENABLE_CRASH_DUMP=1", will be passed to user space.
+[Sun Nov 15 12:37:42 2026] random: crng init done
+[Sun Nov 15 12:37:42 2026] Dentry cache hash table entries: 4194304 (order: 13, 33554432 bytes, linear)
+[Sun Nov 15 12:37:42 2026] Inode-cache hash table entries: 2097152 (order: 12, 16777216 bytes, linear)
+[Sun Nov 15 12:37:42 2026] Fallback order for Node 0: 0 
+[Sun Nov 15 12:37:42 2026] Built 1 zonelists, mobility grouping on.  Total pages: 6708224
+[Sun Nov 15 12:37:42 2026] Policy zone: Normal
+[Sun Nov 15 12:37:42 2026] mem auto-init: stack:off, heap alloc:on, heap free:off
+[Sun Nov 15 12:37:42 2026] software IO TLB: area num 8.
+[Sun Nov 15 12:37:42 2026] Memory: 4123788K/27261564K available (20480K kernel code, 3457K rwdata, 13496K rodata, 4492K init, 6208K bss, 596220K reserved, 0K cma-reserved)
+[Sun Nov 15 12:37:42 2026] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=8, Nodes=1
+[Sun Nov 15 12:37:42 2026] ftrace: allocating 55808 entries in 218 pages
+[Sun Nov 15 12:37:42 2026] ftrace: allocated 218 pages with 5 groups
+[Sun Nov 15 12:37:42 2026] Dynamic Preempt: none
+[Sun Nov 15 12:37:42 2026] rcu: Preemptible hierarchical RCU implementation.
+[Sun Nov 15 12:37:42 2026] rcu: 	RCU restricting CPUs from NR_CPUS=8192 to nr_cpu_ids=8.
+[Sun Nov 15 12:37:42 2026] 	Trampoline variant of Tasks RCU enabled.
+[Sun Nov 15 12:37:42 2026] 	Rude variant of Tasks RCU enabled.
+[Sun Nov 15 12:37:42 2026] 	Tracing variant of Tasks RCU enabled.
+[Sun Nov 15 12:37:42 2026] rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+[Sun Nov 15 12:37:42 2026] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=8
+[Sun Nov 15 12:37:42 2026] Using NULL legacy PIC
+[Sun Nov 15 12:37:42 2026] NR_IRQS: 524544, nr_irqs: 488, preallocated irqs: 0
+[Sun Nov 15 12:37:42 2026] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[Sun Nov 15 12:37:42 2026] Console: colour dummy device 80x25
+[Sun Nov 15 12:37:42 2026] ACPI: Core revision 20230628
+[Sun Nov 15 12:37:42 2026] Failed to register legacy timer interrupt
+[Sun Nov 15 12:37:42 2026] APIC: Switch to symmetric I/O mode setup
+[Sun Nov 15 12:37:42 2026] x2apic enabled
+[Sun Nov 15 12:37:42 2026] APIC: Switched APIC routing to: physical x2apic
+[Sun Nov 15 12:37:42 2026] Hyper-V: Host Build 10.0.26100.9974-9-0
+[Sun Nov 15 12:37:42 2026] Hyper-V: enabling crash_kexec_post_notifiers
+[Sun Nov 15 12:37:42 2026] Hyper-V: Disabling IBT because of Hyper-V bug
+[Sun Nov 15 12:37:42 2026] Hyper-V: Using IPI hypercalls
+[Sun Nov 15 12:37:42 2026] APIC: send_IPI() replaced with hv_send_ipi()
+[Sun Nov 15 12:37:42 2026] APIC: send_IPI_mask() replaced with hv_send_ipi_mask()
+[Sun Nov 15 12:37:42 2026] APIC: send_IPI_mask_allbutself() replaced with hv_send_ipi_mask_allbutself()
+[Sun Nov 15 12:37:42 2026] APIC: send_IPI_allbutself() replaced with hv_send_ipi_allbutself()
+[Sun Nov 15 12:37:42 2026] APIC: send_IPI_all() replaced with hv_send_ipi_all()
+[Sun Nov 15 12:37:42 2026] APIC: send_IPI_self() replaced with hv_send_ipi_self()
+[Sun Nov 15 12:37:42 2026] clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x2f9a2ab8bf8, max_idle_ns: 440795298737 ns
+[Sun Nov 15 12:37:42 2026] Calibrating delay loop (skipped), value calculated using timer frequency.. 6604.80 BogoMIPS (lpj=13209612)
+[Sun Nov 15 12:37:42 2026] x86/cpu: User Mode Instruction Prevention (UMIP) activated
+[Sun Nov 15 12:37:42 2026] Last level iTLB entries: 4KB 0, 2MB 0, 4MB 0
+[Sun Nov 15 12:37:42 2026] Last level dTLB entries: 4KB 0, 2MB 0, 4MB 0, 1GB 0
+[Sun Nov 15 12:37:42 2026] Spectre V1 : Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+[Sun Nov 15 12:37:42 2026] Spectre V2 : Spectre BHI mitigation: SW BHB clearing on vm exit
+[Sun Nov 15 12:37:42 2026] Spectre V2 : Spectre BHI mitigation: SW BHB clearing on syscall
+[Sun Nov 15 12:37:42 2026] Spectre V2 : Mitigation: Enhanced / Automatic IBRS
+[Sun Nov 15 12:37:42 2026] Spectre V2 : Spectre v2 / SpectreRSB mitigation: Filling RSB on context switch
+[Sun Nov 15 12:37:42 2026] Spectre V2 : Spectre v2 / PBRSB-eIBRS: Retire a single CALL on VMEXIT
+[Sun Nov 15 12:37:42 2026] RETBleed: Mitigation: Enhanced IBRS
+[Sun Nov 15 12:37:42 2026] Spectre V2 : mitigation: Enabling conditional Indirect Branch Prediction Barrier
+[Sun Nov 15 12:37:42 2026] Speculative Store Bypass: Mitigation: Speculative Store Bypass disabled via prctl
+[Sun Nov 15 12:37:42 2026] GDS: Unknown: Dependent on hypervisor status
+[Sun Nov 15 12:37:42 2026] x86/fpu: Supporting XSAVE feature 0x001: 'x87 floating point registers'
+[Sun Nov 15 12:37:42 2026] x86/fpu: Supporting XSAVE feature 0x002: 'SSE registers'
+[Sun Nov 15 12:37:42 2026] x86/fpu: Supporting XSAVE feature 0x004: 'AVX registers'
+[Sun Nov 15 12:37:42 2026] x86/fpu: Supporting XSAVE feature 0x020: 'AVX-512 opmask'
+[Sun Nov 15 12:37:42 2026] x86/fpu: Supporting XSAVE feature 0x040: 'AVX-512 Hi256'
+[Sun Nov 15 12:37:42 2026] x86/fpu: Supporting XSAVE feature 0x080: 'AVX-512 ZMM_Hi256'
+[Sun Nov 15 12:37:42 2026] x86/fpu: Supporting XSAVE feature 0x800: 'Control-flow User registers'
+[Sun Nov 15 12:37:42 2026] x86/fpu: xstate_offset[2]:  576, xstate_sizes[2]:  256
+[Sun Nov 15 12:37:42 2026] x86/fpu: xstate_offset[5]:  832, xstate_sizes[5]:   64
+[Sun Nov 15 12:37:42 2026] x86/fpu: xstate_offset[6]:  896, xstate_sizes[6]:  512
+[Sun Nov 15 12:37:42 2026] x86/fpu: xstate_offset[7]: 1408, xstate_sizes[7]: 1024
+[Sun Nov 15 12:37:42 2026] x86/fpu: xstate_offset[11]: 2432, xstate_sizes[11]:   16
+[Sun Nov 15 12:37:42 2026] x86/fpu: Enabled xstate features 0x8e7, context size is 2448 bytes, using 'compacted' format.
+[Sun Nov 15 12:37:42 2026] Freeing SMP alternatives memory: 44K
+[Sun Nov 15 12:37:42 2026] pid_max: default: 32768 minimum: 301
+[Sun Nov 15 12:37:42 2026] LSM: initializing lsm=capability,landlock,yama,safesetid,selinux,integrity
+[Sun Nov 15 12:37:42 2026] landlock: Up and running.
+[Sun Nov 15 12:37:42 2026] Yama: becoming mindful.
+[Sun Nov 15 12:37:42 2026] SELinux:  Initializing.
+[Sun Nov 15 12:37:42 2026] Mount-cache hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[Sun Nov 15 12:37:42 2026] Mountpoint-cache hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[Sun Nov 15 12:37:42 2026] smpboot: CPU0: 11th Gen Intel(R) Core(TM) i7-11375H @ 3.30GHz (family: 0x6, model: 0x8c, stepping: 0x1)
+[Sun Nov 15 12:37:42 2026] RCU Tasks: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+[Sun Nov 15 12:37:42 2026] RCU Tasks Rude: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+[Sun Nov 15 12:37:42 2026] RCU Tasks Trace: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+[Sun Nov 15 12:37:42 2026] Performance Events:  AnyThread deprecated, Icelake events, 32-deep LBR, full-width counters, Intel PMU driver.
+[Sun Nov 15 12:37:42 2026] ... version:                5
+[Sun Nov 15 12:37:42 2026] ... bit width:              48
+[Sun Nov 15 12:37:42 2026] ... generic registers:      8
+[Sun Nov 15 12:37:42 2026] ... value mask:             0000ffffffffffff
+[Sun Nov 15 12:37:42 2026] ... max period:             00007fffffffffff
+[Sun Nov 15 12:37:42 2026] ... fixed-purpose events:   4
+[Sun Nov 15 12:37:42 2026] ... event mask:             0001000f000000ff
+[Sun Nov 15 12:37:42 2026] signal: max sigframe size: 3632
+[Sun Nov 15 12:37:42 2026] rcu: Hierarchical SRCU implementation.
+[Sun Nov 15 12:37:42 2026] rcu: 	Max phase no-delay instances is 1000.
+[Sun Nov 15 12:37:42 2026] smp: Bringing up secondary CPUs ...
+[Sun Nov 15 12:37:42 2026] smpboot: x86: Booting SMP configuration:
+[Sun Nov 15 12:37:42 2026] .... node  #0, CPUs:      #2 #4 #6 #1 #3 #5 #7
+[Sun Nov 15 12:37:42 2026] smp: Brought up 1 node, 8 CPUs
+[Sun Nov 15 12:37:42 2026] smpboot: Max logical packages: 1
+[Sun Nov 15 12:37:42 2026] smpboot: Total of 8 processors activated (52838.44 BogoMIPS)
+[Sun Nov 15 12:37:42 2026] node 0 deferred pages initialised in 40ms
+[Sun Nov 15 12:37:42 2026] devtmpfs: initialized
+[Sun Nov 15 12:37:42 2026] x86/mm: Memory block size: 128MB
+[Sun Nov 15 12:37:42 2026] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+[Sun Nov 15 12:37:42 2026] futex hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[Sun Nov 15 12:37:42 2026] pinctrl core: initialized pinctrl subsystem
+[Sun Nov 15 12:37:42 2026] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[Sun Nov 15 12:37:42 2026] DMA: preallocated 4096 KiB GFP_KERNEL pool for atomic allocations
+[Sun Nov 15 12:37:42 2026] DMA: preallocated 4096 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+[Sun Nov 15 12:37:42 2026] audit: initializing netlink subsys (disabled)
+[Sun Nov 15 12:37:42 2026] audit: type=2000 audit(1794721061.056:1): state=initialized audit_enabled=0 res=1
+[Sun Nov 15 12:37:42 2026] thermal_sys: Registered thermal governor 'step_wise'
+[Sun Nov 15 12:37:42 2026] thermal_sys: Registered thermal governor 'user_space'
+[Sun Nov 15 12:37:42 2026] cpuidle: using governor ladder
+[Sun Nov 15 12:37:42 2026] cpuidle: using governor menu
+[Sun Nov 15 12:37:42 2026] acpiphp: ACPI Hot Plug PCI Controller Driver version: 0.5
+[Sun Nov 15 12:37:42 2026] dca service started, version 1.12.1
+[Sun Nov 15 12:37:42 2026] PCI: Fatal: No config space access function found
+[Sun Nov 15 12:37:42 2026] kprobes: kprobe jump-optimization is enabled. All kprobes are optimized if possible.
+[Sun Nov 15 12:37:42 2026] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[Sun Nov 15 12:37:42 2026] HugeTLB: 16380 KiB vmemmap can be freed for a 1.00 GiB page
+[Sun Nov 15 12:37:42 2026] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[Sun Nov 15 12:37:42 2026] HugeTLB: 28 KiB vmemmap can be freed for a 2.00 MiB page
+[Sun Nov 15 12:37:42 2026] cryptd: max_cpu_qlen set to 1000
+[Sun Nov 15 12:37:42 2026] ACPI: Added _OSI(Module Device)
+[Sun Nov 15 12:37:42 2026] ACPI: Added _OSI(Processor Device)
+[Sun Nov 15 12:37:42 2026] ACPI: Added _OSI(3.0 _SCP Extensions)
+[Sun Nov 15 12:37:42 2026] ACPI: Added _OSI(Processor Aggregator Device)
+[Sun Nov 15 12:37:42 2026] ACPI: 1 ACPI AML tables successfully acquired and loaded
+[Sun Nov 15 12:37:42 2026] ACPI: _OSC evaluation for CPUs failed, trying _PDC
+[Sun Nov 15 12:37:42 2026] ACPI: Interpreter enabled
+[Sun Nov 15 12:37:42 2026] ACPI: PM: (supports S0 S5)
+[Sun Nov 15 12:37:42 2026] ACPI: Using IOAPIC for interrupt routing
+[Sun Nov 15 12:37:42 2026] PCI: Using host bridge windows from ACPI; if necessary, use "pci=nocrs" and report a bug
+[Sun Nov 15 12:37:42 2026] PCI: Using E820 reservations for host bridge windows
+[Sun Nov 15 12:37:42 2026] ACPI: Enabled 2 GPEs in block 00 to 0F
+[Sun Nov 15 12:37:42 2026] iommu: Default domain type: Translated
+[Sun Nov 15 12:37:42 2026] iommu: DMA domain TLB invalidation policy: lazy mode
+[Sun Nov 15 12:37:42 2026] SCSI subsystem initialized
+[Sun Nov 15 12:37:42 2026] libata version 3.00 loaded.
+[Sun Nov 15 12:37:42 2026] pps_core: LinuxPPS API ver. 1 registered
+[Sun Nov 15 12:37:42 2026] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[Sun Nov 15 12:37:42 2026] PTP clock support registered
+[Sun Nov 15 12:37:42 2026] EDAC MC: Ver: 3.0.0
+[Sun Nov 15 12:37:42 2026] hv_vmbus: Vmbus version:5.3
+[Sun Nov 15 12:37:42 2026] hv_vmbus: Unknown GUID: 6e382d18-3336-4f4b-acc4-2b7703d4df4a
+[Sun Nov 15 12:37:42 2026] hv_vmbus: Unknown GUID: dde9cbc0-5060-4436-9448-ea1254a5d177
+[Sun Nov 15 12:37:42 2026] hv_vmbus: Unknown GUID: 6e382d18-3336-4f4b-acc4-2b7703d4df4a
+[Sun Nov 15 12:37:42 2026] NetLabel: Initializing
+[Sun Nov 15 12:37:42 2026] NetLabel:  domain hash size = 128
+[Sun Nov 15 12:37:42 2026] NetLabel:  protocols = UNLABELED CIPSOv4 CALIPSO
+[Sun Nov 15 12:37:42 2026] NetLabel:  unlabeled traffic allowed by default
+[Sun Nov 15 12:37:42 2026] PCI: Using ACPI for IRQ routing
+[Sun Nov 15 12:37:42 2026] PCI: System does not support PCI
+[Sun Nov 15 12:37:42 2026] vgaarb: loaded
+[Sun Nov 15 12:37:42 2026] clocksource: Switched to clocksource tsc-early
+[Sun Nov 15 12:37:42 2026] VFS: Disk quotas dquot_6.6.0
+[Sun Nov 15 12:37:42 2026] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[Sun Nov 15 12:37:42 2026] FS-Cache: Loaded
+[Sun Nov 15 12:37:42 2026] pnp: PnP ACPI init
+[Sun Nov 15 12:37:42 2026] pnp: PnP ACPI: found 1 devices
+[Sun Nov 15 12:37:42 2026] clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+[Sun Nov 15 12:37:42 2026] NET: Registered PF_INET protocol family
+[Sun Nov 15 12:37:42 2026] IP idents hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+[Sun Nov 15 12:37:42 2026] tcp_listen_portaddr_hash hash table entries: 16384 (order: 6, 262144 bytes, linear)
+[Sun Nov 15 12:37:42 2026] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[Sun Nov 15 12:37:42 2026] TCP established hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+[Sun Nov 15 12:37:42 2026] TCP bind hash table entries: 65536 (order: 9, 2097152 bytes, linear)
+[Sun Nov 15 12:37:42 2026] TCP: Hash tables configured (established 262144 bind 65536)
+[Sun Nov 15 12:37:42 2026] UDP hash table entries: 16384 (order: 7, 524288 bytes, linear)
+[Sun Nov 15 12:37:42 2026] UDP-Lite hash table entries: 16384 (order: 7, 524288 bytes, linear)
+[Sun Nov 15 12:37:42 2026] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[Sun Nov 15 12:37:42 2026] NET: Registered PF_XDP protocol family
+[Sun Nov 15 12:37:42 2026] PCI: CLS 0 bytes, default 64
+[Sun Nov 15 12:37:42 2026] PCI-DMA: Using software bounce buffering for IO (SWIOTLB)
+[Sun Nov 15 12:37:42 2026] software IO TLB: mapped [mem 0x00000000f4000000-0x00000000f8000000] (64MB)
+[Sun Nov 15 12:37:42 2026] Trying to unpack rootfs image as initramfs...
+[Sun Nov 15 12:37:42 2026] RAPL PMU: API unit is 2^-32 Joules, 0 fixed counters, 10737418240 ms ovfl timer
+[Sun Nov 15 12:37:42 2026] clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x2f9a2ab8bf8, max_idle_ns: 440795298737 ns
+[Sun Nov 15 12:37:42 2026] clocksource: Switched to clocksource tsc
+[Sun Nov 15 12:37:42 2026] Initialise system trusted keyrings
+[Sun Nov 15 12:37:42 2026] Key type blacklist registered
+[Sun Nov 15 12:37:42 2026] workingset: timestamp_bits=36 max_order=23 bucket_order=0
+[Sun Nov 15 12:37:42 2026] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[Sun Nov 15 12:37:42 2026] fuse: init (API version 7.39)
+[Sun Nov 15 12:37:42 2026] SGI XFS with ACLs, security attributes, realtime, verbose warnings, quota, no debug enabled
+[Sun Nov 15 12:37:42 2026] 9p: Installing v9fs 9p2000 file system support
+[Sun Nov 15 12:37:42 2026] Freeing initrd memory: 2672K
+[Sun Nov 15 12:37:42 2026] Key type asymmetric registered
+[Sun Nov 15 12:37:42 2026] Asymmetric key parser 'x509' registered
+[Sun Nov 15 12:37:42 2026] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 245)
+[Sun Nov 15 12:37:42 2026] io scheduler mq-deadline registered
+[Sun Nov 15 12:37:42 2026] io scheduler kyber registered
+[Sun Nov 15 12:37:42 2026] hv_vmbus: registering driver hv_pci
+[Sun Nov 15 12:37:42 2026] hv_pci c4b741f5-5582-4c98-8f8b-2e082933c396: PCI VMBus probing: Using version 0x10004
+[Sun Nov 15 12:37:42 2026] hv_pci c4b741f5-5582-4c98-8f8b-2e082933c396: PCI host bridge to bus 5582:00
+[Sun Nov 15 12:37:42 2026] pci_bus 5582:00: root bus resource [mem 0x9ffe00000-0x9ffe02fff window]
+[Sun Nov 15 12:37:42 2026] pci_bus 5582:00: No busn resource found for root bus, will use [bus 00-ff]
+[Sun Nov 15 12:37:42 2026] pci 5582:00:00.0: [1af4:1043] type 00 class 0x010000
+[Sun Nov 15 12:37:42 2026] pci 5582:00:00.0: reg 0x10: [mem 0x9ffe00000-0x9ffe00fff 64bit]
+[Sun Nov 15 12:37:42 2026] pci 5582:00:00.0: reg 0x18: [mem 0x9ffe01000-0x9ffe01fff 64bit]
+[Sun Nov 15 12:37:42 2026] pci 5582:00:00.0: reg 0x20: [mem 0x9ffe02000-0x9ffe02fff 64bit]
+[Sun Nov 15 12:37:42 2026] pci_bus 5582:00: busn_res: [bus 00-ff] end is updated to 00
+[Sun Nov 15 12:37:42 2026] pci 5582:00:00.0: BAR 0: assigned [mem 0x9ffe00000-0x9ffe00fff 64bit]
+[Sun Nov 15 12:37:42 2026] pci 5582:00:00.0: BAR 2: assigned [mem 0x9ffe01000-0x9ffe01fff 64bit]
+[Sun Nov 15 12:37:42 2026] pci 5582:00:00.0: BAR 4: assigned [mem 0x9ffe02000-0x9ffe02fff 64bit]
+[Sun Nov 15 12:37:42 2026] hv_pci 20ff08a1-6a5b-4846-a21b-600ad88681f1: PCI VMBus probing: Using version 0x10004
+[Sun Nov 15 12:37:42 2026] hv_pci 20ff08a1-6a5b-4846-a21b-600ad88681f1: PCI host bridge to bus 6a5b:00
+[Sun Nov 15 12:37:42 2026] pci_bus 6a5b:00: No busn resource found for root bus, will use [bus 00-ff]
+[Sun Nov 15 12:37:42 2026] pci 6a5b:00:00.0: [1414:008e] type 00 class 0x030200
+[Sun Nov 15 12:37:42 2026] pci_bus 6a5b:00: busn_res: [bus 00-ff] end is updated to 00
+[Sun Nov 15 12:37:42 2026] hv_pci fc5d3867-b1d0-4ecc-a190-df072d0c913b: PCI VMBus probing: Using version 0x10004
+[Sun Nov 15 12:37:42 2026] hv_pci fc5d3867-b1d0-4ecc-a190-df072d0c913b: PCI host bridge to bus b1d0:00
+[Sun Nov 15 12:37:42 2026] pci_bus b1d0:00: No busn resource found for root bus, will use [bus 00-ff]
+[Sun Nov 15 12:37:42 2026] pci b1d0:00:00.0: [1414:008e] type 00 class 0x030200
+[Sun Nov 15 12:37:42 2026] pci_bus b1d0:00: busn_res: [bus 00-ff] end is updated to 00
+[Sun Nov 15 12:37:42 2026] ioatdma: Intel(R) QuickData Technology Driver 5.00
+[Sun Nov 15 12:37:42 2026] virtio-pci 5582:00:00.0: enabling device (0000 -> 0002)
+[Sun Nov 15 12:37:42 2026] Serial: 8250/16550 driver, 8 ports, IRQ sharing enabled
+[Sun Nov 15 12:37:42 2026] Linux agpgart interface v0.103
+[Sun Nov 15 12:37:42 2026] AMD-Vi: AMD IOMMUv2 functionality not available on this system - This is not a bug.
+[Sun Nov 15 12:37:42 2026] ACPI: bus type drm_connector registered
+[Sun Nov 15 12:37:42 2026] printk: console [hvc0] enabled
+[Sun Nov 15 12:37:42 2026] brd: module loaded
+[Sun Nov 15 12:37:42 2026] loop: module loaded
+[Sun Nov 15 12:37:42 2026] Loading iSCSI transport class v2.0-870.
+[Sun Nov 15 12:37:42 2026] rdac: device handler registered
+[Sun Nov 15 12:37:42 2026] Microchip SmartPQI Driver (v2.1.24-046)
+[Sun Nov 15 12:37:42 2026] VMware PVSCSI driver - version 1.0.7.0-k
+[Sun Nov 15 12:37:42 2026] hv_vmbus: registering driver hv_storvsc
+[Sun Nov 15 12:37:42 2026] PPP generic driver version 2.4.2
+[Sun Nov 15 12:37:42 2026] scsi host0: storvsc_host_t
+[Sun Nov 15 12:37:42 2026] VMware vmxnet3 virtual NIC driver - version 1.7.0.0-k-NAPI
+[Sun Nov 15 12:37:42 2026] hv_vmbus: registering driver hv_netvsc
+[Sun Nov 15 12:37:42 2026] Fusion MPT base driver 3.04.20
+[Sun Nov 15 12:37:42 2026] Copyright (c) 1999-2008 LSI Corporation
+[Sun Nov 15 12:37:42 2026] Fusion MPT SPI Host driver 3.04.20
+[Sun Nov 15 12:37:42 2026] Fusion MPT SAS Host driver 3.04.20
+[Sun Nov 15 12:37:42 2026] Fusion MPT misc device (ioctl) driver 3.04.20
+[Sun Nov 15 12:37:42 2026] mptctl: Registered with Fusion MPT base driver
+[Sun Nov 15 12:37:42 2026] mptctl: /dev/mptctl @ (major,minor=10,220)
+[Sun Nov 15 12:37:42 2026] i8042: PNP: No PS/2 controller found.
+[Sun Nov 15 12:37:42 2026] hv_vmbus: registering driver hyperv_keyboard
+[Sun Nov 15 12:37:42 2026] rtc_cmos 00:00: RTC can wake from S4
+[Sun Nov 15 12:37:42 2026] rtc_cmos 00:00: registered as rtc0
+[Sun Nov 15 12:37:42 2026] rtc_cmos 00:00: setting system clock to 2026-11-15T05:37:41 UTC (1794721061)
+[Sun Nov 15 12:37:42 2026] rtc_cmos 00:00: alarms up to one month, 114 bytes nvram
+[Sun Nov 15 12:37:42 2026] device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+[Sun Nov 15 12:37:42 2026] device-mapper: uevent: version 1.0.3
+[Sun Nov 15 12:37:42 2026] device-mapper: ioctl: 4.48.0-ioctl (2023-03-01) initialised: dm-devel@redhat.com
+[Sun Nov 15 12:37:42 2026] intel_pstate: CPU model not supported
+[Sun Nov 15 12:37:42 2026] hv_utils: Registering HyperV Utility Driver
+[Sun Nov 15 12:37:42 2026] hv_vmbus: registering driver hv_utils
+[Sun Nov 15 12:37:42 2026] hv_vmbus: registering driver hv_balloon
+[Sun Nov 15 12:37:42 2026] hv_vmbus: registering driver dxgkrnl
+[Sun Nov 15 12:37:42 2026] hv_utils: TimeSync IC version 4.0
+[Sun Nov 15 12:37:42 2026] hv_balloon: Using Dynamic Memory protocol version 2.0
+[Sun Nov 15 12:37:42 2026] Free page reporting enabled
+[Sun Nov 15 12:37:42 2026] hv_balloon: Cold memory discard hint enabled with order 9
+[Sun Nov 15 12:37:42 2026] drop_monitor: Initializing network drop monitor service
+[Sun Nov 15 12:37:42 2026] NET: Registered PF_INET6 protocol family
+[Sun Nov 15 12:37:42 2026] Segment Routing with IPv6
+[Sun Nov 15 12:37:42 2026] In-situ OAM (IOAM) with IPv6
+[Sun Nov 15 12:37:42 2026] NET: Registered PF_PACKET protocol family
+[Sun Nov 15 12:37:42 2026] 9pnet: Installing 9P2000 support
+[Sun Nov 15 12:37:42 2026] NET: Registered PF_VSOCK protocol family
+[Sun Nov 15 12:37:42 2026] hv_vmbus: registering driver hv_sock
+[Sun Nov 15 12:37:42 2026] IPI shorthand broadcast: enabled
+[Sun Nov 15 12:37:42 2026] AVX2 version of gcm_enc/dec engaged.
+[Sun Nov 15 12:37:42 2026] AES CTR mode by8 optimization enabled
+[Sun Nov 15 12:37:42 2026] sched_clock: Marking stable (280004085, 4687209)->(312722205, -28030911)
+[Sun Nov 15 12:37:42 2026] registered taskstats version 1
+[Sun Nov 15 12:37:42 2026] Loading compiled-in X.509 certificates
+[Sun Nov 15 12:37:42 2026] ima: No TPM chip found, activating TPM-bypass!
+[Sun Nov 15 12:37:42 2026] ima: Allocated hash algorithm: sha256
+[Sun Nov 15 12:37:42 2026] ima: No architecture policies found
+[Sun Nov 15 12:37:42 2026] RAS: Correctable Errors collector initialized.
+[Sun Nov 15 12:37:42 2026] clk: Disabling unused clocks
+[Sun Nov 15 12:37:42 2026] Freeing unused decrypted memory: 2028K
+[Sun Nov 15 12:37:42 2026] Freeing unused kernel image (initmem) memory: 4492K
+[Sun Nov 15 12:37:42 2026] Write protecting the kernel read-only data: 34816k
+[Sun Nov 15 12:37:42 2026] Freeing unused kernel image (rodata/data gap) memory: 840K
+[Sun Nov 15 12:37:42 2026] Run /init as init process
+[Sun Nov 15 12:37:42 2026]   with arguments:
+[Sun Nov 15 12:37:42 2026]     /init
+[Sun Nov 15 12:37:42 2026]   with environment:
+[Sun Nov 15 12:37:42 2026]     HOME=/
+[Sun Nov 15 12:37:42 2026]     TERM=linux
+[Sun Nov 15 12:37:42 2026]     WSL_ROOT_INIT=1
+[Sun Nov 15 12:37:42 2026]     WSL_ENABLE_CRASH_DUMP=1
+[Sun Nov 15 12:37:42 2026] scsi 0:0:0:0: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+[Sun Nov 15 12:37:42 2026] scsi 0:0:0:1: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:0: Attached scsi generic sg0 type 0
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:0: [sda] 795536 512-byte logical blocks: (407 MB/388 MiB)
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:1: Attached scsi generic sg1 type 0
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:0: [sda] Write Protect is on
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:1: [sdb] 381016 512-byte logical blocks: (195 MB/186 MiB)
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:0: [sda] Mode Sense: 0f 00 80 00
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:1: [sdb] Write Protect is on
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:0: [sda] Write cache: disabled, read cache: enabled, doesn't support DPO or FUA
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:1: [sdb] Mode Sense: 0f 00 80 00
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:1: [sdb] Write cache: disabled, read cache: enabled, doesn't support DPO or FUA
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:0: [sda] Attached SCSI disk
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:1: [sdb] Attached SCSI disk
+[Sun Nov 15 12:37:42 2026] scsi 0:0:0:2: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:2: Attached scsi generic sg2 type 0
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:2: [sdc] 33554440 512-byte logical blocks: (17.2 GB/16.0 GiB)
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:2: [sdc] 4096-byte physical blocks
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:2: [sdc] Write Protect is off
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:2: [sdc] Mode Sense: 0f 00 00 00
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:2: [sdc] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+[Sun Nov 15 12:37:42 2026] sd 0:0:0:2: [sdc] Attached SCSI disk
+[Sun Nov 15 12:37:42 2026] EXT4-fs (sda): mounted filesystem 00000000-0000-0000-0000-000000000000 ro without journal. Quota mode: none.
+[Sun Nov 15 12:37:42 2026] EXT4-fs (sdb): mounted filesystem 00000000-0000-0000-0000-000000000000 ro without journal. Quota mode: none.
+[Sun Nov 15 12:37:42 2026] tun: Universal TUN/TAP device driver, 1.6
+[Sun Nov 15 12:37:42 2026] bridge: filtering via arp/ip/ip6tables is no longer available by default. Update your scripts to load br_netfilter if you need this.
+[Sun Nov 15 12:37:42 2026] Bridge firewalling registered
+[Sun Nov 15 12:37:42 2026] Adding 16777216k swap on /dev/sdc.  Priority:-2 extents:1 across:16777216k 
+[Sun Nov 15 12:37:43 2026] hv_pci 4a5bd5bc-aecb-497a-b36b-53b9c4f5debb: PCI VMBus probing: Using version 0x10004
+[Sun Nov 15 12:37:43 2026] hv_pci 4a5bd5bc-aecb-497a-b36b-53b9c4f5debb: PCI host bridge to bus aecb:00
+[Sun Nov 15 12:37:43 2026] pci_bus aecb:00: root bus resource [mem 0xc00000000-0xe00001fff window]
+[Sun Nov 15 12:37:43 2026] pci_bus aecb:00: No busn resource found for root bus, will use [bus 00-ff]
+[Sun Nov 15 12:37:43 2026] pci aecb:00:00.0: [1af4:105a] type 00 class 0x088000
+[Sun Nov 15 12:37:43 2026] pci aecb:00:00.0: reg 0x10: [mem 0xe00000000-0xe00000fff 64bit]
+[Sun Nov 15 12:37:43 2026] pci aecb:00:00.0: reg 0x18: [mem 0xe00001000-0xe00001fff 64bit]
+[Sun Nov 15 12:37:43 2026] pci aecb:00:00.0: reg 0x20: [mem 0xc00000000-0xdffffffff 64bit]
+[Sun Nov 15 12:37:43 2026] pci_bus aecb:00: busn_res: [bus 00-ff] end is updated to 00
+[Sun Nov 15 12:37:43 2026] pci aecb:00:00.0: BAR 4: assigned [mem 0xc00000000-0xdffffffff 64bit]
+[Sun Nov 15 12:37:43 2026] pci aecb:00:00.0: BAR 0: assigned [mem 0xe00000000-0xe00000fff 64bit]
+[Sun Nov 15 12:37:43 2026] pci aecb:00:00.0: BAR 2: assigned [mem 0xe00001000-0xe00001fff 64bit]
+[Sun Nov 15 12:37:43 2026] virtio-pci aecb:00:00.0: enabling device (0000 -> 0002)
+[Sun Nov 15 12:37:43 2026] virtiofs virtio1: Cache len: 0x200000000 @ 0xc00000000
+[Sun Nov 15 12:37:43 2026] scsi 0:0:0:3: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+[Sun Nov 15 12:37:43 2026] sd 0:0:0:3: Attached scsi generic sg3 type 0
+[Sun Nov 15 12:37:43 2026] sd 0:0:0:3: [sdd] 2147483648 512-byte logical blocks: (1.10 TB/1.00 TiB)
+[Sun Nov 15 12:37:43 2026] sd 0:0:0:3: [sdd] 4096-byte physical blocks
+[Sun Nov 15 12:37:43 2026] sd 0:0:0:3: [sdd] Write Protect is off
+[Sun Nov 15 12:37:43 2026] sd 0:0:0:3: [sdd] Mode Sense: 0f 00 00 00
+[Sun Nov 15 12:37:43 2026] sd 0:0:0:3: [sdd] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+[Sun Nov 15 12:37:43 2026] sd 0:0:0:3: [sdd] Attached SCSI disk
+[Sun Nov 15 12:37:43 2026] EXT4-fs (sdd): mounted filesystem 1e72d2b6-0a4a-472d-aedf-cf172cebb035 r/w with ordered data mode. Quota mode: none.
+[Sun Nov 15 12:37:43 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:37:43 2026] pulseaudio[246]: memfd_create() called without MFD_EXEC or MFD_NOEXEC_SEAL set
+[Sun Nov 15 12:37:43 2026] misc dxg: dxgk: dxgkio_is_feature_enabled: Ioctl failed: -22
+[Sun Nov 15 12:37:43 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[Sun Nov 15 12:37:43 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[Sun Nov 15 12:37:43 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[Sun Nov 15 12:37:43 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -2
+[Sun Nov 15 12:37:43 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[Sun Nov 15 12:37:43 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[Sun Nov 15 12:37:43 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[Sun Nov 15 12:37:43 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -2
+[Sun Nov 15 12:37:43 2026] systemd-journald[40]: Collecting audit messages is disabled.
+[Sun Nov 15 12:37:43 2026] systemd-journald[40]: Received client request to flush runtime journal.
+[Sun Nov 15 12:37:43 2026] systemd-journald[40]: File /var/log/journal/7ea735bd453645d4b7186a9db8e7fa05/system.journal corrupted or uncleanly shut down, renaming and replacing.
+[Sun Nov 15 12:37:44 2026] ACPI: AC: AC Adapter [AC1] (on-line)
+[Sun Nov 15 12:37:44 2026] ACPI: battery: Slot [BAT1] (battery present)
+[Sun Nov 15 12:37:44 2026] misc dxg: dxgk: dxgkio_reserve_gpu_va: Ioctl failed: -75
+[Sun Nov 15 12:37:44 2026] kvm_intel: Using Hyper-V Enlightened VMCS
+[Sun Nov 15 12:37:44 2026] intel_rapl_msr: PL4 support detected.
+[Sun Nov 15 12:37:45 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:37:46 2026] systemd-journald[40]: File /var/log/journal/7ea735bd453645d4b7186a9db8e7fa05/user-1000.journal corrupted or uncleanly shut down, renaming and replacing.
+[Sun Nov 15 12:37:53 2026] WSL (215) ERROR: CheckConnection: getaddrinfo() failed: -3
+[Sun Nov 15 12:37:58 2026] WSL (215) ERROR: CheckConnection: getaddrinfo() failed: -3
+[Sun Nov 15 12:37:59 2026] TCP: eth0: Driver has suspect GRO implementation, TCP performance may be compromised.
+[Sun Nov 15 12:38:30 2026] hv_balloon: Max. dynamic memory size: 26624 MB
+[Sun Nov 15 12:47:42 2026] mini_init (200): drop_caches: 1
+[Sun Nov 15 12:50:13 2026] scsi 0:0:0:4: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+[Sun Nov 15 12:50:13 2026] sd 0:0:0:4: Attached scsi generic sg4 type 0
+[Sun Nov 15 12:50:13 2026] sd 0:0:0:4: [sde] 2147483648 512-byte logical blocks: (1.10 TB/1.00 TiB)
+[Sun Nov 15 12:50:13 2026] sd 0:0:0:4: [sde] 4096-byte physical blocks
+[Sun Nov 15 12:50:13 2026] sd 0:0:0:4: [sde] Write Protect is off
+[Sun Nov 15 12:50:13 2026] sd 0:0:0:4: [sde] Mode Sense: 0f 00 00 00
+[Sun Nov 15 12:50:13 2026] sd 0:0:0:4: [sde] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+[Sun Nov 15 12:50:13 2026] sd 0:0:0:4: [sde] Attached SCSI disk
+[Sun Nov 15 12:50:13 2026] scsi 0:0:0:5: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+[Sun Nov 15 12:50:13 2026] sd 0:0:0:5: Attached scsi generic sg5 type 0
+[Sun Nov 15 12:50:13 2026] sd 0:0:0:5: [sdf] 286720 512-byte logical blocks: (147 MB/140 MiB)
+[Sun Nov 15 12:50:13 2026] sd 0:0:0:5: [sdf] Write Protect is off
+[Sun Nov 15 12:50:13 2026] sd 0:0:0:5: [sdf] Mode Sense: 0f 00 00 00
+[Sun Nov 15 12:50:13 2026] sd 0:0:0:5: [sdf] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+[Sun Nov 15 12:50:13 2026] /dev/sdf: Can't open blockdev
+[Sun Nov 15 12:50:13 2026] sd 0:0:0:5: [sdf] Attached SCSI disk
+[Sun Nov 15 12:50:13 2026] EXT4-fs (sdf): recovery complete
+[Sun Nov 15 12:50:13 2026] EXT4-fs (sdf): mounted filesystem 07772d79-43b8-4a70-a58a-79e0b07ee39b r/w with ordered data mode. Quota mode: none.
+[Sun Nov 15 12:50:13 2026] WSL (1 - init(docker-desktop)) ERROR: ConfigApplyWindowsLibPath:2058: open /etc/ld.so.conf.d/ld.wsl.conf failed 2
+[Sun Nov 15 12:50:13 2026] WSL (1 - init(docker-desktop)) WARNING: /usr/share/zoneinfo/Asia/Bangkok not found. Is the tzdata package installed?
+[Sun Nov 15 12:50:14 2026] misc dxg: dxgk: dxgkio_is_feature_enabled: Ioctl failed: -22
+[Sun Nov 15 12:50:14 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[Sun Nov 15 12:50:14 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[Sun Nov 15 12:50:14 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[Sun Nov 15 12:50:14 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -2
+[Sun Nov 15 12:50:14 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[Sun Nov 15 12:50:14 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[Sun Nov 15 12:50:14 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[Sun Nov 15 12:50:14 2026] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -2
+[Sun Nov 15 12:50:14 2026] misc dxg: dxgk: dxgkio_reserve_gpu_va: Ioctl failed: -75
+[Sun Nov 15 12:50:14 2026] EXT4-fs (sde): recovery complete
+[Sun Nov 15 12:50:14 2026] EXT4-fs (sde): mounted filesystem b249232d-3871-45c5-bfd0-5cf767de345e r/w with ordered data mode. Quota mode: none.
+[Sun Nov 15 12:50:14 2026] loop0: detected capacity change from 0 to 1622400
+[Sun Nov 15 12:50:14 2026] ISO 9660 Extensions: Microsoft Joliet Level 3
+[Sun Nov 15 12:50:14 2026] ISO 9660 Extensions: RRIP_1991A
+[Sun Nov 15 12:50:14 2026] loop1: detected capacity change from 0 to 1251984
+[Sun Nov 15 12:50:14 2026] ISO 9660 Extensions: RRIP_1991A
+[Sun Nov 15 12:50:16 2026] netlink: 'initd-services': attribute type 4 has an invalid length.
+[Sun Nov 15 12:50:16 2026] virtiofs: Unknown parameter 'negative_dentry_timeout'
+[Sun Nov 15 12:50:17 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:17 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:19 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:19 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:19 2026] RPC: Registered named UNIX socket transport module.
+[Sun Nov 15 12:50:19 2026] RPC: Registered udp transport module.
+[Sun Nov 15 12:50:19 2026] RPC: Registered tcp transport module.
+[Sun Nov 15 12:50:19 2026] RPC: Registered tcp-with-tls transport module.
+[Sun Nov 15 12:50:19 2026] RPC: Registered tcp NFSv4.1 backchannel transport module.
+[Sun Nov 15 12:50:21 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:21 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:21 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:21 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:21 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:22 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:22 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:22 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:22 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:22 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:22 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:23 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:23 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:23 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:23 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:23 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:23 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 12:50:27 2026] Initializing XFRM netlink socket
+[Sun Nov 15 12:51:12 2026] mini_init (200): drop_caches: 1
+[Sun Nov 15 12:56:42 2026] mini_init (200): drop_caches: 1
+[Sun Nov 15 12:57:05 2026] docker0: port 1(vethbd63a5c) entered blocking state
+[Sun Nov 15 12:57:05 2026] docker0: port 1(vethbd63a5c) entered disabled state
+[Sun Nov 15 12:57:05 2026] vethbd63a5c: entered allmulticast mode
+[Sun Nov 15 12:57:05 2026] vethbd63a5c: entered promiscuous mode
+[Sun Nov 15 12:57:05 2026] eth0: renamed from veth55b7794
+[Sun Nov 15 12:57:05 2026] docker0: port 1(vethbd63a5c) entered blocking state
+[Sun Nov 15 12:57:05 2026] docker0: port 1(vethbd63a5c) entered forwarding state
+[Sun Nov 15 13:16:01 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 13:40:45 2026] docker0: port 1(vethbd63a5c) entered disabled state
+[Sun Nov 15 13:40:45 2026] veth55b7794: renamed from eth0
+[Sun Nov 15 13:40:45 2026] docker0: port 1(vethbd63a5c) entered disabled state
+[Sun Nov 15 13:40:45 2026] vethbd63a5c (unregistering): left allmulticast mode
+[Sun Nov 15 13:40:45 2026] vethbd63a5c (unregistering): left promiscuous mode
+[Sun Nov 15 13:40:45 2026] docker0: port 1(vethbd63a5c) entered disabled state
+[Sun Nov 15 13:50:43 2026] mini_init (200): drop_caches: 1
+[Sun Nov 15 14:41:24 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 14:41:38 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 14:43:01 2026] docker0: port 1(veth9c93606) entered blocking state
+[Sun Nov 15 14:43:01 2026] docker0: port 1(veth9c93606) entered disabled state
+[Sun Nov 15 14:43:01 2026] veth9c93606: entered allmulticast mode
+[Sun Nov 15 14:43:01 2026] veth9c93606: entered promiscuous mode
+[Sun Nov 15 14:43:01 2026] eth0: renamed from veth8a692e9
+[Sun Nov 15 14:43:01 2026] docker0: port 1(veth9c93606) entered blocking state
+[Sun Nov 15 14:43:01 2026] docker0: port 1(veth9c93606) entered forwarding state
+[Sun Nov 15 14:43:10 2026] docker0: port 1(veth9c93606) entered disabled state
+[Sun Nov 15 14:43:10 2026] veth8a692e9: renamed from eth0
+[Sun Nov 15 14:43:10 2026] docker0: port 1(veth9c93606) entered disabled state
+[Sun Nov 15 14:43:10 2026] veth9c93606 (unregistering): left allmulticast mode
+[Sun Nov 15 14:43:10 2026] veth9c93606 (unregistering): left promiscuous mode
+[Sun Nov 15 14:43:10 2026] docker0: port 1(veth9c93606) entered disabled state
+[Sun Nov 15 14:43:38 2026] docker0: port 1(veth983ded3) entered blocking state
+[Sun Nov 15 14:43:38 2026] docker0: port 1(veth983ded3) entered disabled state
+[Sun Nov 15 14:43:38 2026] veth983ded3: entered allmulticast mode
+[Sun Nov 15 14:43:38 2026] veth983ded3: entered promiscuous mode
+[Sun Nov 15 14:43:38 2026] eth0: renamed from veth66fc233
+[Sun Nov 15 14:43:38 2026] docker0: port 1(veth983ded3) entered blocking state
+[Sun Nov 15 14:43:38 2026] docker0: port 1(veth983ded3) entered forwarding state
+[Sun Nov 15 14:43:38 2026] docker0: port 1(veth983ded3) entered disabled state
+[Sun Nov 15 14:43:38 2026] veth66fc233: renamed from eth0
+[Sun Nov 15 14:43:38 2026] docker0: port 1(veth983ded3) entered disabled state
+[Sun Nov 15 14:43:38 2026] veth983ded3 (unregistering): left allmulticast mode
+[Sun Nov 15 14:43:38 2026] veth983ded3 (unregistering): left promiscuous mode
+[Sun Nov 15 14:43:38 2026] docker0: port 1(veth983ded3) entered disabled state
+[Sun Nov 15 14:43:42 2026] mini_init (200): drop_caches: 1
+[Sun Nov 15 14:43:52 2026] docker0: port 1(veth42a20db) entered blocking state
+[Sun Nov 15 14:43:52 2026] docker0: port 1(veth42a20db) entered disabled state
+[Sun Nov 15 14:43:52 2026] veth42a20db: entered allmulticast mode
+[Sun Nov 15 14:43:52 2026] veth42a20db: entered promiscuous mode
+[Sun Nov 15 14:43:52 2026] eth0: renamed from veth911e5a0
+[Sun Nov 15 14:43:52 2026] docker0: port 1(veth42a20db) entered blocking state
+[Sun Nov 15 14:43:52 2026] docker0: port 1(veth42a20db) entered forwarding state
+[Sun Nov 15 14:43:52 2026] docker0: port 1(veth42a20db) entered disabled state
+[Sun Nov 15 14:43:52 2026] veth911e5a0: renamed from eth0
+[Sun Nov 15 14:43:52 2026] docker0: port 1(veth42a20db) entered disabled state
+[Sun Nov 15 14:43:52 2026] veth42a20db (unregistering): left allmulticast mode
+[Sun Nov 15 14:43:52 2026] veth42a20db (unregistering): left promiscuous mode
+[Sun Nov 15 14:43:52 2026] docker0: port 1(veth42a20db) entered disabled state
+[Sun Nov 15 14:44:14 2026] docker0: port 1(veth84e7a1b) entered blocking state
+[Sun Nov 15 14:44:14 2026] docker0: port 1(veth84e7a1b) entered disabled state
+[Sun Nov 15 14:44:14 2026] veth84e7a1b: entered allmulticast mode
+[Sun Nov 15 14:44:14 2026] veth84e7a1b: entered promiscuous mode
+[Sun Nov 15 14:44:14 2026] eth0: renamed from veth9e92dd0
+[Sun Nov 15 14:44:14 2026] docker0: port 1(veth84e7a1b) entered blocking state
+[Sun Nov 15 14:44:14 2026] docker0: port 1(veth84e7a1b) entered forwarding state
+[Sun Nov 15 14:44:14 2026] docker0: port 1(veth84e7a1b) entered disabled state
+[Sun Nov 15 14:44:14 2026] veth9e92dd0: renamed from eth0
+[Sun Nov 15 14:44:15 2026] docker0: port 1(veth84e7a1b) entered disabled state
+[Sun Nov 15 14:44:15 2026] veth84e7a1b (unregistering): left allmulticast mode
+[Sun Nov 15 14:44:15 2026] veth84e7a1b (unregistering): left promiscuous mode
+[Sun Nov 15 14:44:15 2026] docker0: port 1(veth84e7a1b) entered disabled state
+[Sun Nov 15 14:45:54 2026] docker0: port 1(vethc93415e) entered blocking state
+[Sun Nov 15 14:45:54 2026] docker0: port 1(vethc93415e) entered disabled state
+[Sun Nov 15 14:45:54 2026] vethc93415e: entered allmulticast mode
+[Sun Nov 15 14:45:54 2026] vethc93415e: entered promiscuous mode
+[Sun Nov 15 14:45:54 2026] eth0: renamed from vethcb67774
+[Sun Nov 15 14:45:54 2026] docker0: port 1(vethc93415e) entered blocking state
+[Sun Nov 15 14:45:54 2026] docker0: port 1(vethc93415e) entered forwarding state
+[Sun Nov 15 14:45:54 2026] docker0: port 1(vethc93415e) entered disabled state
+[Sun Nov 15 14:45:54 2026] vethcb67774: renamed from eth0
+[Sun Nov 15 14:45:54 2026] docker0: port 1(vethc93415e) entered disabled state
+[Sun Nov 15 14:45:54 2026] vethc93415e (unregistering): left allmulticast mode
+[Sun Nov 15 14:45:54 2026] vethc93415e (unregistering): left promiscuous mode
+[Sun Nov 15 14:45:54 2026] docker0: port 1(vethc93415e) entered disabled state
+[Sun Nov 15 14:46:56 2026] docker0: port 1(veth64d942d) entered blocking state
+[Sun Nov 15 14:46:56 2026] docker0: port 1(veth64d942d) entered disabled state
+[Sun Nov 15 14:46:56 2026] veth64d942d: entered allmulticast mode
+[Sun Nov 15 14:46:56 2026] veth64d942d: entered promiscuous mode
+[Sun Nov 15 14:46:56 2026] eth0: renamed from vethc81556d
+[Sun Nov 15 14:46:56 2026] docker0: port 1(veth64d942d) entered blocking state
+[Sun Nov 15 14:46:56 2026] docker0: port 1(veth64d942d) entered forwarding state
+[Sun Nov 15 14:46:57 2026] docker0: port 1(veth64d942d) entered disabled state
+[Sun Nov 15 14:46:57 2026] vethc81556d: renamed from eth0
+[Sun Nov 15 14:46:57 2026] docker0: port 1(veth64d942d) entered disabled state
+[Sun Nov 15 14:46:57 2026] veth64d942d (unregistering): left allmulticast mode
+[Sun Nov 15 14:46:57 2026] veth64d942d (unregistering): left promiscuous mode
+[Sun Nov 15 14:46:57 2026] docker0: port 1(veth64d942d) entered disabled state
+[Sun Nov 15 14:47:13 2026] docker0: port 1(vethfa009f2) entered blocking state
+[Sun Nov 15 14:47:13 2026] docker0: port 1(vethfa009f2) entered disabled state
+[Sun Nov 15 14:47:13 2026] vethfa009f2: entered allmulticast mode
+[Sun Nov 15 14:47:13 2026] vethfa009f2: entered promiscuous mode
+[Sun Nov 15 14:47:13 2026] eth0: renamed from vethe83a3fa
+[Sun Nov 15 14:47:13 2026] docker0: port 1(vethfa009f2) entered blocking state
+[Sun Nov 15 14:47:13 2026] docker0: port 1(vethfa009f2) entered forwarding state
+[Sun Nov 15 14:47:13 2026] docker0: port 1(vethfa009f2) entered disabled state
+[Sun Nov 15 14:47:13 2026] vethe83a3fa: renamed from eth0
+[Sun Nov 15 14:47:13 2026] docker0: port 1(vethfa009f2) entered disabled state
+[Sun Nov 15 14:47:13 2026] vethfa009f2 (unregistering): left allmulticast mode
+[Sun Nov 15 14:47:13 2026] vethfa009f2 (unregistering): left promiscuous mode
+[Sun Nov 15 14:47:13 2026] docker0: port 1(vethfa009f2) entered disabled state
+[Sun Nov 15 14:47:31 2026] docker0: port 1(veth66c8ee6) entered blocking state
+[Sun Nov 15 14:47:31 2026] docker0: port 1(veth66c8ee6) entered disabled state
+[Sun Nov 15 14:47:31 2026] veth66c8ee6: entered allmulticast mode
+[Sun Nov 15 14:47:31 2026] veth66c8ee6: entered promiscuous mode
+[Sun Nov 15 14:47:31 2026] eth0: renamed from vetha066dd1
+[Sun Nov 15 14:47:31 2026] docker0: port 1(veth66c8ee6) entered blocking state
+[Sun Nov 15 14:47:31 2026] docker0: port 1(veth66c8ee6) entered forwarding state
+[Sun Nov 15 14:50:47 2026] docker0: port 2(veth8e8124a) entered blocking state
+[Sun Nov 15 14:50:47 2026] docker0: port 2(veth8e8124a) entered disabled state
+[Sun Nov 15 14:50:47 2026] veth8e8124a: entered allmulticast mode
+[Sun Nov 15 14:50:47 2026] veth8e8124a: entered promiscuous mode
+[Sun Nov 15 14:50:47 2026] eth0: renamed from vethd7f572a
+[Sun Nov 15 14:50:47 2026] docker0: port 2(veth8e8124a) entered blocking state
+[Sun Nov 15 14:50:47 2026] docker0: port 2(veth8e8124a) entered forwarding state
+[Sun Nov 15 14:50:47 2026] vethd7f572a: renamed from eth0
+[Sun Nov 15 14:50:47 2026] docker0: port 2(veth8e8124a) entered disabled state
+[Sun Nov 15 14:50:47 2026] docker0: port 2(veth8e8124a) entered disabled state
+[Sun Nov 15 14:50:47 2026] veth8e8124a (unregistering): left allmulticast mode
+[Sun Nov 15 14:50:47 2026] veth8e8124a (unregistering): left promiscuous mode
+[Sun Nov 15 14:50:47 2026] docker0: port 2(veth8e8124a) entered disabled state
+[Sun Nov 15 14:53:16 2026] docker0: port 2(veth6abd8a5) entered blocking state
+[Sun Nov 15 14:53:16 2026] docker0: port 2(veth6abd8a5) entered disabled state
+[Sun Nov 15 14:53:16 2026] veth6abd8a5: entered allmulticast mode
+[Sun Nov 15 14:53:16 2026] veth6abd8a5: entered promiscuous mode
+[Sun Nov 15 14:53:16 2026] eth0: renamed from veth62c4640
+[Sun Nov 15 14:53:16 2026] docker0: port 2(veth6abd8a5) entered blocking state
+[Sun Nov 15 14:53:16 2026] docker0: port 2(veth6abd8a5) entered forwarding state
+[Sun Nov 15 14:53:23 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 14:56:05 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 14:56:38 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 14:56:56 2026] docker0: port 1(veth66c8ee6) entered disabled state
+[Sun Nov 15 14:56:56 2026] vetha066dd1: renamed from eth0
+[Sun Nov 15 14:56:56 2026] docker0: port 1(veth66c8ee6) entered disabled state
+[Sun Nov 15 14:56:56 2026] veth66c8ee6 (unregistering): left allmulticast mode
+[Sun Nov 15 14:56:56 2026] veth66c8ee6 (unregistering): left promiscuous mode
+[Sun Nov 15 14:56:56 2026] docker0: port 1(veth66c8ee6) entered disabled state
+[Sun Nov 15 15:04:10 2026] docker0: port 1(veth705bb00) entered blocking state
+[Sun Nov 15 15:04:10 2026] docker0: port 1(veth705bb00) entered disabled state
+[Sun Nov 15 15:04:10 2026] veth705bb00: entered allmulticast mode
+[Sun Nov 15 15:04:10 2026] veth705bb00: entered promiscuous mode
+[Sun Nov 15 15:04:10 2026] eth0: renamed from veth0c49515
+[Sun Nov 15 15:04:10 2026] docker0: port 1(veth705bb00) entered blocking state
+[Sun Nov 15 15:04:10 2026] docker0: port 1(veth705bb00) entered forwarding state
+[Sun Nov 15 15:04:10 2026] docker0: port 1(veth705bb00) entered disabled state
+[Sun Nov 15 15:04:10 2026] veth0c49515: renamed from eth0
+[Sun Nov 15 15:04:11 2026] docker0: port 1(veth705bb00) entered disabled state
+[Sun Nov 15 15:04:11 2026] veth705bb00 (unregistering): left allmulticast mode
+[Sun Nov 15 15:04:11 2026] veth705bb00 (unregistering): left promiscuous mode
+[Sun Nov 15 15:04:11 2026] docker0: port 1(veth705bb00) entered disabled state
+[Sun Nov 15 15:50:22 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 15:50:58 2026] docker0: port 2(veth6abd8a5) entered disabled state
+[Sun Nov 15 15:50:58 2026] veth62c4640: renamed from eth0
+[Sun Nov 15 15:50:58 2026] docker0: port 2(veth6abd8a5) entered disabled state
+[Sun Nov 15 15:50:58 2026] veth6abd8a5 (unregistering): left allmulticast mode
+[Sun Nov 15 15:50:58 2026] veth6abd8a5 (unregistering): left promiscuous mode
+[Sun Nov 15 15:50:58 2026] docker0: port 2(veth6abd8a5) entered disabled state
+[Sun Nov 15 15:51:07 2026] docker0: port 1(veth0d1bcfe) entered blocking state
+[Sun Nov 15 15:51:07 2026] docker0: port 1(veth0d1bcfe) entered disabled state
+[Sun Nov 15 15:51:07 2026] veth0d1bcfe: entered allmulticast mode
+[Sun Nov 15 15:51:07 2026] veth0d1bcfe: entered promiscuous mode
+[Sun Nov 15 15:51:07 2026] eth0: renamed from veth46797c6
+[Sun Nov 15 15:51:07 2026] docker0: port 1(veth0d1bcfe) entered blocking state
+[Sun Nov 15 15:51:07 2026] docker0: port 1(veth0d1bcfe) entered forwarding state
+[Sun Nov 15 15:52:23 2026] docker0: port 1(veth0d1bcfe) entered disabled state
+[Sun Nov 15 15:52:23 2026] veth46797c6: renamed from eth0
+[Sun Nov 15 15:52:23 2026] docker0: port 1(veth0d1bcfe) entered disabled state
+[Sun Nov 15 15:52:23 2026] veth0d1bcfe (unregistering): left allmulticast mode
+[Sun Nov 15 15:52:23 2026] veth0d1bcfe (unregistering): left promiscuous mode
+[Sun Nov 15 15:52:23 2026] docker0: port 1(veth0d1bcfe) entered disabled state
+[Sun Nov 15 15:52:37 2026] docker0: port 1(veth780713d) entered blocking state
+[Sun Nov 15 15:52:37 2026] docker0: port 1(veth780713d) entered disabled state
+[Sun Nov 15 15:52:37 2026] veth780713d: entered allmulticast mode
+[Sun Nov 15 15:52:37 2026] veth780713d: entered promiscuous mode
+[Sun Nov 15 15:52:37 2026] eth0: renamed from vethb742732
+[Sun Nov 15 15:52:37 2026] docker0: port 1(veth780713d) entered blocking state
+[Sun Nov 15 15:52:37 2026] docker0: port 1(veth780713d) entered forwarding state
+[Sun Nov 15 16:02:43 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 16:05:57 2026] docker0: port 1(veth780713d) entered disabled state
+[Sun Nov 15 16:05:57 2026] vethb742732: renamed from eth0
+[Sun Nov 15 16:05:57 2026] docker0: port 1(veth780713d) entered disabled state
+[Sun Nov 15 16:05:57 2026] veth780713d (unregistering): left allmulticast mode
+[Sun Nov 15 16:05:57 2026] veth780713d (unregistering): left promiscuous mode
+[Sun Nov 15 16:05:57 2026] docker0: port 1(veth780713d) entered disabled state
+[Sun Nov 15 16:10:06 2026] docker0: port 1(vethabad009) entered blocking state
+[Sun Nov 15 16:10:06 2026] docker0: port 1(vethabad009) entered disabled state
+[Sun Nov 15 16:10:06 2026] vethabad009: entered allmulticast mode
+[Sun Nov 15 16:10:06 2026] vethabad009: entered promiscuous mode
+[Sun Nov 15 16:10:06 2026] eth0: renamed from veth9dce9b5
+[Sun Nov 15 16:10:06 2026] docker0: port 1(vethabad009) entered blocking state
+[Sun Nov 15 16:10:06 2026] docker0: port 1(vethabad009) entered forwarding state
+[Sun Nov 15 16:11:25 2026] docker0: port 1(vethabad009) entered disabled state
+[Sun Nov 15 16:11:25 2026] veth9dce9b5: renamed from eth0
+[Sun Nov 15 16:11:25 2026] docker0: port 1(vethabad009) entered disabled state
+[Sun Nov 15 16:11:25 2026] vethabad009 (unregistering): left allmulticast mode
+[Sun Nov 15 16:11:25 2026] vethabad009 (unregistering): left promiscuous mode
+[Sun Nov 15 16:11:25 2026] docker0: port 1(vethabad009) entered disabled state
+[Sun Nov 15 16:11:36 2026] docker0: port 1(vethc89172f) entered blocking state
+[Sun Nov 15 16:11:36 2026] docker0: port 1(vethc89172f) entered disabled state
+[Sun Nov 15 16:11:36 2026] vethc89172f: entered allmulticast mode
+[Sun Nov 15 16:11:36 2026] vethc89172f: entered promiscuous mode
+[Sun Nov 15 16:11:36 2026] eth0: renamed from veth04cfa6a
+[Sun Nov 15 16:11:36 2026] docker0: port 1(vethc89172f) entered blocking state
+[Sun Nov 15 16:11:36 2026] docker0: port 1(vethc89172f) entered forwarding state
+[Sun Nov 15 17:06:55 2026] docker0: port 1(vethc89172f) entered disabled state
+[Sun Nov 15 17:06:55 2026] veth04cfa6a: renamed from eth0
+[Sun Nov 15 17:06:56 2026] docker0: port 1(vethc89172f) entered disabled state
+[Sun Nov 15 17:06:56 2026] vethc89172f (unregistering): left allmulticast mode
+[Sun Nov 15 17:06:56 2026] vethc89172f (unregistering): left promiscuous mode
+[Sun Nov 15 17:06:56 2026] docker0: port 1(vethc89172f) entered disabled state
+[Sun Nov 15 17:16:46 2026] mini_init (200): drop_caches: 1
+[Sun Nov 15 17:40:43 2026] mini_init (200): drop_caches: 1
+[Sun Nov 15 17:42:37 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 18:00:43 2026] mini_init (200): drop_caches: 1
+[Sun Nov 15 18:04:43 2026] mini_init (200): drop_caches: 1
+[Sun Nov 15 18:06:13 2026] mini_init (200): drop_caches: 1
+[Sun Nov 15 18:57:08 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 19:53:18 2026] traps: .openroad-wrapp[67886] general protection fault ip:745791abd9d2 sp:7fff5448d670 error:0 in libc.so.6[745791abd000+15c000]
+[Sun Nov 15 19:53:18 2026] .openroad-wrapped: .openroad-wrapp: potentially unexpected fatal signal 11.
+[Sun Nov 15 19:53:18 2026] CPU: 5 PID: 67886 Comm: .openroad-wrapp Not tainted 6.6.87.2-microsoft-standard-WSL2 #1
+[Sun Nov 15 19:53:18 2026] RIP: 0033:0x745791abd9d2
+[Sun Nov 15 19:53:18 2026] Code: 03 75 14 c7 05 ab 71 1b 00 04 00 00 00 bf 06 00 00 00 e8 b1 74 01 00 83 3d 9a 71 1b 00 04 75 0b c7 05 8e 71 1b 00 05 00 00 00 <f4> 83 3d 86 71 1b 00 05 75 14 c7 05 7a 71 1b 00 06 00 00 00 bf 7f
+[Sun Nov 15 19:53:18 2026] RSP: 002b:00007fff5448d670 EFLAGS: 00010246
+[Sun Nov 15 19:53:18 2026] RAX: 0000000000000000 RBX: 0000745791c74b50 RCX: 0000745791b24efc
+[Sun Nov 15 19:53:18 2026] RDX: 0000000000000000 RSI: 0000000000000001 RDI: 0000000000000001
+[Sun Nov 15 19:53:18 2026] RBP: 000074578ea8b400 R08: 0000000000000000 R09: 00007fff5448d1b0
+[Sun Nov 15 19:53:18 2026] R10: 0000000000000008 R11: 0000000000000246 R12: 000059197ea12990
+[Sun Nov 15 19:53:18 2026] R13: 00007fff5448d818 R14: 000059197e47a680 R15: 0000745791effc78
+[Sun Nov 15 19:53:18 2026] FS:  000074578ea8b400 GS:  0000000000000000
+[Sun Nov 15 19:53:18 2026] WSL (67900 - CaptureCrash): Capturing crash for pid: 1, executable: !nix!store!zzypcxbrgw1qink1l7fwgwpbk7fvdwpg-openroad!bin!.openroad-wrapped, signal: 11, port: 50005
+[Sun Nov 15 20:17:28 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[Sun Nov 15 20:41:35 2026] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf

@@ -1,0 +1,28 @@
+--- repair_electrical_t043.tcl
++++ repair_electrical_t043_probe2.tcl
+@@ -79,20 +79,18 @@
+ report_parasitic_annotation
+ set before [t043_topology]
+ write_db $::env(STEP_DIR)/before-repair.odb
+-# estimate_parasitics calls have_routes, which loads the persisted DB guides and
+-# initializes the global-router grid/netlist. The resizer owns tracking here.
+-estimate_parasitics -global_routing
+-puts "T043 REPAIR_BEGIN SOURCE global_routing ROUNDS 1"
++# D4 uses placement estimates; no explicit global_route call is permitted.
++# Final electrical results still require rerouting, fresh RCX and nine-corner STA.
++estimate_parasitics -placement
++puts "T043 REPAIR_BEGIN SOURCE placement ROUNDS 1"
+ repair_design -verbose -max_wire_length 0 \
+     -slew_margin $::env(T043_SLEW_MARGIN) -cap_margin $::env(T043_CAP_MARGIN)
+ puts "T043 REPAIR_END"
+ write_db $::env(STEP_DIR)/after-repair.odb
+ set outside_repair [t043_audit repair $before $target_set]
+-# The resizer has ended its own tracker before this separate placement tracker.
+-global_route -start_incremental
++# D4 omits the global-router tracker around the same legalization commands.
+ detailed_placement
+ check_placement -verbose
+-global_route -end_incremental
+ write_db $::env(STEP_DIR)/after-placement.odb
+ set outside_place [t043_audit placement $before $target_set]
+ set min_layer $::env(RT_MIN_LAYER)

@@ -1,6 +1,20 @@
 # Specification: RISC-V SoC with a custom CNN accelerator
 
-Status: v0.7 (2026-11-13). The formal scope for termination changed after
+Status: v0.10 (2026-11-15). Adds success criterion 10 for Level 2 (the
+whole SoC with SRAM macros), with its named exceptions; approved by Quân
+after layout runs 01 to 07 and 06L. No design behaviour changes.
+v0.9 (2026-11-14). Records that the bounded whole-run formal check
+`formal/nna_run.sby` now finishes and passes (section 8), and the repository
+name (section 12). Approved by Quân. No design behaviour changes. Same day,
+Quân chose the Level 2 memory sizes (section 9): 16 KB CPU RAM and 16 KB
+tensor RAM, each built from 2 KB macros, with a reduced firmware.
+v0.8 (2026-11-13). Records three decisions made during SoC
+integration (M4) and approved by Quân: behaviour of unmapped addresses, the
+exact PicoRV32 configuration, and synchronous RAM timing (all in section 4).
+Also records the measured firmware size against the Level 2 memories
+(section 9) and that M6 closed at Level 1 without a Level 2 attempt
+(section 11). No accelerator behaviour changes.
+v0.7 (2026-11-13). The formal scope for termination changed after
 measuring what the tools can do (section 8); proposed by GPT/Codex, reviewed
 and accepted by Claude.
 v0.6 (2026-11-12): one clarification found while writing the RTL:
@@ -110,6 +124,24 @@ Out of scope:
   takes its reset value while `resetn` is low.
 - PicoRV32 is built with `ENABLE_COUNTERS` so firmware can read the cycle
   counter (`rdcycle`), and with `ENABLE_IRQ` for the optional interrupt path.
+  The full configuration (v0.8): `ENABLE_FAST_MUL` = 1 (single-cycle
+  multiplier; `ENABLE_MUL` = 0), `ENABLE_DIV` = 1, `BARREL_SHIFTER` = 1,
+  `COMPRESSED_ISA` = 0, `ENABLE_IRQ_QREGS` = 1, `ENABLE_IRQ_TIMER` = 0,
+  `LATCHED_IRQ` = `0xFFFF_FFF7` (bit 3 is 0, so `irq[3]` is level-sensitive
+  and matches the level-high NNA interrupt), reset vector `0x0000_0000`,
+  interrupt vector `0x0000_0010`. The fast multiplier and barrel shifter are
+  chosen so the software baseline is not slowed artificially.
+- Both RAMs are synchronous single-port memories (v0.8): the address is
+  registered and read data appears one cycle later, so every RAM access takes
+  2 clock cycles (request, then `ready` with data). This matches block RAM on
+  FPGA and SRAM macros on sky130. The tensor RAM arbiter adds no further wait
+  cycle for the master that owns the port.
+- Unmapped addresses (v0.8): a CPU access outside every region of the address
+  map completes after one wait cycle; a read returns 0 and a write is
+  ignored. An access inside the APB range that selects no slave completes as
+  a normal APB transfer with the same result. Neither case traps or raises an
+  interrupt. The SoC raises a one-cycle `bus_miss` output for the test bench;
+  it is not connected to the CPU.
 - Weights and biases are part of the firmware image in the CPU RAM. At start
   firmware copies them into the tensor RAM once. In simulation the test bench
   may preload them instead, to save simulation time; both ways must give the
@@ -359,8 +391,11 @@ Formal (SymbiYosys):
   argument written in `formal/README.md`. That last step is a written
   derivation, not a solver result.
 - The whole-run check is kept as `formal/nna_run.sby` (dimensions at most 2,
-  no memory waits, depth 80). It currently times out; a time-out is reported
-  as inconclusive, never as a pass.
+  no memory waits, depth 80). Earlier runs timed out. On 2026-11-14 it
+  passed to depth 80 in 296 s with oss-cad-suite 2026-11-14 (Yosys 0.71+34,
+  Boolector 3.2.4); logs in `reports/rerun-2026-11-14/formal/`. It remains a
+  bounded check of small configurations, not the termination proof. A
+  time-out is reported as inconclusive, never as a pass.
 
 System level (Verilator): the real firmware runs on the full SoC RTL; UART
 output and tensor RAM contents are compared with the golden model.
@@ -376,8 +411,17 @@ Lint and the Verilator system tests also run in GitHub Actions.
 - Level 2 (target): harden the full SoC with sky130 SRAM macros. The open
   sky130 OpenRAM macros come in 1, 2, 4 and 8 KB sizes, so this level uses
   reduced memories, proposed 8 KB CPU RAM and 16 KB tensor RAM (three 8 KB
-  macros). The MNIST demo needs 7,906 bytes of tensor RAM and fits; whether
-  the firmware fits in 8 KB is checked at M4.
+  macros). The MNIST demo needs 7,906 bytes of tensor RAM and fits.
+  Measured at M4 (v0.8): the demo firmware is 17 to 20 KB depending on the
+  compiler, of which 5,384 bytes are weights, so it does not fit 8 KB.
+  Level 2 would need a 32 KB CPU RAM, or a firmware without the self-tests
+  and the C baseline. Level 2 was not attempted before 2026-11-14.
+  Decided on 2026-11-14 (plan B in `openlane/LEVEL2-PLAN.md`): the pinned
+  PDK has only 1 KB and 2 KB macros, with TT timing only, so Level 2 uses
+  16 KB CPU RAM and 16 KB tensor RAM, each as eight 2 KB macros, and a
+  reduced firmware that runs the MNIST demo on the NNA without the
+  self-tests and the C baseline. The RTL default (32 KB and 64 KB, RAMs
+  from flip-flops) is unchanged.
 - Timing is signed off at 50 MHz across the standard OpenLane corners; the
   typical corner is `tt_025C_1v80`. Power is estimated from the switching
   activity of one MNIST inference.
@@ -400,6 +444,7 @@ claimed before it is run.
 | 7 | Inference speed-up, NNA against plain C on the same CPU | measured and reported; target at least 10 times end to end |
 | 8 | NNA GDS | DRC, LVS and timing clean at the chosen clock |
 | 9 | Reports | area, cell count, maximum frequency, power estimate, FPGA utilization |
+| 10 | Level 2 (whole SoC with SRAM macros, optional) GDS at 25 MHz | (a) KLayout DRC 0 on the final GDS and Magic DRC 0 outside the macros; (b) LVS match; (c) setup and hold slack not negative at all nine corners; (d) 0 antenna violations; (e) 0 max slew and 0 max cap violations, except the named macro-pin exception below |
 
 Criterion 7 is a target, not a promise: the real number is whatever the
 measurement gives, and it is reported either way. Measurement conditions:
@@ -409,6 +454,18 @@ layer's result, including the CPU's register writes and polling. Firmware
 reads the CPU cycle counter (`rdcycle`) before and after each of the two runs;
 the copy of weights into the tensor RAM is outside the measured interval for
 both.
+
+Criterion 10 is judged on the run's reports, read as notebook lesson L54
+asks (the tool finished, the report was written after the step began, no
+out-of-memory kill), and is stated together with these limits: (1) the
+SRAM macros have a TT-only timing library, so their timing at the ss and
+ff corners is not characterised; (2) KLayout's sky130 deck excludes five
+rules (nwell.6, nsd.1, nsd.2, psd.1, psd.2) inside SRAM cells, as shipped
+in the PDK; (3) Magic DRC is not used inside the macros, because Magic
+does not read some SRAM layers (run 06L); (4) the named exception to (e):
+the macro inputs addr0 and wmask0 (208 pins) have a 40 ps max_transition
+in the macro library, which no run has met at any corner. 50 MHz for
+Level 2 is a further target, not part of criterion 10.
 
 Criterion 4 means: every inductive proof listed in section 8 under "Formal"
 passes, and the limits of what is proven (the written counting step, the
@@ -424,7 +481,7 @@ inconclusive whole-run check) are stated next to the result.
 | M3 | NNA verification | Criteria 1 to 4 met |
 | M4 | SoC integration | PicoRV32 boots, UART prints, MNIST runs through the NNA; criterion 6 met |
 | M5 | Measurements and second workload | Criterion 7 measured; image filter demo runs |
-| M6 | Physical design | Criteria 8 and 9 met for Level 1; Level 2 attempted |
+| M6 | Physical design | Criteria 8 and 9 met for Level 1. Level 2 is optional (v0.8); closed on 2026-11-13 without a Level 2 attempt |
 | M7 | Write-up | README with architecture figure, results table and reproduction steps |
 
 Rough effort: 6 to 8 weeks at a steady pace. M3 and M6 carry the most risk.
@@ -435,8 +492,11 @@ milestone starts. The aim is that Quân can explain every block in an interview.
 
 ## 12. Open questions
 
-1. Repository name (`pico-nn-soc` is a placeholder).
-2. License: Apache-2.0 is proposed (PicoRV32 is ISC and compatible).
+1. Repository name: settled on 2026-11-14, the repository is
+   `ic-dv-portfolio` (it also holds `Riscv/` and `CVA6/`). The SoC project
+   keeps the working name `pico-nn-soc`.
+2. License: settled on 2026-11-13, Apache-2.0 for the `SoC/` directory
+   (`LICENSE`); PicoRV32 stays under ISC.
 3. Clock target for sky130: 50 MHz, revised after the first OpenLane run if
    it cannot be met.
 

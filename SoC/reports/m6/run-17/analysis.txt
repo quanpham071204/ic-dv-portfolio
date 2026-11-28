@@ -1,0 +1,19 @@
+RUN m6-50mhz-17
+  metrics from : openlane/nna/runs/m6-50mhz-17/77-misc-reportmanufacturability/state_out.json
+  final/ dir   : NO   exit code: 2
+  deferred errors in console log: Max Cap violations found in the following | corners: | * max_ff_n40C_1v95 | * max_ss_100C_1v60 | * max_tt_025C_1v80 | * min_ss_100C_1v60 | * nom_ff_n40C_1v95 | * nom_ss_100C_1v60 | * nom_tt_025C_1v80
+  worst setup slack +0.4027 ns, worst hold slack +0.0631 ns
+  area 92123.4 um2, 16207 instances
+  signoff metrics: setup_vio=0, hold_vio=0, max_slew_violation=0, max_cap_violation=2, antenna__violating__nets=0, antenna__violating__pins=0, magic__drc_error=0, klayout__drc_error=0, route__drc_errors=0, lvs_error=0
+
+MAX SLEW: 0 net(s) over the limit
+
+MAX CAPACITANCE: 2 net(s) over the limit
+  net clknet_3_5__leaf_clk  worst 0.224148 pF (limit 0.2, +12.1%), driver clkbuf_3_5__f_clk (clkbuf_16), corners: max_ff_n40C_1v95, max_ss_100C_1v60, max_tt_025C_1v80, min_ss_100C_1v60, nom_ff_n40C_1v95, nom_ss_100C_1v60, nom_tt_025C_1v80
+  net clknet_3_6__leaf_clk  worst 0.206692 pF (limit 0.2, +3.3%), driver clkbuf_3_6__f_clk (clkbuf_16), corners: max_ff_n40C_1v95, max_ss_100C_1v60, max_tt_025C_1v80
+
+MAX FANOUT: 348 pin(s) over the limit (informational: the flow has no fanout checker)
+
+ANTENNA: 0 net(s) with violations after detailed routing
+
+VERDICT: NOT CLEAN: design__max_cap_violation__count = 2; max cap violations in report: nom_tt_025C_1v80; design__max_cap_violation__count violates: nom_tt_025C_1v80; max cap violations in report: nom_ss_100C_1v60; design__max_cap_violation__count violates: nom_ss_100C_1v60; max cap violations in report: nom_ff_n40C_1v95; design__max_cap_violation__count violates: nom_ff_n40C_1v95; max cap violations in report: min_ss_100C_1v60; design__max_cap_violation__count violates: min_ss_100C_1v60; max cap violations in report: max_tt_025C_1v80; design__max_cap_violation__count violates: max_tt_025C_1v80; max cap violations in report: max_ss_100C_1v60; design__max_cap_violation__count violates: max_ss_100C_1v60; max cap violations in report: max_ff_n40C_1v95; design__max_cap_violation__count violates: max_ff_n40C_1v95; max capacitance: 2 net(s); flow produced no final/ directory; flow exit code 2

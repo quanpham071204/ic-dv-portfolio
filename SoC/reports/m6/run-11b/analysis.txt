@@ -1,0 +1,35 @@
+RUN m6-50mhz-11b
+  metrics from : openlane/nna/runs/m6-50mhz-11b/77-misc-reportmanufacturability/state_out.json
+  final/ dir   : NO   exit code: 2
+  deferred errors in console log: Max Slew violations found in the following | corners: | * max_ss_100C_1v60 | * min_ss_100C_1v60 | * nom_ss_100C_1v60 | Max Cap violations found in the following | corners: | * max_ff_n40C_1v95 | * max_ss_100C_1v60 | * max_tt_025C_1v80
+  worst setup slack +0.9713 ns, worst hold slack +0.0745 ns
+  area 101121 um2, 19387 instances
+  signoff metrics: setup_vio=0, hold_vio=0, max_slew_violation=20, max_cap_violation=2, antenna__violating__nets=0, antenna__violating__pins=0, magic__drc_error=0, klayout__drc_error=0, route__drc_errors=0, lvs_error=0
+
+MAX SLEW: 4 net(s) over the limit
+  net _05384_  worst 0.9790 ns (limit 0.75, +30.5%), 8 violating pin(s)
+      driver _11132_ (nor2_1), 7 load(s): clkbuf_2, diode_2 x4, o211a_1 x2
+      corners: max_ss_100C_1v60 0.9790, min_ss_100C_1v60 0.8376, nom_ss_100C_1v60 0.8959
+      before routing (45-openroad-stamidpnr-3): 0.6934 ns against limit 0.6
+  net _00771_  worst 0.7794 ns (limit 0.75, +3.9%), 2 violating pin(s)
+      driver _05880_ (nor3_1), 1 load(s): buf_1
+      corners: max_ss_100C_1v60 0.7794
+      before routing (45-openroad-stamidpnr-3): not listed as a violator
+  net _01749_  worst 0.7551 ns (limit 0.75, +0.7%), 2 violating pin(s)
+      driver _07232_ (a211oi_1), 1 load(s): o21ai_2
+      corners: max_ss_100C_1v60 0.7551
+      before routing (45-openroad-stamidpnr-3): not listed as a violator
+  net pool  worst 0.7546 ns (limit 0.75, +0.6%), 8 violating pin(s)
+      driver _11776_ (dfxtp_1), 7 load(s): buf_2, clkbuf_2, clkbuf_4, diode_2 x4
+      corners: max_ss_100C_1v60 0.7546
+      before routing (45-openroad-stamidpnr-3): not listed as a violator
+
+MAX CAPACITANCE: 2 net(s) over the limit
+  net clknet_3_6__leaf_clk  worst 0.202827 pF (limit 0.2, +1.4%), driver clkbuf_3_6__f_clk (clkbuf_16), corners: max_ff_n40C_1v95, max_ss_100C_1v60, max_tt_025C_1v80
+  net clknet_3_5__leaf_clk  worst 0.201422 pF (limit 0.2, +0.7%), driver clkbuf_3_5__f_clk (clkbuf_16), corners: max_ss_100C_1v60
+
+MAX FANOUT: 739 pin(s) over the limit (informational: the flow has no fanout checker)
+
+ANTENNA: 0 net(s) with violations after detailed routing
+
+VERDICT: NOT CLEAN: design__max_slew_violation__count = 20; design__max_cap_violation__count = 2; max slew violations in report: nom_ss_100C_1v60; design__max_slew_violation__count violates: nom_ss_100C_1v60; max slew violations in report: min_ss_100C_1v60; design__max_slew_violation__count violates: min_ss_100C_1v60; max cap violations in report: max_tt_025C_1v80; design__max_cap_violation__count violates: max_tt_025C_1v80; max slew violations in report: max_ss_100C_1v60; max cap violations in report: max_ss_100C_1v60; design__max_slew_violation__count violates: max_ss_100C_1v60; design__max_cap_violation__count violates: max_ss_100C_1v60; max cap violations in report: max_ff_n40C_1v95; design__max_cap_violation__count violates: max_ff_n40C_1v95; max slew: 4 net(s); max capacitance: 2 net(s); flow produced no final/ directory; flow exit code 2

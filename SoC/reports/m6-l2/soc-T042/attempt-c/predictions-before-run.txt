@@ -1,0 +1,39 @@
+### Dự đoán trước lượt c — 2026-11-15T13:00:33.437955+00:00
+
+**Chỉ chạy sau khi b hoàn tất và đủ bằng chứng timing/antenna/DRC/LVS.**
+Tag mới chưa dùng `soc-25mhz-T042-c`, cha b. Config `config-T042-c.json`
+chỉ đổi **GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH: 300→150 µm**; so T040 vẫn
+chỉ một biến 0→150. Giữ nguyên floorplan, macro, 40 ns, SDC, flow antenna
+4 vòng/margin 0, CTS và timing repair. Không sửa script/config đang chạy.
+
+Đo trên snapshot cuối b ở max_ss: 383 chân slew ngoài ngoại lệ không
+clock, trong đó 375 chân/115 net có tổng dây >150 µm; cap không clock
+288 net, 259 net >150 µm. Net dữ liệu còn chiếm nhiều: 280 slew trên nhóm
+khác và 103 tới macro; cap 128 khác, 107 tới macro, 53 từ macro, 10 clock.
+Không dùng riêng tổng chiều dài net để hứa mọi nhánh dài >150 µm hoặc
+sẽ được buffer đúng vị trí. B đã giảm 596→393 slew, 377→298 cap so a,
+nhưng số diode/buffer tăng và setup giảm; c kiểm tiếp giả thuyết chia dây
+trong nhóm còn sửa được. Clock và macro output cap có thể vẫn lỗi;
+chưa có cơ sở thêm ngoại lệ hoặc kết luận chỉ còn hai nhóm ấy.
+
+| Đại lượng (chặn áp dụng cả chín góc) | Dự đoán c |
+|---|---:|
+| Slew ngoài ngoại lệ theo tên | ≤280 chân/góc |
+| Cap, không miễn | ≤220 chân/góc |
+| Target T040 còn lỗi, truy bảo thủ | ≤55/267 slew; ≤190/501 cap |
+| Slew ngoài ngoại lệ tệ nhất / cap tệ nhất | ≤3,10 ns / ≤0,49 pF |
+| Setupmin / holdmin; đường vi phạm | ≥+3,0 / ≥+0,005 ns; 0 từng góc |
+| Diode tổng DB cuối | ≤4.000 |
+| Buffer __buf_*/__clkbuf_* tăng so b 9293 | +1.000 đến +4.500 |
+| Antenna net/pin; routing/KLayout DRC; LVS khác biệt | 0/0; 0/0; 0 và khớp duy nhất |
+
+Biến đã tra trong `image-source-excerpts.txt`: stage36 repair_design
+nhận -max_wire_length, ký sinh ước lượng GRT; sau đó diode GRT và sửa
+hold stage39, rồi DRT/sửa antenna/RCX. Không đổi biên hold cùng lượt.
+Nếu c timing âm, giữ b/a để quay về, chỉ xét lượt d cứu hold khi snapshot
+trước/sau giải thích được nguồn lỗi; không lén repair thêm. Không đổi
+clock nên không dự đoán latency mới; vẫn lưu clock/input/macro query.
+
+Lệnh dự kiến: `python3 SoC/openlane/soc/supervise_t042.py c` (4 jobs,
+image ghim, overlay 0, PDK ~/m6-pdk). Supervisor kiểm tag và không có
+flow OpenLane khác trước khi chạy, ghi hash/HEAD/exit gốc trước collector.

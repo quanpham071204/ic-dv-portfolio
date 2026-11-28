@@ -1,0 +1,21 @@
+RUN m6-50mhz-25
+  metrics from : openlane/nna/runs/m6-50mhz-25/77-misc-reportmanufacturability/state_out.json
+  final/ dir   : NO   exit code: 2
+  deferred errors in console log: Setup violations found in the following | corners: | * max_ss_100C_1v60 | Max Slew violations found in the following | corners: | * max_ss_100C_1v60 | * nom_ss_100C_1v60
+  worst setup slack -0.2441 ns, worst hold slack +0.0609 ns
+  area 89484.6 um2, 15183 instances
+  signoff metrics: setup_vio=2, hold_vio=0, max_slew_violation=3, max_cap_violation=0, antenna__violating__nets=0, antenna__violating__pins=0, magic__drc_error=0, klayout__drc_error=0, route__drc_errors=0, lvs_error=0
+
+MAX SLEW: 1 net(s) over the limit
+  net _03424_  worst 0.8264 ns (limit 0.75, +10.2%), 3 violating pin(s)
+      driver _08929_ (nor3_1), 2 load(s): buf_1, clkbuf_1
+      corners: max_ss_100C_1v60 0.8264, nom_ss_100C_1v60 0.7544
+      before routing (45-openroad-stamidpnr-3): 0.5445 ns against limit 0.5
+
+MAX CAPACITANCE: 0 net(s) over the limit
+
+MAX FANOUT: 334 pin(s) over the limit (informational: the flow has no fanout checker)
+
+ANTENNA: 0 net(s) with violations after detailed routing
+
+VERDICT: NOT CLEAN: timing__setup_vio__count = 2; design__max_slew_violation__count = 3; max slew violations in report: nom_ss_100C_1v60; design__max_slew_violation__count violates: nom_ss_100C_1v60; max slew violations in report: max_ss_100C_1v60; timing__setup__ws violates: max_ss_100C_1v60; timing__setup_vio__count violates: max_ss_100C_1v60; design__max_slew_violation__count violates: max_ss_100C_1v60; max slew: 1 net(s); flow produced no final/ directory; flow exit code 2

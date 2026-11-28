@@ -1,0 +1,42 @@
+Clock: clk
+Sources: clk 
+Generated: no
+Virtual: yes
+Propagated: no
+Period: 40.000000
+
+===========================================================================
+report_clock_properties
+============================================================================
+Clock                   Period          Waveform
+----------------------------------------------------
+clk                  40.000000    0.000000 20.000000
+
+===========================================================================
+report_clock_latency
+============================================================================
+Clock clk
+rise -> rise
+    min     max
+0.000000 0.000000 source latency
+6.050095         network latency g_tensor_sram.u_tensor_ram.g_bank[7].u_macro/clk0
+        7.462473 network latency _40327_/CLK
+---------------
+6.050095 7.462473 latency
+        1.412379 skew
+
+fall -> fall
+    min     max
+0.000000 0.000000 source latency
+5.068300         network latency g_tensor_sram.u_tensor_ram.g_bank[7].u_macro/clk0
+        6.246893 network latency _40327_/CLK
+---------------
+5.068300 6.246893 latency
+        1.178593 skew
+
+
+
+===========================================================================
+report_clock_min_period
+============================================================================
+clk period_min = 23.51 fmax = 42.54

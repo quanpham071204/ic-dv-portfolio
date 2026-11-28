@@ -1,0 +1,77 @@
+# First path excerpt; full report retained in local reports.tar.gz
+
+===========================================================================
+report_checks -path_delay max (Setup)
+============================================================================
+======================= max_tt_025C_1v80 Corner ===================================
+
+Startpoint: paddr[9] (input port clocked by clk)
+Endpoint: prdata[21] (output port clocked by clk)
+Path Group: clk
+Path Type: max
+
+Fanout         Cap        Slew       Delay        Time   Description
+---------------------------------------------------------------------------------------------
+                                  0.000000    0.000000   clock clk (rise edge)
+                                  0.000000    0.000000   clock network delay (propagated)
+                                  4.000000    4.000000 v input external delay
+     1    0.002677    0.008332    0.004265    4.004265 v paddr[9] (in)
+                                                         paddr[9] (net)
+                      0.008338    0.000000    4.004265 v input45/A (sky130_fd_sc_hd__buf_1)
+     1    0.024860    0.147259    0.165945    4.170210 v input45/X (sky130_fd_sc_hd__buf_1)
+                                                         net45 (net)
+                      0.147339    0.002122    4.172332 v _05809_/A (sky130_fd_sc_hd__or4_1)
+     4    0.009144    0.123401    0.603842    4.776174 v _05809_/X (sky130_fd_sc_hd__or4_1)
+                                                         _00808_ (net)
+                      0.123401    0.000495    4.776669 v _05810_/C (sky130_fd_sc_hd__nor3_1)
+     1    0.002574    0.140025    0.148570    4.925240 ^ _05810_/Y (sky130_fd_sc_hd__nor3_1)
+                                                         _00809_ (net)
+                      0.140025    0.000187    4.925426 ^ wire47/A (sky130_fd_sc_hd__buf_1)
+     3    0.009780    0.122520    0.159898    5.085324 ^ wire47/X (sky130_fd_sc_hd__buf_1)
+                                                         net1457 (net)
+                      0.122520    0.000574    5.085898 ^ max_cap46/A (sky130_fd_sc_hd__buf_1)
+     3    0.007099    0.092140    0.136102    5.222000 ^ max_cap46/X (sky130_fd_sc_hd__buf_1)
+                                                         net1456 (net)
+                      0.092140    0.000378    5.222378 ^ max_cap791/A (sky130_fd_sc_hd__buf_1)
+     6    0.016738    0.202064    0.204500    5.426878 ^ max_cap791/X (sky130_fd_sc_hd__buf_1)
+                                                         net791 (net)
+                      0.202070    0.000886    5.427764 ^ _05829_/C (sky130_fd_sc_hd__and4b_1)
+     3    0.020422    0.212565    0.343070    5.770834 ^ _05829_/X (sky130_fd_sc_hd__and4b_1)
+                                                         _00828_ (net)
+                      0.212570    0.001350    5.772185 ^ fanout646/A (sky130_fd_sc_hd__clkbuf_2)
+     5    0.044312    0.241945    0.293727    6.065911 ^ fanout646/X (sky130_fd_sc_hd__clkbuf_2)
+                                                         net646 (net)
+                      0.241967    0.001936    6.067848 ^ fanout645/A (sky130_fd_sc_hd__clkbuf_4)
+     9    0.061439    0.188481    0.303437    6.371285 ^ fanout645/X (sky130_fd_sc_hd__clkbuf_4)
+                                                         net645 (net)
+                      0.188615    0.004211    6.375496 ^ fanout643/A (sky130_fd_sc_hd__clkbuf_4)
+    10    0.049476    0.155026    0.266432    6.641928 ^ fanout643/X (sky130_fd_sc_hd__clkbuf_4)
+                                                         net643 (net)
+                      0.155068    0.002459    6.644387 ^ _05910_/B1 (sky130_fd_sc_hd__a22o_1)
+     1    0.008049    0.090381    0.181729    6.826116 ^ _05910_/X (sky130_fd_sc_hd__a22o_1)
+                                                         _00888_ (net)
+                      0.090382    0.000500    6.826616 ^ _05911_/C1 (sky130_fd_sc_hd__a221o_1)
+     1    0.006278    0.077906    0.135391    6.962008 ^ _05911_/X (sky130_fd_sc_hd__a221o_1)
+                                                         _00889_ (net)
+                      0.077907    0.000483    6.962491 ^ _05912_/C1 (sky130_fd_sc_hd__a221o_1)
+     1    0.020126    0.202061    0.222680    7.185171 ^ _05912_/X (sky130_fd_sc_hd__a221o_1)
+                                                         net166 (net)
+                      0.202068    0.001477    7.186648 ^ output166/A (sky130_fd_sc_hd__buf_2)
+     1    0.034195    0.170545    0.247188    7.433836 ^ output166/X (sky130_fd_sc_hd__buf_2)
+                                                         prdata[21] (net)
+                      0.170561    0.001704    7.435540 ^ prdata[21] (out)
+                                              7.435540   data arrival time
+
+                                 20.000000   20.000000   clock clk (rise edge)
+                                  0.000000   20.000000   clock network delay (propagated)
+                                 -0.250000   19.750002   clock uncertainty
+                                  0.000000   19.750002   clock reconvergence pessimism
+                                 -4.000000   15.750001   output external delay
+                                             15.750001   data required time
+---------------------------------------------------------------------------------------------
+                                             15.750001   data required time
+                                             -7.435540   data arrival time
+---------------------------------------------------------------------------------------------
+                                              8.314461   slack (MET)
+
+

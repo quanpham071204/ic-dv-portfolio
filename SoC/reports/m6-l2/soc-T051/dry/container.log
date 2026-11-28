@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/work/openlane/soc/dryrun_t051.py", line 491, in <module>
+    main()
+  File "/work/openlane/soc/dryrun_t051.py", line 481, in main
+    result = spawn_worker(request)
+             ^^^^^^^^^^^^^^^^^^^^^
+  File "/work/openlane/soc/dryrun_t051.py", line 39, in spawn_worker
+    require(result.returncode == 0, 'OpenROAD worker exit ' + str(result.returncode) + ': ' + str(output))
+  File "/work/openlane/soc/measure_t051.py", line 35, in require
+    raise ValueError(message)
+ValueError: OpenROAD worker exit 1: /out/scratch/source0

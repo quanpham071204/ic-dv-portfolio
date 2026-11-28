@@ -1,0 +1,912 @@
+
+===========================================================================
+report_checks -unconstrained
+===========================================================================
+======================= nom_tt_025C_1v80 Corner ===================================
+
+Startpoint: paddr[8] (input port clocked by clk)
+Endpoint: _12234_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+
+Fanout         Cap        Slew       Delay        Time   Description
+---------------------------------------------------------------------------------------------
+                                  0.000000    0.000000   clock clk (rise edge)
+                                  0.000000    0.000000   clock network delay (propagated)
+                                  4.000000    4.000000 ^ input external delay
+     2    0.004006    0.024964    0.014534    4.014534 ^ paddr[8] (in)
+                                                         paddr[8] (net)
+                      0.024964    0.000000    4.014534 ^ input44/A (sky130_fd_sc_hd__buf_1)
+     2    0.030745    0.360180    0.293562    4.308095 ^ input44/X (sky130_fd_sc_hd__buf_1)
+                                                         net44 (net)
+                      0.360185    0.001051    4.309146 ^ _05899_/B (sky130_fd_sc_hd__or3_1)
+     3    0.007618    0.080994    0.196557    4.505703 ^ _05899_/X (sky130_fd_sc_hd__or3_1)
+                                                         _00777_ (net)
+                      0.080994    0.000163    4.505867 ^ _05900_/B (sky130_fd_sc_hd__nor2_1)
+     3    0.009597    0.063756    0.070956    4.576823 v _05900_/Y (sky130_fd_sc_hd__nor2_1)
+                                                         _00778_ (net)
+                      0.063758    0.000437    4.577260 v max_cap1687/A (sky130_fd_sc_hd__buf_1)
+     3    0.009912    0.064014    0.128125    4.705385 v max_cap1687/X (sky130_fd_sc_hd__buf_1)
+                                                         net1687 (net)
+                      0.064014    0.000153    4.705538 v _05918_/B (sky130_fd_sc_hd__and3b_1)
+     2    0.011806    0.074243    0.206731    4.912270 v _05918_/X (sky130_fd_sc_hd__and3b_1)
+                                                         _00796_ (net)
+                      0.074244    0.000432    4.912702 v fanout1461/A (sky130_fd_sc_hd__buf_2)
+     7    0.049765    0.119634    0.217901    5.130603 v fanout1461/X (sky130_fd_sc_hd__buf_2)
+                                                         net1461 (net)
+                      0.119634    0.000541    5.131144 v fanout1460/A (sky130_fd_sc_hd__clkbuf_4)
+    11    0.062831    0.127865    0.256538    5.387682 v fanout1460/X (sky130_fd_sc_hd__clkbuf_4)
+                                                         net1460 (net)
+                      0.127887    0.001691    5.389373 v _06384_/C (sky130_fd_sc_hd__nand4_1)
+     1    0.007071    0.116457    0.154708    5.544081 ^ _06384_/Y (sky130_fd_sc_hd__nand4_1)
+                                                         _01165_ (net)
+                      0.116457    0.000287    5.544368 ^ fanout1331/A (sky130_fd_sc_hd__clkbuf_4)
+     4    0.057402    0.176683    0.258154    5.802522 ^ fanout1331/X (sky130_fd_sc_hd__clkbuf_4)
+                                                         net1331 (net)
+                      0.176683    0.000749    5.803271 ^ fanout954/A (sky130_fd_sc_hd__buf_1)
+    10    0.089283    1.025787    0.784580    6.587852 ^ fanout954/X (sky130_fd_sc_hd__buf_1)
+                                                         net3259 (net)
+                      1.026015    0.012820    6.600671 ^ fanout1330/A (sky130_fd_sc_hd__clkbuf_4)
+     4    0.021569    0.097425    0.359836    6.960507 ^ fanout1330/X (sky130_fd_sc_hd__clkbuf_4)
+                                                         net1330 (net)
+                      0.097425    0.000390    6.960897 ^ fanout902/A (sky130_fd_sc_hd__buf_1)
+    10    0.063561    0.735335    0.574477    7.535374 ^ fanout902/X (sky130_fd_sc_hd__buf_1)
+                                                         net3226 (net)
+                      0.735338    0.001263    7.536637 ^ fanout1320/A (sky130_fd_sc_hd__clkbuf_4)
+    10    0.053764    0.170914    0.395881    7.932518 ^ fanout1320/X (sky130_fd_sc_hd__clkbuf_4)
+                                                         net1320 (net)
+                      0.170916    0.001033    7.933551 ^ _07974_/B1 (sky130_fd_sc_hd__o211a_1)
+     1    0.007723    0.083314    0.201347    8.134897 ^ _07974_/X (sky130_fd_sc_hd__o211a_1)
+                                                         _02483_ (net)
+                      0.083314    0.000332    8.135230 ^ fanout1107/A (sky130_fd_sc_hd__buf_4)
+     2    0.054826    0.155703    0.208109    8.343339 ^ fanout1107/X (sky130_fd_sc_hd__buf_4)
+                                                         net1107 (net)
+                      0.155710    0.000905    8.344244 ^ fanout355/A (sky130_fd_sc_hd__buf_1)
+     7    0.046354    0.540169    0.448745    8.792989 ^ fanout355/X (sky130_fd_sc_hd__buf_1)
+                                                         net2900 (net)
+                      0.540172    0.001109    8.794098 ^ fanout1106/A (sky130_fd_sc_hd__buf_2)
+     4    0.019250    0.105584    0.260660    9.054758 ^ fanout1106/X (sky130_fd_sc_hd__buf_2)
+                                                         net1106 (net)
+                      0.105584    0.000331    9.055089 ^ fanout220/A (sky130_fd_sc_hd__buf_1)
+    10    0.062762    0.726312    0.569366    9.624455 ^ fanout220/X (sky130_fd_sc_hd__buf_1)
+                                                         net2864 (net)
+                      0.726312    0.000665    9.625120 ^ fanout1105/A (sky130_fd_sc_hd__clkbuf_4)
+     1    0.002729    0.047393    0.269667    9.894788 ^ fanout1105/X (sky130_fd_sc_hd__clkbuf_4)
+                                                         net1105 (net)
+                      0.047393    0.000079    9.894867 ^ fanout171/A (sky130_fd_sc_hd__buf_1)
+     7    0.032652    0.383294    0.316978   10.211844 ^ fanout171/X (sky130_fd_sc_hd__buf_1)
+                                                         net2834 (net)
+                      0.383306    0.001823   10.213668 ^ _07976_/B1 (sky130_fd_sc_hd__o21ai_2)
+     2    0.016443    0.127109    0.162253   10.375921 v _07976_/Y (sky130_fd_sc_hd__o21ai_2)
+                                                         _02485_ (net)
+                      0.127159    0.000662   10.376582 v wire576/A (sky130_fd_sc_hd__clkbuf_2)
+     5    0.041758    0.159185    0.243783   10.620365 v wire576/X (sky130_fd_sc_hd__clkbuf_2)
+                                                         net576 (net)
+                      0.159196    0.001461   10.621826 v fanout575/A (sky130_fd_sc_hd__clkbuf_4)
+     2    0.044707    0.099126    0.248305   10.870131 v fanout575/X (sky130_fd_sc_hd__clkbuf_4)
+                                                         net575 (net)
+                      0.099131    0.000844   10.870975 v fanout125/A (sky130_fd_sc_hd__buf_1)
+    10    0.080523    0.460431    0.436337   11.307313 v fanout125/X (sky130_fd_sc_hd__buf_1)
+                                                         net2802 (net)
+                      0.460431    0.000814   11.308127 v fanout571/A (sky130_fd_sc_hd__clkbuf_4)
+     1    0.002544    0.033507    0.287725   11.595853 v fanout571/X (sky130_fd_sc_hd__clkbuf_4)
+                                                         net571 (net)
+                      0.033507    0.000074   11.595926 v fanout112/A (sky130_fd_sc_hd__buf_1)
+     6    0.048361    0.280083    0.273004   11.868930 v fanout112/X (sky130_fd_sc_hd__buf_1)
+                                                         net2799 (net)
+                      0.280207    0.004980   11.873910 v _10134_/B1 (sky130_fd_sc_hd__a21o_1)
+     1    0.007510    0.054425    0.264725   12.138636 v _10134_/X (sky130_fd_sc_hd__a21o_1)
+                                                         _04482_ (net)
+                      0.054426    0.000313   12.138948 v fanout480/A (sky130_fd_sc_hd__buf_2)
+     2    0.015708    0.050383    0.149789   12.288736 v fanout480/X (sky130_fd_sc_hd__buf_2)
+                                                         net480 (net)
+                      0.050384    0.000272   12.289008 v fanout91/A (sky130_fd_sc_hd__buf_1)
+     5    0.017797    0.107442    0.155191   12.444200 v fanout91/X (sky130_fd_sc_hd__buf_1)
+                                                         net2787 (net)
+                      0.107442    0.000386   12.444586 v fanout478/A (sky130_fd_sc_hd__clkbuf_4)
+    11    0.058554    0.120148    0.246028   12.690615 v fanout478/X (sky130_fd_sc_hd__clkbuf_4)
+                                                         net478 (net)
+                      0.120204    0.002400   12.693014 v _10669_/B1 (sky130_fd_sc_hd__a21oi_1)
+     1    0.003646    0.124464    0.150002   12.843016 ^ _10669_/Y (sky130_fd_sc_hd__a21oi_1)
+                                                         _04985_ (net)
+                      0.124464    0.000089   12.843104 ^ fanout426/A (sky130_fd_sc_hd__clkbuf_4)
+     2    0.009860    0.046483    0.161302   13.004407 ^ fanout426/X (sky130_fd_sc_hd__clkbuf_4)
+                                                         net426 (net)
+                      0.046485    0.000385   13.004792 ^ fanout73/A (sky130_fd_sc_hd__buf_1)
+    10    0.052627    0.611102    0.474371   13.479163 ^ fanout73/X (sky130_fd_sc_hd__buf_1)
+                                                         net2777 (net)
+                      0.611109    0.001698   13.480862 ^ fanout425/A (sky130_fd_sc_hd__buf_2)
+    10    0.047162    0.232054    0.363679   13.844541 ^ fanout425/X (sky130_fd_sc_hd__buf_2)
+                                                         net425 (net)
+                      0.232071    0.002178   13.846718 ^ fanout424/A (sky130_fd_sc_hd__buf_2)
+    10    0.046921    0.230050    0.297523   14.144240 ^ fanout424/X (sky130_fd_sc_hd__buf_2)
+                                                         net424 (net)
+                      0.230050    0.000484   14.144725 ^ _10741_/B1 (sky130_fd_sc_hd__o31ai_1)
+     1    0.002808    0.075847    0.109461   14.254186 v _10741_/Y (sky130_fd_sc_hd__o31ai_1)
+                                                         _05029_ (net)
+                      0.075847    0.000059   14.254245 v _10742_/B1 (sky130_fd_sc_hd__o221a_1)
+     1    0.002733    0.044751    0.229103   14.483347 v _10742_/X (sky130_fd_sc_hd__o221a_1)
+                                                         _00525_ (net)
+                      0.044751    0.000082   14.483429 v _12234_/D (sky130_fd_sc_hd__dfxtp_1)
+                                             14.483429   data arrival time
+
+                                 20.000000   20.000000   clock clk (rise edge)
+                                  0.000000   20.000000   clock source latency
+     2    0.027558    0.129480    0.090003   20.090004 ^ clk (in)
+                                                         clk (net)
+                      0.129508    0.000000   20.090004 ^ wire1/A (sky130_fd_sc_hd__clkbuf_2)
+     3    0.038540    0.211406    0.251662   20.341665 ^ wire1/X (sky130_fd_sc_hd__clkbuf_2)
+                                                         net2127 (net)
+                      0.211442    0.002309   20.343975 ^ clkbuf_0_clk/A (sky130_fd_sc_hd__clkbuf_16)
+     4    0.029192    0.052423    0.188958   20.532932 ^ clkbuf_0_clk/X (sky130_fd_sc_hd__clkbuf_16)
+                                                         clknet_0_clk (net)
+                      0.052442    0.001423   20.534355 ^ wire4/A (sky130_fd_sc_hd__buf_2)
+     2    0.044535    0.218232    0.233781   20.768137 ^ wire4/X (sky130_fd_sc_hd__buf_2)
+                                                         net2130 (net)
+                      0.218255    0.001878   20.770014 ^ clkbuf_3_6__f_clk/A (sky130_fd_sc_hd__clkbuf_16)
+    35    0.186380    0.198049    0.299904   21.069918 ^ clkbuf_3_6__f_clk/X (sky130_fd_sc_hd__clkbuf_16)
+                                                         clknet_3_6__leaf_clk (net)
+                      0.198306    0.005846   21.075764 ^ clkbuf_leaf_55_clk/A (sky130_fd_sc_hd__clkbuf_8)
+     5    0.028702    0.065667    0.195250   21.271013 ^ clkbuf_leaf_55_clk/X (sky130_fd_sc_hd__clkbuf_8)
+                                                         clknet_leaf_55_clk (net)
+                      0.065674    0.000711   21.271725 ^ _12234_/CLK (sky130_fd_sc_hd__dfxtp_1)
+                                 -0.250000   21.021725   clock uncertainty
+                                  0.000000   21.021725   clock reconvergence pessimism
+                                 -0.105592   20.916134   library setup time
+                                             20.916134   data required time
+---------------------------------------------------------------------------------------------
+                                             20.916134   data required time
+                                            -14.483429   data arrival time
+---------------------------------------------------------------------------------------------
+                                              6.432704   slack (MET)
+
+
+
+
+===========================================================================
+report_checks --slack_max -0.01
+============================================================================
+======================= nom_tt_025C_1v80 Corner ===================================
+
+No paths found.
+
+
+===========================================================================
+ report_check_types -max_slew -max_cap -max_fanout -violators
+============================================================================
+======================= nom_tt_025C_1v80 Corner ===================================
+
+max slew
+
+Pin                                        Limit        Slew       Slack
+------------------------------------------------------------------------
+fanout1330/A                            0.750000    1.026015   -0.276015 (VIOLATED)
+ANTENNA__06494__B/DIODE                 0.750000    1.026002   -0.276002 (VIOLATED)
+ANTENNA__06593__B/DIODE                 0.750000    1.026002   -0.276002 (VIOLATED)
+_06494_/B                               0.750000    1.026002   -0.276002 (VIOLATED)
+_06593_/B                               0.750000    1.026002   -0.276002 (VIOLATED)
+ANTENNA__06568__D/DIODE                 0.750000    1.025974   -0.275974 (VIOLATED)
+_06568_/D                               0.750000    1.025974   -0.275974 (VIOLATED)
+ANTENNA_fanout1313_A/DIODE              0.750000    1.025790   -0.275790 (VIOLATED)
+fanout1313/A                            0.750000    1.025790   -0.275790 (VIOLATED)
+ANTENNA_fanout1331_X/DIODE              0.750000    1.025787   -0.275787 (VIOLATED)
+fanout954/X                             0.750000    1.025787   -0.275787 (VIOLATED)
+fanout1995/A                            0.750000    0.980919   -0.230920 (VIOLATED)
+ANTENNA_fanout1995_A/DIODE              0.750000    0.980919   -0.230919 (VIOLATED)
+fanout1997/A                            0.750000    0.980914   -0.230914 (VIOLATED)
+ANTENNA_fanout1997_A/DIODE              0.750000    0.980913   -0.230913 (VIOLATED)
+fanout1998/A                            0.750000    0.980887   -0.230887 (VIOLATED)
+ANTENNA_fanout1998_A/DIODE              0.750000    0.980886   -0.230886 (VIOLATED)
+ANTENNA_fanout1999_A/DIODE              0.750000    0.980880   -0.230880 (VIOLATED)
+fanout1999/A                            0.750000    0.980880   -0.230880 (VIOLATED)
+fanout2004/A                            0.750000    0.980865   -0.230865 (VIOLATED)
+fanout2005/A                            0.750000    0.980858   -0.230858 (VIOLATED)
+fanout1427/X                            0.750000    0.980856   -0.230856 (VIOLATED)
+_06963_/D                               0.750000    0.959117   -0.209117 (VIOLATED)
+ANTENNA_129/DIODE                       0.750000    0.959117   -0.209117 (VIOLATED)
+ANTENNA_99/DIODE                        0.750000    0.959116   -0.209116 (VIOLATED)
+_08246_/A1                              0.750000    0.959116   -0.209117 (VIOLATED)
+ANTENNA__11061__B/DIODE                 0.750000    0.959115   -0.209115 (VIOLATED)
+_11061_/B                               0.750000    0.959115   -0.209115 (VIOLATED)
+_11089_/C                               0.750000    0.959115   -0.209115 (VIOLATED)
+ANTENNA__11089__C/DIODE                 0.750000    0.959114   -0.209114 (VIOLATED)
+ANTENNA__10495__B/DIODE                 0.750000    0.959112   -0.209112 (VIOLATED)
+_10495_/B                               0.750000    0.959112   -0.209112 (VIOLATED)
+ANTENNA__10530__C/DIODE                 0.750000    0.959110   -0.209110 (VIOLATED)
+_10530_/C                               0.750000    0.959110   -0.209110 (VIOLATED)
+fanout975/X                             0.750000    0.959110   -0.209110 (VIOLATED)
+_09996_/B                               0.750000    0.949543   -0.199543 (VIOLATED)
+ANTENNA_95/DIODE                        0.750000    0.949543   -0.199543 (VIOLATED)
+ANTENNA_94/DIODE                        0.750000    0.949539   -0.199539 (VIOLATED)
+_06385_/C                               0.750000    0.949539   -0.199539 (VIOLATED)
+_07956_/C                               0.750000    0.949516   -0.199516 (VIOLATED)
+ANTENNA__06118__A3/DIODE                0.750000    0.949507   -0.199507 (VIOLATED)
+_06118_/A3                              0.750000    0.949507   -0.199507 (VIOLATED)
+_10015_/A2                              0.750000    0.949499   -0.199499 (VIOLATED)
+ANTENNA__10015__A2/DIODE                0.750000    0.949498   -0.199498 (VIOLATED)
+ANTENNA__09765__D/DIODE                 0.750000    0.949490   -0.199490 (VIOLATED)
+ANTENNA_fanout1706_X/DIODE              0.750000    0.949490   -0.199490 (VIOLATED)
+_09765_/D                               0.750000    0.949489   -0.199489 (VIOLATED)
+fanout895/X                             0.750000    0.949485   -0.199485 (VIOLATED)
+_08455_/C1                              0.750000    0.945146   -0.195146 (VIOLATED)
+ANTENNA__08455__C1/DIODE                0.750000    0.945145   -0.195145 (VIOLATED)
+_08971_/C1                              0.750000    0.945145   -0.195145 (VIOLATED)
+fanout574/A                             0.750000    0.945129   -0.195129 (VIOLATED)
+ANTENNA_fanout574_A/DIODE               0.750000    0.945127   -0.195127 (VIOLATED)
+ANTENNA_fanout573_A/DIODE               0.750000    0.945120   -0.195120 (VIOLATED)
+fanout573/A                             0.750000    0.945120   -0.195120 (VIOLATED)
+ANTENNA_fanout575_X/DIODE               0.750000    0.945111   -0.195111 (VIOLATED)
+ANTENNA_fanout571_A/DIODE               0.750000    0.945109   -0.195109 (VIOLATED)
+fanout125/X                             0.750000    0.945108   -0.195108 (VIOLATED)
+fanout571/A                             0.750000    0.945108   -0.195108 (VIOLATED)
+ANTENNA_82/DIODE                        0.750000    0.938887   -0.188887 (VIOLATED)
+_10752_/A_N                             0.750000    0.938887   -0.188887 (VIOLATED)
+_06565_/B                               0.750000    0.938887   -0.188887 (VIOLATED)
+ANTENNA__06565__B/DIODE                 0.750000    0.938886   -0.188886 (VIOLATED)
+fanout208/A                             0.750000    0.938884   -0.188884 (VIOLATED)
+ANTENNA__06553__B/DIODE                 0.750000    0.938884   -0.188884 (VIOLATED)
+ANTENNA__06546__B/DIODE                 0.750000    0.938882   -0.188882 (VIOLATED)
+ANTENNA__11025__A/DIODE                 0.750000    0.938871   -0.188871 (VIOLATED)
+_11025_/A                               0.750000    0.938871   -0.188871 (VIOLATED)
+_10753_/A                               0.750000    0.938862   -0.188862 (VIOLATED)
+ANTENNA_fanout410_X/DIODE               0.750000    0.938854   -0.188854 (VIOLATED)
+fanout209/X                             0.750000    0.938848   -0.188848 (VIOLATED)
+ANTENNA_fanout2016_A/DIODE              0.750000    0.937285   -0.187285 (VIOLATED)
+fanout2016/A                            0.750000    0.937284   -0.187284 (VIOLATED)
+_09781_/A                               0.750000    0.937266   -0.187266 (VIOLATED)
+ANTENNA__09781__A/DIODE                 0.750000    0.937266   -0.187266 (VIOLATED)
+fanout2014/A                            0.750000    0.937242   -0.187242 (VIOLATED)
+ANTENNA_fanout2014_A/DIODE              0.750000    0.937240   -0.187240 (VIOLATED)
+fanout1088/A                            0.750000    0.937202   -0.187202 (VIOLATED)
+fanout1089/X                            0.750000    0.937200   -0.187200 (VIOLATED)
+ANTENNA__11511__C1/DIODE                0.750000    0.930148   -0.180148 (VIOLATED)
+_11511_/C1                              0.750000    0.930147   -0.180147 (VIOLATED)
+ANTENNA__11512__C1/DIODE                0.750000    0.930146   -0.180146 (VIOLATED)
+_11512_/C1                              0.750000    0.930146   -0.180146 (VIOLATED)
+_10530_/B                               0.750000    0.930134   -0.180134 (VIOLATED)
+fanout1688/A                            0.750000    0.930108   -0.180108 (VIOLATED)
+ANTENNA_fanout1688_A/DIODE              0.750000    0.930107   -0.180107 (VIOLATED)
+fanout1691/A                            0.750000    0.930033   -0.180033 (VIOLATED)
+ANTENNA_fanout1691_A/DIODE              0.750000    0.930029   -0.180029 (VIOLATED)
+ANTENNA_fanout1692_X/DIODE              0.750000    0.930028   -0.180028 (VIOLATED)
+fanout899/X                             0.750000    0.930025   -0.180025 (VIOLATED)
+fanout1711/A                            0.750000    0.919824   -0.169824 (VIOLATED)
+ANTENNA_fanout1711_A/DIODE              0.750000    0.919824   -0.169824 (VIOLATED)
+fanout1709/A                            0.750000    0.919817   -0.169817 (VIOLATED)
+ANTENNA_fanout1709_A/DIODE              0.750000    0.919816   -0.169816 (VIOLATED)
+fanout1714/A                            0.750000    0.919810   -0.169810 (VIOLATED)
+ANTENNA_fanout1714_A/DIODE              0.750000    0.919809   -0.169809 (VIOLATED)
+_06653_/A1                              0.750000    0.919805   -0.169805 (VIOLATED)
+fanout1717/A                            0.750000    0.919798   -0.169798 (VIOLATED)
+fanout1721/A                            0.750000    0.919798   -0.169798 (VIOLATED)
+ANTENNA_fanout1722_X/DIODE              0.750000    0.919795   -0.169795 (VIOLATED)
+fanout891/X                             0.750000    0.919795   -0.169795 (VIOLATED)
+_06960_/D                               0.750000    0.916943   -0.166943 (VIOLATED)
+ANTENNA__06960__D/DIODE                 0.750000    0.916943   -0.166943 (VIOLATED)
+_09710_/B1                              0.750000    0.916931   -0.166931 (VIOLATED)
+ANTENNA__09710__B1/DIODE                0.750000    0.916931   -0.166931 (VIOLATED)
+fanout808/A                             0.750000    0.916929   -0.166929 (VIOLATED)
+ANTENNA_fanout808_A/DIODE               0.750000    0.916929   -0.166929 (VIOLATED)
+ANTENNA__07091__B2/DIODE                0.750000    0.916925   -0.166926 (VIOLATED)
+_07091_/B2                              0.750000    0.916925   -0.166925 (VIOLATED)
+ANTENNA__09711__B1/DIODE                0.750000    0.916915   -0.166915 (VIOLATED)
+_09711_/B1                              0.750000    0.916916   -0.166916 (VIOLATED)
+fanout633/X                             0.750000    0.916914   -0.166914 (VIOLATED)
+_09690_/B1                              0.750000    0.914046   -0.164046 (VIOLATED)
+ANTENNA__09678__B1/DIODE                0.750000    0.914045   -0.164045 (VIOLATED)
+_09678_/B1                              0.750000    0.914045   -0.164045 (VIOLATED)
+fanout2098/A                            0.750000    0.914043   -0.164043 (VIOLATED)
+ANTENNA_fanout2098_A/DIODE              0.750000    0.914043   -0.164043 (VIOLATED)
+fanout2089/A                            0.750000    0.913975   -0.163975 (VIOLATED)
+ANTENNA_fanout2089_A/DIODE              0.750000    0.913968   -0.163968 (VIOLATED)
+ANTENNA_fanout2099_X/DIODE              0.750000    0.913928   -0.163928 (VIOLATED)
+ANTENNA_fanout2075_A/DIODE              0.750000    0.913927   -0.163927 (VIOLATED)
+fanout1508/X                            0.750000    0.913927   -0.163927 (VIOLATED)
+fanout2075/A                            0.750000    0.913927   -0.163927 (VIOLATED)
+_06022_/A2                              0.750000    0.912581   -0.162581 (VIOLATED)
+_06006_/B1                              0.750000    0.912572   -0.162572 (VIOLATED)
+_05927_/A2                              0.750000    0.912561   -0.162561 (VIOLATED)
+ANTENNA__05932__A2/DIODE                0.750000    0.912517   -0.162517 (VIOLATED)
+_05932_/A2                              0.750000    0.912515   -0.162515 (VIOLATED)
+ANTENNA__05951__B1/DIODE                0.750000    0.912506   -0.162506 (VIOLATED)
+_05949_/B1                              0.750000    0.912506   -0.162506 (VIOLATED)
+_05951_/B1                              0.750000    0.912506   -0.162506 (VIOLATED)
+ANTENNA__05949__B1/DIODE                0.750000    0.912506   -0.162506 (VIOLATED)
+ANTENNA__05919__X/DIODE                 0.750000    0.912503   -0.162503 (VIOLATED)
+fanout1225/X                            0.750000    0.912501   -0.162501 (VIOLATED)
+_07000_/A2                              0.750000    0.905719   -0.155719 (VIOLATED)
+ANTENNA__07000__A2/DIODE                0.750000    0.905719   -0.155719 (VIOLATED)
+_06992_/A2                              0.750000    0.905718   -0.155719 (VIOLATED)
+ANTENNA__06992__A2/DIODE                0.750000    0.905717   -0.155717 (VIOLATED)
+_06984_/A2                              0.750000    0.905716   -0.155716 (VIOLATED)
+ANTENNA__07030__A2/DIODE                0.750000    0.905710   -0.155710 (VIOLATED)
+_07030_/A2                              0.750000    0.905710   -0.155711 (VIOLATED)
+_07032_/A2                              0.750000    0.905689   -0.155690 (VIOLATED)
+fanout607/A                             0.750000    0.905680   -0.155680 (VIOLATED)
+ANTENNA__07091__A2_N/DIODE              0.750000    0.905680   -0.155680 (VIOLATED)
+fanout608/X                             0.750000    0.905678   -0.155678 (VIOLATED)
+fanout1650/A                            0.750000    0.896318   -0.146318 (VIOLATED)
+ANTENNA_126/DIODE                       0.750000    0.896318   -0.146318 (VIOLATED)
+fanout1649/A                            0.750000    0.896312   -0.146312 (VIOLATED)
+ANTENNA_125/DIODE                       0.750000    0.896312   -0.146312 (VIOLATED)
+_06721_/A1                              0.750000    0.896270   -0.146270 (VIOLATED)
+fanout1637/A                            0.750000    0.896270   -0.146270 (VIOLATED)
+ANTENNA__06721__A1/DIODE                0.750000    0.896270   -0.146270 (VIOLATED)
+ANTENNA_fanout1637_A/DIODE              0.750000    0.896270   -0.146270 (VIOLATED)
+fanout1635/A                            0.750000    0.896269   -0.146269 (VIOLATED)
+ANTENNA_fanout1635_A/DIODE              0.750000    0.896269   -0.146269 (VIOLATED)
+ANTENNA_fanout1640_A/DIODE              0.750000    0.896267   -0.146267 (VIOLATED)
+fanout1640/A                            0.750000    0.896266   -0.146266 (VIOLATED)
+fanout900/X                             0.750000    0.896264   -0.146264 (VIOLATED)
+_09678_/A2                              0.750000    0.893966   -0.143966 (VIOLATED)
+ANTENNA__09678__A2/DIODE                0.750000    0.893965   -0.143965 (VIOLATED)
+_09670_/A2                              0.750000    0.893956   -0.143956 (VIOLATED)
+ANTENNA__09670__A2/DIODE                0.750000    0.893955   -0.143955 (VIOLATED)
+ANTENNA__09662__A2/DIODE                0.750000    0.893948   -0.143948 (VIOLATED)
+_09662_/A2                              0.750000    0.893948   -0.143948 (VIOLATED)
+fanout1015/A                            0.750000    0.893921   -0.143921 (VIOLATED)
+ANTENNA_fanout1015_A/DIODE              0.750000    0.893921   -0.143921 (VIOLATED)
+ANTENNA__09658__A2/DIODE                0.750000    0.893904   -0.143905 (VIOLATED)
+fanout795/A                             0.750000    0.893893   -0.143893 (VIOLATED)
+fanout796/X                             0.750000    0.893893   -0.143893 (VIOLATED)
+_06025_/A2                              0.750000    0.889329   -0.139329 (VIOLATED)
+ANTENNA__06025__A2/DIODE                0.750000    0.889329   -0.139329 (VIOLATED)
+ANTENNA__06003__A2/DIODE                0.750000    0.889306   -0.139306 (VIOLATED)
+_06003_/A2                              0.750000    0.889306   -0.139306 (VIOLATED)
+_05997_/A2                              0.750000    0.889302   -0.139302 (VIOLATED)
+_06001_/A2                              0.750000    0.889302   -0.139302 (VIOLATED)
+fanout1045/A                            0.750000    0.889275   -0.139275 (VIOLATED)
+ANTENNA__05981__A2/DIODE                0.750000    0.889270   -0.139270 (VIOLATED)
+_05981_/A2                              0.750000    0.889262   -0.139262 (VIOLATED)
+ANTENNA_fanout1478_X/DIODE              0.750000    0.889253   -0.139253 (VIOLATED)
+fanout1046/X                            0.750000    0.889251   -0.139251 (VIOLATED)
+_06968_/A2                              0.750000    0.887372   -0.137372 (VIOLATED)
+ANTENNA__06968__A2/DIODE                0.750000    0.887371   -0.137371 (VIOLATED)
+fanout1125/A                            0.750000    0.887337   -0.137337 (VIOLATED)
+fanout1120/A                            0.750000    0.887328   -0.137328 (VIOLATED)
+ANTENNA_fanout1120_A/DIODE              0.750000    0.887327   -0.137327 (VIOLATED)
+ANTENNA_fanout1127_A/DIODE              0.750000    0.887307   -0.137307 (VIOLATED)
+fanout1127/A                            0.750000    0.887307   -0.137307 (VIOLATED)
+ANTENNA_fanout1128_X/DIODE              0.750000    0.887294   -0.137294 (VIOLATED)
+fanout1123/A                            0.750000    0.887294   -0.137294 (VIOLATED)
+ANTENNA_fanout1123_A/DIODE              0.750000    0.887290   -0.137290 (VIOLATED)
+fanout669/X                             0.750000    0.887290   -0.137290 (VIOLATED)
+ANTENNA__07168__B1/DIODE                0.750000    0.861915   -0.111915 (VIOLATED)
+_07168_/B1                              0.750000    0.861915   -0.111915 (VIOLATED)
+_07166_/B                               0.750000    0.861915   -0.111915 (VIOLATED)
+ANTENNA__07166__B/DIODE                 0.750000    0.861914   -0.111914 (VIOLATED)
+_07169_/A4                              0.750000    0.861914   -0.111914 (VIOLATED)
+ANTENNA__07169__A4/DIODE                0.750000    0.861913   -0.111913 (VIOLATED)
+fanout1398/A                            0.750000    0.861892   -0.111892 (VIOLATED)
+ANTENNA__08457__A1/DIODE                0.750000    0.861878   -0.111878 (VIOLATED)
+_08457_/A1                              0.750000    0.861875   -0.111875 (VIOLATED)
+ANTENNA__12020__Q/DIODE                 0.750000    0.861867   -0.111867 (VIOLATED)
+fanout1407/X                            0.750000    0.861863   -0.111864 (VIOLATED)
+_09872_/C                               0.750000    0.861494   -0.111494 (VIOLATED)
+ANTENNA__09872__C/DIODE                 0.750000    0.861493   -0.111493 (VIOLATED)
+_09873_/A2                              0.750000    0.861493   -0.111493 (VIOLATED)
+ANTENNA__09873__A2/DIODE                0.750000    0.861492   -0.111492 (VIOLATED)
+_10512_/B                               0.750000    0.861489   -0.111489 (VIOLATED)
+ANTENNA__10512__B/DIODE                 0.750000    0.861488   -0.111488 (VIOLATED)
+_10561_/B                               0.750000    0.861487   -0.111487 (VIOLATED)
+ANTENNA__10561__B/DIODE                 0.750000    0.861486   -0.111486 (VIOLATED)
+ANTENNA_fanout1400_X/DIODE              0.750000    0.861457   -0.111457 (VIOLATED)
+fanout1399/A                            0.750000    0.861457   -0.111457 (VIOLATED)
+fanout779/X                             0.750000    0.861457   -0.111457 (VIOLATED)
+_09334_/B1                              0.750000    0.858907   -0.108907 (VIOLATED)
+ANTENNA__09334__B1/DIODE                0.750000    0.858907   -0.108907 (VIOLATED)
+_09091_/B1                              0.750000    0.858905   -0.108905 (VIOLATED)
+ANTENNA__09091__B1/DIODE                0.750000    0.858905   -0.108905 (VIOLATED)
+_09055_/B1                              0.750000    0.858902   -0.108902 (VIOLATED)
+_08866_/B1                              0.750000    0.858901   -0.108901 (VIOLATED)
+_09013_/B1                              0.750000    0.858900   -0.108900 (VIOLATED)
+ANTENNA__09013__B1/DIODE                0.750000    0.858900   -0.108900 (VIOLATED)
+ANTENNA__10715__B1/DIODE                0.750000    0.858891   -0.108892 (VIOLATED)
+fanout680/A                             0.750000    0.858878   -0.108878 (VIOLATED)
+fanout683/X                             0.750000    0.858878   -0.108878 (VIOLATED)
+ANTENNA__09807__C1/DIODE                0.750000    0.824626   -0.074626 (VIOLATED)
+ANTENNA__09797__C1/DIODE                0.750000    0.824624   -0.074624 (VIOLATED)
+fanout529/A                             0.750000    0.824614   -0.074614 (VIOLATED)
+ANTENNA_fanout666_A/DIODE               0.750000    0.824591   -0.074591 (VIOLATED)
+ANTENNA_fanout667_X/DIODE               0.750000    0.824591   -0.074591 (VIOLATED)
+fanout666/A                             0.750000    0.824591   -0.074591 (VIOLATED)
+fanout530/X                             0.750000    0.824589   -0.074589 (VIOLATED)
+_10758_/A                               0.750000    0.823775   -0.073775 (VIOLATED)
+ANTENNA__10758__A/DIODE                 0.750000    0.823775   -0.073775 (VIOLATED)
+fanout1757/A                            0.750000    0.823774   -0.073774 (VIOLATED)
+_06075_/C1                              0.750000    0.823774   -0.073774 (VIOLATED)
+ANTENNA__06075__C1/DIODE                0.750000    0.823774   -0.073774 (VIOLATED)
+_06041_/A2                              0.750000    0.823767   -0.073767 (VIOLATED)
+ANTENNA__06041__A2/DIODE                0.750000    0.823766   -0.073766 (VIOLATED)
+ANTENNA__11513__A1/DIODE                0.750000    0.823740   -0.073740 (VIOLATED)
+_11513_/A1                              0.750000    0.823740   -0.073740 (VIOLATED)
+ANTENNA_fanout1758_X/DIODE              0.750000    0.823738   -0.073738 (VIOLATED)
+fanout890/X                             0.750000    0.823736   -0.073736 (VIOLATED)
+_11606_/A2                              0.750000    0.816811   -0.066811 (VIOLATED)
+ANTENNA__11606__A2/DIODE                0.750000    0.816811   -0.066811 (VIOLATED)
+_11612_/A2                              0.750000    0.816808   -0.066808 (VIOLATED)
+ANTENNA__11612__A2/DIODE                0.750000    0.816807   -0.066808 (VIOLATED)
+fanout1129/A                            0.750000    0.816797   -0.066797 (VIOLATED)
+ANTENNA_fanout1129_A/DIODE              0.750000    0.816797   -0.066797 (VIOLATED)
+fanout1131/A                            0.750000    0.816796   -0.066796 (VIOLATED)
+ANTENNA_90/DIODE                        0.750000    0.816796   -0.066796 (VIOLATED)
+ANTENNA_fanout1133_A/DIODE              0.750000    0.816765   -0.066765 (VIOLATED)
+fanout1133/A                            0.750000    0.816765   -0.066765 (VIOLATED)
+ANTENNA_fanout1136_X/DIODE              0.750000    0.816760   -0.066760 (VIOLATED)
+fanout745/X                             0.750000    0.816756   -0.066756 (VIOLATED)
+ANTENNA__06380__B/DIODE                 0.750000    0.814281   -0.064281 (VIOLATED)
+_06383_/C                               0.750000    0.814281   -0.064281 (VIOLATED)
+_06380_/B                               0.750000    0.814280   -0.064280 (VIOLATED)
+_06377_/C1                              0.750000    0.814275   -0.064275 (VIOLATED)
+ANTENNA__06377__C1/DIODE                0.750000    0.814274   -0.064274 (VIOLATED)
+_06373_/B                               0.750000    0.814263   -0.064263 (VIOLATED)
+fanout411/A                             0.750000    0.814106   -0.064106 (VIOLATED)
+_11572_/C                               0.750000    0.813920   -0.063920 (VIOLATED)
+ANTENNA__11572__C/DIODE                 0.750000    0.813919   -0.063920 (VIOLATED)
+ANTENNA_fanout721_X/DIODE               0.750000    0.813917   -0.063917 (VIOLATED)
+fanout413/X                             0.750000    0.813914   -0.063914 (VIOLATED)
+ANTENNA__07037__A1/DIODE                0.750000    0.813582   -0.063582 (VIOLATED)
+ANTENNA__07031__A1/DIODE                0.750000    0.813582   -0.063582 (VIOLATED)
+_11707_/A1                              0.750000    0.813582   -0.063582 (VIOLATED)
+ANTENNA__11707__A1/DIODE                0.750000    0.813581   -0.063581 (VIOLATED)
+fanout903/A                             0.750000    0.813580   -0.063580 (VIOLATED)
+ANTENNA_fanout1315_A/DIODE              0.750000    0.813579   -0.063579 (VIOLATED)
+fanout1315/A                            0.750000    0.813579   -0.063579 (VIOLATED)
+_07045_/A1                              0.750000    0.813570   -0.063570 (VIOLATED)
+ANTENNA_fanout1316_X/DIODE              0.750000    0.813568   -0.063568 (VIOLATED)
+_07049_/A1                              0.750000    0.813568   -0.063568 (VIOLATED)
+fanout904/X                             0.750000    0.813566   -0.063566 (VIOLATED)
+fanout1494/A                            0.750000    0.813120   -0.063120 (VIOLATED)
+ANTENNA_fanout1494_A/DIODE              0.750000    0.813120   -0.063120 (VIOLATED)
+fanout1495/A                            0.750000    0.813110   -0.063110 (VIOLATED)
+ANTENNA_fanout1495_A/DIODE              0.750000    0.813105   -0.063105 (VIOLATED)
+ANTENNA__05885__D/DIODE                 0.750000    0.813028   -0.063028 (VIOLATED)
+fanout707/A                             0.750000    0.812994   -0.062995 (VIOLATED)
+fanout708/X                             0.750000    0.812993   -0.062993 (VIOLATED)
+_10411_/A                               0.750000    0.799292   -0.049292 (VIOLATED)
+_10399_/A3                              0.750000    0.799266   -0.049266 (VIOLATED)
+_10400_/C                               0.750000    0.799259   -0.049259 (VIOLATED)
+_10970_/A1                              0.750000    0.799215   -0.049215 (VIOLATED)
+ANTENNA__10970__A1/DIODE                0.750000    0.799212   -0.049212 (VIOLATED)
+_10955_/A0                              0.750000    0.799182   -0.049182 (VIOLATED)
+ANTENNA__10955__A0/DIODE                0.750000    0.799173   -0.049173 (VIOLATED)
+_11456_/A1                              0.750000    0.799036   -0.049036 (VIOLATED)
+ANTENNA__11456__A1/DIODE                0.750000    0.799036   -0.049036 (VIOLATED)
+ANTENNA__12314__Q/DIODE                 0.750000    0.799035   -0.049035 (VIOLATED)
+fanout1261/X                            0.750000    0.799026   -0.049026 (VIOLATED)
+_07036_/A1                              0.750000    0.798167   -0.048167 (VIOLATED)
+ANTENNA__07036__A1/DIODE                0.750000    0.798166   -0.048166 (VIOLATED)
+_07837_/A_N                             0.750000    0.798166   -0.048166 (VIOLATED)
+ANTENNA__07837__A_N/DIODE               0.750000    0.798166   -0.048166 (VIOLATED)
+_07803_/B                               0.750000    0.798165   -0.048165 (VIOLATED)
+ANTENNA__07803__B/DIODE                 0.750000    0.798163   -0.048163 (VIOLATED)
+fanout1339/A                            0.750000    0.798134   -0.048134 (VIOLATED)
+ANTENNA__10223__B1/DIODE                0.750000    0.798132   -0.048132 (VIOLATED)
+fanout1342/X                            0.750000    0.798132   -0.048132 (VIOLATED)
+fanout2029/A                            0.750000    0.797596   -0.047596 (VIOLATED)
+ANTENNA_fanout2029_A/DIODE              0.750000    0.797595   -0.047595 (VIOLATED)
+fanout2068/A                            0.750000    0.797588   -0.047588 (VIOLATED)
+fanout2022/A                            0.750000    0.797582   -0.047582 (VIOLATED)
+ANTENNA_fanout2022_A/DIODE              0.750000    0.797580   -0.047580 (VIOLATED)
+ANTENNA_fanout2038_A/DIODE              0.750000    0.797573   -0.047573 (VIOLATED)
+fanout2038/A                            0.750000    0.797573   -0.047573 (VIOLATED)
+fanout2031/A                            0.750000    0.797570   -0.047570 (VIOLATED)
+ANTENNA_fanout2031_A/DIODE              0.750000    0.797568   -0.047568 (VIOLATED)
+ANTENNA_fanout2069_X/DIODE              0.750000    0.797568   -0.047568 (VIOLATED)
+fanout1509/X                            0.750000    0.797565   -0.047565 (VIOLATED)
+_11123_/A3                              0.750000    0.796746   -0.046746 (VIOLATED)
+_11091_/A3                              0.750000    0.796742   -0.046742 (VIOLATED)
+_11057_/A3                              0.750000    0.796734   -0.046734 (VIOLATED)
+ANTENNA__11057__A3/DIODE                0.750000    0.796734   -0.046734 (VIOLATED)
+fanout665/A                             0.750000    0.796706   -0.046707 (VIOLATED)
+ANTENNA_83/DIODE                        0.750000    0.796706   -0.046706 (VIOLATED)
+_11521_/D1                              0.750000    0.796576   -0.046576 (VIOLATED)
+ANTENNA__11521__D1/DIODE                0.750000    0.796576   -0.046576 (VIOLATED)
+ANTENNA__09752__A/DIODE                 0.750000    0.796566   -0.046566 (VIOLATED)
+ANTENNA_fanout666_X/DIODE               0.750000    0.796566   -0.046566 (VIOLATED)
+_09752_/A                               0.750000    0.796566   -0.046566 (VIOLATED)
+fanout464/X                             0.750000    0.796566   -0.046566 (VIOLATED)
+_10700_/C_N                             0.750000    0.796251   -0.046251 (VIOLATED)
+_10683_/D1                              0.750000    0.796250   -0.046250 (VIOLATED)
+ANTENNA__10700__C_N/DIODE               0.750000    0.796249   -0.046249 (VIOLATED)
+ANTENNA__10683__D1/DIODE                0.750000    0.796248   -0.046248 (VIOLATED)
+_10675_/D_N                             0.750000    0.796201   -0.046201 (VIOLATED)
+ANTENNA__10675__D_N/DIODE               0.750000    0.796195   -0.046195 (VIOLATED)
+_10670_/D_N                             0.750000    0.796155   -0.046155 (VIOLATED)
+ANTENNA__10670__D_N/DIODE               0.750000    0.796138   -0.046138 (VIOLATED)
+ANTENNA__10726__C_N/DIODE               0.750000    0.795956   -0.045956 (VIOLATED)
+fanout339/A                             0.750000    0.795929   -0.045929 (VIOLATED)
+fanout340/X                             0.750000    0.795929   -0.045929 (VIOLATED)
+_07838_/A_N                             0.750000    0.792669   -0.042669 (VIOLATED)
+_07831_/B                               0.750000    0.792668   -0.042668 (VIOLATED)
+_06100_/B2                              0.750000    0.792646   -0.042646 (VIOLATED)
+ANTENNA__06100__B2/DIODE                0.750000    0.792645   -0.042645 (VIOLATED)
+hold12/A                                0.750000    0.792645   -0.042645 (VIOLATED)
+_10418_/A1                              0.750000    0.792593   -0.042593 (VIOLATED)
+ANTENNA__10418__A1/DIODE                0.750000    0.792593   -0.042593 (VIOLATED)
+_10409_/B1                              0.750000    0.792593   -0.042593 (VIOLATED)
+ANTENNA_max_cap522_X/DIODE              0.750000    0.792592   -0.042592 (VIOLATED)
+ANTENNA__10409__B1/DIODE                0.750000    0.792591   -0.042591 (VIOLATED)
+fanout1066/X                            0.750000    0.792588   -0.042588 (VIOLATED)
+_06725_/A2                              0.750000    0.790604   -0.040604 (VIOLATED)
+_06789_/A2                              0.750000    0.790599   -0.040599 (VIOLATED)
+_06685_/A1                              0.750000    0.790597   -0.040597 (VIOLATED)
+ANTENNA__06853__A1/DIODE                0.750000    0.790584   -0.040584 (VIOLATED)
+_06853_/A1                              0.750000    0.790583   -0.040583 (VIOLATED)
+_06919_/A1                              0.750000    0.790578   -0.040578 (VIOLATED)
+ANTENNA__06919__A1/DIODE                0.750000    0.790577   -0.040577 (VIOLATED)
+_06637_/A1                              0.750000    0.790485   -0.040485 (VIOLATED)
+ANTENNA__06637__A1/DIODE                0.750000    0.790484   -0.040484 (VIOLATED)
+ANTENNA_input50_X/DIODE                 0.750000    0.790466   -0.040466 (VIOLATED)
+fanout1546/X                            0.750000    0.790464   -0.040464 (VIOLATED)
+_09752_/C                               0.750000    0.786009   -0.036010 (VIOLATED)
+ANTENNA__09752__C/DIODE                 0.750000    0.786009   -0.036009 (VIOLATED)
+_11521_/B1                              0.750000    0.786005   -0.036005 (VIOLATED)
+ANTENNA__11521__B1/DIODE                0.750000    0.786003   -0.036003 (VIOLATED)
+_11520_/A2                              0.750000    0.786003   -0.036003 (VIOLATED)
+ANTENNA__11520__A2/DIODE                0.750000    0.786002   -0.036002 (VIOLATED)
+_11528_/C1                              0.750000    0.785994   -0.035994 (VIOLATED)
+ANTENNA__11528__C1/DIODE                0.750000    0.785985   -0.035985 (VIOLATED)
+fanout1011/A                            0.750000    0.785888   -0.035888 (VIOLATED)
+_11123_/A2                              0.750000    0.785868   -0.035868 (VIOLATED)
+fanout544/X                             0.750000    0.785866   -0.035866 (VIOLATED)
+_09687_/A1                              0.750000    0.782829   -0.032829 (VIOLATED)
+fanout1328/A                            0.750000    0.782827   -0.032827 (VIOLATED)
+ANTENNA_fanout1328_A/DIODE              0.750000    0.782827   -0.032827 (VIOLATED)
+ANTENNA_fanout1327_A/DIODE              0.750000    0.782824   -0.032824 (VIOLATED)
+fanout1327/A                            0.750000    0.782824   -0.032824 (VIOLATED)
+fanout1325/A                            0.750000    0.782823   -0.032823 (VIOLATED)
+ANTENNA_fanout1325_A/DIODE              0.750000    0.782823   -0.032823 (VIOLATED)
+ANTENNA_fanout1323_A/DIODE              0.750000    0.782820   -0.032820 (VIOLATED)
+fanout1323/A                            0.750000    0.782820   -0.032820 (VIOLATED)
+ANTENNA_fanout1329_X/DIODE              0.750000    0.782819   -0.032819 (VIOLATED)
+fanout869/X                             0.750000    0.782818   -0.032818 (VIOLATED)
+ANTENNA__09853__A1/DIODE                0.750000    0.777983   -0.027983 (VIOLATED)
+fanout596/A                             0.750000    0.777971   -0.027971 (VIOLATED)
+ANTENNA__09885__A/DIODE                 0.750000    0.777968   -0.027968 (VIOLATED)
+ANTENNA_fanout578_A/DIODE               0.750000    0.777879   -0.027879 (VIOLATED)
+fanout578/A                             0.750000    0.777871   -0.027871 (VIOLATED)
+ANTENNA__09948__A1/DIODE                0.750000    0.777847   -0.027847 (VIOLATED)
+ANTENNA_fanout579_X/DIODE               0.750000    0.777847   -0.027847 (VIOLATED)
+_09948_/A1                              0.750000    0.777847   -0.027847 (VIOLATED)
+fanout600/X                             0.750000    0.777847   -0.027847 (VIOLATED)
+ANTENNA__11082__A4/DIODE                0.750000    0.775905   -0.025905 (VIOLATED)
+ANTENNA__11091__A4/DIODE                0.750000    0.775905   -0.025905 (VIOLATED)
+fanout522/A                             0.750000    0.775873   -0.025873 (VIOLATED)
+ANTENNA_85/DIODE                        0.750000    0.775872   -0.025872 (VIOLATED)
+_10056_/A2                              0.750000    0.775851   -0.025851 (VIOLATED)
+ANTENNA__10081__A2/DIODE                0.750000    0.775839   -0.025839 (VIOLATED)
+_10076_/A2                              0.750000    0.775836   -0.025836 (VIOLATED)
+_10081_/A2                              0.750000    0.775836   -0.025836 (VIOLATED)
+ANTENNA__10076__A2/DIODE                0.750000    0.775836   -0.025836 (VIOLATED)
+ANTENNA_fanout731_X/DIODE               0.750000    0.775829   -0.025829 (VIOLATED)
+_10073_/A2                              0.750000    0.775829   -0.025829 (VIOLATED)
+fanout523/X                             0.750000    0.775827   -0.025827 (VIOLATED)
+_06119_/A1                              0.750000    0.773819   -0.023819 (VIOLATED)
+ANTENNA__06119__A1/DIODE                0.750000    0.773816   -0.023816 (VIOLATED)
+_07060_/A1                              0.750000    0.773810   -0.023810 (VIOLATED)
+ANTENNA__07060__A1/DIODE                0.750000    0.773810   -0.023810 (VIOLATED)
+ANTENNA__07892__A_N/DIODE               0.750000    0.773809   -0.023809 (VIOLATED)
+_07892_/A_N                             0.750000    0.773809   -0.023809 (VIOLATED)
+fanout1143/A                            0.750000    0.773675   -0.023675 (VIOLATED)
+fanout1144/X                            0.750000    0.773671   -0.023671 (VIOLATED)
+_07799_/B1                              0.750000    0.773430   -0.023430 (VIOLATED)
+ANTENNA__07799__B1/DIODE                0.750000    0.773428   -0.023428 (VIOLATED)
+ANTENNA__10168__A3/DIODE                0.750000    0.773388   -0.023388 (VIOLATED)
+_10168_/A3                              0.750000    0.773384   -0.023384 (VIOLATED)
+_10091_/A3                              0.750000    0.773352   -0.023352 (VIOLATED)
+ANTENNA__10091__A3/DIODE                0.750000    0.773349   -0.023349 (VIOLATED)
+_10387_/A                               0.750000    0.773347   -0.023347 (VIOLATED)
+_10386_/A                               0.750000    0.773346   -0.023346 (VIOLATED)
+_10403_/A1                              0.750000    0.773329   -0.023329 (VIOLATED)
+_10379_/A1                              0.750000    0.773317   -0.023317 (VIOLATED)
+_10380_/A                               0.750000    0.773315   -0.023315 (VIOLATED)
+_10344_/B1                              0.750000    0.773283   -0.023283 (VIOLATED)
+ANTENNA__10344__B1/DIODE                0.750000    0.773282   -0.023282 (VIOLATED)
+_10944_/A0                              0.750000    0.773265   -0.023265 (VIOLATED)
+ANTENNA__10944__A0/DIODE                0.750000    0.773259   -0.023259 (VIOLATED)
+_10955_/A1                              0.750000    0.773251   -0.023251 (VIOLATED)
+ANTENNA__10955__A1/DIODE                0.750000    0.773250   -0.023250 (VIOLATED)
+_09519_/A2                              0.750000    0.773153   -0.023153 (VIOLATED)
+ANTENNA__09519__A2/DIODE                0.750000    0.773152   -0.023152 (VIOLATED)
+fanout807/X                             0.750000    0.773150   -0.023150 (VIOLATED)
+ANTENNA_wire1783_X/DIODE                0.750000    0.773137   -0.023137 (VIOLATED)
+fanout1058/X                            0.750000    0.773135   -0.023135 (VIOLATED)
+_11034_/C                               0.750000    0.769884   -0.019884 (VIOLATED)
+ANTENNA__11034__C/DIODE                 0.750000    0.769883   -0.019883 (VIOLATED)
+fanout734/A                             0.750000    0.769878   -0.019878 (VIOLATED)
+ANTENNA_fanout734_A/DIODE               0.750000    0.769877   -0.019877 (VIOLATED)
+_10035_/A3                              0.750000    0.769848   -0.019848 (VIOLATED)
+ANTENNA__10035__A3/DIODE                0.750000    0.769843   -0.019843 (VIOLATED)
+_10037_/A3                              0.750000    0.769817   -0.019817 (VIOLATED)
+ANTENNA__10037__A3/DIODE                0.750000    0.769807   -0.019807 (VIOLATED)
+ANTENNA__10013__B/DIODE                 0.750000    0.769677   -0.019677 (VIOLATED)
+fanout557/A                             0.750000    0.769672   -0.019672 (VIOLATED)
+fanout558/X                             0.750000    0.769672   -0.019672 (VIOLATED)
+_06831_/A1                              0.750000    0.766770   -0.016770 (VIOLATED)
+ANTENNA__06831__A1/DIODE                0.750000    0.766769   -0.016769 (VIOLATED)
+_06703_/A2                              0.750000    0.766765   -0.016765 (VIOLATED)
+_06896_/B                               0.750000    0.766763   -0.016763 (VIOLATED)
+ANTENNA__06896__B/DIODE                 0.750000    0.766762   -0.016762 (VIOLATED)
+_06767_/A2                              0.750000    0.766761   -0.016761 (VIOLATED)
+ANTENNA__06767__A2/DIODE                0.750000    0.766761   -0.016761 (VIOLATED)
+_06641_/A1                              0.750000    0.766750   -0.016750 (VIOLATED)
+ANTENNA__06192__B/DIODE                 0.750000    0.766737   -0.016737 (VIOLATED)
+fanout1547/A                            0.750000    0.766629   -0.016629 (VIOLATED)
+fanout1548/X                            0.750000    0.766627   -0.016627 (VIOLATED)
+_07048_/A1                              0.750000    0.766482   -0.016482 (VIOLATED)
+_06091_/B2                              0.750000    0.766477   -0.016477 (VIOLATED)
+ANTENNA__06091__B2/DIODE                0.750000    0.766477   -0.016477 (VIOLATED)
+_10377_/A1                              0.750000    0.766471   -0.016471 (VIOLATED)
+ANTENNA__12184__Q/DIODE                 0.750000    0.766471   -0.016471 (VIOLATED)
+_10368_/B1                              0.750000    0.766471   -0.016471 (VIOLATED)
+ANTENNA__10369__A/DIODE                 0.750000    0.766471   -0.016471 (VIOLATED)
+ANTENNA__10377__A1/DIODE                0.750000    0.766471   -0.016471 (VIOLATED)
+_10369_/A                               0.750000    0.766471   -0.016471 (VIOLATED)
+ANTENNA__10368__B1/DIODE                0.750000    0.766471   -0.016471 (VIOLATED)
+fanout1303/X                            0.750000    0.766469   -0.016469 (VIOLATED)
+fanout766/A                             0.750000    0.765057   -0.015057 (VIOLATED)
+ANTENNA_91/DIODE                        0.750000    0.765056   -0.015056 (VIOLATED)
+ANTENNA__07045__A2/DIODE                0.750000    0.764984   -0.014984 (VIOLATED)
+_07045_/A2                              0.750000    0.764984   -0.014984 (VIOLATED)
+_07049_/A2                              0.750000    0.764980   -0.014980 (VIOLATED)
+ANTENNA__07049__A2/DIODE                0.750000    0.764977   -0.014977 (VIOLATED)
+_06095_/B1                              0.750000    0.764871   -0.014871 (VIOLATED)
+ANTENNA__06095__B1/DIODE                0.750000    0.764869   -0.014869 (VIOLATED)
+fanout1510/A                            0.750000    0.764842   -0.014842 (VIOLATED)
+ANTENNA_fanout1510_A/DIODE              0.750000    0.764841   -0.014841 (VIOLATED)
+ANTENNA_fanout1511_X/DIODE              0.750000    0.764824   -0.014824 (VIOLATED)
+fanout767/X                             0.750000    0.764817   -0.014817 (VIOLATED)
+_06208_/B2                              0.750000    0.763712   -0.013712 (VIOLATED)
+_06260_/A2                              0.750000    0.763711   -0.013711 (VIOLATED)
+_06226_/B                               0.750000    0.763710   -0.013710 (VIOLATED)
+ANTENNA__06260__A2/DIODE                0.750000    0.763710   -0.013710 (VIOLATED)
+ANTENNA__06226__B/DIODE                 0.750000    0.763709   -0.013709 (VIOLATED)
+ANTENNA__05926__B2/DIODE                0.750000    0.763705   -0.013705 (VIOLATED)
+ANTENNA__06640__B1/DIODE                0.750000    0.763704   -0.013704 (VIOLATED)
+_06640_/B1                              0.750000    0.763703   -0.013703 (VIOLATED)
+_05926_/B2                              0.750000    0.763703   -0.013703 (VIOLATED)
+ANTENNA__11783__Q/DIODE                 0.750000    0.763703   -0.013703 (VIOLATED)
+fanout1212/X                            0.750000    0.763702   -0.013702 (VIOLATED)
+_06231_/B                               0.750000    0.762419   -0.012419 (VIOLATED)
+ANTENNA__06231__B/DIODE                 0.750000    0.762419   -0.012419 (VIOLATED)
+_06230_/B                               0.750000    0.762419   -0.012419 (VIOLATED)
+ANTENNA__06230__B/DIODE                 0.750000    0.762418   -0.012418 (VIOLATED)
+_06227_/C_N                             0.750000    0.762409   -0.012409 (VIOLATED)
+ANTENNA__06227__C_N/DIODE               0.750000    0.762409   -0.012409 (VIOLATED)
+ANTENNA__06208__B2/DIODE                0.750000    0.762407   -0.012407 (VIOLATED)
+fanout1212/A                            0.750000    0.762391   -0.012391 (VIOLATED)
+fanout1214/X                            0.750000    0.762387   -0.012387 (VIOLATED)
+_07189_/A1                              0.750000    0.762073   -0.012073 (VIOLATED)
+ANTENNA__07189__A1/DIODE                0.750000    0.762071   -0.012071 (VIOLATED)
+_07184_/B1                              0.750000    0.762071   -0.012071 (VIOLATED)
+ANTENNA__07184__B1/DIODE                0.750000    0.762071   -0.012071 (VIOLATED)
+ANTENNA__08186__B1/DIODE                0.750000    0.762055   -0.012055 (VIOLATED)
+fanout1373/A                            0.750000    0.762046   -0.012046 (VIOLATED)
+fanout1376/X                            0.750000    0.762046   -0.012046 (VIOLATED)
+_11633_/A1                              0.750000    0.756401   -0.006401 (VIOLATED)
+_11643_/A1                              0.750000    0.756382   -0.006383 (VIOLATED)
+_11629_/A1                              0.750000    0.756351   -0.006351 (VIOLATED)
+ANTENNA__11629__A1/DIODE                0.750000    0.756350   -0.006350 (VIOLATED)
+fanout1311/A                            0.750000    0.756332   -0.006332 (VIOLATED)
+ANTENNA__11609__A1/DIODE                0.750000    0.756304   -0.006304 (VIOLATED)
+_11609_/A1                              0.750000    0.756302   -0.006302 (VIOLATED)
+ANTENNA_fanout1312_X/DIODE              0.750000    0.756271   -0.006271 (VIOLATED)
+fanout1310/A                            0.750000    0.756267   -0.006267 (VIOLATED)
+ANTENNA_fanout1310_A/DIODE              0.750000    0.756266   -0.006266 (VIOLATED)
+fanout870/X                             0.750000    0.756266   -0.006266 (VIOLATED)
+_11477_/A1                              0.750000    0.753632   -0.003632 (VIOLATED)
+ANTENNA__11477__A1/DIODE                0.750000    0.753631   -0.003631 (VIOLATED)
+_11475_/A2                              0.750000    0.753629   -0.003629 (VIOLATED)
+ANTENNA__11475__A2/DIODE                0.750000    0.753624   -0.003624 (VIOLATED)
+_11473_/C1                              0.750000    0.753584   -0.003584 (VIOLATED)
+ANTENNA__11473__C1/DIODE                0.750000    0.753582   -0.003582 (VIOLATED)
+_09853_/A1                              0.750000    0.753455   -0.003455 (VIOLATED)
+ANTENNA__09862__A1/DIODE                0.750000    0.753435   -0.003435 (VIOLATED)
+_09862_/A1                              0.750000    0.753429   -0.003429 (VIOLATED)
+_09885_/A                               0.750000    0.753356   -0.003356 (VIOLATED)
+fanout596/X                             0.750000    0.753354   -0.003354 (VIOLATED)
+ANTENNA_87/DIODE                        0.750000    0.751978   -0.001978 (VIOLATED)
+fanout1505/A                            0.750000    0.751978   -0.001978 (VIOLATED)
+ANTENNA_88/DIODE                        0.750000    0.751978   -0.001978 (VIOLATED)
+fanout1497/A                            0.750000    0.751975   -0.001975 (VIOLATED)
+ANTENNA_fanout1497_A/DIODE              0.750000    0.751975   -0.001975 (VIOLATED)
+_11605_/A2                              0.750000    0.751974   -0.001974 (VIOLATED)
+_11601_/A2                              0.750000    0.751973   -0.001973 (VIOLATED)
+ANTENNA__11605__A2/DIODE                0.750000    0.751973   -0.001973 (VIOLATED)
+ANTENNA__11601__A2/DIODE                0.750000    0.751973   -0.001973 (VIOLATED)
+ANTENNA_fanout1501_A/DIODE              0.750000    0.751965   -0.001965 (VIOLATED)
+fanout1501/A                            0.750000    0.751965   -0.001965 (VIOLATED)
+ANTENNA_fanout1506_X/DIODE              0.750000    0.751963   -0.001964 (VIOLATED)
+fanout637/X                             0.750000    0.751962   -0.001962 (VIOLATED)
+
+max fanout
+
+Pin                                   Limit Fanout  Slack
+---------------------------------------------------------
+clkbuf_3_5__f_clk/X                      10     35    -25 (VIOLATED)
+clkbuf_3_6__f_clk/X                      10     35    -25 (VIOLATED)
+clkbuf_3_4__f_clk/X                      10     33    -23 (VIOLATED)
+clkbuf_3_3__f_clk/X                      10     31    -21 (VIOLATED)
+clkbuf_3_7__f_clk/X                      10     29    -19 (VIOLATED)
+clkbuf_3_1__f_clk/X                      10     27    -17 (VIOLATED)
+clkbuf_3_0__f_clk/X                      10     23    -13 (VIOLATED)
+clkbuf_3_2__f_clk/X                      10     23    -13 (VIOLATED)
+clkbuf_leaf_34_clk/X                     10     14     -4 (VIOLATED)
+clkbuf_leaf_106_clk/X                    10     13     -3 (VIOLATED)
+clkbuf_leaf_10_clk/X                     10     13     -3 (VIOLATED)
+clkbuf_leaf_46_clk/X                     10     13     -3 (VIOLATED)
+clkbuf_leaf_57_clk/X                     10     13     -3 (VIOLATED)
+fanout988/X                              10     13     -3 (VIOLATED)
+clkbuf_leaf_28_clk/X                     10     12     -2 (VIOLATED)
+clkbuf_leaf_29_clk/X                     10     12     -2 (VIOLATED)
+clkbuf_leaf_64_clk/X                     10     12     -2 (VIOLATED)
+fanout1590/X                             10     12     -2 (VIOLATED)
+fanout1776/X                             10     12     -2 (VIOLATED)
+fanout637/X                              10     12     -2 (VIOLATED)
+fanout895/X                              10     12     -2 (VIOLATED)
+fanout896/X                              10     12     -2 (VIOLATED)
+fanout900/X                              10     12     -2 (VIOLATED)
+fanout975/X                              10     12     -2 (VIOLATED)
+clkbuf_leaf_24_clk/X                     10     11        (VIOLATED)
+clkbuf_leaf_26_clk/X                     10     11        (VIOLATED)
+clkbuf_leaf_36_clk/X                     10     11        (VIOLATED)
+clkbuf_leaf_60_clk/X                     10     11        (VIOLATED)
+clkbuf_leaf_66_clk/X                     10     11        (VIOLATED)
+clkbuf_leaf_73_clk/X                     10     11        (VIOLATED)
+clkbuf_leaf_85_clk/X                     10     11        (VIOLATED)
+fanout1057/X                             10     11        (VIOLATED)
+fanout1167/X                             10     11        (VIOLATED)
+fanout1237/X                             10     11        (VIOLATED)
+fanout1290/X                             10     11        (VIOLATED)
+fanout1391/X                             10     11        (VIOLATED)
+fanout1460/X                             10     11        (VIOLATED)
+fanout1487/X                             10     11        (VIOLATED)
+fanout1629/X                             10     11        (VIOLATED)
+fanout1974/X                             10     11        (VIOLATED)
+fanout209/X                              10     11        (VIOLATED)
+fanout421/X                              10     11        (VIOLATED)
+fanout464/X                              10     11        (VIOLATED)
+fanout478/X                              10     11        (VIOLATED)
+fanout523/X                              10     11        (VIOLATED)
+fanout644/X                              10     11        (VIOLATED)
+fanout679/X                              10     11        (VIOLATED)
+fanout714/X                              10     11        (VIOLATED)
+fanout745/X                              10     11        (VIOLATED)
+fanout767/X                              10     11        (VIOLATED)
+fanout771/X                              10     11        (VIOLATED)
+fanout774/X                              10     11        (VIOLATED)
+fanout939/X                              10     11        (VIOLATED)
+
+
+
+===========================================================================
+report_parasitic_annotation -report_unannotated
+============================================================================
+Found 112 unannotated drivers.
+ pprot[0]
+ pprot[1]
+ pprot[2]
+ pstrb[0]
+ pstrb[1]
+ pstrb[2]
+ pstrb[3]
+ clkload0/Y
+ clkload1/Y
+ clkload10/Y
+ clkload100/X
+ clkload101/Y
+ clkload102/Y
+ clkload11/Y
+ clkload12/Y
+ clkload13/Y
+ clkload14/Y
+ clkload15/Y
+ clkload16/X
+ clkload17/X
+ clkload18/Y
+ clkload19/X
+ clkload2/Y
+ clkload20/Y
+ clkload21/Y
+ clkload22/Y
+ clkload23/X
+ clkload24/Y
+ clkload25/X
+ clkload26/X
+ clkload27/Y
+ clkload28/X
+ clkload29/X
+ clkload3/Y
+ clkload30/X
+ clkload31/X
+ clkload32/Y
+ clkload33/X
+ clkload34/Y
+ clkload35/Y
+ clkload36/Y
+ clkload37/Y
+ clkload38/Y
+ clkload39/Y
+ clkload4/Y
+ clkload40/Y
+ clkload41/Y
+ clkload42/Y
+ clkload43/Y
+ clkload44/Y
+ clkload45/Y
+ clkload46/Y
+ clkload47/Y
+ clkload48/Y
+ clkload49/Y
+ clkload5/X
+ clkload50/X
+ clkload51/Y
+ clkload52/X
+ clkload53/Y
+ clkload54/X
+ clkload55/Y
+ clkload56/Y
+ clkload57/Y
+ clkload58/Y
+ clkload59/Y
+ clkload6/Y
+ clkload60/Y
+ clkload61/Y
+ clkload62/Y
+ clkload63/Y
+ clkload64/Y
+ clkload65/Y
+ clkload66/Y
+ clkload67/Y
+ clkload68/Y
+ clkload69/Y
+ clkload7/Y
+ clkload70/Y
+ clkload71/Y
+ clkload72/Y
+ clkload73/Y
+ clkload74/X
+ clkload75/Y
+ clkload76/X
+ clkload77/Y
+ clkload78/Y
+ clkload79/Y
+ clkload8/Y
+ clkload80/Y
+ clkload81/Y
+ clkload82/Y
+ clkload83/X
+ clkload84/X
+ clkload85/Y
+ clkload86/Y
+ clkload87/Y
+ clkload88/X
+ clkload89/Y
+ clkload9/Y
+ clkload90/Y
+ clkload91/Y
+ clkload92/X
+ clkload93/Y
+ clkload94/Y
+ clkload95/X
+ clkload96/Y
+ clkload97/Y
+ clkload98/Y
+ clkload99/Y
+ nna_2125/HI
+ nna_2126/LO
+Found 0 partially unannotated drivers.
+
+===========================================================================
+max slew violation count 539
+max fanout violation count 53
+max cap violation count 0
+============================================================================
+
+===========================================================================
+check_setup -verbose -unconstrained_endpoints -multiple_clock -no_clock -no_input_delay -loops -generated_clocks
+===========================================================================
+Warning: There are 2 unconstrained endpoints.
+  pready
+  pslverr

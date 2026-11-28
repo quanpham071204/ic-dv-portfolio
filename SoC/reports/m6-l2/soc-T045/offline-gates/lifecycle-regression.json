@@ -1,0 +1,136 @@
+{
+  "method": "Real host processes; fake container state; no Docker/EDA",
+  "passed": 13,
+  "cases": {
+    "normal": {
+      "passed": true,
+      "host_only": true,
+      "shutdown_confirmed": true,
+      "cause": null,
+      "controller_sid_equals_pid": true,
+      "guardian_sid_equals_pid": true,
+      "lock_retained_until_cleanup": true,
+      "status_identity_checked": true
+    },
+    "controller_TERM": {
+      "passed": true,
+      "host_only": true,
+      "shutdown_confirmed": true,
+      "cause": "SIGNAL_15",
+      "controller_sid_equals_pid": true,
+      "guardian_sid_equals_pid": true,
+      "lock_retained_until_cleanup": true,
+      "status_identity_checked": true
+    },
+    "controller_INT": {
+      "passed": true,
+      "host_only": true,
+      "shutdown_confirmed": true,
+      "cause": "SIGNAL_15",
+      "controller_sid_equals_pid": true,
+      "guardian_sid_equals_pid": true,
+      "lock_retained_until_cleanup": true,
+      "status_identity_checked": true
+    },
+    "controller_SIGKILL": {
+      "passed": true,
+      "host_only": true,
+      "shutdown_confirmed": true,
+      "cause": "SUPERVISOR_LOST",
+      "controller_sid_equals_pid": true,
+      "guardian_sid_equals_pid": true,
+      "lock_retained_until_cleanup": true,
+      "status_identity_checked": true
+    },
+    "guardian_SIGKILL_takeover": {
+      "passed": true,
+      "host_only": true,
+      "shutdown_confirmed": true,
+      "cause": "RECOVERY",
+      "controller_sid_equals_pid": true,
+      "guardian_sid_equals_pid": true,
+      "lock_retained_until_cleanup": true,
+      "status_identity_checked": true
+    },
+    "heartbeat_loss": {
+      "passed": true,
+      "host_only": true,
+      "shutdown_confirmed": true,
+      "cause": "SUPERVISOR_LOST",
+      "controller_sid_equals_pid": true,
+      "guardian_sid_equals_pid": true,
+      "lock_retained_until_cleanup": true,
+      "status_identity_checked": true
+    },
+    "pending_create_TERM": {
+      "passed": true,
+      "host_only": true,
+      "shutdown_confirmed": true,
+      "cause": "SUPERVISOR_LOST",
+      "controller_sid_equals_pid": true,
+      "guardian_sid_equals_pid": true,
+      "lock_retained_until_cleanup": true,
+      "status_identity_checked": true
+    },
+    "inspect_error_retains_lock": {
+      "passed": true,
+      "host_only": true,
+      "shutdown_confirmed": true,
+      "cause": "SIGNAL_15",
+      "controller_sid_equals_pid": true,
+      "guardian_sid_equals_pid": true,
+      "lock_retained_until_cleanup": true,
+      "status_identity_checked": true
+    },
+    "wrong_owner_no_stop": {
+      "passed": true,
+      "host_only": true,
+      "shutdown_confirmed": true,
+      "cause": "SUPERVISOR_LOST",
+      "controller_sid_equals_pid": true,
+      "guardian_sid_equals_pid": true,
+      "lock_retained_until_cleanup": true,
+      "status_identity_checked": true
+    },
+    "stop_error_retains_lock": {
+      "passed": true,
+      "host_only": true,
+      "shutdown_confirmed": true,
+      "cause": "SIGNAL_15",
+      "controller_sid_equals_pid": true,
+      "guardian_sid_equals_pid": true,
+      "lock_retained_until_cleanup": true,
+      "status_identity_checked": true
+    },
+    "C5": {
+      "passed": true,
+      "host_only": true,
+      "shutdown_confirmed": true,
+      "cause": "C5_MEMORY_STOP",
+      "controller_sid_equals_pid": true,
+      "guardian_sid_equals_pid": true,
+      "lock_retained_until_cleanup": true,
+      "status_identity_checked": true
+    },
+    "timeout": {
+      "passed": true,
+      "host_only": true,
+      "shutdown_confirmed": true,
+      "cause": "TIMEOUT",
+      "controller_sid_equals_pid": true,
+      "guardian_sid_equals_pid": true,
+      "lock_retained_until_cleanup": true,
+      "status_identity_checked": true
+    },
+    "disk_error": {
+      "passed": true,
+      "host_only": true,
+      "shutdown_confirmed": true,
+      "cause": "TELEMETRY_ERROR: OSError('fixture full disk')",
+      "controller_sid_equals_pid": true,
+      "guardian_sid_equals_pid": true,
+      "lock_retained_until_cleanup": true,
+      "status_identity_checked": true
+    }
+  }
+}

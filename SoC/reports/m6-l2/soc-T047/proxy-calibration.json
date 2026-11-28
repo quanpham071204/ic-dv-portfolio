@@ -1,0 +1,57 @@
+{
+  "status": "CANNOT-VERIFY",
+  "mapped": 250,
+  "required_detour_at_least": 225,
+  "required_N600_at_least": 200,
+  "actual_detour": null,
+  "actual_N600": null,
+  "defined_links": 54,
+  "undefined_links": 196,
+  "interior_terminal_occurrences": 329,
+  "unique_interior_terminals": 327,
+  "witness": {
+    "pin": "g_cpu_sram.u_cpu_ram.g_bank[2].u_macro/din0[11]",
+    "center_um": [
+      1859.63,
+      535.69
+    ],
+    "macro": "g_cpu_sram.u_cpu_ram.g_bank[2].u_macro",
+    "macro_bbox_um": [
+      1679.92,
+      119.68,
+      2363.02,
+      536.22
+    ],
+    "nearest_edge_um": 0.5299999999999727
+  },
+  "geometric_tests": [
+    {
+      "case": "empty",
+      "actual_um": 4.0,
+      "expected_um": 4,
+      "pass": true
+    },
+    {
+      "case": "detour",
+      "actual_um": 6.0,
+      "expected_um": 6,
+      "pass": true
+    },
+    {
+      "case": "boundary",
+      "actual_um": 4.0,
+      "expected_um": 4,
+      "pass": true
+    },
+    {
+      "case": "interior",
+      "actual_um": null,
+      "expected_um": null,
+      "pass": true
+    }
+  ],
+  "source_sha256": {
+    "/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T047/baseline-d23.json": "f87962eeb5abedc65c32dd0d458a1daac21d80c27172cbbfdee5a3564a1a5a8e"
+  },
+  "policy": "Exact pin bbox center; macro interiors forbidden, including the terminal-owning macro. No escape/projection exemption in T047-DE section 5."
+}

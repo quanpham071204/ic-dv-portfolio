@@ -1,0 +1,20 @@
+RUN m6-50mhz-12
+  metrics from : openlane/nna/runs/m6-50mhz-12/final/metrics.json
+  final/ dir   : yes   exit code: unknown
+  deferred errors in console log: none
+  worst setup slack +0.5706 ns, worst hold slack +0.0452 ns
+  area 87264.9 um2, 14336 instances
+  signoff metrics: setup_vio=0, hold_vio=0, max_slew_violation=0, max_cap_violation=0, antenna__violating__nets=3, antenna__violating__pins=3, magic__drc_error=0, klayout__drc_error=0, route__drc_errors=0, lvs_error=0
+
+MAX SLEW: 0 net(s) over the limit
+
+MAX CAPACITANCE: 0 net(s) over the limit
+
+MAX FANOUT: 186 pin(s) over the limit (informational: the flow has no fanout checker)
+
+ANTENNA: 3 net(s) with violations after detailed routing
+  net net162  ratio 1.22 (partial 488.40 / required 400.00), layer met3, pin(s): output162/A
+  net _02503_  ratio 1.07 (partial 428.32 / required 400.00), layer met3, pin(s): _10150_/A1
+  net net1590  ratio 1.02 (partial 406.77 / required 400.00), layer met1, pin(s): fanout1589/A
+
+VERDICT: NOT CLEAN: antenna__violating__nets = 3; antenna__violating__pins = 3; antenna: 3 net(s); flow exit code unknown

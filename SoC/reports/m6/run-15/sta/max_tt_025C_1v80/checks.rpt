@@ -1,0 +1,586 @@
+
+===========================================================================
+report_checks -unconstrained
+===========================================================================
+======================= max_tt_025C_1v80 Corner ===================================
+
+Startpoint: paddr[6] (input port clocked by clk)
+Endpoint: prdata[0] (output port clocked by clk)
+Path Group: clk
+Path Type: max
+
+Fanout         Cap        Slew       Delay        Time   Description
+---------------------------------------------------------------------------------------------
+                                  0.000000    0.000000   clock clk (rise edge)
+                                  0.000000    0.000000   clock network delay (propagated)
+                                  4.000000    4.000000 v input external delay
+     2    0.003864    0.011083    0.006276    4.006276 v paddr[6] (in)
+                                                         paddr[6] (net)
+                      0.011086    0.000000    4.006276 v input42/A (sky130_fd_sc_hd__dlymetal6s2s_1)
+     3    0.026958    0.138917    0.208901    4.215177 v input42/X (sky130_fd_sc_hd__dlymetal6s2s_1)
+                                                         net42 (net)
+                      0.139114    0.003676    4.218853 v _05902_/B (sky130_fd_sc_hd__nor2_1)
+     2    0.009036    0.180000    0.194008    4.412861 ^ _05902_/Y (sky130_fd_sc_hd__nor2_1)
+                                                         _00780_ (net)
+                      0.180003    0.000576    4.413438 ^ max_cap2010/A (sky130_fd_sc_hd__dlymetal6s2s_1)
+     4    0.017534    0.192239    0.230795    4.644233 ^ max_cap2010/X (sky130_fd_sc_hd__dlymetal6s2s_1)
+                                                         net2010 (net)
+                      0.192305    0.000579    4.644812 ^ _05907_/B (sky130_fd_sc_hd__and3b_1)
+     3    0.035833    0.350159    0.405405    5.050216 ^ _05907_/X (sky130_fd_sc_hd__and3b_1)
+                                                         _00785_ (net)
+                      0.350159    0.001054    5.051270 ^ fanout1674/A (sky130_fd_sc_hd__buf_2)
+     7    0.055201    0.268727    0.347554    5.398824 ^ fanout1674/X (sky130_fd_sc_hd__buf_2)
+                                                         net1674 (net)
+                      0.268730    0.001439    5.400263 ^ fanout1673/A (sky130_fd_sc_hd__buf_2)
+    10    0.047512    0.233470    0.306705    5.706967 ^ fanout1673/X (sky130_fd_sc_hd__buf_2)
+                                                         net1673 (net)
+                      0.233494    0.001982    5.708950 ^ _05922_/C (sky130_fd_sc_hd__and4_1)
+     2    0.024274    0.238627    0.371152    6.080101 ^ _05922_/X (sky130_fd_sc_hd__and4_1)
+                                                         _00800_ (net)
+                      0.238630    0.001292    6.081393 ^ fanout1452/A (sky130_fd_sc_hd__clkbuf_4)
+    10    0.056664    0.174930    0.295294    6.376688 ^ fanout1452/X (sky130_fd_sc_hd__clkbuf_4)
+                                                         net1452 (net)
+                      0.175734    0.009563    6.386250 ^ fanout1451/A (sky130_fd_sc_hd__clkbuf_2)
+     6    0.042014    0.230007    0.274526    6.660776 ^ fanout1451/X (sky130_fd_sc_hd__clkbuf_2)
+                                                         net1451 (net)
+                      0.230225    0.005804    6.666580 ^ fanout1450/A (sky130_fd_sc_hd__buf_2)
+    10    0.043806    0.215505    0.285881    6.952461 ^ fanout1450/X (sky130_fd_sc_hd__buf_2)
+                                                         net1450 (net)
+                      0.215658    0.003432    6.955894 ^ _05923_/B1 (sky130_fd_sc_hd__a22o_2)
+     3    0.048894    0.251208    0.335442    7.291336 ^ _05923_/X (sky130_fd_sc_hd__a22o_2)
+                                                         _00801_ (net)
+                      0.251412    0.004614    7.295950 ^ _05927_/B1 (sky130_fd_sc_hd__a2111o_1)
+     1    0.012563    0.121718    0.209817    7.505767 ^ _05927_/X (sky130_fd_sc_hd__a2111o_1)
+                                                         net153 (net)
+                      0.121730    0.001283    7.507051 ^ output153/A (sky130_fd_sc_hd__buf_2)
+     1    0.034146    0.170200    0.225223    7.732274 ^ output153/X (sky130_fd_sc_hd__buf_2)
+                                                         prdata[0] (net)
+                      0.170216    0.001703    7.733976 ^ prdata[0] (out)
+                                              7.733976   data arrival time
+
+                                 20.000000   20.000000   clock clk (rise edge)
+                                  0.000000   20.000000   clock network delay (propagated)
+                                 -0.250000   19.750002   clock uncertainty
+                                  0.000000   19.750002   clock reconvergence pessimism
+                                 -4.000000   15.750001   output external delay
+                                             15.750001   data required time
+---------------------------------------------------------------------------------------------
+                                             15.750001   data required time
+                                             -7.733976   data arrival time
+---------------------------------------------------------------------------------------------
+                                              8.016025   slack (MET)
+
+
+
+
+===========================================================================
+report_checks --slack_max -0.01
+============================================================================
+======================= max_tt_025C_1v80 Corner ===================================
+
+No paths found.
+
+
+===========================================================================
+ report_check_types -max_slew -max_cap -max_fanout -violators
+============================================================================
+======================= max_tt_025C_1v80 Corner ===================================
+
+max fanout
+
+Pin                                   Limit Fanout  Slack
+---------------------------------------------------------
+clkbuf_3_5__f_clk/X                      10     35    -25 (VIOLATED)
+clkbuf_3_6__f_clk/X                      10     35    -25 (VIOLATED)
+clkbuf_3_4__f_clk/X                      10     33    -23 (VIOLATED)
+clkbuf_3_3__f_clk/X                      10     31    -21 (VIOLATED)
+clkbuf_3_7__f_clk/X                      10     29    -19 (VIOLATED)
+clkbuf_3_1__f_clk/X                      10     27    -17 (VIOLATED)
+_12177_/Q                                10     26    -16 (VIOLATED)
+clkbuf_3_0__f_clk/X                      10     23    -13 (VIOLATED)
+clkbuf_3_2__f_clk/X                      10     23    -13 (VIOLATED)
+fanout1056/X                             10     22    -12 (VIOLATED)
+fanout1399/X                             10     22    -12 (VIOLATED)
+fanout1894/X                             10     22    -12 (VIOLATED)
+_05883_/X                                10     21    -11 (VIOLATED)
+_12022_/Q                                10     21    -11 (VIOLATED)
+_12024_/Q                                10     21    -11 (VIOLATED)
+_12032_/Q                                10     21    -11 (VIOLATED)
+_12187_/Q                                10     21    -11 (VIOLATED)
+_12193_/Q                                10     21    -11 (VIOLATED)
+fanout1015/X                             10     21    -11 (VIOLATED)
+fanout1016/X                             10     21    -11 (VIOLATED)
+fanout1055/X                             10     21    -11 (VIOLATED)
+fanout1070/X                             10     21    -11 (VIOLATED)
+fanout1080/X                             10     21    -11 (VIOLATED)
+fanout1081/X                             10     21    -11 (VIOLATED)
+fanout1083/X                             10     21    -11 (VIOLATED)
+fanout1099/X                             10     21    -11 (VIOLATED)
+fanout1102/X                             10     21    -11 (VIOLATED)
+fanout1105/X                             10     21    -11 (VIOLATED)
+fanout1120/X                             10     21    -11 (VIOLATED)
+fanout1169/X                             10     21    -11 (VIOLATED)
+fanout1187/X                             10     21    -11 (VIOLATED)
+fanout1196/X                             10     21    -11 (VIOLATED)
+fanout1205/X                             10     21    -11 (VIOLATED)
+fanout1218/X                             10     21    -11 (VIOLATED)
+fanout1231/X                             10     21    -11 (VIOLATED)
+fanout1232/X                             10     21    -11 (VIOLATED)
+fanout1242/X                             10     21    -11 (VIOLATED)
+fanout1243/X                             10     21    -11 (VIOLATED)
+fanout1246/X                             10     21    -11 (VIOLATED)
+fanout1247/X                             10     21    -11 (VIOLATED)
+fanout1250/X                             10     21    -11 (VIOLATED)
+fanout1251/X                             10     21    -11 (VIOLATED)
+fanout1304/X                             10     21    -11 (VIOLATED)
+fanout1313/X                             10     21    -11 (VIOLATED)
+fanout1316/X                             10     21    -11 (VIOLATED)
+fanout1374/X                             10     21    -11 (VIOLATED)
+fanout1375/X                             10     21    -11 (VIOLATED)
+fanout1387/X                             10     21    -11 (VIOLATED)
+fanout1388/X                             10     21    -11 (VIOLATED)
+fanout1405/X                             10     21    -11 (VIOLATED)
+fanout1429/X                             10     21    -11 (VIOLATED)
+fanout1432/X                             10     21    -11 (VIOLATED)
+fanout1434/X                             10     21    -11 (VIOLATED)
+fanout1474/X                             10     21    -11 (VIOLATED)
+fanout1478/X                             10     21    -11 (VIOLATED)
+fanout1479/X                             10     21    -11 (VIOLATED)
+fanout1481/X                             10     21    -11 (VIOLATED)
+fanout1486/X                             10     21    -11 (VIOLATED)
+fanout1496/X                             10     21    -11 (VIOLATED)
+fanout1497/X                             10     21    -11 (VIOLATED)
+fanout1504/X                             10     21    -11 (VIOLATED)
+fanout1510/X                             10     21    -11 (VIOLATED)
+fanout1511/X                             10     21    -11 (VIOLATED)
+fanout1514/X                             10     21    -11 (VIOLATED)
+fanout1567/X                             10     21    -11 (VIOLATED)
+fanout1572/X                             10     21    -11 (VIOLATED)
+fanout1575/X                             10     21    -11 (VIOLATED)
+fanout1577/X                             10     21    -11 (VIOLATED)
+fanout1579/X                             10     21    -11 (VIOLATED)
+fanout1593/X                             10     21    -11 (VIOLATED)
+fanout1626/X                             10     21    -11 (VIOLATED)
+fanout1627/X                             10     21    -11 (VIOLATED)
+fanout1652/X                             10     21    -11 (VIOLATED)
+fanout1688/X                             10     21    -11 (VIOLATED)
+fanout1693/X                             10     21    -11 (VIOLATED)
+fanout1703/X                             10     21    -11 (VIOLATED)
+fanout1706/X                             10     21    -11 (VIOLATED)
+fanout1717/X                             10     21    -11 (VIOLATED)
+fanout1757/X                             10     21    -11 (VIOLATED)
+fanout1759/X                             10     21    -11 (VIOLATED)
+fanout1764/X                             10     21    -11 (VIOLATED)
+fanout1766/X                             10     21    -11 (VIOLATED)
+fanout1787/X                             10     21    -11 (VIOLATED)
+fanout1788/X                             10     21    -11 (VIOLATED)
+fanout1810/X                             10     21    -11 (VIOLATED)
+fanout1814/X                             10     21    -11 (VIOLATED)
+fanout1835/X                             10     21    -11 (VIOLATED)
+fanout1852/X                             10     21    -11 (VIOLATED)
+fanout1897/X                             10     21    -11 (VIOLATED)
+fanout1903/X                             10     21    -11 (VIOLATED)
+fanout1906/X                             10     21    -11 (VIOLATED)
+fanout1916/X                             10     21    -11 (VIOLATED)
+fanout1945/X                             10     21    -11 (VIOLATED)
+fanout1980/X                             10     21    -11 (VIOLATED)
+fanout2011/X                             10     21    -11 (VIOLATED)
+fanout2012/X                             10     21    -11 (VIOLATED)
+fanout2014/X                             10     21    -11 (VIOLATED)
+fanout2017/X                             10     21    -11 (VIOLATED)
+fanout2074/X                             10     21    -11 (VIOLATED)
+fanout2075/X                             10     21    -11 (VIOLATED)
+fanout2100/X                             10     21    -11 (VIOLATED)
+fanout2102/X                             10     21    -11 (VIOLATED)
+fanout2114/X                             10     21    -11 (VIOLATED)
+fanout324/X                              10     21    -11 (VIOLATED)
+fanout369/X                              10     21    -11 (VIOLATED)
+fanout408/X                              10     21    -11 (VIOLATED)
+fanout409/X                              10     21    -11 (VIOLATED)
+fanout410/X                              10     21    -11 (VIOLATED)
+fanout417/X                              10     21    -11 (VIOLATED)
+fanout419/X                              10     21    -11 (VIOLATED)
+fanout511/X                              10     21    -11 (VIOLATED)
+fanout513/X                              10     21    -11 (VIOLATED)
+fanout514/X                              10     21    -11 (VIOLATED)
+fanout516/X                              10     21    -11 (VIOLATED)
+fanout546/X                              10     21    -11 (VIOLATED)
+fanout568/X                              10     21    -11 (VIOLATED)
+fanout578/X                              10     21    -11 (VIOLATED)
+fanout597/X                              10     21    -11 (VIOLATED)
+fanout605/X                              10     21    -11 (VIOLATED)
+fanout646/X                              10     21    -11 (VIOLATED)
+fanout653/X                              10     21    -11 (VIOLATED)
+fanout657/X                              10     21    -11 (VIOLATED)
+fanout676/X                              10     21    -11 (VIOLATED)
+fanout677/X                              10     21    -11 (VIOLATED)
+fanout682/X                              10     21    -11 (VIOLATED)
+fanout717/X                              10     21    -11 (VIOLATED)
+fanout719/X                              10     21    -11 (VIOLATED)
+fanout721/X                              10     21    -11 (VIOLATED)
+fanout730/X                              10     21    -11 (VIOLATED)
+fanout731/X                              10     21    -11 (VIOLATED)
+fanout734/X                              10     21    -11 (VIOLATED)
+fanout735/X                              10     21    -11 (VIOLATED)
+fanout765/X                              10     21    -11 (VIOLATED)
+fanout770/X                              10     21    -11 (VIOLATED)
+fanout772/X                              10     21    -11 (VIOLATED)
+fanout839/X                              10     21    -11 (VIOLATED)
+fanout879/X                              10     21    -11 (VIOLATED)
+fanout933/X                              10     21    -11 (VIOLATED)
+input48/X                                10     21    -11 (VIOLATED)
+_07095_/X                                10     19     -9 (VIOLATED)
+_08000_/X                                10     19     -9 (VIOLATED)
+_10130_/X                                10     19     -9 (VIOLATED)
+_12014_/Q                                10     19     -9 (VIOLATED)
+_12015_/Q                                10     19     -9 (VIOLATED)
+_12016_/Q                                10     19     -9 (VIOLATED)
+_12020_/Q                                10     19     -9 (VIOLATED)
+_12179_/Q                                10     19     -9 (VIOLATED)
+_12181_/Q                                10     19     -9 (VIOLATED)
+_12188_/Q                                10     19     -9 (VIOLATED)
+_12197_/Q                                10     19     -9 (VIOLATED)
+_12198_/Q                                10     19     -9 (VIOLATED)
+_12199_/Q                                10     19     -9 (VIOLATED)
+_12202_/Q                                10     19     -9 (VIOLATED)
+_12316_/Q                                10     19     -9 (VIOLATED)
+fanout1173/X                             10     19     -9 (VIOLATED)
+fanout1341/X                             10     19     -9 (VIOLATED)
+fanout1406/X                             10     19     -9 (VIOLATED)
+fanout1476/X                             10     19     -9 (VIOLATED)
+fanout1520/X                             10     19     -9 (VIOLATED)
+fanout1601/X                             10     19     -9 (VIOLATED)
+fanout1654/X                             10     19     -9 (VIOLATED)
+fanout1707/X                             10     19     -9 (VIOLATED)
+fanout1760/X                             10     19     -9 (VIOLATED)
+fanout329/X                              10     19     -9 (VIOLATED)
+fanout361/X                              10     19     -9 (VIOLATED)
+fanout569/X                              10     19     -9 (VIOLATED)
+fanout720/X                              10     19     -9 (VIOLATED)
+max_cap1807/X                            10     19     -9 (VIOLATED)
+_08775_/X                                10     17     -7 (VIOLATED)
+_11473_/X                                10     17     -7 (VIOLATED)
+_11783_/Q                                10     17     -7 (VIOLATED)
+_11784_/Q                                10     17     -7 (VIOLATED)
+_11968_/Q                                10     17     -7 (VIOLATED)
+_12025_/Q                                10     17     -7 (VIOLATED)
+_12118_/Q                                10     17     -7 (VIOLATED)
+_12178_/Q                                10     17     -7 (VIOLATED)
+_12180_/Q                                10     17     -7 (VIOLATED)
+_12182_/Q                                10     17     -7 (VIOLATED)
+_12184_/Q                                10     17     -7 (VIOLATED)
+_12194_/Q                                10     17     -7 (VIOLATED)
+_12196_/Q                                10     17     -7 (VIOLATED)
+_12310_/Q                                10     17     -7 (VIOLATED)
+_12314_/Q                                10     17     -7 (VIOLATED)
+fanout1012/X                             10     17     -7 (VIOLATED)
+fanout1013/X                             10     17     -7 (VIOLATED)
+fanout1107/X                             10     17     -7 (VIOLATED)
+fanout1127/X                             10     17     -7 (VIOLATED)
+fanout1216/X                             10     17     -7 (VIOLATED)
+fanout1258/X                             10     17     -7 (VIOLATED)
+fanout1533/X                             10     17     -7 (VIOLATED)
+fanout1595/X                             10     17     -7 (VIOLATED)
+fanout1695/X                             10     17     -7 (VIOLATED)
+fanout1726/X                             10     17     -7 (VIOLATED)
+fanout1771/X                             10     17     -7 (VIOLATED)
+fanout1772/X                             10     17     -7 (VIOLATED)
+fanout1900/X                             10     17     -7 (VIOLATED)
+fanout2006/X                             10     17     -7 (VIOLATED)
+fanout426/X                              10     17     -7 (VIOLATED)
+fanout573/X                              10     17     -7 (VIOLATED)
+fanout579/X                              10     17     -7 (VIOLATED)
+input70/X                                10     17     -7 (VIOLATED)
+max_cap1784/X                            10     17     -7 (VIOLATED)
+max_cap1786/X                            10     17     -7 (VIOLATED)
+max_cap1863/X                            10     17     -7 (VIOLATED)
+max_cap537/X                             10     17     -7 (VIOLATED)
+wire1847/X                               10     17     -7 (VIOLATED)
+wire516/X                                10     17     -7 (VIOLATED)
+_11876_/Q                                10     16     -6 (VIOLATED)
+_05843_/Y                                10     15     -5 (VIOLATED)
+_05844_/Y                                10     15     -5 (VIOLATED)
+_07126_/X                                10     15     -5 (VIOLATED)
+_11906_/Q                                10     15     -5 (VIOLATED)
+_12018_/Q                                10     15     -5 (VIOLATED)
+_12030_/Q                                10     15     -5 (VIOLATED)
+_12121_/Q                                10     15     -5 (VIOLATED)
+_12176_/Q                                10     15     -5 (VIOLATED)
+_12312_/Q                                10     15     -5 (VIOLATED)
+fanout1071/X                             10     15     -5 (VIOLATED)
+fanout1136/X                             10     15     -5 (VIOLATED)
+fanout1158/X                             10     15     -5 (VIOLATED)
+fanout1254/X                             10     15     -5 (VIOLATED)
+fanout1312/X                             10     15     -5 (VIOLATED)
+fanout1393/X                             10     15     -5 (VIOLATED)
+fanout1404/X                             10     15     -5 (VIOLATED)
+fanout1534/X                             10     15     -5 (VIOLATED)
+fanout1565/X                             10     15     -5 (VIOLATED)
+fanout1573/X                             10     15     -5 (VIOLATED)
+fanout1576/X                             10     15     -5 (VIOLATED)
+fanout1631/X                             10     15     -5 (VIOLATED)
+fanout1651/X                             10     15     -5 (VIOLATED)
+fanout1659/X                             10     15     -5 (VIOLATED)
+fanout1690/X                             10     15     -5 (VIOLATED)
+fanout1700/X                             10     15     -5 (VIOLATED)
+fanout1769/X                             10     15     -5 (VIOLATED)
+fanout1818/X                             10     15     -5 (VIOLATED)
+fanout1834/X                             10     15     -5 (VIOLATED)
+fanout1856/X                             10     15     -5 (VIOLATED)
+fanout1909/X                             10     15     -5 (VIOLATED)
+fanout2016/X                             10     15     -5 (VIOLATED)
+fanout2038/X                             10     15     -5 (VIOLATED)
+fanout2124/X                             10     15     -5 (VIOLATED)
+fanout480/X                              10     15     -5 (VIOLATED)
+fanout571/X                              10     15     -5 (VIOLATED)
+fanout654/X                              10     15     -5 (VIOLATED)
+fanout667/X                              10     15     -5 (VIOLATED)
+fanout840/X                              10     15     -5 (VIOLATED)
+input41/X                                10     15     -5 (VIOLATED)
+input79/X                                10     15     -5 (VIOLATED)
+max_cap524/X                             10     15     -5 (VIOLATED)
+max_cap529/X                             10     15     -5 (VIOLATED)
+wire1783/X                               10     15     -5 (VIOLATED)
+clkbuf_leaf_34_clk/X                     10     14     -4 (VIOLATED)
+_05848_/Y                                10     13     -3 (VIOLATED)
+_05852_/Y                                10     13     -3 (VIOLATED)
+_05919_/X                                10     13     -3 (VIOLATED)
+_06226_/Y                                10     13     -3 (VIOLATED)
+_06385_/X                                10     13     -3 (VIOLATED)
+_07973_/X                                10     13     -3 (VIOLATED)
+_11203_/X                                10     13     -3 (VIOLATED)
+_11777_/Q                                10     13     -3 (VIOLATED)
+_11844_/Q                                10     13     -3 (VIOLATED)
+_11937_/Q                                10     13     -3 (VIOLATED)
+_12013_/Q                                10     13     -3 (VIOLATED)
+_12019_/Q                                10     13     -3 (VIOLATED)
+_12189_/Q                                10     13     -3 (VIOLATED)
+_12192_/Q                                10     13     -3 (VIOLATED)
+clkbuf_leaf_106_clk/X                    10     13     -3 (VIOLATED)
+clkbuf_leaf_10_clk/X                     10     13     -3 (VIOLATED)
+clkbuf_leaf_46_clk/X                     10     13     -3 (VIOLATED)
+clkbuf_leaf_57_clk/X                     10     13     -3 (VIOLATED)
+fanout1106/X                             10     13     -3 (VIOLATED)
+fanout1330/X                             10     13     -3 (VIOLATED)
+fanout1331/X                             10     13     -3 (VIOLATED)
+fanout1448/X                             10     13     -3 (VIOLATED)
+fanout1465/X                             10     13     -3 (VIOLATED)
+fanout1506/X                             10     13     -3 (VIOLATED)
+fanout1600/X                             10     13     -3 (VIOLATED)
+fanout1722/X                             10     13     -3 (VIOLATED)
+fanout1765/X                             10     13     -3 (VIOLATED)
+fanout1830/X                             10     13     -3 (VIOLATED)
+fanout1832/X                             10     13     -3 (VIOLATED)
+fanout1837/X                             10     13     -3 (VIOLATED)
+fanout1899/X                             10     13     -3 (VIOLATED)
+fanout1902/X                             10     13     -3 (VIOLATED)
+fanout1913/X                             10     13     -3 (VIOLATED)
+fanout1944/X                             10     13     -3 (VIOLATED)
+fanout2013/X                             10     13     -3 (VIOLATED)
+fanout2053/X                             10     13     -3 (VIOLATED)
+fanout2069/X                             10     13     -3 (VIOLATED)
+fanout2098/X                             10     13     -3 (VIOLATED)
+fanout515/X                              10     13     -3 (VIOLATED)
+fanout666/X                              10     13     -3 (VIOLATED)
+fanout722/X                              10     13     -3 (VIOLATED)
+fanout882/X                              10     13     -3 (VIOLATED)
+input50/X                                10     13     -3 (VIOLATED)
+max_cap1425/X                            10     13     -3 (VIOLATED)
+max_cap1808/X                            10     13     -3 (VIOLATED)
+max_cap1848/X                            10     13     -3 (VIOLATED)
+max_cap513/X                             10     13     -3 (VIOLATED)
+max_cap522/X                             10     13     -3 (VIOLATED)
+max_cap723/X                             10     13     -3 (VIOLATED)
+wire1846/X                               10     13     -3 (VIOLATED)
+clkbuf_leaf_28_clk/X                     10     12     -2 (VIOLATED)
+clkbuf_leaf_29_clk/X                     10     12     -2 (VIOLATED)
+clkbuf_leaf_64_clk/X                     10     12     -2 (VIOLATED)
+fanout1590/X                             10     12     -2 (VIOLATED)
+fanout1776/X                             10     12     -2 (VIOLATED)
+_06252_/X                                10     11        (VIOLATED)
+_10128_/Y                                10     11        (VIOLATED)
+clkbuf_leaf_24_clk/X                     10     11        (VIOLATED)
+clkbuf_leaf_26_clk/X                     10     11        (VIOLATED)
+clkbuf_leaf_36_clk/X                     10     11        (VIOLATED)
+clkbuf_leaf_60_clk/X                     10     11        (VIOLATED)
+clkbuf_leaf_66_clk/X                     10     11        (VIOLATED)
+clkbuf_leaf_73_clk/X                     10     11        (VIOLATED)
+clkbuf_leaf_85_clk/X                     10     11        (VIOLATED)
+fanout1128/X                             10     11        (VIOLATED)
+fanout1184/X                             10     11        (VIOLATED)
+fanout1228/X                             10     11        (VIOLATED)
+fanout1238/X                             10     11        (VIOLATED)
+fanout1271/X                             10     11        (VIOLATED)
+fanout1329/X                             10     11        (VIOLATED)
+fanout1391/X                             10     11        (VIOLATED)
+fanout1400/X                             10     11        (VIOLATED)
+fanout1435/X                             10     11        (VIOLATED)
+fanout1457/X                             10     11        (VIOLATED)
+fanout1460/X                             10     11        (VIOLATED)
+fanout1464/X                             10     11        (VIOLATED)
+fanout1482/X                             10     11        (VIOLATED)
+fanout1487/X                             10     11        (VIOLATED)
+fanout1538/X                             10     11        (VIOLATED)
+fanout1580/X                             10     11        (VIOLATED)
+fanout1603/X                             10     11        (VIOLATED)
+fanout1629/X                             10     11        (VIOLATED)
+fanout1653/X                             10     11        (VIOLATED)
+fanout1691/X                             10     11        (VIOLATED)
+fanout1692/X                             10     11        (VIOLATED)
+fanout1701/X                             10     11        (VIOLATED)
+fanout1705/X                             10     11        (VIOLATED)
+fanout1758/X                             10     11        (VIOLATED)
+fanout1935/X                             10     11        (VIOLATED)
+fanout1936/X                             10     11        (VIOLATED)
+fanout1974/X                             10     11        (VIOLATED)
+fanout1975/X                             10     11        (VIOLATED)
+fanout2018/X                             10     11        (VIOLATED)
+fanout2068/X                             10     11        (VIOLATED)
+fanout2089/X                             10     11        (VIOLATED)
+fanout2099/X                             10     11        (VIOLATED)
+fanout2101/X                             10     11        (VIOLATED)
+fanout2109/X                             10     11        (VIOLATED)
+fanout421/X                              10     11        (VIOLATED)
+fanout542/X                              10     11        (VIOLATED)
+fanout575/X                              10     11        (VIOLATED)
+fanout644/X                              10     11        (VIOLATED)
+fanout645/X                              10     11        (VIOLATED)
+fanout658/X                              10     11        (VIOLATED)
+fanout733/X                              10     11        (VIOLATED)
+input52/X                                10     11        (VIOLATED)
+max_cap1811/X                            10     11        (VIOLATED)
+wire1339/X                               10     11        (VIOLATED)
+wire625/X                                10     11        (VIOLATED)
+
+
+
+===========================================================================
+report_parasitic_annotation -report_unannotated
+============================================================================
+Found 112 unannotated drivers.
+ pprot[0]
+ pprot[1]
+ pprot[2]
+ pstrb[0]
+ pstrb[1]
+ pstrb[2]
+ pstrb[3]
+ clkload0/Y
+ clkload1/Y
+ clkload10/Y
+ clkload100/X
+ clkload101/Y
+ clkload102/Y
+ clkload11/Y
+ clkload12/Y
+ clkload13/Y
+ clkload14/Y
+ clkload15/Y
+ clkload16/X
+ clkload17/X
+ clkload18/Y
+ clkload19/X
+ clkload2/Y
+ clkload20/Y
+ clkload21/Y
+ clkload22/Y
+ clkload23/X
+ clkload24/Y
+ clkload25/X
+ clkload26/X
+ clkload27/Y
+ clkload28/X
+ clkload29/X
+ clkload3/Y
+ clkload30/X
+ clkload31/X
+ clkload32/Y
+ clkload33/X
+ clkload34/Y
+ clkload35/Y
+ clkload36/Y
+ clkload37/Y
+ clkload38/Y
+ clkload39/Y
+ clkload4/Y
+ clkload40/Y
+ clkload41/Y
+ clkload42/Y
+ clkload43/Y
+ clkload44/Y
+ clkload45/Y
+ clkload46/Y
+ clkload47/Y
+ clkload48/Y
+ clkload49/Y
+ clkload5/X
+ clkload50/X
+ clkload51/Y
+ clkload52/X
+ clkload53/Y
+ clkload54/X
+ clkload55/Y
+ clkload56/Y
+ clkload57/Y
+ clkload58/Y
+ clkload59/Y
+ clkload6/Y
+ clkload60/Y
+ clkload61/Y
+ clkload62/Y
+ clkload63/Y
+ clkload64/Y
+ clkload65/Y
+ clkload66/Y
+ clkload67/Y
+ clkload68/Y
+ clkload69/Y
+ clkload7/Y
+ clkload70/Y
+ clkload71/Y
+ clkload72/Y
+ clkload73/Y
+ clkload74/X
+ clkload75/Y
+ clkload76/X
+ clkload77/Y
+ clkload78/Y
+ clkload79/Y
+ clkload8/Y
+ clkload80/Y
+ clkload81/Y
+ clkload82/Y
+ clkload83/X
+ clkload84/X
+ clkload85/Y
+ clkload86/Y
+ clkload87/Y
+ clkload88/X
+ clkload89/Y
+ clkload9/Y
+ clkload90/Y
+ clkload91/Y
+ clkload92/X
+ clkload93/Y
+ clkload94/Y
+ clkload95/X
+ clkload96/Y
+ clkload97/Y
+ clkload98/Y
+ clkload99/Y
+ nna_2125/HI
+ nna_2126/LO
+Found 0 partially unannotated drivers.
+
+===========================================================================
+max slew violation count 0
+max fanout violation count 361
+max cap violation count 0
+============================================================================
+
+===========================================================================
+check_setup -verbose -unconstrained_endpoints -multiple_clock -no_clock -no_input_delay -loops -generated_clocks
+===========================================================================
+Warning: There are 2 unconstrained endpoints.
+  pready
+  pslverr

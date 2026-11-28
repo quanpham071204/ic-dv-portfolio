@@ -1,0 +1,37 @@
+[
+  {
+    "top": "nna",
+    "stage": "ooc",
+    "argv": [
+      "cmd.exe",
+      "/d",
+      "/c",
+      "set PROCESSOR_ARCHITECTURE=AMD64&& D:\\Hoc\\251\\ChipLab\\Lab\\2025.1\\Vivado\\bin\\vivado.bat -mode batch -nojournal -log reports/m6/fpga-nna-rerun/ooc-vivado.log -source fpga/run_ooc.tcl -tclargs nna xc7a100tcsg324-1 reports/m6/fpga-nna-rerun"
+    ],
+    "exit_code": 1,
+    "elapsed_s": 124.89
+  },
+  {
+    "top": "nna",
+    "stage": "internal",
+    "argv": [
+      "cmd.exe",
+      "/d",
+      "/c",
+      "set PROCESSOR_ARCHITECTURE=AMD64&& D:\\Hoc\\251\\ChipLab\\Lab\\2025.1\\Vivado\\bin\\vivado.bat -mode batch -nojournal -log reports/m6/fpga-nna-rerun/internal-vivado.log -source fpga/report_internal.tcl -tclargs reports/m6/fpga-nna-rerun"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 25.37
+  },
+  {
+    "top": "nna",
+    "argv": [
+      "python3",
+      "fpga/check_reports.py",
+      "reports/m6/fpga-nna-rerun",
+      "--command-exit-code",
+      "1"
+    ],
+    "exit_code": 1
+  }
+]

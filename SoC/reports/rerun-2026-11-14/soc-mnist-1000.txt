@@ -1,0 +1,10 @@
+./build/soc/Vsoc_top --fw build/fw/firmware.bin --data data/mnist --first 0 --images 1000 --cimages 20 --quiet
+PROFILE nna busy cycles: 176254 + 291200 + 10050 = 477504; CPU-side: 176549 + 291480 + 10337 = 478366
+PROFILE plain C cycles: 7948271 + 7895591 + 226484 = 16070346; per-layer speed-up: 45.02 27.09 21.91
+FILTER sobel: 1352 bytes bit-exact (378 non-zero, 194 negative); NNA 47148 cycles, plain C 2155132 cycles, speed-up 45.71
+FILTER blur: 676 bytes bit-exact (197 non-zero, 0 negative); NNA 24728 cycles, plain C 1085024 cycles, speed-up 43.88
+SUMMARY images=0..999 nna_bit_exact=1000 c_images=20 label_correct=981 uart_chars=30456 cycles=940582399
+CYCLES nna: avg=478347 min=478347 max=478347 over 1000 images
+CYCLES hand-optimised C: avg=5825509 over 20 images; speed-up of the NNA against it=12.17
+CYCLES plain C: avg=16070463 over 20 images; NNA on the same images avg=478347; speed-up=33.59
+RESULT: PASS  errors=0

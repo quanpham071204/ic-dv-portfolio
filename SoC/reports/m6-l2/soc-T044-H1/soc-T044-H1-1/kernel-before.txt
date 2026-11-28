@@ -1,0 +1,728 @@
+[    0.000000] Linux version 6.6.87.2-microsoft-standard-WSL2 (root@439a258ad544) (gcc (GCC) 11.2.0, GNU ld (GNU Binutils) 2.37) #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025
+[    0.000000] Command line: initrd=\initrd.img WSL_ROOT_INIT=1 panic=-1 nr_cpus=8 hv_utils.timesync_implicit=1 console=hvc0 debug pty.legacy_count=0 WSL_ENABLE_CRASH_DUMP=1
+[    0.000000] KERNEL supported cpus:
+[    0.000000]   Intel GenuineIntel
+[    0.000000]   AMD AuthenticAMD
+[    0.000000] BIOS-provided physical RAM map:
+[    0.000000] BIOS-e820: [mem 0x0000000000000000-0x000000000009ffff] usable
+[    0.000000] BIOS-e820: [mem 0x00000000000e0000-0x00000000000e0fff] reserved
+[    0.000000] BIOS-e820: [mem 0x0000000000100000-0x00000000001fffff] ACPI data
+[    0.000000] BIOS-e820: [mem 0x0000000000200000-0x00000000f7ffffff] usable
+[    0.000000] BIOS-e820: [mem 0x0000000100000000-0x0000000687ffffff] usable
+[    0.000000] NX (Execute Disable) protection: active
+[    0.000000] APIC: Static calls initialized
+[    0.000000] DMI not present or invalid.
+[    0.000000] Hypervisor detected: Microsoft Hyper-V
+[    0.000000] Hyper-V: privilege flags low 0xae7f, high 0x3b8030, hints 0x9a4e24, misc 0xe4bed7b6
+[    0.000000] Hyper-V: Nested features: 0x3e0101
+[    0.000000] Hyper-V: LAPIC Timer Frequency: 0xc3500
+[    0.000000] Hyper-V: Using hypercall for remote TLB flush
+[    0.000000] clocksource: hyperv_clocksource_tsc_page: mask: 0xffffffffffffffff max_cycles: 0x24e6a1710, max_idle_ns: 440795202120 ns
+[    0.000000] clocksource: hyperv_clocksource_msr: mask: 0xffffffffffffffff max_cycles: 0x24e6a1710, max_idle_ns: 440795202120 ns
+[    0.000000] tsc: Detected 3302.398 MHz processor
+[    0.033095] e820: update [mem 0x00000000-0x00000fff] usable ==> reserved
+[    0.033104] e820: remove [mem 0x000a0000-0x000fffff] usable
+[    0.033109] last_pfn = 0x688000 max_arch_pfn = 0x400000000
+[    0.033134] MTRR map: 5 entries (4 fixed + 1 variable; max 20), built from 8 variable MTRRs
+[    0.033137] x86/PAT: Configuration [0-7]: WB  WC  UC- UC  WB  WP  UC- WT  
+[    0.033180] last_pfn = 0xf8000 max_arch_pfn = 0x400000000
+[    0.033201] Using GB pages for direct mapping
+[    0.033327] RAMDISK: [mem 0x04be4000-0x04e7ffff]
+[    0.033330] ACPI: Early table checksum verification disabled
+[    0.033336] ACPI: RSDP 0x00000000000E0000 000024 (v02 VRTUAL)
+[    0.033342] ACPI: XSDT 0x0000000000100000 000044 (v01 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[    0.033349] ACPI: FACP 0x0000000000101000 000114 (v06 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[    0.033355] ACPI: DSDT 0x00000000001011B8 01E11C (v02 MSFTVM DSDT01   00000001 INTL 20230628)
+[    0.033360] ACPI: FACS 0x0000000000101114 000040
+[    0.033363] ACPI: OEM0 0x0000000000101154 000064 (v01 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[    0.033368] ACPI: SRAT 0x000000000011F2D4 000330 (v02 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[    0.033372] ACPI: APIC 0x000000000011F604 000088 (v04 VRTUAL MICROSFT 00000001 MSFT 00000001)
+[    0.033376] ACPI: Reserving FACP table memory at [mem 0x101000-0x101113]
+[    0.033377] ACPI: Reserving DSDT table memory at [mem 0x1011b8-0x11f2d3]
+[    0.033378] ACPI: Reserving FACS table memory at [mem 0x101114-0x101153]
+[    0.033379] ACPI: Reserving OEM0 table memory at [mem 0x101154-0x1011b7]
+[    0.033380] ACPI: Reserving SRAT table memory at [mem 0x11f2d4-0x11f603]
+[    0.033380] ACPI: Reserving APIC table memory at [mem 0x11f604-0x11f68b]
+[    0.033419] SRAT: PXM 0 -> APIC 0x00 -> Node 0
+[    0.033421] SRAT: PXM 0 -> APIC 0x01 -> Node 0
+[    0.033422] SRAT: PXM 0 -> APIC 0x02 -> Node 0
+[    0.033422] SRAT: PXM 0 -> APIC 0x03 -> Node 0
+[    0.033423] SRAT: PXM 0 -> APIC 0x04 -> Node 0
+[    0.033424] SRAT: PXM 0 -> APIC 0x05 -> Node 0
+[    0.033424] SRAT: PXM 0 -> APIC 0x06 -> Node 0
+[    0.033425] SRAT: PXM 0 -> APIC 0x07 -> Node 0
+[    0.033428] ACPI: SRAT: Node 0 PXM 0 [mem 0x00000000-0xf7ffffff] hotplug
+[    0.033430] ACPI: SRAT: Node 0 PXM 0 [mem 0x100000000-0x687ffffff] hotplug
+[    0.033431] ACPI: SRAT: Node 0 PXM 0 [mem 0x688000000-0x9ffdfffff] hotplug
+[    0.033433] ACPI: SRAT: Node 0 PXM 0 [mem 0x1000000000-0xffffffffff] hotplug
+[    0.033434] ACPI: SRAT: Node 0 PXM 0 [mem 0x10000000000-0x1ffffffffff] hotplug
+[    0.033435] ACPI: SRAT: Node 0 PXM 0 [mem 0x20000000000-0x3ffffffffff] hotplug
+[    0.033436] ACPI: SRAT: Node 0 PXM 0 [mem 0x40000000000-0x7ffffffffff] hotplug
+[    0.033437] ACPI: SRAT: Node 0 PXM 0 [mem 0x80000000000-0xfffffffffff] hotplug
+[    0.033438] ACPI: SRAT: Node 0 PXM 0 [mem 0x100000000000-0x1fffffffffff] hotplug
+[    0.033439] ACPI: SRAT: Node 0 PXM 0 [mem 0x200000000000-0x3fffffffffff] hotplug
+[    0.033440] ACPI: SRAT: Node 0 PXM 0 [mem 0x400000000000-0x7fffffffffff] hotplug
+[    0.033441] ACPI: SRAT: Node 0 PXM 0 [mem 0x800000000000-0xffffffffffff] hotplug
+[    0.033443] ACPI: SRAT: Node 0 PXM 0 [mem 0x1000000000000-0x1ffffffffffff] hotplug
+[    0.033444] ACPI: SRAT: Node 0 PXM 0 [mem 0x2000000000000-0x3ffffffffffff] hotplug
+[    0.033445] ACPI: SRAT: Node 0 PXM 0 [mem 0x4000000000000-0x7ffffffffffff] hotplug
+[    0.033446] ACPI: SRAT: Node 0 PXM 0 [mem 0x8000000000000-0xfffffffffffff] hotplug
+[    0.033450] NUMA: Node 0 [mem 0x00000000-0xf7ffffff] + [mem 0x100000000-0x687ffffff] -> [mem 0x00000000-0x687ffffff]
+[    0.033458] NODE_DATA(0) allocated [mem 0x687fde000-0x687ffffff]
+[    0.043545] Zone ranges:
+[    0.043548]   DMA32    [mem 0x0000000000001000-0x00000000ffffffff]
+[    0.043552]   Normal   [mem 0x0000000100000000-0x0000000687ffffff]
+[    0.043554]   Device   empty
+[    0.043555] Movable zone start for each node
+[    0.043558] Early memory node ranges
+[    0.043558]   node   0: [mem 0x0000000000001000-0x000000000009ffff]
+[    0.043560]   node   0: [mem 0x0000000000200000-0x00000000f7ffffff]
+[    0.043561]   node   0: [mem 0x0000000100000000-0x0000000687ffffff]
+[    0.043564] Initmem setup node 0 [mem 0x0000000000001000-0x0000000687ffffff]
+[    0.043602] On node 0, zone DMA32: 1 pages in unavailable ranges
+[    0.712531] On node 0, zone DMA32: 352 pages in unavailable ranges
+[    0.713927] ACPI: PM-Timer IO Port: 0x408
+[    0.713945] ACPI: LAPIC_NMI (acpi_id[0x01] dfl dfl lint[0x1])
+[    0.770206] IOAPIC[0]: apic_id 8, version 17, address 0xfec00000, GSI 0-23
+[    0.770221] ACPI: INT_SRC_OVR (bus 0 bus_irq 9 global_irq 9 high level)
+[    0.770229] ACPI: Using ACPI (MADT) for SMP configuration information
+[    0.770231] TSC deadline timer available
+[    0.770233] smpboot: Allowing 8 CPUs, 0 hotplug CPUs
+[    0.770246] PM: hibernation: Registered nosave memory: [mem 0x00000000-0x00000fff]
+[    0.770248] PM: hibernation: Registered nosave memory: [mem 0x000a0000-0x000dffff]
+[    0.770249] PM: hibernation: Registered nosave memory: [mem 0x000e0000-0x000e0fff]
+[    0.770250] PM: hibernation: Registered nosave memory: [mem 0x000e1000-0x000fffff]
+[    0.770251] PM: hibernation: Registered nosave memory: [mem 0x00100000-0x001fffff]
+[    0.770252] PM: hibernation: Registered nosave memory: [mem 0xf8000000-0xffffffff]
+[    0.770254] [mem 0xf8000000-0xffffffff] available for PCI devices
+[    0.770256] Booting paravirtualized kernel on Hyper-V
+[    0.770258] clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645519600211568 ns
+[    0.770321] setup_percpu: NR_CPUS:8192 nr_cpumask_bits:8 nr_cpu_ids:8 nr_node_ids:1
+[    0.794997] percpu: Embedded 63 pages/cpu s221184 r8192 d28672 u262144
+[    0.795009] pcpu-alloc: s221184 r8192 d28672 u262144 alloc=1*2097152
+[    0.795012] pcpu-alloc: [0] 0 1 2 3 4 5 6 7 
+[    0.795036] Hyper-V: PV spinlocks enabled
+[    0.795039] PV qspinlock hash table entries: 256 (order: 0, 4096 bytes, linear)
+[    0.795041] Kernel command line: initrd=\initrd.img WSL_ROOT_INIT=1 panic=-1 nr_cpus=8 hv_utils.timesync_implicit=1 console=hvc0 debug pty.legacy_count=0 WSL_ENABLE_CRASH_DUMP=1
+[    0.795164] Unknown kernel command line parameters "WSL_ROOT_INIT=1 WSL_ENABLE_CRASH_DUMP=1", will be passed to user space.
+[    0.795182] random: crng init done
+[    0.838111] Dentry cache hash table entries: 4194304 (order: 13, 33554432 bytes, linear)
+[    0.848280] Inode-cache hash table entries: 2097152 (order: 12, 16777216 bytes, linear)
+[    0.848475] Fallback order for Node 0: 0 
+[    0.848480] Built 1 zonelists, mobility grouping on.  Total pages: 6708224
+[    0.848482] Policy zone: Normal
+[    0.848492] mem auto-init: stack:off, heap alloc:on, heap free:off
+[    0.848498] software IO TLB: area num 8.
+[    1.202178] Memory: 4123788K/27261564K available (20480K kernel code, 3457K rwdata, 13496K rodata, 4492K init, 6208K bss, 596220K reserved, 0K cma-reserved)
+[    1.202464] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=8, Nodes=1
+[    1.202532] ftrace: allocating 55808 entries in 218 pages
+[    1.220934] ftrace: allocated 218 pages with 5 groups
+[    1.237200] Dynamic Preempt: none
+[    1.237329] rcu: Preemptible hierarchical RCU implementation.
+[    1.237331] rcu: 	RCU restricting CPUs from NR_CPUS=8192 to nr_cpu_ids=8.
+[    1.237333] 	Trampoline variant of Tasks RCU enabled.
+[    1.237333] 	Rude variant of Tasks RCU enabled.
+[    1.237334] 	Tracing variant of Tasks RCU enabled.
+[    1.237334] rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+[    1.237335] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=8
+[    1.244577] Using NULL legacy PIC
+[    1.244580] NR_IRQS: 524544, nr_irqs: 488, preallocated irqs: 0
+[    1.244673] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    1.387036] Console: colour dummy device 80x25
+[    1.387066] ACPI: Core revision 20230628
+[    1.387209] Failed to register legacy timer interrupt
+[    1.387210] APIC: Switch to symmetric I/O mode setup
+[    2.540798] x2apic enabled
+[    4.778796] APIC: Switched APIC routing to: physical x2apic
+[    4.778806] Hyper-V: Host Build 10.0.26100.9974-9-0
+[    4.778809] Hyper-V: enabling crash_kexec_post_notifiers
+[    4.778988] Hyper-V: Disabling IBT because of Hyper-V bug
+[    4.778989] Hyper-V: Using IPI hypercalls
+[    4.778993] APIC: send_IPI() replaced with hv_send_ipi()
+[    4.778999] APIC: send_IPI_mask() replaced with hv_send_ipi_mask()
+[    4.779000] APIC: send_IPI_mask_allbutself() replaced with hv_send_ipi_mask_allbutself()
+[    4.779002] APIC: send_IPI_allbutself() replaced with hv_send_ipi_allbutself()
+[    4.779004] APIC: send_IPI_all() replaced with hv_send_ipi_all()
+[    4.779006] APIC: send_IPI_self() replaced with hv_send_ipi_self()
+[    4.779113] clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x2f9a25be244, max_idle_ns: 440795277658 ns
+[    4.779123] Calibrating delay loop (skipped), value calculated using timer frequency.. 6604.79 BogoMIPS (lpj=13209592)
+[    4.779204] x86/cpu: User Mode Instruction Prevention (UMIP) activated
+[    4.779228] Last level iTLB entries: 4KB 0, 2MB 0, 4MB 0
+[    4.779230] Last level dTLB entries: 4KB 0, 2MB 0, 4MB 0, 1GB 0
+[    4.779235] Spectre V1 : Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+[    4.779238] Spectre V2 : Spectre BHI mitigation: SW BHB clearing on vm exit
+[    4.779239] Spectre V2 : Spectre BHI mitigation: SW BHB clearing on syscall
+[    4.779239] Spectre V2 : Mitigation: Enhanced / Automatic IBRS
+[    4.779240] Spectre V2 : Spectre v2 / SpectreRSB mitigation: Filling RSB on context switch
+[    4.779240] Spectre V2 : Spectre v2 / PBRSB-eIBRS: Retire a single CALL on VMEXIT
+[    4.779241] RETBleed: Mitigation: Enhanced IBRS
+[    4.779243] Spectre V2 : mitigation: Enabling conditional Indirect Branch Prediction Barrier
+[    4.779244] Speculative Store Bypass: Mitigation: Speculative Store Bypass disabled via prctl
+[    4.779245] GDS: Unknown: Dependent on hypervisor status
+[    4.779265] x86/fpu: Supporting XSAVE feature 0x001: 'x87 floating point registers'
+[    4.779267] x86/fpu: Supporting XSAVE feature 0x002: 'SSE registers'
+[    4.779268] x86/fpu: Supporting XSAVE feature 0x004: 'AVX registers'
+[    4.779268] x86/fpu: Supporting XSAVE feature 0x020: 'AVX-512 opmask'
+[    4.779269] x86/fpu: Supporting XSAVE feature 0x040: 'AVX-512 Hi256'
+[    4.779270] x86/fpu: Supporting XSAVE feature 0x080: 'AVX-512 ZMM_Hi256'
+[    4.779271] x86/fpu: Supporting XSAVE feature 0x800: 'Control-flow User registers'
+[    4.779272] x86/fpu: xstate_offset[2]:  576, xstate_sizes[2]:  256
+[    4.779274] x86/fpu: xstate_offset[5]:  832, xstate_sizes[5]:   64
+[    4.779275] x86/fpu: xstate_offset[6]:  896, xstate_sizes[6]:  512
+[    4.779275] x86/fpu: xstate_offset[7]: 1408, xstate_sizes[7]: 1024
+[    4.779276] x86/fpu: xstate_offset[11]: 2432, xstate_sizes[11]:   16
+[    4.779277] x86/fpu: Enabled xstate features 0x8e7, context size is 2448 bytes, using 'compacted' format.
+[    4.783118] Freeing SMP alternatives memory: 44K
+[    4.783118] pid_max: default: 32768 minimum: 301
+[    4.783118] LSM: initializing lsm=capability,landlock,yama,safesetid,selinux,integrity
+[    4.783118] landlock: Up and running.
+[    4.783118] Yama: becoming mindful.
+[    4.783118] SELinux:  Initializing.
+[    4.783118] Mount-cache hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    4.783118] Mountpoint-cache hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    4.783118] smpboot: CPU0: 11th Gen Intel(R) Core(TM) i7-11375H @ 3.30GHz (family: 0x6, model: 0x8c, stepping: 0x1)
+[    4.783353] RCU Tasks: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+[    4.783404] RCU Tasks Rude: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+[    4.783419] RCU Tasks Trace: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+[    4.783473] Performance Events:  AnyThread deprecated, Icelake events, 32-deep LBR, full-width counters, Intel PMU driver.
+[    4.783569] ... version:                5
+[    4.783569] ... bit width:              48
+[    4.783570] ... generic registers:      8
+[    4.783570] ... value mask:             0000ffffffffffff
+[    4.783571] ... max period:             00007fffffffffff
+[    4.783572] ... fixed-purpose events:   4
+[    4.783572] ... event mask:             0001000f000000ff
+[    4.783719] signal: max sigframe size: 3632
+[    4.783758] rcu: Hierarchical SRCU implementation.
+[    4.783758] rcu: 	Max phase no-delay instances is 1000.
+[    4.784311] smp: Bringing up secondary CPUs ...
+[    4.785054] smpboot: x86: Booting SMP configuration:
+[    4.785056] .... node  #0, CPUs:      #2 #4 #6 #1 #3 #5 #7
+[    4.907299] smp: Brought up 1 node, 8 CPUs
+[    4.907299] smpboot: Max logical packages: 1
+[    4.907299] smpboot: Total of 8 processors activated (52838.36 BogoMIPS)
+[    5.071751] node 0 deferred pages initialised in 160ms
+[    5.073179] devtmpfs: initialized
+[    5.073179] x86/mm: Memory block size: 128MB
+[    5.077200] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+[    5.077200] futex hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[    5.077200] pinctrl core: initialized pinctrl subsystem
+[    5.080065] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    5.104458] DMA: preallocated 4096 KiB GFP_KERNEL pool for atomic allocations
+[    5.106161] DMA: preallocated 4096 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+[    5.106202] audit: initializing netlink subsys (disabled)
+[    5.106257] audit: type=2000 audit(1794935413.324:1): state=initialized audit_enabled=0 res=1
+[    5.106257] thermal_sys: Registered thermal governor 'step_wise'
+[    5.106257] thermal_sys: Registered thermal governor 'user_space'
+[    5.106257] cpuidle: using governor ladder
+[    5.106257] cpuidle: using governor menu
+[    5.106257] acpiphp: ACPI Hot Plug PCI Controller Driver version: 0.5
+[    5.106257] dca service started, version 1.12.1
+[    5.106257] PCI: Fatal: No config space access function found
+[    5.107434] kprobes: kprobe jump-optimization is enabled. All kprobes are optimized if possible.
+[    5.107460] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[    5.107460] HugeTLB: 16380 KiB vmemmap can be freed for a 1.00 GiB page
+[    5.107460] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    5.107460] HugeTLB: 28 KiB vmemmap can be freed for a 2.00 MiB page
+[    5.108076] cryptd: max_cpu_qlen set to 1000
+[    5.108076] ACPI: Added _OSI(Module Device)
+[    5.108076] ACPI: Added _OSI(Processor Device)
+[    5.108076] ACPI: Added _OSI(3.0 _SCP Extensions)
+[    5.108076] ACPI: Added _OSI(Processor Aggregator Device)
+[    5.113544] ACPI: 1 ACPI AML tables successfully acquired and loaded
+[    5.136729] ACPI: _OSC evaluation for CPUs failed, trying _PDC
+[    5.136729] ACPI: Interpreter enabled
+[    5.136729] ACPI: PM: (supports S0 S5)
+[    5.136729] ACPI: Using IOAPIC for interrupt routing
+[    5.136729] PCI: Using host bridge windows from ACPI; if necessary, use "pci=nocrs" and report a bug
+[    5.136729] PCI: Using E820 reservations for host bridge windows
+[    5.136729] ACPI: Enabled 2 GPEs in block 00 to 0F
+[    5.140328] iommu: Default domain type: Translated
+[    5.140328] iommu: DMA domain TLB invalidation policy: lazy mode
+[    5.140328] SCSI subsystem initialized
+[    5.140328] libata version 3.00 loaded.
+[    5.140328] pps_core: LinuxPPS API ver. 1 registered
+[    5.140328] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    5.140328] PTP clock support registered
+[    5.140328] EDAC MC: Ver: 3.0.0
+[    5.179192] hv_vmbus: Vmbus version:5.3
+[    5.179453] hv_vmbus: Unknown GUID: 6e382d18-3336-4f4b-acc4-2b7703d4df4a
+[    5.179480] hv_vmbus: Unknown GUID: dde9cbc0-5060-4436-9448-ea1254a5d177
+[    5.179561] hv_vmbus: Unknown GUID: 6e382d18-3336-4f4b-acc4-2b7703d4df4a
+[    5.179832] NetLabel: Initializing
+[    5.179834] NetLabel:  domain hash size = 128
+[    5.179834] NetLabel:  protocols = UNLABELED CIPSOv4 CALIPSO
+[    5.179849] NetLabel:  unlabeled traffic allowed by default
+[    5.179850] PCI: Using ACPI for IRQ routing
+[    5.179851] PCI: System does not support PCI
+[    5.179892] vgaarb: loaded
+[    5.211190] clocksource: Switched to clocksource tsc-early
+[    5.211524] VFS: Disk quotas dquot_6.6.0
+[    5.211544] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[    5.211585] FS-Cache: Loaded
+[    5.211636] pnp: PnP ACPI init
+[    5.212392] pnp: PnP ACPI: found 1 devices
+[    5.361463] clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+[    5.361547] NET: Registered PF_INET protocol family
+[    5.375958] IP idents hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+[    5.378706] tcp_listen_portaddr_hash hash table entries: 16384 (order: 6, 262144 bytes, linear)
+[    5.378891] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    5.385765] TCP established hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+[    5.388499] TCP bind hash table entries: 65536 (order: 9, 2097152 bytes, linear)
+[    5.389078] TCP: Hash tables configured (established 262144 bind 65536)
+[    5.389404] UDP hash table entries: 16384 (order: 7, 524288 bytes, linear)
+[    5.389897] UDP-Lite hash table entries: 16384 (order: 7, 524288 bytes, linear)
+[    5.390218] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    5.390267] NET: Registered PF_XDP protocol family
+[    5.390273] PCI: CLS 0 bytes, default 64
+[    5.390308] PCI-DMA: Using software bounce buffering for IO (SWIOTLB)
+[    5.390309] software IO TLB: mapped [mem 0x00000000f4000000-0x00000000f8000000] (64MB)
+[    5.390521] Trying to unpack rootfs image as initramfs...
+[    5.390864] RAPL PMU: API unit is 2^-32 Joules, 0 fixed counters, 10737418240 ms ovfl timer
+[    5.390879] clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x2f9a25be244, max_idle_ns: 440795277658 ns
+[    5.416530] Freeing initrd memory: 2672K
+[    5.422934] clocksource: Switched to clocksource tsc
+[    5.469196] Initialise system trusted keyrings
+[    5.469205] Key type blacklist registered
+[    5.469455] workingset: timestamp_bits=36 max_order=23 bucket_order=0
+[    5.469885] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    5.469897] fuse: init (API version 7.39)
+[    5.470040] SGI XFS with ACLs, security attributes, realtime, verbose warnings, quota, no debug enabled
+[    5.470622] 9p: Installing v9fs 9p2000 file system support
+[    5.485688] Key type asymmetric registered
+[    5.485693] Asymmetric key parser 'x509' registered
+[    5.485733] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 245)
+[    5.485966] io scheduler mq-deadline registered
+[    5.485969] io scheduler kyber registered
+[    5.488428] hv_vmbus: registering driver hv_pci
+[    5.512912] hv_pci c4b741f5-5582-4c98-8f8b-2e082933c396: PCI VMBus probing: Using version 0x10004
+[    5.667822] hv_pci c4b741f5-5582-4c98-8f8b-2e082933c396: PCI host bridge to bus 5582:00
+[    5.667826] pci_bus 5582:00: root bus resource [mem 0x9ffe00000-0x9ffe02fff window]
+[    5.667829] pci_bus 5582:00: No busn resource found for root bus, will use [bus 00-ff]
+[    6.057906] pci 5582:00:00.0: [1af4:1043] type 00 class 0x010000
+[    6.078803] pci 5582:00:00.0: reg 0x10: [mem 0x9ffe00000-0x9ffe00fff 64bit]
+[    6.605218] pci 5582:00:00.0: reg 0x18: [mem 0x9ffe01000-0x9ffe01fff 64bit]
+[    6.631838] pci 5582:00:00.0: reg 0x20: [mem 0x9ffe02000-0x9ffe02fff 64bit]
+[    6.634974] pci_bus 5582:00: busn_res: [bus 00-ff] end is updated to 00
+[    6.634996] pci 5582:00:00.0: BAR 0: assigned [mem 0x9ffe00000-0x9ffe00fff 64bit]
+[    6.635361] pci 5582:00:00.0: BAR 2: assigned [mem 0x9ffe01000-0x9ffe01fff 64bit]
+[    6.636308] pci 5582:00:00.0: BAR 4: assigned [mem 0x9ffe02000-0x9ffe02fff 64bit]
+[    6.638533] hv_pci 4f3210e9-d732-47f2-ae78-42e9743a92df: PCI VMBus probing: Using version 0x10004
+[    6.639109] hv_pci 4f3210e9-d732-47f2-ae78-42e9743a92df: PCI host bridge to bus d732:00
+[    6.639112] pci_bus d732:00: No busn resource found for root bus, will use [bus 00-ff]
+[    6.639527] pci d732:00:00.0: [1414:008e] type 00 class 0x030200
+[    6.647611] pci_bus d732:00: busn_res: [bus 00-ff] end is updated to 00
+[    6.648185] hv_pci f0f68790-0d3c-4513-ba3f-bad7edf99433: PCI VMBus probing: Using version 0x10004
+[    6.648744] hv_pci f0f68790-0d3c-4513-ba3f-bad7edf99433: PCI host bridge to bus 0d3c:00
+[    6.648747] pci_bus 0d3c:00: No busn resource found for root bus, will use [bus 00-ff]
+[    6.649264] pci 0d3c:00:00.0: [1414:008e] type 00 class 0x030200
+[    6.931229] pci_bus 0d3c:00: busn_res: [bus 00-ff] end is updated to 00
+[    6.931803] ioatdma: Intel(R) QuickData Technology Driver 5.00
+[    6.931935] virtio-pci 5582:00:00.0: enabling device (0000 -> 0002)
+[    7.042727] Serial: 8250/16550 driver, 8 ports, IRQ sharing enabled
+[    7.704768] Linux agpgart interface v0.103
+[    7.704792] AMD-Vi: AMD IOMMUv2 functionality not available on this system - This is not a bug.
+[    7.704800] ACPI: bus type drm_connector registered
+[    7.711345] printk: console [hvc0] enabled
+[    7.742937] brd: module loaded
+[    7.755065] loop: module loaded
+[    7.760350] Loading iSCSI transport class v2.0-870.
+[    7.778001] rdac: device handler registered
+[    7.778568] Microchip SmartPQI Driver (v2.1.24-046)
+[    7.779225] VMware PVSCSI driver - version 1.0.7.0-k
+[    7.779671] hv_vmbus: registering driver hv_storvsc
+[    7.787586] PPP generic driver version 2.4.2
+[    7.788659] scsi host0: storvsc_host_t
+[    7.793450] VMware vmxnet3 virtual NIC driver - version 1.7.0.0-k-NAPI
+[    7.793474] hv_vmbus: registering driver hv_netvsc
+[    7.793541] Fusion MPT base driver 3.04.20
+[    7.793542] Copyright (c) 1999-2008 LSI Corporation
+[    7.793547] Fusion MPT SPI Host driver 3.04.20
+[    7.793556] Fusion MPT SAS Host driver 3.04.20
+[    7.793563] Fusion MPT misc device (ioctl) driver 3.04.20
+[    7.793736] mptctl: Registered with Fusion MPT base driver
+[    7.793737] mptctl: /dev/mptctl @ (major,minor=10,220)
+[    7.793763] i8042: PNP: No PS/2 controller found.
+[    7.793764] hv_vmbus: registering driver hyperv_keyboard
+[    7.793795] rtc_cmos 00:00: RTC can wake from S4
+[    7.810500] rtc_cmos 00:00: registered as rtc0
+[    7.864727] rtc_cmos 00:00: setting system clock to 2026-11-17T17:10:20 UTC (1794935420)
+[    7.868651] rtc_cmos 00:00: alarms up to one month, 114 bytes nvram
+[    7.869018] device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+[    7.869727] device-mapper: uevent: version 1.0.3
+[    7.870888] device-mapper: ioctl: 4.48.0-ioctl (2023-03-01) initialised: dm-devel@redhat.com
+[    7.878697] intel_pstate: CPU model not supported
+[    7.881525] hv_utils: Registering HyperV Utility Driver
+[    7.882284] hv_vmbus: registering driver hv_utils
+[    7.882606] hv_vmbus: registering driver hv_balloon
+[    7.883181] hv_vmbus: registering driver dxgkrnl
+[    7.892650] hv_utils: TimeSync IC version 4.0
+[    7.896613] hv_balloon: Using Dynamic Memory protocol version 2.0
+[    7.919176] Free page reporting enabled
+[    7.919667] hv_balloon: Cold memory discard hint enabled with order 9
+[    8.122985] drop_monitor: Initializing network drop monitor service
+[    8.259441] NET: Registered PF_INET6 protocol family
+[    8.322276] Segment Routing with IPv6
+[    8.368958] In-situ OAM (IOAM) with IPv6
+[    8.416501] NET: Registered PF_PACKET protocol family
+[    8.480552] 9pnet: Installing 9P2000 support
+[    8.544579] NET: Registered PF_VSOCK protocol family
+[    8.608515] hv_vmbus: registering driver hv_sock
+[    8.678714] IPI shorthand broadcast: enabled
+[    8.735703] AVX2 version of gcm_enc/dec engaged.
+[    8.799709] AES CTR mode by8 optimization enabled
+[    8.865250] sched_clock: Marking stable (5472011421, 3392160975)->(9856540008, -992367612)
+[    8.943627] registered taskstats version 1
+[    8.992431] Loading compiled-in X.509 certificates
+[    9.061876] ima: No TPM chip found, activating TPM-bypass!
+[    9.120281] ima: Allocated hash algorithm: sha256
+[    9.168030] ima: No architecture policies found
+[    9.422850] RAS: Correctable Errors collector initialized.
+[    9.486836] clk: Disabling unused clocks
+[    9.561916] Freeing unused decrypted memory: 2028K
+[    9.636885] Freeing unused kernel image (initmem) memory: 4492K
+[    9.715603] Write protecting the kernel read-only data: 34816k
+[    9.795710] Freeing unused kernel image (rodata/data gap) memory: 840K
+[    9.985703] Run /init as init process
+[   10.033551]   with arguments:
+[   10.080774]     /init
+[   10.112492]   with environment:
+[   10.160018]     HOME=/
+[   10.191663]     TERM=linux
+[   10.223092]     WSL_ROOT_INIT=1
+[   10.270641]     WSL_ENABLE_CRASH_DUMP=1
+[   10.368521] scsi 0:0:0:0: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+[   10.440776] scsi 0:0:0:1: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+[   10.480599] sd 0:0:0:0: Attached scsi generic sg0 type 0
+[   10.480953] sd 0:0:0:0: [sda] 795536 512-byte logical blocks: (407 MB/388 MiB)
+[   10.482099] sd 0:0:0:1: Attached scsi generic sg1 type 0
+[   10.482278] sd 0:0:0:1: [sdb] 381016 512-byte logical blocks: (195 MB/186 MiB)
+[   10.483809] sd 0:0:0:1: [sdb] Write Protect is on
+[   10.483812] sd 0:0:0:1: [sdb] Mode Sense: 0f 00 80 00
+[   10.484058] sd 0:0:0:1: [sdb] Write cache: disabled, read cache: enabled, doesn't support DPO or FUA
+[   10.503229] sd 0:0:0:1: [sdb] Attached SCSI disk
+[   10.592754] sd 0:0:0:0: [sda] Write Protect is on
+[   10.592758] sd 0:0:0:0: [sda] Mode Sense: 0f 00 80 00
+[   10.592974] sd 0:0:0:0: [sda] Write cache: disabled, read cache: enabled, doesn't support DPO or FUA
+[   10.608959] sd 0:0:0:0: [sda] Attached SCSI disk
+[   10.730531] scsi 0:0:0:2: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+[   10.820457] sd 0:0:0:2: Attached scsi generic sg2 type 0
+[   10.820775] sd 0:0:0:2: [sdc] 33554440 512-byte logical blocks: (17.2 GB/16.0 GiB)
+[   10.884899] sd 0:0:0:2: [sdc] 4096-byte physical blocks
+[   10.899771] sd 0:0:0:2: [sdc] Write Protect is off
+[   10.900844] sd 0:0:0:2: [sdc] Mode Sense: 0f 00 00 00
+[   10.903437] sd 0:0:0:2: [sdc] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+[   10.921340] sd 0:0:0:2: [sdc] Attached SCSI disk
+[   10.955670] EXT4-fs (sda): mounted filesystem 00000000-0000-0000-0000-000000000000 ro without journal. Quota mode: none.
+[   11.113800] EXT4-fs (sdb): mounted filesystem 00000000-0000-0000-0000-000000000000 ro without journal. Quota mode: none.
+[   11.295550] tun: Universal TUN/TAP device driver, 1.6
+[   11.509564] Adding 16777216k swap on /dev/sdc.  Priority:-2 extents:1 across:16777216k 
+[   11.642108] bridge: filtering via arp/ip/ip6tables is no longer available by default. Update your scripts to load br_netfilter if you need this.
+[   11.801301] Bridge firewalling registered
+[   15.421766] hv_pci fe128b36-d839-45f9-ad4e-7d17e00abcfe: PCI VMBus probing: Using version 0x10004
+[   15.614982] hv_pci fe128b36-d839-45f9-ad4e-7d17e00abcfe: PCI host bridge to bus d839:00
+[   15.710906] pci_bus d839:00: root bus resource [mem 0xc00000000-0xe00001fff window]
+[   15.805870] pci_bus d839:00: No busn resource found for root bus, will use [bus 00-ff]
+[   16.346786] pci d839:00:00.0: [1af4:105a] type 00 class 0x088000
+[   16.481654] pci d839:00:00.0: reg 0x10: [mem 0xe00000000-0xe00000fff 64bit]
+[   16.557112] pci d839:00:00.0: reg 0x18: [mem 0xe00001000-0xe00001fff 64bit]
+[   16.768836] pci d839:00:00.0: reg 0x20: [mem 0xc00000000-0xdffffffff 64bit]
+[   18.609424] pci_bus d839:00: busn_res: [bus 00-ff] end is updated to 00
+[   18.657500] pci d839:00:00.0: BAR 4: assigned [mem 0xc00000000-0xdffffffff 64bit]
+[   18.770653] pci d839:00:00.0: BAR 0: assigned [mem 0xe00000000-0xe00000fff 64bit]
+[   18.866831] pci d839:00:00.0: BAR 2: assigned [mem 0xe00001000-0xe00001fff 64bit]
+[   18.964704] virtio-pci d839:00:00.0: enabling device (0000 -> 0002)
+[   19.487633] virtiofs virtio1: Cache len: 0x200000000 @ 0xc00000000
+[   19.785035] scsi 0:0:0:3: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+[   19.806063] sd 0:0:0:3: Attached scsi generic sg3 type 0
+[   19.807864] sd 0:0:0:3: [sdd] 2147483648 512-byte logical blocks: (1.10 TB/1.00 TiB)
+[   19.810148] sd 0:0:0:3: [sdd] 4096-byte physical blocks
+[   19.813173] sd 0:0:0:3: [sdd] Write Protect is off
+[   19.813670] sd 0:0:0:3: [sdd] Mode Sense: 0f 00 00 00
+[   19.814485] sd 0:0:0:3: [sdd] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+[   19.819889] /dev/sdd: Can't open blockdev
+[   19.853115] sd 0:0:0:3: [sdd] Attached SCSI disk
+[   24.772279] EXT4-fs (sdd): recovery complete
+[   24.813728] EXT4-fs (sdd): mounted filesystem 1e72d2b6-0a4a-472d-aedf-cf172cebb035 r/w with ordered data mode. Quota mode: none.
+[   25.510684] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -3
+[   26.643846] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[   26.823293] pulseaudio[257]: memfd_create() called without MFD_EXEC or MFD_NOEXEC_SEAL set
+[   27.044955] Failed to connect to bus: No such file or directory
+[   27.383194] Failed to connect to bus: No such file or directory
+[   27.391910] misc dxg: dxgk: dxgkio_is_feature_enabled: Ioctl failed: -22
+[   27.569094] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[   27.649287] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[   27.729390] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[   27.809694] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -2
+[   27.891015] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[   27.969974] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[   28.050313] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[   28.130599] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -2
+[   28.941086] misc dxg: dxgk: dxgkio_reserve_gpu_va: Ioctl failed: -75
+[   29.257921] systemd-journald[49]: Collecting audit messages is disabled.
+[   30.520313] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -3
+[   30.714803] systemd-journald[49]: Received client request to flush runtime journal.
+[   30.805434] systemd-journald[49]: File /var/log/journal/7ea735bd453645d4b7186a9db8e7fa05/system.journal corrupted or uncleanly shut down, renaming and replacing.
+[   32.248949] ACPI: AC: AC Adapter [AC1] (on-line)
+[   32.379262] ACPI: battery: Slot [BAT1] (battery present)
+[   33.810320] kvm_intel: Using Hyper-V Enlightened VMCS
+[   35.172063] intel_rapl_msr: PL4 support detected.
+[   36.723113] WSL (2 - init-systemd(Ubuntu)) ERROR: WaitForBootProcess:3393: /sbin/init failed to start within 10000ms
+[   36.745547] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[   36.798391] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[   36.874762] TCP: eth0: Driver has suspect GRO implementation, TCP performance may be compromised.
+[   51.166367] systemd-journald[49]: Time jumped backwards, rotating.
+[   56.021271] hv_balloon: Max. dynamic memory size: 26624 MB
+[   59.180452] systemd-journald[49]: Time jumped backwards, rotating.
+[  649.960545] scsi 0:0:0:4: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+[  649.965152] sd 0:0:0:4: Attached scsi generic sg4 type 0
+[  649.966219] sd 0:0:0:4: [sde] 2147483648 512-byte logical blocks: (1.10 TB/1.00 TiB)
+[  649.966224] sd 0:0:0:4: [sde] 4096-byte physical blocks
+[  649.966346] sd 0:0:0:4: [sde] Write Protect is off
+[  649.966349] sd 0:0:0:4: [sde] Mode Sense: 0f 00 00 00
+[  649.966965] sd 0:0:0:4: [sde] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+[  649.967365] scsi 0:0:0:5: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+[  649.968338] sd 0:0:0:4: [sde] Attached SCSI disk
+[  649.971873] sd 0:0:0:5: Attached scsi generic sg5 type 0
+[  649.973154] sd 0:0:0:5: [sdf] 286720 512-byte logical blocks: (147 MB/140 MiB)
+[  649.973260] sd 0:0:0:5: [sdf] Write Protect is off
+[  649.973264] sd 0:0:0:5: [sdf] Mode Sense: 0f 00 00 00
+[  649.973452] sd 0:0:0:5: [sdf] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+[  649.974592] sd 0:0:0:5: [sdf] Attached SCSI disk
+[  649.991024] EXT4-fs (sdf): mounted filesystem 07772d79-43b8-4a70-a58a-79e0b07ee39b r/w with ordered data mode. Quota mode: none.
+[  650.065280] WSL (1 - init(docker-desktop)) ERROR: ConfigApplyWindowsLibPath:2058: open /etc/ld.so.conf.d/ld.wsl.conf failed 2
+[  650.085151] WSL (1 - init(docker-desktop)) WARNING: /usr/share/zoneinfo/Asia/Bangkok not found. Is the tzdata package installed?
+[  650.249523] misc dxg: dxgk: dxgkio_is_feature_enabled: Ioctl failed: -22
+[  650.252654] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[  650.253458] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[  650.254194] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[  650.254895] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -2
+[  650.259585] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[  650.260233] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[  650.260575] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+[  650.261106] misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -2
+[  650.317641] misc dxg: dxgk: dxgkio_reserve_gpu_va: Ioctl failed: -75
+[  651.233914] EXT4-fs (sde): recovery complete
+[  651.234656] EXT4-fs (sde): mounted filesystem b249232d-3871-45c5-bfd0-5cf767de345e r/w with ordered data mode. Quota mode: none.
+[  651.281371] loop0: detected capacity change from 0 to 1622400
+[  651.288793] ISO 9660 Extensions: Microsoft Joliet Level 3
+[  651.288956] ISO 9660 Extensions: RRIP_1991A
+[  651.326468] loop1: detected capacity change from 0 to 1251984
+[  651.327089] ISO 9660 Extensions: RRIP_1991A
+[  651.595729] netlink: 'initd-services': attribute type 4 has an invalid length.
+[  651.662980] virtiofs: Unknown parameter 'negative_dentry_timeout'
+[  651.703742] systemd-journald[49]: Time jumped backwards, rotating.
+[  651.796978] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  651.870230] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  651.946587] mini_init (204): drop_caches: 1
+[  652.067360] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  652.201055] RPC: Registered named UNIX socket transport module.
+[  652.201059] RPC: Registered udp transport module.
+[  652.201060] RPC: Registered tcp transport module.
+[  652.201061] RPC: Registered tcp-with-tls transport module.
+[  652.201061] RPC: Registered tcp NFSv4.1 backchannel transport module.
+[  652.235893] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  653.194252] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  653.299887] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  653.416187] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  653.521790] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  653.658157] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  653.805957] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  653.941692] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  654.115540] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  654.271783] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  654.388249] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  654.492124] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  654.647151] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  654.764154] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  654.869668] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  654.986491] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  655.100748] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  655.219831] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[  657.593094] Initializing XFRM netlink socket
+[  717.245701] mini_init (204): drop_caches: 1
+[ 2774.062835] mini_init (204): drop_caches: 1
+[ 3207.004112] mini_init (204): drop_caches: 1
+[ 3207.439850] systemd-journald[49]: Time jumped backwards, rotating.
+[ 3607.475595] systemd-journald[49]: Time jumped backwards, rotating.
+[ 3718.588488] audit: type=1326 audit(1794939137.249:2): auid=4294967295 uid=1000 gid=1000 ses=4294967295 subj=kernel pid=7368 comm="agy" exe="/snap/antigravity-cli/24/bin/agy" sig=0 arch=c000003e syscall=424 compat=0 ip=0x565f41e2b70e code=0x50000
+[ 3807.112511] mini_init (204): drop_caches: 1
+[ 3807.497079] systemd-journald[49]: Time jumped backwards, rotating.
+[ 3906.986622] mini_init (204): drop_caches: 1
+[ 3907.508883] systemd-journald[49]: Time jumped backwards, rotating.
+[ 3973.673958] mini_init (204): drop_caches: 1
+[ 3974.184809] systemd-journald[49]: Time jumped backwards, rotating.
+[ 4174.205139] systemd-journald[49]: Time jumped backwards, rotating.
+[ 4193.517144] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[ 4273.688859] mini_init (204): drop_caches: 1
+[ 4274.213641] systemd-journald[49]: Time jumped backwards, rotating.
+[ 4381.307814] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[ 4840.384777] mini_init (204): drop_caches: 1
+[ 4840.978311] systemd-journald[49]: Time jumped backwards, rotating.
+[ 4896.038853] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[ 5188.212498] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[ 5221.983573] Xwayland: Xwayland: potentially unexpected fatal signal 6.
+[ 5221.983835] CPU: 4 PID: 1509 Comm: Xwayland Not tainted 6.6.87.2-microsoft-standard-WSL2 #1
+[ 5221.983886] RIP: 0033:0x794cd07c5e6c
+[ 5221.984477] Code: ff ff 0f 46 ea eb 99 0f 1f 80 00 00 00 00 b8 ba 00 00 00 0f 05 89 c5 e8 32 d5 04 00 44 89 e2 89 ee 89 c7 b8 ea 00 00 00 0f 05 <89> c5 f7 dd 3d 00 f0 ff ff b8 00 00 00 00 0f 47 c5 48 83 ec 80 5b
+[ 5221.984479] RSP: 002b:00007fff545149d0 EFLAGS: 00000246 ORIG_RAX: 00000000000000ea
+[ 5221.984778] RAX: 0000000000000000 RBX: 0000794cd005cdc0 RCX: 0000794cd07c5e6c
+[ 5221.984796] RDX: 0000000000000006 RSI: 000000000000002d RDI: 000000000000002d
+[ 5221.984798] RBP: 000000000000002d R08: 00007fff54514a98 R09: 0000000000000000
+[ 5221.984798] R10: 0000000000000008 R11: 0000000000000246 R12: 0000000000000006
+[ 5221.984799] R13: 00007fff54514ff0 R14: 00007fff545150d8 R15: 0000000000000001
+[ 5221.984801] FS:  0000794cd005cdc0 GS:  0000000000000000
+[ 5221.990227] WSL (10517 - CaptureCrash): Capturing crash for pid: 45, executable: !usr!bin!Xwayland, signal: 6, port: 50005
+[ 6004.158464] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[ 6004.471705] systemd-journald[49]: Time jumped backwards, rotating.
+[ 6037.252585] mini_init (204): drop_caches: 1
+[ 6037.808455] systemd-journald[49]: Time jumped backwards, rotating.
+[ 6170.405644] mini_init (204): drop_caches: 1
+[ 6171.157139] systemd-journald[49]: Time jumped backwards, rotating.
+[ 6800.357474] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -5
+[ 6989.997026] mini_init (204): drop_caches: 1
+[ 6990.740246] systemd-journald[49]: Time jumped backwards, rotating.
+[ 7189.911130] mini_init (204): drop_caches: 1
+[ 7190.760027] systemd-journald[49]: Time jumped backwards, rotating.
+[ 7641.817726] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -3
+[ 7647.377130] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -3
+[ 8290.858003] systemd-journald[49]: Time jumped backwards, rotating.
+[10357.732680] systemd-journald[49]: Time jumped backwards, rotating.
+[10424.406023] systemd-journald[49]: Time jumped backwards, rotating.
+[10491.077752] systemd-journald[49]: Time jumped backwards, rotating.
+[10557.751147] systemd-journald[49]: Time jumped backwards, rotating.
+[10624.424334] systemd-journald[49]: Time jumped backwards, rotating.
+[10657.760744] systemd-journald[49]: Time jumped backwards, rotating.
+[10667.421588] WSL (1 - init(docker-desktop)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+[10667.421869] WSL (2 - init-systemd(Ubuntu)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+[10669.961273] WSL (2 - init-systemd(Ubuntu)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+[10669.961380] WSL (1 - init(docker-desktop)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+[10670.044441] hv_utils: TimeSync IC version 4.0
+[10709.138174] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -3
+[10714.525812] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -3
+[10720.997978] mini_init (204): drop_caches: 1
+[10721.204372] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -5
+[10722.350429] systemd-journald[49]: Time jumped backwards, rotating.
+[10753.120798] systemd-journald[49]: Time jumped backwards, rotating.
+[10781.859687] mini_init (204): drop_caches: 1
+[10783.123619] systemd-journald[49]: Time jumped backwards, rotating.
+[10813.125841] systemd-journald[49]: Time jumped backwards, rotating.
+[10874.295555] systemd-journald[49]: Time jumped backwards, rotating.
+[10935.465770] systemd-journald[49]: Time jumped backwards, rotating.
+[10996.466776] systemd-journald[49]: Time jumped backwards, rotating.
+[11027.362066] systemd-journald[49]: Time jumped backwards, rotating.
+[11056.040620] mini_init (204): drop_caches: 1
+[11057.452518] systemd-journald[49]: Time jumped backwards, rotating.
+[11556.479891] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[11557.925282] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[11731.102210] mini_init (204): drop_caches: 1
+[11732.579923] systemd-journald[49]: Time jumped backwards, rotating.
+[11741.363706] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[11821.631190] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[11826.028668] systemd-journald[49]: Time jumped backwards, rotating.
+[12133.949756] systemd-journald[49]: Time jumped backwards, rotating.
+[12285.403287] systemd-journald[49]: Time jumped backwards, rotating.
+[12310.307461] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[12316.350905] systemd-journald[49]: Time jumped backwards, rotating.
+[12359.655877] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[12774.983020] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[12781.431876] systemd-journald[49]: Time jumped backwards, rotating.
+[17098.516492] mini_init (204): drop_caches: 1
+[17100.368419] systemd-journald[49]: Time jumped backwards, rotating.
+[18014.348333] systemd-journald[49]: Time jumped backwards, rotating.
+[18228.388571] systemd-journald[49]: Time jumped backwards, rotating.
+[19914.216732] systemd-journald[49]: Time jumped backwards, rotating.
+[21821.332475] systemd-journald[49]: Time jumped backwards, rotating.
+[21882.438831] systemd-journald[49]: Time jumped backwards, rotating.
+[21943.295512] systemd-journald[49]: Time jumped backwards, rotating.
+[22004.214162] systemd-journald[49]: Time jumped backwards, rotating.
+[22065.190403] systemd-journald[49]: Time jumped backwards, rotating.
+[22125.194867] systemd-journald[49]: Time jumped backwards, rotating.
+[22186.341081] systemd-journald[49]: Time jumped backwards, rotating.
+[22247.489552] systemd-journald[49]: Time jumped backwards, rotating.
+[22371.375079] systemd-journald[49]: Time jumped backwards, rotating.
+[22434.819033] systemd-journald[49]: Time jumped backwards, rotating.
+[23725.389070] systemd-journald[49]: Time jumped backwards, rotating.
+[23756.331306] systemd-journald[49]: Time jumped backwards, rotating.
+[23786.538537] systemd-journald[49]: Time jumped backwards, rotating.
+[23847.687002] systemd-journald[49]: Time jumped backwards, rotating.
+[23908.861489] systemd-journald[49]: Time jumped backwards, rotating.
+[23970.034455] systemd-journald[49]: Time jumped backwards, rotating.
+[24031.206285] systemd-journald[49]: Time jumped backwards, rotating.
+[24092.377469] systemd-journald[49]: Time jumped backwards, rotating.
+[24153.551092] systemd-journald[49]: Time jumped backwards, rotating.
+[24214.722629] systemd-journald[49]: Time jumped backwards, rotating.
+[24278.565679] systemd-journald[49]: Time jumped backwards, rotating.
+[24339.970056] systemd-journald[49]: Time jumped backwards, rotating.
+[24399.975474] systemd-journald[49]: Time jumped backwards, rotating.
+[25619.453684] systemd-journald[49]: Time jumped backwards, rotating.
+[25650.406469] systemd-journald[49]: Time jumped backwards, rotating.
+[25680.514091] systemd-journald[49]: Time jumped backwards, rotating.
+[25742.376875] systemd-journald[49]: Time jumped backwards, rotating.
+[25803.237800] systemd-journald[49]: Time jumped backwards, rotating.
+[25863.740262] systemd-journald[49]: Time jumped backwards, rotating.
+[25927.187914] systemd-journald[49]: Time jumped backwards, rotating.
+[25987.194081] systemd-journald[49]: Time jumped backwards, rotating.
+[26048.386473] systemd-journald[49]: Time jumped backwards, rotating.
+[26109.425060] systemd-journald[49]: Time jumped backwards, rotating.
+[26170.436747] systemd-journald[49]: Time jumped backwards, rotating.
+[26231.497084] systemd-journald[49]: Time jumped backwards, rotating.
+[26293.359601] systemd-journald[49]: Time jumped backwards, rotating.
+[27513.197491] systemd-journald[49]: Time jumped backwards, rotating.
+[27543.378054] systemd-journald[49]: Time jumped backwards, rotating.
+[27912.959021] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[28455.467186] mini_init (204): drop_caches: 1
+[28458.118673] systemd-journald[49]: Time jumped backwards, rotating.
+[28861.299732] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[28912.299889] mini_init (204): drop_caches: 1
+[28915.215631] systemd-journald[49]: Time jumped backwards, rotating.
+[28973.396710] mini_init (204): drop_caches: 1
+[28976.411029] systemd-journald[49]: Time jumped backwards, rotating.
+[29095.787886] mini_init (204): drop_caches: 1
+[29098.814999] systemd-journald[49]: Time jumped backwards, rotating.
+[29188.172892] mini_init (204): drop_caches: 1
+[29190.974570] systemd-journald[49]: Time jumped backwards, rotating.
+[29249.411279] mini_init (204): drop_caches: 1
+[29252.181659] systemd-journald[49]: Time jumped backwards, rotating.
+[29551.073813] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[29561.067259] systemd-journald[49]: Time jumped backwards, rotating.
+[30085.855939] WSL (1 - init(docker-desktop)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+[30085.855972] WSL (1 - init(docker-desktop)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+[30085.859364] WSL (2 - init-systemd(Ubuntu)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+[30085.859391] WSL (2 - init-systemd(Ubuntu)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+[31051.481201] WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+[31125.490372] mini_init (204): drop_caches: 1
+[31245.410943] mini_init (204): drop_caches: 1
+[31425.197464] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -3
+[31430.235127] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -3
+[31590.169515] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -3
+[31595.271306] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -3
+[31615.269125] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -3
+[31620.386807] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -3
+[31625.664478] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -3
+[31627.681332] WSL (219) ERROR: CheckConnection: getaddrinfo() failed: -5
+[32115.387339] mini_init (204): drop_caches: 1
+[32535.389574] mini_init (204): drop_caches: 1
+[32685.306295] mini_init (204): drop_caches: 1
+[32865.375227] mini_init (204): drop_caches: 1
+[33975.557980] mini_init (204): drop_caches: 1
+[34155.417719] mini_init (204): drop_caches: 1
+[35025.451726] mini_init (204): drop_caches: 1
+[35355.359590] mini_init (204): drop_caches: 1
+[40215.539222] mini_init (204): drop_caches: 1
+[40455.455390] mini_init (204): drop_caches: 1
+[42796.244961] mini_init (204): drop_caches: 1
+[44205.646519] mini_init (204): drop_caches: 1
+[48466.088948] mini_init (204): drop_caches: 1
+[48525.519761] mini_init (204): drop_caches: 1
+[48705.461059] mini_init (204): drop_caches: 1
+[50775.955459] mini_init (204): drop_caches: 1
+[50835.419337] mini_init (204): drop_caches: 1
+[51195.421918] mini_init (204): drop_caches: 1
+[51285.394234] mini_init (204): drop_caches: 1
+[51405.693925] mini_init (204): drop_caches: 1
+[51525.725360] mini_init (204): drop_caches: 1
+[52785.961900] mini_init (204): drop_caches: 1
+[55096.220055] mini_init (204): drop_caches: 1
+[55935.779124] mini_init (204): drop_caches: 1
+[56025.688019] mini_init (204): drop_caches: 1

@@ -1,0 +1,114 @@
+#-----------------------------------------------------------
+# Vivado v2025.1 (64-bit)
+# SW Build 6140274 on Thu May 22 00:12:29 MDT 2025
+# IP Build 6138677 on Thu May 22 03:10:11 MDT 2025
+# SharedData Build 6139179 on Tue May 20 17:58:58 MDT 2025
+# Start of session at: Fri Nov 13 21:23:31 2026
+# Process ID         : 35056
+# Current directory  : D:/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC
+# Command line       : vivado.exe -mode batch -nojournal -log reports/m6/fpga-soc-internal.log -source fpga/report_internal.tcl -tclargs reports/m6/fpga-soc-v2
+# Log file           : D:/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/reports/m6/fpga-soc-internal.log
+# Journal file       : 
+# Running On         : MSI
+# Platform           : Windows Server 2016 or Windows 10
+# Operating System   : 26200
+# Processor Detail   : 11th Gen Intel(R) Core(TM) i7-11375H @ 3.30GHz
+# CPU Frequency      : 3302 MHz
+# CPU Physical cores : 4
+# CPU Logical cores  : 8
+# Host memory        : 34047 MB
+# Swap memory        : 18253 MB
+# Total Virtual      : 52301 MB
+# Available Virtual  : 20965 MB
+#-----------------------------------------------------------
+source fpga/report_internal.tcl
+# proc main {args} {
+#     if {[llength $args] != 1} {error "usage: report_internal.tcl REPORT_DIR"}
+#     set out [file normalize [lindex $args 0]]
+#     open_checkpoint [file join $out routed.dcp]
+#     if {[llength [get_clocks -quiet clk]] != 1} {error "Expected one clk clock"}
+#     set period [get_property PERIOD [get_clocks clk]]
+#     # Use register CELL collections so clock-enable/reset/control timing arcs,
+#     # DSP and RAM endpoints are included as well as ordinary flop D/Q paths.
+#     # Restricting endpoints to -data_pins could omit CE/control timing paths.
+#     set registers [all_registers -clock clk]
+#     if {[llength $registers] == 0} {error "No clk registers in checkpoint"}
+#     set paths_setup [get_timing_paths -from $registers -to $registers -setup -max_paths 1 -sort_by slack]
+#     set paths_hold [get_timing_paths -from $registers -to $registers -hold -max_paths 1 -sort_by slack]
+#     if {[llength $paths_setup] == 0 || [llength $paths_hold] == 0} {
+#         error "Internal setup/hold paths are missing"
+#     }
+#     set setup [get_property SLACK [lindex $paths_setup 0]]
+#     set hold [get_property SLACK [lindex $paths_hold 0]]
+#     if {![string is double -strict $setup] || ![string is double -strict $hold]} {
+#         error "Internal setup/hold slacks are not numeric"
+#     }
+#     report_timing -from $registers -to $registers -setup -max_paths 10 \
+#         -file [file join $out timing-internal-setup.rpt]
+#     report_timing -from $registers -to $registers -hold -max_paths 10 \
+#         -file [file join $out timing-internal-hold.rpt]
+#     set estimate unknown
+#     if {$period - $setup > 0} {set estimate [expr {1000.0/($period-$setup)}]}
+#     set status [expr {$setup >= 0 && $hold >= 0 ? "PASS" : "FAIL"}]
+#     set file [open [file join $out internal-summary.tsv] w]
+#     puts $file "metric\tvalue"
+#     puts $file "internal_status\t$status"
+#     puts $file "scope\tclk-register-to-clk-register; includes control pins; excludes top-level IO"
+#     puts $file "period_ns\t$period"
+#     puts $file "register_cell_count\t[llength $registers]"
+#     puts $file "internal_setup_wns_ns\t$setup"
+#     puts $file "internal_hold_whs_ns\t$hold"
+#     puts $file "internal_sta_fmax_estimate_mhz\t$estimate"
+#     puts $file "fmax_method\t1000/(period-internal_setup_slack); fixed routed checkpoint; not a sweep"
+#     puts $file "boundary_status\tSee original summary.tsv and validation.json; unchanged"
+#     close $file
+#     puts "INTERNAL RESULT: $status setup=$setup hold=$hold estimate_mhz=$estimate"
+#     if {$status ne "PASS"} {error "Internal register-to-register timing failed"}
+# }
+# if {[catch {main {*}$argv} message options]} {
+#     puts stderr "FAIL: $message"
+#     puts stderr [dict get $options -errorinfo]
+#     exit 1
+# }
+Command: open_checkpoint D:/Hoc/261/Self-Project/.claude/worktrees/keen-ptolemy-87e1d3/SoC/reports/m6/fpga-soc-v2/routed.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.038 . Memory (MB): peak = 304.938 ; gain = 0.000
+INFO: [Device 21-403] Loading part xc7a100tcsg324-1
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.022 . Memory (MB): peak = 726.645 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 325 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2025.1
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Read ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.012 . Memory (MB): peak = 824.426 ; gain = 0.949
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Constraints 18-5170] The checkpoint was created with non-default parameter values which do not match the current Vivado settings.  Mismatching parameters are:
+  general.maxThreads
+INFO: [Project 1-853] Binary constraint restore complete.
+INFO: [Designutils 20-5722] Start Reading Physical Databases.
+Reading placement.
+Read Netlist Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.006 . Memory (MB): peak = 1394.336 ; gain = 0.000
+Reading placer database...
+Read Device Cache: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.008 . Memory (MB): peak = 1394.336 ; gain = 0.000
+Read PlaceDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.172 . Memory (MB): peak = 1394.336 ; gain = 0.000
+Read PulsedLatchDB: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1394.336 ; gain = 0.000
+Reading routing.
+Read RouteStorage: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.065 . Memory (MB): peak = 1394.336 ; gain = 0.000
+Read Physdb Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.262 . Memory (MB): peak = 1394.336 ; gain = 0.000
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.300 . Memory (MB): peak = 1394.336 ; gain = 0.000
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.001 . Memory (MB): peak = 1394.336 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 22 instances were transformed.
+  RAM64M => RAM64M (RAMD64E(x4)): 22 instances
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2025.1 (64-bit) build 6140274
+open_checkpoint: Time (s): cpu = 00:00:20 ; elapsed = 00:00:19 . Memory (MB): peak = 1394.336 ; gain = 1098.785
+INFO: [Timing 38-78] ReportTimingParams: -from_pins  -to_pins  -max_paths 10 -nworst 1 -delay_type max -sort_by slack.
+INFO: [Timing 38-78] ReportTimingParams: -from_pins  -to_pins  -max_paths 10 -nworst 1 -delay_type min -sort_by slack.
+INTERNAL RESULT: PASS setup=6.201 hold=0.051 estimate_mhz=72.46901949416625
+# exit 0
+INFO: [Common 17-206] Exiting Vivado at Fri Nov 13 21:23:54 2026...

@@ -1,0 +1,513 @@
+Reading timing models for corner nom_tt_025C_1v80…
+Reading timing library for the 'nom_tt_025C_1v80' corner at '/pdk/volare/sky130/versions/0fe599b2afb6708d281543108caf8310912f54af/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib'…
+Reading timing library for the 'nom_tt_025C_1v80' corner at '/pdk/volare/sky130/versions/0fe599b2afb6708d281543108caf8310912f54af/sky130A/libs.ref/sky130_sram_macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C.lib'…
+Reading timing models for corner nom_ff_n40C_1v95…
+Reading timing library for the 'nom_ff_n40C_1v95' corner at '/pdk/volare/sky130/versions/0fe599b2afb6708d281543108caf8310912f54af/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__ff_n40C_1v95.lib'…
+Reading timing library for the 'nom_ff_n40C_1v95' corner at '/pdk/volare/sky130/versions/0fe599b2afb6708d281543108caf8310912f54af/sky130A/libs.ref/sky130_sram_macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C.lib'…
+[WARNING STA-1140] /pdk/volare/sky130/versions/0fe599b2afb6708d281543108caf8310912f54af/sky130A/libs.ref/sky130_sram_macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C.lib line 1, library sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib already exists.
+Reading timing models for corner nom_ss_100C_1v60…
+Reading timing library for the 'nom_ss_100C_1v60' corner at '/pdk/volare/sky130/versions/0fe599b2afb6708d281543108caf8310912f54af/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__ss_100C_1v60.lib'…
+Reading timing library for the 'nom_ss_100C_1v60' corner at '/pdk/volare/sky130/versions/0fe599b2afb6708d281543108caf8310912f54af/sky130A/libs.ref/sky130_sram_macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C.lib'…
+[WARNING STA-1140] /pdk/volare/sky130/versions/0fe599b2afb6708d281543108caf8310912f54af/sky130A/libs.ref/sky130_sram_macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C.lib line 1, library sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib already exists.
+Reading OpenROAD database at '/work/openlane/soc/runs/soc-25mhz-T042-a/34-openroad-globalrouting/soc_top.odb'…
+Reading design constraints file at '/nix/store/ss2cw3sxbrwwx9jl0rrppbw4kgcmgi2n-python3-3.11.9-env/lib/python3.11/site-packages/openlane/scripts/base.sdc'…
+[INFO] Using clock clk…
+[INFO] Setting output delay to: 8
+[INFO] Setting input delay to: 8
+[INFO] Setting load to: 0.033442
+[INFO] Setting clock uncertainty to: 0.25
+[INFO] Setting clock transition to: 0.1499999999999999944488848768742172978818416595458984375
+[INFO] Setting timing derate to: 5%
+[INFO] Setting RC values…
+[INFO] Setting signal min routing layer to: met1 and clock min routing layer to met1. 
+[INFO] Setting signal max routing layer to: met5 and clock max routing layer to met5. 
+-congestion_iterations 50 -verbose
+[INFO GRT-0020] Min routing layer: met1
+[INFO GRT-0021] Max routing layer: met5
+[INFO GRT-0022] Global adjustment: 30%
+[INFO GRT-0023] Grid origin: (0, 0)
+[INFO GRT-0043] No OR_DEFAULT vias defined.
+[INFO GRT-0088] Layer li1     Track-Pitch = 0.4600  line-2-Via Pitch: 0.3400
+[INFO GRT-0088] Layer met1    Track-Pitch = 0.3400  line-2-Via Pitch: 0.3400
+[INFO GRT-0088] Layer met2    Track-Pitch = 0.4600  line-2-Via Pitch: 0.3500
+[INFO GRT-0088] Layer met3    Track-Pitch = 0.6800  line-2-Via Pitch: 0.6150
+[INFO GRT-0088] Layer met4    Track-Pitch = 0.9200  line-2-Via Pitch: 1.0400
+[INFO GRT-0088] Layer met5    Track-Pitch = 3.4000  line-2-Via Pitch: 3.1100
+[INFO GRT-0019] Found 565 clock nets.
+[INFO GRT-0001] Minimum degree: 2
+[INFO GRT-0002] Maximum degree: 18
+[INFO GRT-0003] Macros: 16
+[INFO GRT-0043] No OR_DEFAULT vias defined.
+[INFO GRT-0004] Blockages: 57488
+
+[INFO GRT-0053] Routing resources analysis:
+          Routing      Original      Derated      Resource
+Layer     Direction    Resources     Resources    Reduction (%)
+---------------------------------------------------------------
+li1        Vertical            0             0          0.00%
+met1       Horizontal    4295410       1197721          72.12%
+met2       Vertical      3220242       1182738          63.27%
+met3       Horizontal    2147466        826866          61.50%
+met4       Vertical      1288905        454971          64.70%
+met5       Horizontal     429302        114329          73.37%
+---------------------------------------------------------------
+
+[INFO GRT-0101] Running extra iterations to remove overflow.
+[INFO GRT-0197] Via related to pin nodes: 172367
+[INFO GRT-0198] Via related Steiner nodes: 4628
+[INFO GRT-0199] Via filling finished.
+[INFO GRT-0111] Final number of vias: 225364
+[INFO GRT-0112] Final usage 3D: 1030922
+
+[INFO GRT-0096] Final congestion report:
+Layer         Resource        Demand        Usage (%)    Max H / Max V / Total Overflow
+---------------------------------------------------------------------------------------
+li1                  0             0            0.00%             0 /  0 /  0
+met1           1197721        149986           12.52%             0 /  0 /  0
+met2           1182738        130254           11.01%             0 /  0 /  0
+met3            826866         50228            6.07%             0 /  0 /  0
+met4            454971         21785            4.79%             0 /  0 /  0
+met5            114329          2577            2.25%             0 /  0 /  0
+---------------------------------------------------------------------------------------
+Total          3776625        354830            9.40%             0 /  0 /  0
+
+[INFO GRT-0018] Total wirelength: 3025636 um
+[INFO GRT-0014] Routed nets: 31635
+[WARNING RSZ-0065] max wire length less than 6335u increases wire delays.
+Iteration | Resized | Buffers | Nets repaired | Remaining
+---------------------------------------------------------
+        0 |       0 |       0 |             0 |     32694
+      100 |       1 |       0 |             1 |     32594
+      200 |       1 |       0 |             1 |     32494
+      300 |       1 |       0 |             1 |     32394
+      400 |       1 |       0 |             1 |     32294
+      500 |       1 |       0 |             1 |     32194
+      600 |       1 |       0 |             1 |     32094
+      700 |       1 |       0 |             1 |     31994
+      800 |       1 |       0 |             1 |     31894
+      900 |       1 |       0 |             1 |     31794
+     1000 |       1 |       0 |             1 |     31694
+     1100 |       1 |       0 |             2 |     31594
+     1200 |       1 |       0 |             3 |     31494
+     1300 |       1 |       0 |             3 |     31394
+     1400 |       1 |       0 |             3 |     31294
+     1500 |       2 |       0 |             4 |     31194
+     1600 |       2 |       0 |             4 |     31094
+     1700 |       3 |       0 |             6 |     30994
+     1800 |       5 |       0 |             9 |     30894
+     1900 |       6 |       0 |            10 |     30794
+     2000 |       6 |       0 |            10 |     30694
+     2100 |       9 |       0 |            15 |     30594
+     2200 |       9 |       0 |            15 |     30494
+     2300 |       9 |       1 |            16 |     30394
+     2400 |      10 |       3 |            17 |     30294
+     2500 |      10 |       3 |            17 |     30194
+     2600 |      10 |       3 |            18 |     30094
+     2700 |      10 |       3 |            18 |     29994
+     2800 |      11 |       3 |            21 |     29894
+     2900 |      13 |       5 |            23 |     29794
+     3000 |      13 |       5 |            23 |     29694
+     3100 |      13 |       5 |            23 |     29594
+     3200 |      15 |       8 |            27 |     29494
+     3300 |      17 |      11 |            30 |     29394
+     3400 |      17 |      11 |            30 |     29294
+     3500 |      17 |      11 |            30 |     29194
+     3600 |      17 |      11 |            30 |     29094
+     3700 |      17 |      14 |            33 |     28994
+     3800 |      17 |      15 |            34 |     28894
+     3900 |      18 |      15 |            36 |     28794
+     4000 |      18 |      15 |            37 |     28694
+     4100 |      18 |      15 |            37 |     28594
+     4200 |      23 |      17 |            47 |     28494
+     4300 |      23 |      17 |            47 |     28394
+     4400 |      23 |      17 |            47 |     28294
+     4500 |      23 |      17 |            47 |     28194
+     4600 |      23 |      17 |            47 |     28094
+     4700 |      23 |      17 |            47 |     27994
+     4800 |      35 |      27 |            60 |     27894
+     4900 |      39 |      31 |            64 |     27794
+     5000 |      39 |      31 |            64 |     27694
+     5100 |      40 |      31 |            65 |     27594
+     5200 |      40 |      35 |            66 |     27494
+     5300 |      40 |      35 |            66 |     27394
+     5400 |      40 |      35 |            66 |     27294
+     5500 |      41 |      41 |            72 |     27194
+     5600 |      53 |      52 |            84 |     27094
+     5700 |      60 |      59 |            93 |     26994
+     5800 |      60 |      59 |            93 |     26894
+     5900 |      61 |      60 |            95 |     26794
+     6000 |      61 |      60 |            95 |     26694
+     6100 |      61 |      60 |            95 |     26594
+     6200 |      61 |      60 |            95 |     26494
+     6300 |      62 |      66 |           101 |     26394
+     6400 |      67 |      69 |           108 |     26294
+     6500 |      77 |      81 |           122 |     26194
+     6600 |      77 |      81 |           122 |     26094
+     6700 |      78 |      81 |           123 |     25994
+     6800 |      78 |      81 |           123 |     25894
+     6900 |      78 |      81 |           123 |     25794
+     7000 |      78 |      81 |           123 |     25694
+     7100 |      78 |      81 |           124 |     25594
+     7200 |      98 |     101 |           151 |     25494
+     7300 |     101 |     106 |           156 |     25394
+     7400 |     110 |     116 |           168 |     25294
+     7500 |     110 |     116 |           168 |     25194
+     7600 |     110 |     116 |           168 |     25094
+     7700 |     110 |     116 |           168 |     24994
+     7800 |     110 |     116 |           169 |     24894
+     7900 |     114 |     119 |           177 |     24794
+     8000 |     154 |     149 |           215 |     24694
+     8100 |     154 |     153 |           219 |     24594
+     8200 |     158 |     155 |           225 |     24494
+     8300 |     158 |     155 |           225 |     24394
+     8400 |     158 |     155 |           225 |     24294
+     8500 |     158 |     155 |           225 |     24194
+     8600 |     158 |     155 |           225 |     24094
+     8700 |     159 |     157 |           233 |     23994
+     8800 |     213 |     186 |           270 |     23894
+     8900 |     233 |     207 |           294 |     23794
+     9000 |     237 |     211 |           301 |     23694
+     9100 |     237 |     211 |           301 |     23594
+     9200 |     237 |     211 |           302 |     23494
+     9300 |     237 |     211 |           304 |     23394
+     9400 |     237 |     211 |           304 |     23294
+     9500 |     237 |     211 |           304 |     23194
+     9600 |     238 |     211 |           306 |     23094
+     9700 |     250 |     212 |           319 |     22994
+     9800 |     329 |     270 |           377 |     22894
+     9900 |     329 |     271 |           378 |     22794
+    10000 |     333 |     275 |           383 |     22694
+    10100 |     333 |     275 |           383 |     22594
+    10200 |     333 |     275 |           383 |     22494
+    10300 |     333 |     275 |           383 |     22394
+    10400 |     333 |     275 |           384 |     22294
+    10500 |     333 |     275 |           384 |     22194
+    10600 |     334 |     277 |           387 |     22094
+    10700 |     352 |     285 |           403 |     21994
+    10800 |     401 |     320 |           438 |     21894
+    10900 |     403 |     324 |           441 |     21794
+    11000 |     404 |     327 |           446 |     21694
+    11100 |     404 |     327 |           446 |     21594
+    11200 |     404 |     328 |           448 |     21494
+    11300 |     404 |     328 |           448 |     21394
+    11400 |     404 |     328 |           448 |     21294
+    11500 |     404 |     328 |           448 |     21194
+    11600 |     407 |     329 |           451 |     21094
+    11700 |     412 |     334 |           460 |     20994
+    11800 |     457 |     363 |           490 |     20894
+    11900 |     459 |     364 |           492 |     20794
+    12000 |     459 |     371 |           499 |     20694
+    12100 |     459 |     371 |           499 |     20594
+    12200 |     459 |     371 |           499 |     20494
+    12300 |     459 |     371 |           499 |     20394
+    12400 |     459 |     372 |           500 |     20294
+    12500 |     459 |     372 |           500 |     20194
+    12600 |     459 |     374 |           502 |     20094
+    12700 |     464 |     376 |           506 |     19994
+    12800 |     482 |     389 |           518 |     19894
+    12900 |     484 |     391 |           520 |     19794
+    13000 |     484 |     394 |           524 |     19694
+    13100 |     486 |     411 |           540 |     19594
+    13200 |     488 |     411 |           541 |     19494
+    13300 |     488 |     411 |           541 |     19394
+    13400 |     488 |     411 |           541 |     19294
+    13500 |     488 |     411 |           541 |     19194
+    13600 |     488 |     411 |           541 |     19094
+    13700 |     489 |     411 |           543 |     18994
+    13800 |     489 |     411 |           543 |     18894
+    13900 |     495 |     413 |           548 |     18794
+    14000 |     495 |     413 |           548 |     18694
+    14100 |     497 |     415 |           554 |     18594
+    14200 |     497 |     415 |           554 |     18494
+    14300 |     497 |     423 |           563 |     18394
+    14400 |     497 |     423 |           564 |     18294
+    14500 |     497 |     425 |           567 |     18194
+    14600 |     497 |     425 |           567 |     18094
+    14700 |     497 |     425 |           567 |     17994
+    14800 |     497 |     426 |           568 |     17894
+    14900 |     497 |     426 |           568 |     17794
+    15000 |     497 |     426 |           568 |     17694
+    15100 |     499 |     426 |           569 |     17594
+    15200 |     499 |     426 |           569 |     17494
+    15300 |     499 |     426 |           569 |     17394
+    15400 |     515 |     426 |           584 |     17294
+    15500 |     515 |     426 |           584 |     17194
+    15600 |     528 |     440 |           607 |     17094
+    15700 |     528 |     440 |           607 |     16994
+    15800 |     528 |     440 |           607 |     16894
+    15900 |     529 |     444 |           611 |     16794
+    16000 |     530 |     445 |           613 |     16694
+    16100 |     530 |     445 |           613 |     16594
+    16200 |     530 |     445 |           613 |     16494
+    16300 |     530 |     445 |           613 |     16394
+    16400 |     530 |     445 |           613 |     16294
+    16500 |     530 |     446 |           614 |     16194
+    16600 |     530 |     446 |           614 |     16094
+    16700 |     530 |     446 |           614 |     15994
+    16800 |     532 |     446 |           615 |     15894
+    16900 |     547 |     450 |           628 |     15794
+    17000 |     547 |     450 |           628 |     15694
+    17100 |     585 |     487 |           657 |     15594
+    17200 |     585 |     487 |           657 |     15494
+    17300 |     585 |     487 |           657 |     15394
+    17400 |     585 |     488 |           659 |     15294
+    17500 |     587 |     502 |           672 |     15194
+    17600 |     587 |     502 |           672 |     15094
+    17700 |     587 |     502 |           672 |     14994
+    17800 |     587 |     502 |           672 |     14894
+    17900 |     587 |     502 |           672 |     14794
+    18000 |     587 |     502 |           672 |     14694
+    18100 |     587 |     502 |           672 |     14594
+    18200 |     587 |     502 |           672 |     14494
+    18300 |     587 |     502 |           672 |     14394
+    18400 |     587 |     502 |           672 |     14294
+    18500 |     587 |     502 |           673 |     14194
+    18600 |     587 |     502 |           673 |     14094
+    18700 |     587 |     502 |           673 |     13994
+    18800 |     629 |     545 |           709 |     13894
+    18900 |     629 |     545 |           709 |     13794
+    19000 |     631 |     545 |           711 |     13694
+    19100 |     661 |     575 |           739 |     13594
+    19200 |     661 |     575 |           739 |     13494
+    19300 |     662 |     576 |           740 |     13394
+    19400 |     662 |     576 |           740 |     13294
+    19500 |     662 |     576 |           740 |     13194
+    19600 |     662 |     576 |           740 |     13094
+    19700 |     662 |     577 |           743 |     12994
+    19800 |     662 |     578 |           744 |     12894
+    19900 |     662 |     578 |           744 |     12794
+    20000 |     662 |     578 |           744 |     12694
+    20100 |     662 |     578 |           744 |     12594
+    20200 |     662 |     578 |           744 |     12494
+    20300 |     662 |     578 |           744 |     12394
+    20400 |     662 |     578 |           744 |     12294
+    20500 |     662 |     578 |           744 |     12194
+    20600 |     662 |     578 |           744 |     12094
+    20700 |     720 |     651 |           788 |     11994
+    20800 |     722 |     652 |           790 |     11894
+    20900 |     722 |     652 |           790 |     11794
+    21000 |     722 |     652 |           790 |     11694
+    21100 |     787 |     716 |           843 |     11594
+    21200 |     787 |     716 |           843 |     11494
+    21300 |     787 |     716 |           843 |     11394
+    21400 |     793 |     721 |           846 |     11294
+    21500 |     793 |     721 |           846 |     11194
+    21600 |     793 |     722 |           848 |     11094
+    21700 |     793 |     723 |           849 |     10994
+    21800 |     793 |     724 |           851 |     10894
+    21900 |     793 |     725 |           852 |     10794
+    22000 |     793 |     725 |           852 |     10694
+    22100 |     793 |     725 |           852 |     10594
+    22200 |     793 |     725 |           852 |     10494
+    22300 |     841 |     771 |           884 |     10394
+    22400 |     841 |     771 |           884 |     10294
+    22500 |     843 |     771 |           886 |     10194
+    22600 |     843 |     771 |           886 |     10094
+    22700 |     872 |     812 |           913 |      9994
+    22800 |     872 |     812 |           913 |      9894
+    22900 |     872 |     812 |           913 |      9794
+    23000 |     872 |     812 |           913 |      9694
+    23100 |     872 |     812 |           913 |      9594
+    23200 |     883 |     820 |           920 |      9494
+    23300 |     884 |     822 |           923 |      9394
+    23400 |     884 |     822 |           923 |      9294
+    23500 |     884 |     822 |           923 |      9194
+    23600 |     884 |     822 |           923 |      9094
+    23700 |     902 |     837 |           937 |      8994
+    23800 |     904 |     837 |           939 |      8894
+    23900 |     912 |     837 |           947 |      8794
+    24000 |     943 |     837 |           978 |      8694
+    24100 |     950 |     837 |           984 |      8594
+    24200 |     956 |     842 |           989 |      8494
+    24300 |     956 |     842 |           989 |      8394
+    24400 |     956 |     842 |           989 |      8294
+    24500 |     956 |     842 |           989 |      8194
+    24600 |     956 |     842 |           989 |      8094
+    24700 |     956 |     842 |           989 |      7994
+    24800 |     956 |     842 |           989 |      7894
+    24900 |     956 |     842 |           989 |      7794
+    25000 |     956 |     842 |           989 |      7694
+    25100 |     956 |     842 |           989 |      7594
+    25200 |     956 |     842 |           989 |      7494
+    25300 |     956 |     842 |           989 |      7394
+    25400 |     956 |     842 |           989 |      7294
+    25500 |     956 |     842 |           989 |      7194
+    25600 |     956 |     842 |           989 |      7094
+    25700 |     956 |     842 |           989 |      6994
+    25800 |     956 |     842 |           989 |      6894
+    25900 |     956 |     842 |           989 |      6794
+    26000 |     956 |     842 |           989 |      6694
+    26100 |     959 |     844 |           991 |      6594
+    26200 |     973 |     857 |          1004 |      6494
+    26300 |     975 |     860 |          1007 |      6394
+    26400 |     975 |     863 |          1010 |      6294
+    26500 |     975 |     864 |          1011 |      6194
+    26600 |     975 |     864 |          1011 |      6094
+    26700 |     976 |     865 |          1012 |      5994
+    26800 |     977 |     865 |          1013 |      5894
+    26900 |     979 |     865 |          1015 |      5794
+    27000 |     988 |     865 |          1024 |      5694
+    27100 |    1020 |     865 |          1055 |      5594
+    27200 |    1020 |     865 |          1055 |      5494
+    27300 |    1021 |     865 |          1056 |      5394
+    27400 |    1021 |     865 |          1056 |      5294
+    27500 |    1021 |     865 |          1056 |      5194
+    27600 |    1021 |     865 |          1056 |      5094
+    27700 |    1021 |     865 |          1056 |      4994
+    27800 |    1021 |     865 |          1056 |      4894
+    27900 |    1021 |     865 |          1056 |      4794
+    28000 |    1021 |     865 |          1056 |      4694
+    28100 |    1021 |     865 |          1056 |      4594
+    28200 |    1021 |     865 |          1056 |      4494
+    28300 |    1021 |     865 |          1056 |      4394
+    28400 |    1021 |     865 |          1056 |      4294
+    28500 |    1021 |     865 |          1056 |      4194
+    28600 |    1023 |     869 |          1058 |      4094
+    28700 |    1023 |     869 |          1058 |      3994
+    28800 |    1023 |     869 |          1058 |      3894
+    28900 |    1023 |     869 |          1058 |      3794
+    29000 |    1023 |     869 |          1058 |      3694
+    29100 |    1023 |     869 |          1058 |      3594
+    29200 |    1023 |     869 |          1058 |      3494
+    29300 |    1023 |     869 |          1058 |      3394
+    29400 |    1023 |     869 |          1058 |      3294
+    29500 |    1023 |     869 |          1058 |      3194
+    29600 |    1026 |     872 |          1061 |      3094
+    29700 |    1026 |     872 |          1061 |      2994
+    29800 |    1026 |     872 |          1061 |      2894
+    29900 |    1026 |     872 |          1061 |      2794
+    30000 |    1026 |     872 |          1061 |      2694
+    30100 |    1026 |     872 |          1061 |      2594
+    30200 |    1026 |     872 |          1061 |      2494
+    30300 |    1026 |     872 |          1061 |      2394
+    30400 |    1026 |     872 |          1061 |      2294
+    30500 |    1026 |     872 |          1061 |      2194
+    30600 |    1026 |     872 |          1061 |      2094
+    30700 |    1026 |     873 |          1066 |      1994
+    30800 |    1026 |     875 |          1071 |      1894
+    30900 |    1026 |     877 |          1075 |      1794
+    31000 |    1026 |     877 |          1081 |      1694
+    31100 |    1026 |     878 |          1083 |      1594
+    31200 |    1026 |     879 |          1087 |      1494
+    31300 |    1026 |     879 |          1087 |      1394
+    31400 |    1026 |     879 |          1087 |      1294
+    31500 |    1026 |     879 |          1088 |      1194
+    31600 |    1026 |     879 |          1089 |      1094
+    31700 |    1026 |     879 |          1092 |       994
+    31800 |    1026 |     879 |          1092 |       894
+    31900 |    1026 |     879 |          1092 |       794
+    32000 |    1026 |     879 |          1092 |       694
+    32100 |    1026 |     879 |          1092 |       594
+    32200 |    1026 |     879 |          1092 |       494
+    32300 |    1026 |     879 |          1092 |       394
+    32400 |    1027 |     881 |          1093 |       294
+    32500 |    1027 |     881 |          1093 |       194
+    32600 |    1027 |     881 |          1093 |        94
+    final |    1027 |     881 |          1093 |         0
+---------------------------------------------------------
+[INFO RSZ-0034] Found 1148 slew violations.
+[INFO RSZ-0036] Found 753 capacitance violations.
+[INFO RSZ-0037] Found 1164 long wires.
+[INFO RSZ-0038] Inserted 881 buffers in 1093 nets.
+[INFO RSZ-0039] Resized 1027 instances.
+Placement Analysis
+---------------------------------
+total displacement       7415.3 u
+average displacement        0.1 u
+max displacement           24.5 u
+original HPWL         2097604.8 u
+legalized HPWL        2134593.7 u
+delta HPWL                    2 %
+
+[INFO DPL-0020] Mirrored 15106 instances
+[INFO DPL-0021] HPWL before          2134593.7 u
+[INFO DPL-0022] HPWL after           2099912.9 u
+[INFO DPL-0023] HPWL delta               -1.6 %
+-congestion_iterations 50 -verbose
+[INFO GRT-0020] Min routing layer: met1
+[INFO GRT-0021] Max routing layer: met5
+[INFO GRT-0022] Global adjustment: 30%
+[INFO GRT-0023] Grid origin: (0, 0)
+[INFO GRT-0043] No OR_DEFAULT vias defined.
+[INFO GRT-0088] Layer li1     Track-Pitch = 0.4600  line-2-Via Pitch: 0.3400
+[INFO GRT-0088] Layer met1    Track-Pitch = 0.3400  line-2-Via Pitch: 0.3400
+[INFO GRT-0088] Layer met2    Track-Pitch = 0.4600  line-2-Via Pitch: 0.3500
+[INFO GRT-0088] Layer met3    Track-Pitch = 0.6800  line-2-Via Pitch: 0.6150
+[INFO GRT-0088] Layer met4    Track-Pitch = 0.9200  line-2-Via Pitch: 1.0400
+[INFO GRT-0088] Layer met5    Track-Pitch = 3.4000  line-2-Via Pitch: 3.1100
+[INFO GRT-0019] Found 565 clock nets.
+[INFO GRT-0001] Minimum degree: 2
+[INFO GRT-0002] Maximum degree: 18
+[INFO GRT-0003] Macros: 16
+[INFO GRT-0043] No OR_DEFAULT vias defined.
+[INFO GRT-0004] Blockages: 57528
+
+[INFO GRT-0053] Routing resources analysis:
+          Routing      Original      Derated      Resource
+Layer     Direction    Resources     Resources    Reduction (%)
+---------------------------------------------------------------
+li1        Vertical            0             0          0.00%
+met1       Horizontal    4295410       1197722          72.12%
+met2       Vertical      3220242       1182738          63.27%
+met3       Horizontal    2147466        826866          61.50%
+met4       Vertical      1288905        454971          64.70%
+met5       Horizontal     429302        114329          73.37%
+---------------------------------------------------------------
+
+[INFO GRT-0101] Running extra iterations to remove overflow.
+[INFO GRT-0197] Via related to pin nodes: 176040
+[INFO GRT-0198] Via related Steiner nodes: 4481
+[INFO GRT-0199] Via filling finished.
+[INFO GRT-0111] Final number of vias: 230748
+[INFO GRT-0112] Final usage 3D: 1054786
+
+[INFO GRT-0096] Final congestion report:
+Layer         Resource        Demand        Usage (%)    Max H / Max V / Total Overflow
+---------------------------------------------------------------------------------------
+li1                  0             0            0.00%             0 /  0 /  0
+met1           1197722        156469           13.06%             0 /  0 /  0
+met2           1182738        134315           11.36%             0 /  0 /  0
+met3            826866         48901            5.91%             0 /  0 /  0
+met4            454971         20758            4.56%             0 /  0 /  0
+met5            114329          2099            1.84%             0 /  0 /  0
+---------------------------------------------------------------------------------------
+Total          3776626        362542            9.60%             0 /  0 /  0
+
+[INFO GRT-0018] Total wirelength: 3092255 um
+[INFO GRT-0014] Routed nets: 32516
+Setting global connections for newly added cells…
+[INFO] Setting global connections...
+g_.*u_macro matched with g_cpu_sram.u_cpu_ram.g_bank\[0\].u_macro
+g_.*u_macro matched with g_cpu_sram.u_cpu_ram.g_bank\[1\].u_macro
+g_.*u_macro matched with g_cpu_sram.u_cpu_ram.g_bank\[2\].u_macro
+g_.*u_macro matched with g_cpu_sram.u_cpu_ram.g_bank\[3\].u_macro
+g_.*u_macro matched with g_cpu_sram.u_cpu_ram.g_bank\[4\].u_macro
+g_.*u_macro matched with g_cpu_sram.u_cpu_ram.g_bank\[5\].u_macro
+g_.*u_macro matched with g_cpu_sram.u_cpu_ram.g_bank\[6\].u_macro
+g_.*u_macro matched with g_cpu_sram.u_cpu_ram.g_bank\[7\].u_macro
+g_.*u_macro matched with g_tensor_sram.u_tensor_ram.g_bank\[0\].u_macro
+g_.*u_macro matched with g_tensor_sram.u_tensor_ram.g_bank\[1\].u_macro
+g_.*u_macro matched with g_tensor_sram.u_tensor_ram.g_bank\[2\].u_macro
+g_.*u_macro matched with g_tensor_sram.u_tensor_ram.g_bank\[3\].u_macro
+g_.*u_macro matched with g_tensor_sram.u_tensor_ram.g_bank\[4\].u_macro
+g_.*u_macro matched with g_tensor_sram.u_tensor_ram.g_bank\[5\].u_macro
+g_.*u_macro matched with g_tensor_sram.u_tensor_ram.g_bank\[6\].u_macro
+g_.*u_macro matched with g_tensor_sram.u_tensor_ram.g_bank\[7\].u_macro
+Updating metrics…
+Cell type report:                       Count       Area
+  Macro                                    16 4552615.58
+  Fill cell                              7414   27829.19
+  Tap cell                              73671   92177.16
+  Buffer                                   32     120.12
+  Clock buffer                            671    9708.06
+  Timing Repair Buffer                   8720   71873.93
+  Inverter                                359    1542.73
+  Clock inverter                          280    3651.00
+  Sequential cell                        2969   60013.81
+  Multi-Input combinational cell        19358  159017.51
+  Total                                113490 4978549.09
+Writing OpenROAD database to '/work/openlane/soc/runs/soc-25mhz-T042-a/36-openroad-repairdesignpostgrt/soc_top.odb'…
+Writing netlist to '/work/openlane/soc/runs/soc-25mhz-T042-a/36-openroad-repairdesignpostgrt/soc_top.nl.v'…
+Writing powered netlist to '/work/openlane/soc/runs/soc-25mhz-T042-a/36-openroad-repairdesignpostgrt/soc_top.pnl.v'…
+Writing layout to '/work/openlane/soc/runs/soc-25mhz-T042-a/36-openroad-repairdesignpostgrt/soc_top.def'…
+Writing timing constraints to '/work/openlane/soc/runs/soc-25mhz-T042-a/36-openroad-repairdesignpostgrt/soc_top.sdc'…

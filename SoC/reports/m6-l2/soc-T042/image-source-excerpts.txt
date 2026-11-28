@@ -1,0 +1,301 @@
+
+SOURCE /nix/store/ss2cw3sxbrwwx9jl0rrppbw4kgcmgi2n-python3-3.11.9-env/lib/python3.11/site-packages/openlane/steps/openroad.py
+2200:     id = "OpenROAD.RepairDesignPostGRT"
+2201:     name = "Repair Design (Post-Global Routing)"
+2202: 
+2203:     config_vars = ResizerStep.config_vars + [
+2204:         Variable(
+2205:             "GRT_DESIGN_REPAIR_RUN_GRT",
+2206:             bool,
+2207:             "Enables running GRT before and after running resizer",
+2208:             default=True,
+2209:         ),
+2210:         Variable(
+2211:             "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH",
+2212:             Decimal,
+2213:             "Specifies the maximum wire length cap used by resizer to insert buffers during post-grt design repair. If set to 0, no buffers will be inserted.",
+2214:             default=0,
+2215:             units="µm",
+2216:             deprecated_names=["GLB_RESIZER_MAX_WIRE_LENGTH"],
+2217:         ),
+2218:         Variable(
+2219:             "GRT_DESIGN_REPAIR_MAX_SLEW_PCT",
+2220:             Decimal,
+2221:             "Specifies a margin for the slews during post-grt design repair.",
+2222:             default=10,
+2223:             units="%",
+2224:             deprecated_names=["GLB_RESIZER_MAX_SLEW_MARGIN"],
+2225:         ),
+2226:         Variable(
+2227:             "GRT_DESIGN_REPAIR_MAX_CAP_PCT",
+2228:             Decimal,
+2229:             "Specifies a margin for the capacitances during design post-grt repair.",
+2230:             default=10,
+2231:             units="%",
+2232:             deprecated_names=["GLB_RESIZER_MAX_CAP_MARGIN"],
+2233:         ),
+2234:     ]
+2235: 
+2236:     def get_script_path(self):
+
+SOURCE /nix/store/ss2cw3sxbrwwx9jl0rrppbw4kgcmgi2n-python3-3.11.9-env/lib/python3.11/site-packages/openlane/scripts/openroad/repair_design_postgrt.tcl
+15: source $::env(SCRIPTS_DIR)/openroad/common/resizer.tcl
+16: 
+17: load_rsz_corners
+18: read_current_odb
+19: 
+20: set_propagated_clock [all_clocks]
+21: 
+22: set_dont_touch_objects
+23: 
+24: # set rc values
+25: source $::env(SCRIPTS_DIR)/openroad/common/set_rc.tcl
+26: 
+27: # (Re-)GRT and Estimate Parasitics
+28: # Temporarily always enabled: https://github.com/The-OpenROAD-Project/OpenROAD/issues/5590
+29: #if { $::env(GRT_DESIGN_REPAIR_RUN_GRT) } {
+30: source $::env(SCRIPTS_DIR)/openroad/common/grt.tcl
+31: #}
+32: estimate_parasitics -global_routing
+33: 
+34: # Repair design
+35: repair_design -verbose \
+36:     -max_wire_length $::env(GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH) \
+37:     -slew_margin $::env(GRT_DESIGN_REPAIR_MAX_SLEW_PCT) \
+38:     -cap_margin $::env(GRT_DESIGN_REPAIR_MAX_CAP_PCT)
+39: 
+40: # Re-DPL and GRT
+41: source $::env(SCRIPTS_DIR)/openroad/common/dpl.tcl
+42: unset_dont_touch_objects
+43: if { $::env(GRT_DESIGN_REPAIR_RUN_GRT) } {
+44:     source $::env(SCRIPTS_DIR)/openroad/common/grt.tcl
+45: }
+46: 
+47: 
+48: write_views
+
+SOURCE /nix/store/ss2cw3sxbrwwx9jl0rrppbw4kgcmgi2n-python3-3.11.9-env/lib/python3.11/site-packages/openlane/scripts/openroad/cts.tcl
+40: puts "\[INFO\] Running Clock Tree Synthesis…"
+41: 
+42: set arg_list [list]
+43: 
+44: lappend arg_list -buf_list $::env(CTS_CLK_BUFFERS)
+45: lappend arg_list -root_buf $::env(CTS_ROOT_BUFFER)
+46: lappend arg_list -sink_clustering_size $::env(CTS_SINK_CLUSTERING_SIZE)
+47: lappend arg_list -sink_clustering_max_diameter $::env(CTS_SINK_CLUSTERING_MAX_DIAMETER)
+48: lappend arg_list -sink_clustering_enable
+49: 
+50: if { $::env(CTS_DISTANCE_BETWEEN_BUFFERS) != 0 } {
+51:     lappend arg_list -distance_between_buffers $::env(CTS_DISTANCE_BETWEEN_BUFFERS)
+52: }
+53: 
+54: if { $::env(CTS_DISABLE_POST_PROCESSING) } {
+55:     lappend arg_list -post_cts_disable
+56: }
+57: 
+58: clock_tree_synthesis {*}$arg_list
+59: 
+60: set_propagated_clock [all_clocks]
+61: 
+62: estimate_parasitics -placement
+63: puts "\[INFO\] Repairing long wires on clock nets…"
+64: # CTS leaves a long wire from the pad to the clock tree root.
+65: repair_clock_nets -max_wire_length $::env(CTS_CLK_MAX_WIRE_LENGTH)
+66: 
+67: estimate_parasitics -placement
+68: write_views
+69: 
+70: puts "\[INFO\] Legalizing…"
+
+SOURCE /nix/store/ss2cw3sxbrwwx9jl0rrppbw4kgcmgi2n-python3-3.11.9-env/lib/python3.11/site-packages/openlane/scripts/openroad/sta/corner.tcl
+253: set total_hold_vios 0
+254: set r2r_hold_vios 0
+255: set total_setup_vios 0
+256: set r2r_setup_vios 0
+257: 
+258: set max_violator_count 999999999
+259: if { [info exists ::env(STA_MAX_VIOLATOR_COUNT)] } {
+260:     set max_violator_count $::env(STA_MAX_VIOLATOR_COUNT)
+261: }
+262: 
+263: set hold_violating_paths [find_timing_paths -unique_paths_to_endpoint -path_delay min -sort_by_slack -group_count $max_violator_count -slack_max 0]
+264: foreach path $hold_violating_paths {
+265:     set start_pin [get_property $path startpoint]
+266:     set end_pin [get_property $path endpoint]
+267:     set kind "[get_path_kind $start_pin $end_pin]"
+268:     set slack [get_property $path slack]
+269: 
+270:     if { $slack >= 0 } {
+271:         continue
+272:     }
+273: 
+274:     incr total_hold_vios
+275:     if { "$kind" == "reg-reg" } {
+276:         incr r2r_hold_vios
+277:     }
+278:     puts "\[hold $kind] [get_property $start_pin full_name] -> [get_property $end_pin full_name] : [get_property $path slack]"
+279: }
+280: 
+281: set worst_r2r_hold_slack 1e30
+282: set hold_paths [find_timing_paths -unique_paths_to_endpoint -path_delay min -sort_by_slack -group_count $max_violator_count -slack_max $worst_r2r_hold_slack]
+283: foreach path $hold_paths {
+284:     set start_pin [get_property $path startpoint]
+285:     set end_pin [get_property $path endpoint]
+286:     set kind "[get_path_kind $start_pin $end_pin]"
+287:     set slack [get_property $path slack]
+288: 
+289:     if { "$kind" == "reg-reg" } {
+290:         set slack [get_property $path slack]
+291: 
+292:         if { $slack < $worst_r2r_hold_slack } {
+293:             set worst_r2r_hold_slack $slack
+294:         }
+295:     }
+296: }
+297: 
+298: set setup_violating_paths [find_timing_paths -unique_paths_to_endpoint -path_delay max -sort_by_slack -group_count $max_violator_count -slack_max 0]
+299: foreach path $setup_violating_paths {
+300:     set start_pin [get_property $path startpoint]
+301:     set end_pin [get_property $path endpoint]
+302:     set kind "[get_path_kind $start_pin $end_pin]"
+303:     set slack [get_property $path slack]
+304: 
+305:     if { $slack >= 0 } {
+306:         continue
+307:     }
+308: 
+309:     incr total_setup_vios
+310:     if { "$kind" == "reg-reg" } {
+311:         incr r2r_setup_vios
+312:     }
+313:     puts "\[setup $kind] [get_property $start_pin full_name] -> [get_property $end_pin full_name] : [get_property $path slack]"
+314: }
+315: 
+316: set worst_r2r_setup_slack 1e30
+317: set setup_paths [find_timing_paths -unique_paths_to_endpoint -path_delay max -sort_by_slack -group_count $max_violator_count -slack_max $worst_r2r_setup_slack]
+318: foreach path $setup_paths {
+319:     set start_pin [get_property $path startpoint]
+320:     set end_pin [get_property $path endpoint]
+321:     set kind "[get_path_kind $start_pin $end_pin]"
+322:     set slack [get_property $path slack]
+323: 
+324:     if { "$kind" == "reg-reg" } {
+325:         set slack [get_property $path slack]
+326:         if { $slack < $worst_r2r_setup_slack } {
+327:             set worst_r2r_setup_slack $slack
+328:         }
+329:     }
+330: }
+331: 
+332: write_metric_int "timing__hold_vio__count__corner:[$corner name]" $total_hold_vios
+333: write_metric_num "timing__hold_r2r__ws__corner:[$corner name]" $worst_r2r_hold_slack
+334: write_metric_int "timing__hold_r2r_vio__count__corner:[$corner name]" $r2r_hold_vios
+335: write_metric_int "timing__setup_vio__count__corner:[$corner name]" $total_setup_vios
+336: write_metric_num "timing__setup_r2r__ws__corner:[$corner name]" $worst_r2r_setup_slack
+337: write_metric_int "timing__setup_r2r_vio__count__corner:[$corner name]" $r2r_setup_vios
+338: puts "%OL_END_REPORT"
+
+SOURCE /nix/store/ss2cw3sxbrwwx9jl0rrppbw4kgcmgi2n-python3-3.11.9-env/lib/python3.11/site-packages/openlane/scripts/openroad/common/resizer.tcl
+1: # Copyright 2022-2023 Efabless Corporation
+2: #
+3: # Licensed under the Apache License, Version 2.0 (the "License");
+4: # you may not use this file except in compliance with the License.
+5: # You may obtain a copy of the License at
+6: #
+7: #      http://www.apache.org/licenses/LICENSE-2.0
+8: #
+9: # Unless required by applicable law or agreed to in writing, software
+10: # distributed under the License is distributed on an "AS IS" BASIS,
+11: # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+12: # See the License for the specific language governing permissions and
+13: # limitations under the License.
+14: proc load_rsz_corners {args} {
+15:     set i "0"
+16:     set tc_key "RSZ_CORNER_$i"
+17:     while { [info exists ::env($tc_key)] } {
+18:         set corner_name [lindex $::env($tc_key) 0]
+19:         set corner_libs [lreplace $::env($tc_key) 0 0]
+20: 
+21:         set corner($corner_name) $corner_libs
+22: 
+23:         incr i
+24:         set tc_key "RSZ_CORNER_$i"
+25:     }
+26: 
+27:     if { $i == "0" } {
+28:         puts stderr "\[WARNING\] No resizer-specific timing information read."
+29:         return
+30:     }
+31: 
+32:     define_corners {*}[array name corner]
+33: 
+34:     foreach corner_name [array name corner] {
+35:         puts "Reading timing models for corner $corner_name…"
+36: 
+37:         set corner_models $corner($corner_name)
+38:         foreach model $corner_models {
+39:             puts "Reading timing library for the '$corner_name' corner at '$model'…"
+40:             read_liberty -corner $corner_name $model
+41:         }
+42: 
+43:         if { [info exists ::env(EXTRA_LIBS) ] } {
+44:             puts "Reading explicitly-specified extra libs for $corner_name…"
+45:             foreach extra_lib $::env(EXTRA_LIBS) {
+46:                 puts "Reading extra timing library for the '$corner_name' corner at '$extra_lib'…"
+47:                 read_liberty -corner $corner_name $extra_lib
+48:             }
+49:         }
+50:     }
+51: }
+52: 
+53: proc set_dont_touch_objects {args} {
+54:     set rx $::env(RSZ_DONT_TOUCH_RX)
+55:     if { $rx != {^$} } {
+56:         set odb_nets [$::block getNets]
+57:         foreach net $odb_nets {
+58:             set net_name [odb::dbNet_getName $net]
+59:             if { [regexp "$rx" $net_name full] } {
+60:                 puts "\[INFO\] Net '$net_name' matched don't touch regular expression, setting as don't touch…"
+61:                 set_dont_touch "$net_name"
+62:             }
+63:         }
+64: 
+65:         set odb_insts [$::block getInsts]
+66:         foreach inst $odb_insts {
+67:             set inst_name [odb::dbInst_getName $inst]
+68:             if { [regexp "$rx" $inst_name full] } {
+69:                 puts "\[INFO\] Instance '$inst_name' matched don't touch regular expression, setting as don't touch..."
+70:                 set_dont_touch "$inst_name"
+71:             }
+72:         }
+73:     }
+74: 
+75:     if { [info exists ::env(RSZ_DONT_TOUCH_LIST)] } {
+76:         set_dont_touch $::env(RSZ_DONT_TOUCH_LIST)
+77:     }
+78: }
+79: 
+80: proc unset_dont_touch_objects {args} {
+81:     set rx $::env(RSZ_DONT_TOUCH_RX)
+82:     if { $rx != {^$} } {
+83:         set odb_nets [$::block getNets]
+84:         foreach net $odb_nets {
+85:             set net_name [odb::dbNet_getName $net]
+86:             if { [regexp "$rx" $net_name full] } {
+87:                 unset_dont_touch "$net_name"
+88:             }
+89:         }
+90: 
+91:         set odb_insts [$::block getInsts]
+92:         foreach inst $odb_insts {
+93:             set inst_name [odb::dbInst_getName $inst]
+94:             if { [regexp "$rx" $inst_name full] } {
+95:                 unset_dont_touch "$inst_name"
+96:             }
+97:         }
+98:     }
+99: 
+100:     if { [info exists ::env(RSZ_DONT_TOUCH_LIST)] } {
+101:         unset_dont_touch $::env(RSZ_DONT_TOUCH_LIST)
+102:     }
+103: }

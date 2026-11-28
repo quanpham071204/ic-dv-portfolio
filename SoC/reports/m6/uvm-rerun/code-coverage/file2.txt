@@ -1,0 +1,528 @@
+Nguồn: /mnt/d/Hoc/261/soc-rerun-T035/SoC/build-xsim-T035/cov_code/codeCoverageReport/file2.html
+Chuyển HTML sang text bằng html.parser; giữ thứ tự, ô bảng và nhãn màu code của xcrg.
+
+Xcrg Code Coverage Report - File
+Dashboard Files Modules
+File Summary of D:/Hoc/261/soc-rerun-T035/SoC/rtl/nna_regs.sv
+File ID  |   Modules Count  |   Total Instances Count  |   Total Lines |   Total Statements |   Statement Coverage Score |   Show Statement Coverage  |   Branch Coverage Score |   Show Branch Coverage  |   Condition Coverage Score |   Show Condition Coverage  |   Toggle Coverage Score |   Show Toggle Coverage  |
+2 |  1 |  1 |  69 |  69 |  100 |         |  100 |         |  100 |         |  63.21 |         |
+☰  Statement Coverage of File 2 : D:/Hoc/261/soc-rerun-T035/SoC/rtl/nna_regs.sv
+Statement Coverage Summary for File : D:/Hoc/261/soc-rerun-T035/SoC/rtl/nna_regs.sv
+Total Statements  |   Covered Statements  |   Uncovered Statements  |   Statement Coverage Score  |
+69 |  69 |   0  |  100 |
+LineNumber  |   LineContent  |   Execution Count  |   Num Of Statements  |
+1 |   [codegrey] module nna_regs #(  |    |    |
+2 |   [codegrey]  parameter logic [31:0] TENSOR_BASE = 32'h1000_0000,  |    |    |
+3 |   [codegrey]  parameter logic [31:0] TENSOR_RAM_BYTES = 32'd65536  |    |    |
+4 |   [codegrey] ) (  |    |    |
+5 |   [codegrey]  input logic clk,  |    |    |
+6 |   [codegrey]  input logic resetn,  |    |    |
+7 |   [codegrey]  input logic psel,  |    |    |
+8 |   [codegrey]  input logic penable,  |    |    |
+9 |   [codegrey]  input logic pwrite,  |    |    |
+10 |   [codegrey]  input logic [11:0] paddr,  |    |    |
+11 |   [codegrey]  input logic [31:0] pwdata,  |    |    |
+12 |   [codegrey]  /* verilator lint_off UNUSEDSIGNAL */  |    |    |
+13 |   [codegrey]  input logic [3:0] pstrb,  |    |    |
+14 |   [codegrey]  /* verilator lint_on UNUSEDSIGNAL */  |    |    |
+15 |   [codegrey]  /* verilator lint_off UNUSEDSIGNAL */  |    |    |
+16 |   [codegrey]  input logic [2:0] pprot,  |    |    |
+17 |   [codegrey]  /* verilator lint_on UNUSEDSIGNAL */  |    |    |
+18 |   [codegrey]  output logic [31:0] prdata,  |    |    |
+19 |   [codegrey]  output logic pready,  |    |    |
+20 |   [codegrey]  output logic pslverr,  |    |    |
+21 |   [codegrey]  output logic irq,  |    |    |
+22 |   [codegrey]  output logic [31:0] src_addr,  |    |    |
+23 |   [codegrey]  output logic [31:0] wgt_addr,  |    |    |
+24 |   [codegrey]  output logic [31:0] bias_addr,  |    |    |
+25 |   [codegrey]  output logic [31:0] dst_addr,  |    |    |
+26 |   [codegrey]  output logic [5:0] width,  |    |    |
+27 |   [codegrey]  output logic [5:0] height,  |    |    |
+28 |   [codegrey]  output logic [9:0] cin,  |    |    |
+29 |   [codegrey]  output logic [5:0] cout,  |    |    |
+30 |   [codegrey]  output logic [1:0] kernel,  |    |    |
+31 |   [codegrey]  output logic [4:0] shift,  |    |    |
+32 |   [codegrey]  output logic relu,  |    |    |
+33 |   [codegrey]  output logic pool,  |    |    |
+34 |   [codegrey]  output logic start,  |    |    |
+35 |   [codegrey]  output logic soft_reset,  |    |    |
+36 |   [codegrey]  input logic busy,  |    |    |
+37 |   [codegrey]  input logic finish  |    |    |
+38 |   [codegrey] );  |    |    |
+39 |   [codegrey]    |    |    |
+40 |   [codegrey]  localparam logic [32:0] TENSOR_END =  |    |    |
+41 |   [codegrey]  {1'b0, TENSOR_BASE} + {1'b0, TENSOR_RAM_BYTES};  |    |    |
+42 |   [codegrey]    |    |    |
+43 |   [codegrey]  logic irq_en;  |    |    |
+44 |   [codegrey]  logic done;  |    |    |
+45 |   [codegrey]  logic error;  |    |    |
+46 |   [codegrey]  logic [31:0] cycles;  |    |    |
+47 |   [codegrey]  logic [31:0] cyc_cnt;  |    |    |
+48 |   [codegrey]  logic apb_write;  |    |    |
+49 |   [codegrey]  logic ctrl_write;  |    |    |
+50 |   [codegrey]  logic illegal_start;  |    |    |
+51 |   [codegrey]  logic cfg_illegal;  |    |    |
+52 |   [codegrey]  logic [1:0] kh_dim;  |    |    |
+53 |   [codegrey]  logic [1:0] kw_dim;  |    |    |
+54 |   [codegrey]  logic [5:0] hc;  |    |    |
+55 |   [codegrey]  logic [5:0] wc;  |    |    |
+56 |   [codegrey]    |    |    |
+57 |   [codegrey]  assign pready = 1'b1;  |    |    |
+58 |   [codegrey]  assign pslverr = 1'b0;  |    |    |
+59 |   [codegrey]  assign irq = done & irq_en;  |    |    |
+60 |   [codegrey]    |    |    |
+61 |   [codegrey]  assign apb_write = psel & penable & pwrite;  |    |    |
+62 |   [codegrey]  assign ctrl_write = apb_write && (paddr == 12'h000);  |    |    |
+63 |   [codegrey]    |    |    |
+64 |   [codegrey]  assign kh_dim = (kernel == 2'd1) ? 2'd3 : 2'd1;  |    |    |
+65 |   [codegrey]  assign kw_dim = (kernel == 2'd0) ? 2'd1 : 2'd3;  |    |    |
+66 |   [codegrey]  assign hc = height - {4'd0, kh_dim} + 6'd1;  |    |    |
+67 |   [codegrey]  assign wc = width - {4'd0, kw_dim} + 6'd1;  |    |    |
+68 |   [codegrey]    |    |    |
+69 |   [codegrey]  // Widen the upper bound so an endpoint at 4 GiB does not wrap.  |    |    |
+70 |   [codegrey]  assign cfg_illegal =  |    |    |
+71 |   [codegrey]  (kernel == 2'd3) ||  |    |    |
+72 |   [codegrey]  (height == 6'd0) || (height > 6'd32) ||  |    |    |
+73 |   [codegrey]  (height < {4'd0, kh_dim}) ||  |    |    |
+74 |   [codegrey]  (width == 6'd0) || (width > 6'd32) ||  |    |    |
+75 |   [codegrey]  (width < {4'd0, kw_dim}) ||  |    |    |
+76 |   [codegrey]  (cin == 10'd0) || (cin > 10'd512) ||  |    |    |
+77 |   [codegrey]  (cout == 6'd0) || (cout > 6'd32) ||  |    |    |
+78 |   [codegrey]  (pool && ((hc < 6'd2) || (wc < 6'd2))) ||  |    |    |
+79 |   [codegrey]  (src_addr[1:0] != 2'b00) ||  |    |    |
+80 |   [codegrey]  ({1'b0, src_addr} < {1'b0, TENSOR_BASE}) ||  |    |    |
+81 |   [codegrey]  ({1'b0, src_addr} >= TENSOR_END) ||  |    |    |
+82 |   [codegrey]  (wgt_addr[1:0] != 2'b00) ||  |    |    |
+83 |   [codegrey]  ({1'b0, wgt_addr} < {1'b0, TENSOR_BASE}) ||  |    |    |
+84 |   [codegrey]  ({1'b0, wgt_addr} >= TENSOR_END) ||  |    |    |
+85 |   [codegrey]  (bias_addr[1:0] != 2'b00) ||  |    |    |
+86 |   [codegrey]  ({1'b0, bias_addr} < {1'b0, TENSOR_BASE}) ||  |    |    |
+87 |   [codegrey]  ({1'b0, bias_addr} >= TENSOR_END) ||  |    |    |
+88 |   [codegrey]  (dst_addr[1:0] != 2'b00) ||  |    |    |
+89 |   [codegrey]  ({1'b0, dst_addr} < {1'b0, TENSOR_BASE}) ||  |    |    |
+90 |   [codegrey]  ({1'b0, dst_addr} >= TENSOR_END);  |    |    |
+91 |   [codegrey]    |    |    |
+92 |   [codegrey]  assign soft_reset = ctrl_write && pwdata[1];  |    |    |
+93 |   [codegrey]  assign start = ctrl_write && !pwdata[1] && pwdata[0] &&  |    |    |
+94 |   [codegrey]  !busy && !cfg_illegal;  |    |    |
+95 |   [codegrey]  assign illegal_start = ctrl_write && !pwdata[1] && pwdata[0] &&  |    |    |
+96 |   [codegrey]  !busy && cfg_illegal;  |    |    |
+97 |   [codegrey]    |    |    |
+98 |   [codegrey]  always_comb begin  |    |    |
+99 |   [codegreen]  prdata = 32'd0;  |  5472 |  1 |
+100 |   [codegreen]  case (paddr)  |  5472 |  1 |
+101 |   [codegreen]  12'h000: prdata = {29'd0, irq_en, 2'b00};  |  1113 |  1 |
+102 |   [codegreen]  12'h004: prdata = {29'd0, error, done, busy};  |  306 |  1 |
+103 |   [codegreen]  12'h008: prdata = src_addr;  |  547 |  1 |
+104 |   [codegreen]  12'h00c: prdata = wgt_addr;  |  547 |  1 |
+105 |   [codegreen]  12'h010: prdata = bias_addr;  |  547 |  1 |
+106 |   [codegreen]  12'h014: prdata = dst_addr;  |  547 |  1 |
+107 |   [codegreen]  12'h018: prdata = {18'd0, height, 2'd0, width};  |  512 |  1 |
+108 |   [codegreen]  12'h01c: prdata = {10'd0, cout, 6'd0, cin};  |  508 |  1 |
+109 |   [codegreen]  12'h020: prdata = {14'd0, pool, relu, 3'd0,  |  521 |  1 |
+110 |   [codegrey]  shift, 6'd0, kernel};  |    |    |
+111 |   [codegreen]  12'h024: prdata = cycles;  |  311 |  1 |
+112 |   [codegreen]  default: prdata = 32'd0;  |  13 |  1 |
+113 |   [codegrey]  endcase  |    |    |
+114 |   [codegrey]  end  |    |    |
+115 |   [codegrey]    |    |    |
+116 |   [codegrey]  always_ff @(posedge clk) begin  |    |    |
+117 |   [codegreen]  if (!resetn) begin  |  3797629 |  1 |
+118 |   [codegreen]  src_addr <= 32'd0;  |  45 |  1 |
+119 |   [codegreen]  wgt_addr <= 32'd0;  |  45 |  1 |
+120 |   [codegreen]  bias_addr <= 32'd0;  |  45 |  1 |
+121 |   [codegreen]  dst_addr <= 32'd0;  |  45 |  1 |
+122 |   [codegreen]  width <= 6'd0;  |  45 |  1 |
+123 |   [codegreen]  height <= 6'd0;  |  45 |  1 |
+124 |   [codegreen]  cin <= 10'd0;  |  45 |  1 |
+125 |   [codegreen]  cout <= 6'd0;  |  45 |  1 |
+126 |   [codegreen]  kernel <= 2'd0;  |  45 |  1 |
+127 |   [codegreen]  shift <= 5'd0;  |  45 |  1 |
+128 |   [codegreen]  relu <= 1'b0;  |  45 |  1 |
+129 |   [codegreen]  pool <= 1'b0;  |  45 |  1 |
+130 |   [codegreen]  irq_en <= 1'b0;  |  45 |  1 |
+131 |   [codegreen]  done <= 1'b0;  |  45 |  1 |
+132 |   [codegreen]  error <= 1'b0;  |  45 |  1 |
+133 |   [codegreen]  cycles <= 32'd0;  |  45 |  1 |
+134 |   [codegreen]  cyc_cnt <= 32'd0;  |  45 |  1 |
+135 |   [codegrey]  end else begin  |    |    |
+136 |   [codegreen]  if (start) begin  |  3797584 |  1 |
+137 |   [codegreen]  cyc_cnt <= 32'd0;  |  247 |  1 |
+138 |   [codegreen]  end else if (busy) begin  |  3797337 |  1 |
+139 |   [codegreen]  cyc_cnt <= cyc_cnt + 32'd1;  |  3787837 |  1 |
+140 |   [codegrey]  end  |    |    |
+141 |   [codegrey]    |    |    |
+142 |   [codegreen]  if (ctrl_write && !pwdata[1]) begin  |  3797584 |  1 |
+143 |   [codegreen]  irq_en <= pwdata[2];  |  301 |  1 |
+144 |   [codegrey]  end  |    |    |
+145 |   [codegrey]    |    |    |
+146 |   [codegreen]  if (apb_write && !busy) begin  |  3797584 |  1 |
+147 |   [codegreen]  case (paddr)  |  2175 |  1 |
+148 |   [codegreen]  12'h008: src_addr <= pwdata;  |  266 |  1 |
+149 |   [codegreen]  12'h00c: wgt_addr <= pwdata;  |  266 |  1 |
+150 |   [codegreen]  12'h010: bias_addr <= pwdata;  |  266 |  1 |
+151 |   [codegreen]  12'h014: dst_addr <= pwdata;  |  266 |  1 |
+152 |   [codegrey]  12'h018: begin  |    |    |
+153 |   [codegreen]  width <= pwdata[5:0];  |  266 |  1 |
+154 |   [codegreen]  height <= pwdata[13:8];  |  266 |  1 |
+155 |   [codegrey]  end  |    |    |
+156 |   [codegrey]  12'h01c: begin  |    |    |
+157 |   [codegreen]  cin <= pwdata[9:0];  |  266 |  1 |
+158 |   [codegreen]  cout <= pwdata[21:16];  |  266 |  1 |
+159 |   [codegrey]  end  |    |    |
+160 |   [codegrey]  12'h020: begin  |    |    |
+161 |   [codegreen]  kernel <= pwdata[1:0];  |  266 |  1 |
+162 |   [codegreen]  shift <= pwdata[12:8];  |  266 |  1 |
+163 |   [codegreen]  relu <= pwdata[16];  |  266 |  1 |
+164 |   [codegreen]  pool <= pwdata[17];  |  266 |  1 |
+165 |   [codegrey]  end  |    |    |
+166 |   [codegrey]  default: begin  |    |    |
+167 |   [codegrey]  end  |    |    |
+168 |   [codegrey]  endcase  |    |    |
+169 |   [codegrey]  end  |    |    |
+170 |   [codegrey]    |    |    |
+171 |   [codegreen]  if (soft_reset) begin  |  3797584 |  1 |
+172 |   [codegreen]  done <= 1'b0;  |  16 |  1 |
+173 |   [codegreen]  error <= 1'b0;  |  16 |  1 |
+174 |   [codegrey]  end else begin  |    |    |
+175 |   [codegreen]  if (apb_write && (paddr == 12'h004)) begin  |  3797568 |  1 |
+176 |   [codegreen]  if (pwdata[1]) begin  |  6 |  1 |
+177 |   [codegreen]  done <= 1'b0;  |  4 |  1 |
+178 |   [codegrey]  end  |    |    |
+179 |   [codegreen]  if (pwdata[2]) begin  |  6 |  1 |
+180 |   [codegreen]  error <= 1'b0;  |  3 |  1 |
+181 |   [codegrey]  end  |    |    |
+182 |   [codegrey]  end  |    |    |
+183 |   [codegrey]    |    |    |
+184 |   [codegreen]  if (start) begin  |  3797568 |  1 |
+185 |   [codegreen]  done <= 1'b0;  |  247 |  1 |
+186 |   [codegreen]  error <= 1'b0;  |  247 |  1 |
+187 |   [codegrey]  end  |    |    |
+188 |   [codegrey]    |    |    |
+189 |   [codegreen]  if (illegal_start) begin  |  3797568 |  1 |
+190 |   [codegreen]  done <= 1'b1;  |  43 |  1 |
+191 |   [codegreen]  error <= 1'b1;  |  43 |  1 |
+192 |   [codegreen]  cycles <= 32'd0;  |  43 |  1 |
+193 |   [codegrey]  end  |    |    |
+194 |   [codegrey]    |    |    |
+195 |   [codegrey]  // Completion wins over a simultaneous status clear.  |    |    |
+196 |   [codegreen]  if (finish) begin  |  3797568 |  1 |
+197 |   [codegreen]  done <= 1'b1;  |  235 |  1 |
+198 |   [codegreen]  cycles <= cyc_cnt + 32'd1;  |  235 |  1 |
+199 |   [codegrey]  end  |    |    |
+200 |   [codegrey]  end  |    |    |
+201 |   [codegrey]  end  |    |    |
+202 |   [codegrey]  end  |    |    |
+203 |   [codegrey]    |    |    |
+204 |   [codegrey] `ifdef FORMAL  |    |    |
+205 |   [codegrey]  // Formal properties live in formal/; they see this module's signals.  |    |    |
+206 |   [codegrey] `ifndef NNA_RUN_ONLY  |    |    |
+207 |   [codegrey] `include "nna_regs_props.svh"  |    |    |
+208 |   [codegrey] `endif  |    |    |
+209 |   [codegrey] `endif  |    |    |
+210 |   [codegrey]    |    |    |
+211 |   [codegrey] endmodule  |    |    |
+₼  Branch Coverage of File 2 : D:/Hoc/261/soc-rerun-T035/SoC/rtl/nna_regs.sv
+Branch Coverage Summary for File : D:/Hoc/261/soc-rerun-T035/SoC/rtl/nna_regs.sv
+Total Branches  |   Covered Branches  |   Uncovered Branches  |   Branch Coverage Score  |
+42 |  42 |  0 |  100 |
+LineNumber  |   Branch  |   Desicion Evaluated  |   TRUE/FALSE Branch Execution Count[s]  |
+1 |   [codegrey] module nna_regs #(  |    |    |
+2 |   [codegrey]  parameter logic [31:0] TENSOR_BASE = 32'h1000_0000,  |    |    |
+3 |   [codegrey]  parameter logic [31:0] TENSOR_RAM_BYTES = 32'd65536  |    |    |
+4 |   [codegrey] ) (  |    |    |
+5 |   [codegrey]  input logic clk,  |    |    |
+6 |   [codegrey]  input logic resetn,  |    |    |
+7 |   [codegrey]  input logic psel,  |    |    |
+8 |   [codegrey]  input logic penable,  |    |    |
+9 |   [codegrey]  input logic pwrite,  |    |    |
+10 |   [codegrey]  input logic [11:0] paddr,  |    |    |
+11 |   [codegrey]  input logic [31:0] pwdata,  |    |    |
+12 |   [codegrey]  /* verilator lint_off UNUSEDSIGNAL */  |    |    |
+13 |   [codegrey]  input logic [3:0] pstrb,  |    |    |
+14 |   [codegrey]  /* verilator lint_on UNUSEDSIGNAL */  |    |    |
+15 |   [codegrey]  /* verilator lint_off UNUSEDSIGNAL */  |    |    |
+16 |   [codegrey]  input logic [2:0] pprot,  |    |    |
+17 |   [codegrey]  /* verilator lint_on UNUSEDSIGNAL */  |    |    |
+18 |   [codegrey]  output logic [31:0] prdata,  |    |    |
+19 |   [codegrey]  output logic pready,  |    |    |
+20 |   [codegrey]  output logic pslverr,  |    |    |
+21 |   [codegrey]  output logic irq,  |    |    |
+22 |   [codegrey]  output logic [31:0] src_addr,  |    |    |
+23 |   [codegrey]  output logic [31:0] wgt_addr,  |    |    |
+24 |   [codegrey]  output logic [31:0] bias_addr,  |    |    |
+25 |   [codegrey]  output logic [31:0] dst_addr,  |    |    |
+26 |   [codegrey]  output logic [5:0] width,  |    |    |
+27 |   [codegrey]  output logic [5:0] height,  |    |    |
+28 |   [codegrey]  output logic [9:0] cin,  |    |    |
+29 |   [codegrey]  output logic [5:0] cout,  |    |    |
+30 |   [codegrey]  output logic [1:0] kernel,  |    |    |
+31 |   [codegrey]  output logic [4:0] shift,  |    |    |
+32 |   [codegrey]  output logic relu,  |    |    |
+33 |   [codegrey]  output logic pool,  |    |    |
+34 |   [codegrey]  output logic start,  |    |    |
+35 |   [codegrey]  output logic soft_reset,  |    |    |
+36 |   [codegrey]  input logic busy,  |    |    |
+37 |   [codegrey]  input logic finish  |    |    |
+38 |   [codegrey] );  |    |    |
+39 |   [codegrey]    |    |    |
+40 |   [codegrey]  localparam logic [32:0] TENSOR_END =  |    |    |
+41 |   [codegrey]  {1'b0, TENSOR_BASE} + {1'b0, TENSOR_RAM_BYTES};  |    |    |
+42 |   [codegrey]    |    |    |
+43 |   [codegrey]  logic irq_en;  |    |    |
+44 |   [codegrey]  logic done;  |    |    |
+45 |   [codegrey]  logic error;  |    |    |
+46 |   [codegrey]  logic [31:0] cycles;  |    |    |
+47 |   [codegrey]  logic [31:0] cyc_cnt;  |    |    |
+48 |   [codegrey]  logic apb_write;  |    |    |
+49 |   [codegrey]  logic ctrl_write;  |    |    |
+50 |   [codegrey]  logic illegal_start;  |    |    |
+51 |   [codegrey]  logic cfg_illegal;  |    |    |
+52 |   [codegrey]  logic [1:0] kh_dim;  |    |    |
+53 |   [codegrey]  logic [1:0] kw_dim;  |    |    |
+54 |   [codegrey]  logic [5:0] hc;  |    |    |
+55 |   [codegrey]  logic [5:0] wc;  |    |    |
+56 |   [codegrey]    |    |    |
+57 |   [codegrey]  assign pready = 1'b1;  |    |    |
+58 |   [codegrey]  assign pslverr = 1'b0;  |    |    |
+59 |   [codegrey]  assign irq = done & irq_en;  |    |    |
+60 |   [codegrey]    |    |    |
+61 |   [codegrey]  assign apb_write = psel & penable & pwrite;  |    |    |
+62 |   [codegrey]  assign ctrl_write = apb_write && (paddr == 12'h000);  |    |    |
+63 |   [codegrey]    |    |    |
+64 |   [codegreen]  assign kh_dim = (kernel == 2'd1) ? 2'd3 : 2'd1;  Branch 1 |  159 |  53T  |
+|   [codered]    Branch 2 |    |  106F  |
+65 |   [codegreen]  assign kw_dim = (kernel == 2'd0) ? 2'd1 : 2'd3;  Branch 3 |  159 |  59T  |
+|   [codered]    Branch 4 |    |  100F  |
+66 |   [codegrey]  assign hc = height - {4'd0, kh_dim} + 6'd1;  |    |    |
+67 |   [codegrey]  assign wc = width - {4'd0, kw_dim} + 6'd1;  |    |    |
+68 |   [codegrey]    |    |    |
+69 |   [codegrey]  // Widen the upper bound so an endpoint at 4 GiB does not wrap.  |    |    |
+70 |   [codegrey]  assign cfg_illegal =  |    |    |
+71 |   [codegrey]  (kernel == 2'd3) ||  |    |    |
+72 |   [codegrey]  (height == 6'd0) || (height > 6'd32) ||  |    |    |
+73 |   [codegrey]  (height < {4'd0, kh_dim}) ||  |    |    |
+74 |   [codegrey]  (width == 6'd0) || (width > 6'd32) ||  |    |    |
+75 |   [codegrey]  (width < {4'd0, kw_dim}) ||  |    |    |
+76 |   [codegrey]  (cin == 10'd0) || (cin > 10'd512) ||  |    |    |
+77 |   [codegrey]  (cout == 6'd0) || (cout > 6'd32) ||  |    |    |
+78 |   [codegrey]  (pool && ((hc < 6'd2) || (wc < 6'd2))) ||  |    |    |
+79 |   [codegrey]  (src_addr[1:0] != 2'b00) ||  |    |    |
+80 |   [codegrey]  ({1'b0, src_addr} < {1'b0, TENSOR_BASE}) ||  |    |    |
+81 |   [codegrey]  ({1'b0, src_addr} >= TENSOR_END) ||  |    |    |
+82 |   [codegrey]  (wgt_addr[1:0] != 2'b00) ||  |    |    |
+83 |   [codegrey]  ({1'b0, wgt_addr} < {1'b0, TENSOR_BASE}) ||  |    |    |
+84 |   [codegrey]  ({1'b0, wgt_addr} >= TENSOR_END) ||  |    |    |
+85 |   [codegrey]  (bias_addr[1:0] != 2'b00) ||  |    |    |
+86 |   [codegrey]  ({1'b0, bias_addr} < {1'b0, TENSOR_BASE}) ||  |    |    |
+87 |   [codegrey]  ({1'b0, bias_addr} >= TENSOR_END) ||  |    |    |
+88 |   [codegrey]  (dst_addr[1:0] != 2'b00) ||  |    |    |
+89 |   [codegrey]  ({1'b0, dst_addr} < {1'b0, TENSOR_BASE}) ||  |    |    |
+90 |   [codegrey]  ({1'b0, dst_addr} >= TENSOR_END);  |    |    |
+91 |   [codegrey]    |    |    |
+92 |   [codegrey]  assign soft_reset = ctrl_write && pwdata[1];  |    |    |
+93 |   [codegrey]  assign start = ctrl_write && !pwdata[1] && pwdata[0] &&  |    |    |
+94 |   [codegrey]  !busy && !cfg_illegal;  |    |    |
+95 |   [codegrey]  assign illegal_start = ctrl_write && !pwdata[1] && pwdata[0] &&  |    |    |
+96 |   [codegrey]  !busy && cfg_illegal;  |    |    |
+97 |   [codegrey]    |    |    |
+98 |   [codegrey]  always_comb begin  |    |    |
+99 |   [codegrey]  prdata = 32'd0;  |    |    |
+100 |   [codegrey]  case (paddr)  |    |    |
+101 |   [codegreen]  12'h000: prdata = {29'd0, irq_en, 2'b00};  Branch 5 |    |  1113T  |
+102 |   [codegreen]  12'h004: prdata = {29'd0, error, done, busy};  Branch 6 |    |  306T  |
+103 |   [codegreen]  12'h008: prdata = src_addr;  Branch 7 |    |  547T  |
+104 |   [codegreen]  12'h00c: prdata = wgt_addr;  Branch 8 |    |  547T  |
+105 |   [codegreen]  12'h010: prdata = bias_addr;  Branch 9 |    |  547T  |
+106 |   [codegreen]  12'h014: prdata = dst_addr;  Branch 10 |    |  547T  |
+107 |   [codegreen]  12'h018: prdata = {18'd0, height, 2'd0, width};  Branch 11 |    |  512T  |
+108 |   [codegreen]  12'h01c: prdata = {10'd0, cout, 6'd0, cin};  Branch 12 |    |  508T  |
+109 |   [codegreen]  12'h020: prdata = {14'd0, pool, relu, 3'd0,  Branch 13 |    |  521T  |
+110 |   [codegrey]  shift, 6'd0, kernel};  |    |    |
+111 |   [codegreen]  12'h024: prdata = cycles;  Branch 14 |    |  311T  |
+112 |   [codegreen]  default: prdata = 32'd0;  Branch 15 |    |  13T  |
+113 |   [codegrey]  endcase  |    |    |
+114 |   [codegrey]  end  |    |    |
+115 |   [codegrey]    |    |    |
+116 |   [codegrey]  always_ff @(posedge clk) begin  |    |    |
+117 |   [codegreen]  if (!resetn) begin  Branch 16 |  3797629 |  45T 3797584F  |
+118 |   [codegrey]  src_addr <= 32'd0;  |    |    |
+119 |   [codegrey]  wgt_addr <= 32'd0;  |    |    |
+120 |   [codegrey]  bias_addr <= 32'd0;  |    |    |
+121 |   [codegrey]  dst_addr <= 32'd0;  |    |    |
+122 |   [codegrey]  width <= 6'd0;  |    |    |
+123 |   [codegrey]  height <= 6'd0;  |    |    |
+124 |   [codegrey]  cin <= 10'd0;  |    |    |
+125 |   [codegrey]  cout <= 6'd0;  |    |    |
+126 |   [codegrey]  kernel <= 2'd0;  |    |    |
+127 |   [codegrey]  shift <= 5'd0;  |    |    |
+128 |   [codegrey]  relu <= 1'b0;  |    |    |
+129 |   [codegrey]  pool <= 1'b0;  |    |    |
+130 |   [codegrey]  irq_en <= 1'b0;  |    |    |
+131 |   [codegrey]  done <= 1'b0;  |    |    |
+132 |   [codegrey]  error <= 1'b0;  |    |    |
+133 |   [codegrey]  cycles <= 32'd0;  |    |    |
+134 |   [codegrey]  cyc_cnt <= 32'd0;  |    |    |
+135 |   [codegrey]  end else begin  |    |    |
+136 |   [codegreen]  if (start) begin  Branch 17 |  3797584 |  247T 3797337F  |
+137 |   [codegrey]  cyc_cnt <= 32'd0;  |    |    |
+138 |   [codegreen]  end else if (busy) begin  Branch 18 |  3797337 |  3787837T 9500F  |
+|   [codered]  MISSING ELSE   Branch 19 |    |   9500 |
+139 |   [codegrey]  cyc_cnt <= cyc_cnt + 32'd1;  |    |    |
+140 |   [codegrey]  end  |    |    |
+141 |   [codegrey]    |    |    |
+142 |   [codegreen]  if (ctrl_write && !pwdata[1]) begin  Branch 20 |  3797584 |  301T 3797283F  |
+|   [codered]  MISSING ELSE   Branch 21 |    |   3797283 |
+143 |   [codegrey]  irq_en <= pwdata[2];  |    |    |
+144 |   [codegrey]  end  |    |    |
+145 |   [codegrey]    |    |    |
+146 |   [codegrey]  if (apb_write && !busy) begin  |    |    |
+|   [codered]  MISSING ELSE   Branch 22 |    |   3795409 |
+147 |   [codegrey]  case (paddr)  |    |    |
+148 |   [codegreen]  12'h008: src_addr <= pwdata;  Branch 23 |    |  266T  |
+149 |   [codegreen]  12'h00c: wgt_addr <= pwdata;  Branch 24 |    |  266T  |
+150 |   [codegreen]  12'h010: bias_addr <= pwdata;  Branch 25 |    |  266T  |
+151 |   [codegreen]  12'h014: dst_addr <= pwdata;  Branch 26 |    |  266T  |
+152 |   [codegreen]  12'h018: begin  Branch 27 |    |  266T  |
+153 |   [codegrey]  width <= pwdata[5:0];  |    |    |
+154 |   [codegrey]  height <= pwdata[13:8];  |    |    |
+155 |   [codegrey]  end  |    |    |
+156 |   [codegreen]  12'h01c: begin  Branch 28 |    |  266T  |
+157 |   [codegrey]  cin <= pwdata[9:0];  |    |    |
+158 |   [codegrey]  cout <= pwdata[21:16];  |    |    |
+159 |   [codegrey]  end  |    |    |
+160 |   [codegreen]  12'h020: begin  Branch 29 |    |  266T  |
+161 |   [codegrey]  kernel <= pwdata[1:0];  |    |    |
+162 |   [codegrey]  shift <= pwdata[12:8];  |    |    |
+163 |   [codegrey]  relu <= pwdata[16];  |    |    |
+164 |   [codegrey]  pool <= pwdata[17];  |    |    |
+165 |   [codegrey]  end  |    |    |
+166 |   [codegreen]  default: begin  Branch 30 |    |  313T  |
+167 |   [codegrey]  end  |    |    |
+168 |   [codegrey]  endcase  |    |    |
+169 |   [codegrey]  end  |    |    |
+170 |   [codegrey]    |    |    |
+171 |   [codegreen]  if (soft_reset) begin  Branch 31 |  3797584 |  16T 3797568F  |
+172 |   [codegrey]  done <= 1'b0;  |    |    |
+173 |   [codegrey]  error <= 1'b0;  |    |    |
+174 |   [codegrey]  end else begin  |    |    |
+175 |   [codegrey]  if (apb_write && (paddr == 12'h004)) begin  |    |    |
+|   [codered]  MISSING ELSE   Branch 32 |    |   3797562 |
+176 |   [codegreen]  if (pwdata[1]) begin  Branch 33 |  6 |  4T 2F  |
+|   [codered]  MISSING ELSE   Branch 34 |    |   2 |
+177 |   [codegrey]  done <= 1'b0;  |    |    |
+178 |   [codegrey]  end  |    |    |
+179 |   [codegreen]  if (pwdata[2]) begin  Branch 35 |  6 |  3T 3F  |
+|   [codered]  MISSING ELSE   Branch 36 |    |   3 |
+180 |   [codegrey]  error <= 1'b0;  |    |    |
+181 |   [codegrey]  end  |    |    |
+182 |   [codegrey]  end  |    |    |
+183 |   [codegrey]    |    |    |
+184 |   [codegreen]  if (start) begin  Branch 37 |  3797568 |  247T 3797321F  |
+|   [codered]  MISSING ELSE   Branch 38 |    |   3797321 |
+185 |   [codegrey]  done <= 1'b0;  |    |    |
+186 |   [codegrey]  error <= 1'b0;  |    |    |
+187 |   [codegrey]  end  |    |    |
+188 |   [codegrey]    |    |    |
+189 |   [codegreen]  if (illegal_start) begin  Branch 39 |  3797568 |  43T 3797525F  |
+|   [codered]  MISSING ELSE   Branch 40 |    |   3797525 |
+190 |   [codegrey]  done <= 1'b1;  |    |    |
+191 |   [codegrey]  error <= 1'b1;  |    |    |
+192 |   [codegrey]  cycles <= 32'd0;  |    |    |
+193 |   [codegrey]  end  |    |    |
+194 |   [codegrey]    |    |    |
+195 |   [codegrey]  // Completion wins over a simultaneous status clear.  |    |    |
+196 |   [codegreen]  if (finish) begin  Branch 41 |  3797568 |  235T 3797333F  |
+|   [codered]  MISSING ELSE   Branch 42 |    |   3797333 |
+197 |   [codegrey]  done <= 1'b1;  |    |    |
+198 |   [codegrey]  cycles <= cyc_cnt + 32'd1;  |    |    |
+199 |   [codegrey]  end  |    |    |
+200 |   [codegrey]  end  |    |    |
+201 |   [codegrey]  end  |    |    |
+202 |   [codegrey]  end  |    |    |
+203 |   [codegrey]    |    |    |
+204 |   [codegrey] `ifdef FORMAL  |    |    |
+205 |   [codegrey]  // Formal properties live in formal/; they see this module's signals.  |    |    |
+206 |   [codegrey] `ifndef NNA_RUN_ONLY  |    |    |
+207 |   [codegrey] `include "nna_regs_props.svh"  |    |    |
+208 |   [codegrey] `endif  |    |    |
+209 |   [codegrey] `endif  |    |    |
+210 |   [codegrey]    |    |    |
+211 |   [codegrey] endmodule  |    |    |
+©  Condition Coverage of File 2 : D:/Hoc/261/soc-rerun-T035/SoC/rtl/nna_regs.sv
+Condition Coverage Summary for File : D:/Hoc/261/soc-rerun-T035/SoC/rtl/nna_regs.sv
+Total Conditions  |   Covered Conditions  |   Uncovered Conditions  |   Condition Coverage Score  |
+48 |  48 |  0 |  100 |
+LineNumber  |   Condition Result  |   Evaluation Count  |
+62 |   [codegreen] (paddr == 12'b0)__TRUE  |  317  |
+|   [codegreen] (paddr == 12'b0)__FALSE  |  1896  |
+64 |   [codegreen] (kernel == 2'b01)__TRUE  |  115  |
+|   [codegreen] (kernel == 2'b01)__FALSE  |  221  |
+65 |   [codegreen] (kernel == 2'b0)__TRUE  |  127  |
+|   [codegreen] (kernel == 2'b0)__FALSE  |  209  |
+71 |   [codegreen] (kernel == 2'b11)__TRUE  |  19  |
+|   [codegreen] (kernel == 2'b11)__FALSE  |  2072  |
+72 |   [codegreen] (height == 6'b0)__TRUE  |  91  |
+|   [codegreen] (height == 6'b0)__FALSE  |  1981  |
+72 |   [codegreen] (height > 6'b100000)__TRUE  |  16  |
+|   [codegreen] (height > 6'b100000)__FALSE  |  1956  |
+73 |   [codegreen] (height < {4'b0,kh_dim})__TRUE  |  29  |
+|   [codegreen] (height < {4'b0,kh_dim})__FALSE  |  1927  |
+74 |   [codegreen] (width == 6'b0)__TRUE  |  5  |
+|   [codegreen] (width == 6'b0)__FALSE  |  1931  |
+74 |   [codegreen] (width > 6'b100000)__TRUE  |  8  |
+|   [codegreen] (width > 6'b100000)__FALSE  |  1914  |
+75 |   [codegreen] (width < {4'b0,kw_dim})__TRUE  |  23  |
+|   [codegreen] (width < {4'b0,kw_dim})__FALSE  |  1891  |
+76 |   [codegreen] (cin == 10'b0)__TRUE  |  34  |
+|   [codegreen] (cin == 10'b0)__FALSE  |  1866  |
+76 |   [codegreen] (cin > 10'b1000000000)__TRUE  |  5  |
+|   [codegreen] (cin > 10'b1000000000)__FALSE  |  1852  |
+77 |   [codegreen] (cout == 6'b0)__TRUE  |  38  |
+|   [codegreen] (cout == 6'b0)__FALSE  |  1823  |
+77 |   [codegreen] (cout > 6'b100000)__TRUE  |  5  |
+|   [codegreen] (cout > 6'b100000)__FALSE  |  1809  |
+78 |   [codegreen] (hc < 6'b010)__TRUE  |  11  |
+|   [codegreen] (hc < 6'b010)__FALSE  |  785  |
+78 |   [codegreen] (wc < 6'b010)__TRUE  |  29  |
+|   [codegreen] (wc < 6'b010)__FALSE  |  756  |
+79 |   [codegreen] (src_addr[1:0] != 2'b0)__TRUE  |  23  |
+|   [codegreen] (src_addr[1:0] != 2'b0)__FALSE  |  1755  |
+82 |   [codegreen] (wgt_addr[1:0] != 2'b0)__TRUE  |  4  |
+|   [codegreen] (wgt_addr[1:0] != 2'b0)__FALSE  |  1743  |
+85 |   [codegreen] (bias_addr[1:0] != 2'b0)__TRUE  |  4  |
+|   [codegreen] (bias_addr[1:0] != 2'b0)__FALSE  |  1709  |
+88 |   [codegreen] (dst_addr[1:0] != 2'b0)__TRUE  |  4  |
+|   [codegreen] (dst_addr[1:0] != 2'b0)__FALSE  |  1677  |
+117 |   [codegreen] (!resetn)__TRUE  |  362  |
+|   [codegreen] (!resetn)__FALSE  |  7594851  |
+142 |   [codegreen] (!pwdata[1])__TRUE  |  2505  |
+|   [codegreen] (!pwdata[1])__FALSE  |  3795396  |
+146 |   [codegreen] (!busy)__TRUE  |  4363  |
+|   [codegreen] (!busy)__FALSE  |  3795409  |
+175 |   [codegreen] (paddr == 12'b0100)__TRUE  |  6  |
+|   [codegreen] (paddr == 12'b0100)__FALSE  |  2182  |
+₸  Toggle Coverage of File 2 : D:/Hoc/261/soc-rerun-T035/SoC/rtl/nna_regs.sv
+Toggle Coverage Summary for File : D:/Hoc/261/soc-rerun-T035/SoC/rtl/nna_regs.sv
+Total Toggles Variables  |   Covered Variables  |   Uncovered Variables  |   Score  |
+13 |  9 |  4 |  69.23 |
+|   Total  |   Covered  |   Toggle Coverage Score  |
+Total Bits   |   174  |   110  |   63.21 |
+Bits 0->1   |   87  |   55   |   63.21  |
+Bits 1->0   |   87  |   55  |   63.21  |
+LineNumber  ⇅  |   Variable Type  ⇅  |   Variable  ⇅  |   Toggle 0->1  |   Toggle 1->0  |
+43 |  logic |   [codegreen]  All bits of irq_en  |   [codegreen]  1   |   [codegreen]  1   |
+44 |  logic |   [codegreen]  All bits of done  |   [codegreen]  1   |   [codegreen]  1   |
+45 |  logic |   [codegreen]  All bits of error  |   [codegreen]  1   |   [codegreen]  1   |
+46 |  logic |   [codegreen] cycles [0:17]  |   [codegreen]  1   |   [codegreen]  1   |
+46 |  logic |   [codered]  All Other bits of cycles  |   [codered]  0   |   [codered]  0   |
+47 |  logic |   [codegreen] cyc_cnt [0:17]  |   [codegreen]  1   |   [codegreen]  1   |
+47 |  logic |   [codered]  All Other bits of cyc_cnt  |   [codered]  0   |   [codered]  0   |
+48 |  logic |   [codegreen]  All bits of apb_write  |   [codegreen]  1   |   [codegreen]  1   |
+49 |  logic |   [codegreen]  All bits of ctrl_write  |   [codegreen]  1   |   [codegreen]  1   |
+50 |  logic |   [codegreen]  All bits of illegal_start  |   [codegreen]  1   |   [codegreen]  1   |
+51 |  logic |   [codegreen]  All bits of cfg_illegal  |   [codegreen]  1   |   [codegreen]  1   |
+52 |  logic |   [codered]  All bits of kh_dim  |   [codered]  0   |   [codered]  0   |
+53 |  logic |   [codered]  All bits of kw_dim  |   [codered]  0   |   [codered]  0   |
+54 |  logic |   [codegreen]  All bits of hc  |   [codegreen]  1   |   [codegreen]  1   |
+55 |  logic |   [codegreen]  All bits of wc  |   [codegreen]  1   |   [codegreen]  1   |

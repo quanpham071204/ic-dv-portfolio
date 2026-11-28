@@ -52,6 +52,19 @@ LP2 bounds preceding non-event busy samples below L=2*f_MEM_BOUND+5.
 6. Hence E=Hout*Wout*Cout*(2+(pool?4:1)*(Kh*Kw*Cin+1)) events suffice.
 7. LP2 puts the first/each next event within L busy cycles; termination <= L*E.
 
+## Re-run on 2026-11-14 (cloud machine)
+
+All five tasks re-run with oss-cad-suite 2026-11-14 (Yosys 0.71+34,
+Boolector 3.2.4): `regs`, `system`, `progress` pass by k-induction, `cover`
+reaches both witnesses (steps 3 and 23), and `nna_run.sby` passes BMC to
+depth 80 in 296 s. Earlier runs of `nna_run.sby` timed out; the tool
+versions and time limits of those runs were not recorded, so the cause of
+the difference is not established. Its
+pass is bounded: dimensions and channels at most 2, no memory waits, 80
+steps from reset. Logs: `../reports/rerun-2026-11-14/formal/`. The Debian
+Boolector 1.5.118 package does not work here (the solver pipe breaks), so
+use the oss-cad-suite build.
+
 ## Evidence and review limits (2026-11-12)
 
 The run cross-check defines NNA_RUN_ONLY to omit the module-local safety

@@ -5,3 +5,34 @@ __pycache__/
 obj_dir/
 build-*/
 build-xsim/
+# SymbiYosys work directories
+formal/nna_cover/
+formal/nna_safety*/
+formal/nna_run/
+# OpenLane intermediate artifacts and downloaded PDKs
+openlane/**/runs/
+
+# Large local evidence: hashes and selected text reports are versioned instead
+reports/m6/**/*.gz
+
+# One-off experiment variants; the copy kept is reports/m6/run-*/input-config.json
+openlane/nna/variant-*.json
+openlane/nna/variant-*.sdc
+
+# Full console logs stay local; selected reports and flow tails are versioned.
+reports/m6/openlane-*.log
+reports/m6/*-wrapper.pid
+
+# Local activity/checkpoint/build data; reproducible reports and hashes are kept.
+.Xil/
+reports/m6/**/*.saif
+reports/m6/**/*.dcp
+reports/m6/**/*.rpx
+reports/m6/**/.Xil/
+reports/m6/*-vivado.log
+reports/m6/power/build.log
+reports/m6/power/driver-regression.log
+reports/m6/fpga-nna/
+reports/m6/fpga-soc/
+clockInfo.txt
+dfx_runtime.txt
