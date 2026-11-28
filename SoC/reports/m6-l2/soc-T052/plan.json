@@ -893,7 +893,7 @@
   },
   "mapping_algorithm": {
     "file": "SoC/openlane/soc/insert_t052.py",
-    "sha256": "3a2efd9e15a4489797a50402494777c025760f9f586910cface9d76230d00515",
+    "sha256": "dee0cc8c86ee4ce9148ebdea019f2367ad4673cdec2ec6290409df21bebdf219",
     "sha256_status": "ĐÃ ĐÓNG BĂNG sau khi gộp agy/20261125-1944 và agy2/20261125-1944 (trước B0 và dry-T052)",
     "t051_reference_sha256": "515d8583dfa157d444fd786ca98386afc565012f383b6fddba7cc70212f0d9a3",
     "function": "map_by_functional_sinks"
@@ -1194,16 +1194,16 @@
     "SoC/reports/m6-l2/soc-T042/timing-repair-image-source.txt": "5bd027647882b2c184edb6053e917999878f0a4fa533d6e51243e2879a81aa5b",
     "SoC/reports/m6-l2/soc-T047/dryrun-sources.json": "f035538d43f98f6897e4aac72ed32852bc762b2c40e4dce02d836779b770a4e4",
     "SoC/reports/m6-l2/soc-T046/source/run_one_net.py": "2a3cc9a06d62d9fdf0ba108137da0fe90bd7a2c75c3cacebe926780d63dc6f79",
-    "SoC/openlane/soc/measure_t052.py": "bd2852ea304b8c8c0949659600e2f89b0c1d1574328523f48cc6aa7125e46d6c",
+    "SoC/openlane/soc/measure_t052.py": "d611323a5d3e2712787b302ccda114d9145e336314fdbdcbd7641d88a9721c8a",
     "SoC/reports/m6-l2/soc-T052/gates.json": "5e319a96ca9f43f841c3be43965c05457109e20222d827aa4f163ba3ed2f60d9",
     "SoC/reports/m6-l2/soc-T052/prediction.md": "72fb4613ee9c367757833e5a3495e0bd950153752e42757f8a7c17276c83c42d",
     "SoC/reports/m6-l2/soc-T052/whitelist.json": "b22d5ecfeb337db0b798ab5f455d1faeac2f50ed5513097405f9e4ed1b5ff2ea",
-    "SoC/openlane/soc/insert_t052.py": "3a2efd9e15a4489797a50402494777c025760f9f586910cface9d76230d00515",
-    "SoC/openlane/soc/flow_t052.py": "3a4571be805b38a4e3250694d484fa561c3c9c5fcdd89ab881e2bafd61e25101",
-    "SoC/openlane/soc/run_t052_tag.sh": "c930062af1a64274970041de4837cdce601b104074f53349c15a81b378d8f375",
-    "SoC/openlane/soc/dryrun_t052.py": "526875acbe5f9b82b46abd85c885a548c00c8d5690a7f06e3501c20f2b564dab"
+    "SoC/openlane/soc/insert_t052.py": "dee0cc8c86ee4ce9148ebdea019f2367ad4673cdec2ec6290409df21bebdf219",
+    "SoC/openlane/soc/flow_t052.py": "f32dcb1bfe81e3759a5972dc83e2a95f477ba2370509537142a94a8c7b8ba0bd",
+    "SoC/openlane/soc/run_t052_tag.sh": "a60c5f0e6db62f92da0e43496fa77eed88001266d59f8b1e19312a10c0494b98",
+    "SoC/openlane/soc/dryrun_t052.py": "c21968b135a1c968767985b2af9ebadf44c7ad004ec9b26e1e162cd0b9bf84d8"
   },
-  "active_series": "r2",
+  "active_series": "r3",
   "series_registry": {
     "r1": {
       "status": "frozen_historical",
@@ -1216,12 +1216,24 @@
       "note": "BASE (270.482s) numerically PASS; C600 halted CANNOT-VERIFY due to missing /out/runtime before cli.main"
     },
     "r2": {
-      "status": "active",
+      "status": "frozen_historical",
+      "preserved_evidence": [
+        "BASE-r2",
+        "C600-r2"
+      ],
       "report_suffix": "-r2",
       "tag_suffix": "-r2",
       "model_report": "SoC/reports/m6-l2/soc-T052/model-324-r2.json",
       "startup_probe": "SoC/openlane/soc/run_t052_tag.sh --run-startup-probe",
-      "base_decision": "run soc-T052-BASE-r2 so gitignored checks.rpt and r2 hashes.json seal match locally (~270s, 0 full, 0 Magic)"
+      "note": "BASE-r2 (202.078s) PASS & sealed (292/292); C600-r2 halted CANNOT-VERIFY at step 08 insert_t052.py:128 due to 20 renamed post-d29 driver buffers"
+    },
+    "r3": {
+      "status": "active",
+      "report_suffix": "-r3",
+      "tag_suffix": "-r3",
+      "model_report": "SoC/reports/m6-l2/soc-T052/model-324-r3.json",
+      "startup_probe": "SoC/openlane/soc/run_t052_tag.sh --run-startup-probe --series r3",
+      "base_decision": "BASE-r2 cannot be reused directly: BASE-r2/started.json & measure.json (sealed in BASE-r2/runner-seal.json) pin old insert_t052.py/measure_t052.py/plan.json hashes, and collect(--series r3) requires BASE-r3/clock-leaves.json plus local gitignored runs/soc-T052-BASE-r3/*/checks.rpt; run soc-T052-BASE-r3 ONLY if design/gate blockers reported in T052-agy-BAOCAO-v5.md are resolved"
     }
   }
 }

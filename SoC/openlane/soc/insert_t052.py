@@ -6,7 +6,7 @@ CTS600 nets are observations, never assumptions. No import performs EDA work.
 """
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 import fnmatch
 import hashlib
 import heapq
@@ -39,30 +39,259 @@ def report_path(filename):
     return Path('/work/reports/m6-l2/soc-T051') / filename
 
 
+_STDCELL_OUTPUT_PINS = frozenset({'X', 'Y', 'Q', 'Q_N', 'HI', 'LO', 'COUT', 'COUT_N', 'SUM'})
+
+
+def _is_def_output_pin(master, pin):
+    if TRANSPARENT.search(master):
+        return pin == 'X'
+    if '__diode_' in master:
+        return False
+    if master == 'sky130_sram_2kbyte_1rw1r_32x512_8' or 'sram' in master.lower():
+        return pin.startswith(('dout0[', 'dout1['))
+    return pin in _STDCELL_OUTPUT_PINS
+
+
+def _resolve_manifest_branches(manifest, has_term, term_net, net_ports, net_drivers,
+                               net_loads, trans_in_net, trans_out_net):
+    """Deterministically resolve live branch nets from manifest functional_leaves."""
+
+    def ancestors(leaf_pin):
+        path, seen = [], set()
+        cur = term_net(leaf_pin)
+        while cur is not None:
+            require(cur not in seen, 'Buffer cycle on ' + cur)
+            seen.add(cur)
+            path.append(cur)
+            ports = net_ports(cur)
+            drivers = net_drivers(cur)
+            if ports:
+                require(not drivers, 'Ancestor net has both port and cell driver: ' + cur)
+                break
+            require(len(drivers) == 1, 'Ancestor net has no unique driver: ' + cur)
+            drv_pin, master = drivers[0]
+            if not TRANSPARENT.search(master):
+                break
+            cur = trans_in_net(drv_pin, master)
+        return path
+
+    def forward_leaves(start_net):
+        found, seen = set(), set()
+        stack = [start_net]
+        while stack:
+            cur = stack.pop()
+            if cur in seen:
+                continue
+            seen.add(cur)
+            for pname, is_in in net_ports(cur):
+                if not is_in:
+                    found.add(pname)
+            for inst_name, pin_name, master in net_loads(cur):
+                if '__diode_' in master:
+                    continue
+                if TRANSPARENT.search(master):
+                    out_net = trans_out_net(inst_name, pin_name, master)
+                    if out_net is None:
+                        continue
+                    stack.append(out_net)
+                else:
+                    if inst_name.startswith('clkload'):
+                        continue
+                    found.add(inst_name + '/' + pin_name)
+        return found
+
+    rows = []
+    seen_branches = {}
+    for row in sorted(manifest['nets'], key=lambda r: norm(r['net'])):
+        anchor = norm(row['net'])
+        require('driver' in row and 'pin' in row['driver'], 'Manifest missing driver pin on ' + anchor)
+        leaves = sorted(norm(p) for p in row['functional_leaves'])
+        require(leaves and len(leaves) == len(set(leaves)) and all(has_term(p) and term_net(p) is not None for p in leaves),
+                'Unmapped functional leaf on ' + anchor)
+        sinks = {p: term_net(p) for p in leaves}
+        chains = [ancestors(p) for p in leaves]
+        common = set(chains[0])
+        for chain in chains[1:]:
+            common &= set(chain)
+        require(bool(common), 'No common ancestor for ' + anchor)
+        first_common = {next(n for n in ch if n in common) for ch in chains}
+        require(len(first_common) == 1, 'Ambiguous common ancestor ordering for ' + anchor)
+        lca = next(n for n in chains[0] if n in common)
+        leaf_set = set(leaves)
+        dpin = norm(row['driver']['pin'])
+
+        if row['group'] != 'clock':
+            dnet = term_net(dpin) if has_term(dpin) else None
+            d_drvs = net_drivers(dnet) if dnet is not None else []
+            if (
+                dnet is not None and
+                len(d_drvs) == 1 and
+                d_drvs[0][0] == dpin and
+                dnet in common and
+                forward_leaves(dnet) == leaf_set
+            ):
+                branch = dnet
+                resolution = 'direct_driver'
+                inferred = False
+            else:
+                reason = 'driver_pin_missing' if dnet is None else 'driver_reassigned'
+                lca_drvs = net_drivers(lca)
+                require(len(lca_drvs) == 1 and not net_ports(lca), 'Invalid inferred LCA driver on ' + anchor)
+                lca_leaves = forward_leaves(lca)
+                require(
+                    lca_leaves == leaf_set,
+                    f'Ambiguous inferred branch {lca} for {anchor}: '
+                    f'extra={sorted(lca_leaves - leaf_set)[:3]}, missing={sorted(leaf_set - lca_leaves)[:3]}',
+                )
+                branch = lca
+                resolution = 'inferred_lca:' + reason
+                inferred = True
+        else:
+            lca_drvs = net_drivers(lca)
+            require(len(lca_drvs) == 1 and not net_ports(lca), 'Invalid clock LCA driver on ' + anchor)
+            lca_leaves = forward_leaves(lca)
+            real_expected = {p for p in leaf_set if not p.startswith('clkload')}
+            real_observed = {p for p in lca_leaves if not p.startswith('clkload')}
+            require(
+                bool(real_expected) and real_observed == real_expected,
+                f'Ambiguous clock LCA branch {lca} for {anchor}: '
+                f'extra={sorted(real_observed - real_expected)[:3]}, missing={sorted(real_expected - real_observed)[:3]}',
+            )
+            dnet = term_net(dpin) if has_term(dpin) else None
+            dpin_ok = dnet is not None and dnet == lca
+            branch = lca
+            if dpin_ok:
+                resolution = 'clock_lca'
+            elif dnet is None:
+                resolution = 'clock_lca:driver_pin_missing'
+            else:
+                resolution = 'clock_lca:driver_reassigned'
+            inferred = not dpin_ok
+
+        require(branch not in seen_branches, f'Duplicate live branch {branch} between {seen_branches.get(branch)} and {anchor}')
+        seen_branches[branch] = anchor
+        b_drvs = net_drivers(branch)
+        require(len(b_drvs) == 1, 'Branch lacks unique driver: ' + branch)
+        rows.append({
+            'anchor': anchor,
+            'group': row['group'],
+            'sinks': sinks,
+            'mapped_nets': sorted(set(sinks.values())),
+            'branch': branch,
+            'branch_driver': b_drvs[0][0],
+            'manifest_driver': dpin,
+            'resolution': resolution,
+            'inferred': inferred,
+        })
+    return rows
+
+
 def map_def_sinks(path, manifest):
     text = Path(path).read_text()
+    comp_matches = list(re.finditer(r'^COMPONENTS\s+(\d+)\s*;(.*?)^END COMPONENTS\s*$', text, re.M | re.S))
+    require(len(comp_matches) == 1, 'Missing/ambiguous DEF COMPONENTS')
+    components = {}
+    for inst, master in re.findall(r'^\s*-\s+(\S+)\s+(\S+)\b', comp_matches[0][2], re.M):
+        key = norm(inst)
+        require(key not in components, 'Duplicate DEF component')
+        components[key] = master
+    require(len(components) == int(comp_matches[0][1]), 'Incomplete DEF COMPONENTS')
+
+    port_dirs = {}
+    pins_matches = list(re.finditer(r'^PINS\s+(\d+)\s*;(.*?)^END PINS\s*$', text, re.M | re.S))
+    if pins_matches:
+        require(len(pins_matches) == 1, 'Ambiguous DEF PINS')
+        for stmt in pins_matches[0][2].split(';'):
+            pm = re.match(r'\s*-\s+(\S+)', stmt)
+            if not pm:
+                continue
+            dm = re.search(r'\+\s*DIRECTION\s+(\S+)', stmt)
+            if dm:
+                port_dirs[norm(pm[1])] = dm[1]
+
     sections = list(re.finditer(r'^NETS\s+(\d+)\s*;(.*?)^END NETS\s*$', text, re.M | re.S))
     require(len(sections) == 1, 'Missing/ambiguous DEF NETS')
     section = sections[0]
-    terminals, nets = {}, set()
+    terminals, nets = {}, {}
     for statement in section[2].split(';'):
         match = re.match(r'\s*-\s+(\S+)', statement)
         if not match:
             continue
         net = norm(match[1])
         require(net not in nets, 'Duplicate DEF net')
-        nets.add(net)
+        pairs = []
         for inst, pin in re.findall(r'\(\s*(\S+)\s+(\S+)\s*\)', statement.split('+', 1)[0]):
-            key = norm(inst + '/' + pin)
-            require(key not in terminals, 'Duplicate DEF terminal')
-            terminals[key] = net
+            ni, np = norm(inst), norm(pin)
+            pairs.append((ni, np))
+            if ni != 'PIN':
+                require(ni in components, 'Unknown DEF component in NETS: ' + ni)
+                key = ni + '/' + np
+                require(key not in terminals, 'Duplicate DEF terminal')
+                terminals[key] = net
+        nets[net] = pairs
     require(len(nets) == int(section[1]), 'Incomplete DEF NETS')
-    rows = []
-    for row in manifest['nets']:
-        require(all(p in terminals for p in row['functional_leaves']), 'Missing functional sink')
-        sinks = {p: terminals[p] for p in row['functional_leaves']}
-        rows.append({'anchor': row['net'], 'group': row['group'], 'sinks': sinks, 'mapped_nets': sorted(set(sinks.values()))})
-    return {'unknown': 0, 'roots': rows}
+
+    net_drvs = {}
+    net_lds = {}
+    net_prts = {}
+    for nname, pairs in nets.items():
+        drvs, lds, raw_ports = [], [], []
+        for inst, pin in pairs:
+            if inst == 'PIN':
+                raw_ports.append(pin)
+                continue
+            master = components[inst]
+            if _is_def_output_pin(master, pin):
+                drvs.append((inst + '/' + pin, master))
+            else:
+                lds.append((inst, pin, master))
+        drvs.sort(key=lambda x: x[0])
+        lds.sort(key=lambda x: (x[0], x[1]))
+        ports = [(p, (port_dirs[p] == 'INPUT') if p in port_dirs else (not drvs)) for p in sorted(raw_ports)]
+        net_drvs[nname] = drvs
+        net_lds[nname] = lds
+        net_prts[nname] = ports
+
+    def trans_in_net(drv_pin, _master):
+        inst = drv_pin.rsplit('/', 1)[0]
+        return terminals.get(inst + '/A')
+
+    def trans_out_net(inst_name, pin_name, _master):
+        require(pin_name == 'A', 'Unexpected transparent input pin on ' + inst_name)
+        out_net = terminals.get(inst_name + '/X')
+        if out_net is None and inst_name.startswith('clkload'):
+            return None
+        require(out_net is not None, 'Disconnected transparent buffer output: ' + inst_name)
+        return out_net
+
+    rows = _resolve_manifest_branches(
+        manifest,
+        has_term=lambda p: p in terminals,
+        term_net=lambda p: terminals.get(p),
+        net_ports=lambda n: net_prts.get(n, []),
+        net_drivers=lambda n: net_drvs.get(n, []),
+        net_loads=lambda n: net_lds.get(n, []),
+        trans_in_net=trans_in_net,
+        trans_out_net=trans_out_net,
+    )
+    inferred_rows = [
+        {
+            'anchor': r['anchor'],
+            'group': r['group'],
+            'manifest_driver': r['manifest_driver'],
+            'branch': r['branch'],
+            'branch_driver': r['branch_driver'],
+            'resolution': r['resolution'],
+        }
+        for r in rows if r['inferred']
+    ]
+    return {
+        'unknown': 0,
+        'resolution_counts': dict(sorted(Counter(r['resolution'] for r in rows).items())),
+        'inferred_count': len(inferred_rows),
+        'inferred_roots': inferred_rows,
+        'roots': rows,
+    }
 
 
 def bbox(box):
@@ -94,50 +323,76 @@ def terminal_index(block):
 
 
 def map_by_functional_sinks(block, manifest):
-    """Map all original functional leaves, then find each live source branch.
+    """Map all original functional leaves, then resolve each live source branch.
 
-    Data roots retain their functional driver pin. For clocks walk backwards
-    through noninverting buffers from each sink to the clock port. The first
-    common net is the live branch ancestor; scan that whole subtree including
-    low-HPWL branches around macros. Diodes belong to the current DB only.
+    Intact non-clock roots whose manifest driver pin still drives their exact
+    functional-leaf subtree keep direct_driver. Renamed/reassigned buffer roots
+    and clocks walk backwards through transparent buffers from functional_leaves
+    and require a unique order-independent lowest common ancestor (LCA).
     """
     terms = terminal_index(block)
-    rows = []
-    def ancestors(term):
-        path, seen = [], set()
-        net = term.getNet()
-        while net:
-            require(net.getName() not in seen, 'Clock buffer cycle')
-            seen.add(net.getName()); path.append(net)
-            drivers = [t for t in net.getITerms() if str(t.getIoType()) == 'OUTPUT']
-            if list(net.getBTerms()):
-                break
-            require(len(drivers) == 1, 'Clock ancestor has no unique driver')
-            cell = drivers[0].getInst()
-            if not TRANSPARENT.search(cell.getMaster().getName()):
-                break
-            inputs = [t for t in cell.getITerms() if str(t.getIoType()) == 'INPUT' and str(t.getSigType()) not in ['POWER', 'GROUND']]
-            require(len(inputs) == 1, 'Clock buffer input ambiguity')
-            net = inputs[0].getNet()
-        return path
-    for row in sorted(manifest['nets'], key=lambda r: r['net']):
-        leaves = row['functional_leaves']
-        require(leaves and all(p in terms and terms[p].getNet() for p in leaves), 'Unmapped functional leaf')
-        sinks = {p: norm(terms[p].getNet().getName()) for p in leaves}
-        if row['group'] != 'clock':
-            require(row['driver']['pin'] in terms, 'Functional source disappeared')
-            branch = terms[row['driver']['pin']].getNet()
-            require(branch is not None, 'Disconnected root driver')
-        else:
-            chains = [ancestors(terms[p]) for p in leaves]
-            common = set(n.getName() for n in chains[0])
-            for chain in chains[1:]:
-                common &= {n.getName() for n in chain}
-            require(common, 'No common clock ancestor')
-            branch = next(n for n in chains[0] if n.getName() in common)
-        rows.append({'anchor': row['net'], 'group': row['group'], 'sinks': sinks,
-                     'mapped_nets': sorted(set(sinks.values())), 'branch': norm(branch.getName())})
-    return rows
+    net_objs = {}
+    for n in block.getNets():
+        if n.isSpecial() or str(n.getSigType()) in ['POWER', 'GROUND']:
+            continue
+        nn = norm(n.getName())
+        require(nn not in net_objs, 'Ambiguous normalized ODB net: ' + nn)
+        net_objs[nn] = n
+
+    def net_ports(nname):
+        net = net_objs[nname]
+        return sorted((norm(b.getName()), str(b.getIoType()) == 'INPUT') for b in net.getBTerms())
+
+    def net_drivers(nname):
+        net = net_objs[nname]
+        return sorted(
+            (norm(t.getInst().getName() + '/' + t.getMTerm().getName()), t.getInst().getMaster().getName())
+            for t in net.getITerms()
+            if str(t.getIoType()) == 'OUTPUT' and str(t.getSigType()) not in ['POWER', 'GROUND']
+        )
+
+    def net_loads(nname):
+        net = net_objs[nname]
+        return sorted(
+            (norm(t.getInst().getName()), norm(t.getMTerm().getName()), t.getInst().getMaster().getName())
+            for t in net.getITerms()
+            if str(t.getIoType()) != 'OUTPUT' and str(t.getSigType()) not in ['POWER', 'GROUND']
+        )
+
+    def trans_in_net(drv_pin, _master):
+        cell = terms[drv_pin].getInst()
+        inputs = sorted(
+            [t for t in cell.getITerms() if str(t.getIoType()) == 'INPUT' and str(t.getSigType()) not in ['POWER', 'GROUND']],
+            key=lambda t: norm(t.getMTerm().getName()),
+        )
+        require(len(inputs) == 1, 'Transparent buffer input ambiguity: ' + norm(cell.getName()))
+        in_net = inputs[0].getNet()
+        return norm(in_net.getName()) if in_net is not None else None
+
+    def trans_out_net(inst_name, pin_name, _master):
+        in_term = terms.get(inst_name + '/' + pin_name)
+        require(in_term is not None, 'Missing transparent terminal: ' + inst_name + '/' + pin_name)
+        cell = in_term.getInst()
+        in_terms = [t for t in cell.getITerms() if str(t.getIoType()) == 'INPUT' and str(t.getSigType()) not in ['POWER', 'GROUND']]
+        out_terms = [t for t in cell.getITerms() if str(t.getIoType()) == 'OUTPUT' and str(t.getSigType()) not in ['POWER', 'GROUND']]
+        require(len(in_terms) == 1 and len(out_terms) == 1, 'Transparent buffer pin ambiguity: ' + inst_name)
+        require(pin_name == norm(in_terms[0].getMTerm().getName()), 'Unexpected transparent input pin on ' + inst_name)
+        out_net = out_terms[0].getNet()
+        if out_net is None and inst_name.startswith('clkload'):
+            return None
+        require(out_net is not None, 'Disconnected transparent buffer output: ' + inst_name)
+        return norm(out_net.getName())
+
+    return _resolve_manifest_branches(
+        manifest,
+        has_term=lambda p: p in terms,
+        term_net=lambda p: norm(terms[p].getNet().getName()) if (p in terms and terms[p].getNet() is not None) else None,
+        net_ports=net_ports,
+        net_drivers=net_drivers,
+        net_loads=net_loads,
+        trans_in_net=trans_in_net,
+        trans_out_net=trans_out_net,
+    )
 
 
 def select_site(block, master, anchor, reserved=(), exclude=None):

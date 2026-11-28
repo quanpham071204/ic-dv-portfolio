@@ -26,13 +26,13 @@ if _SOC_DIR not in sys.path:
 from measure_t052 import (read, write, sha, require, norm, pin_edge, PVT, checks,
                           walk_paths, annotation_context, sta_target_groups,
                           sta_worker_source_hashes, grt_guide_wire_um,
-                          DEFAULT_SERIES, normalize_series)
+                          DEFAULT_SERIES, normalize_series, guard_frozen_series_dir)
 
 from insert_t052 import (COMPLETE_MARKER, TRANSPARENT, load_design, tcl, quote, bbox, point,
                          terminal_index, same_net, insert_buffer, select_site, signal_partition,
                          partition_digest, map_digest, odb_signal_topology,
                          is_allowed_post_repair_buffer, export_views, contracted,
-                         liberty_function, map_by_functional_sinks, split_tree,
+                         liberty_function, map_by_functional_sinks, map_def_sinks, split_tree,
                          site_center, push_outside_halos, estimate_wire_um,
                          refresh_buffer_records, compare_odb_and_spef_topology,
                          report_path)
@@ -484,9 +484,17 @@ def audit_worker(request):
         count += sum(str(t.getIoType()) == 'INPUT' for t in net.getBTerms())
         if len(terms)+len(list(net.getBTerms())) > 1:
             topology_checks.append({'subject': norm(net.getName()), 'expected': 1, 'observed': count})
+    macro_pin_points = {
+        norm(inst.getName() + '/' + t.getMTerm().getName()): point(t)
+        for inst in block.getInsts()
+        if inst.getMaster().isBlock()
+        for t in inst.getITerms()
+        if str(t.getSigType()) not in ['POWER', 'GROUND']
+    }
     write(output/'worker.json', {'comparisons': {'placement_errors': placement, 'pg_errors': pg, 'topology_errors': topology_checks,
                                                **({'equivalence_errors': functions} if functions else {})},
-          'instances': instances, 'terminal_nets': terminal_nets, 'contracted_partition': partition_digest(partition),
+          'instances': instances, 'terminal_nets': terminal_nets, 'macro_pin_points': macro_pin_points,
+          'contracted_partition': partition_digest(partition),
           'source_hashes': {p: sha(p) for p in [request['state']['odb'], request['state']['sdc']] +
                             [str(hooks[0])] + [p for paths in request['config']['LIB'].values() for p in paths]},
           'complete': COMPLETE_MARKER})
@@ -1225,6 +1233,256 @@ def self_test():
               fin_obs['complete'] == COMPLETE_MARKER and
               fin_obs['comparisons']['waypoint_audit_errors'] == [{'subject': 'insertion disabled', 'expected': False, 'observed': False}])
 
+        # 7. Fix3-1: Renamed & reassigned driver buffer DB + clock renamed buffer + order-independence + DEF & observations audit
+        db_f3, blk_f3, m_f3 = make_env([])
+        drv_a = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__dfxtp_1'], 'drv_a')
+        buf_a = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__buf_2'], 'wire_new_a')
+        buf_a1 = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__buf_2'], 'wire_new_a1')
+        ff_a1 = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__dfxtp_1'], 'ff_a1')
+        ff_a2 = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__dfxtp_1'], 'ff_a2')
+        na0, na1, na2 = db_net_create(blk_f3, 'n_root_a'), db_net_create(blk_f3, 'n_branch_a'), db_net_create(blk_f3, 'n_leaf_a2')
+        drv_a.findITerm('Q').connect(na0)
+        buf_a.findITerm('A').connect(na0)
+        buf_a.findITerm('X').connect(na1)
+        ff_a1.findITerm('D').connect(na1)
+        buf_a1.findITerm('A').connect(na1)
+        buf_a1.findITerm('X').connect(na2)
+        ff_a2.findITerm('D').connect(na2)
+
+        drv_b = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__dfxtp_1'], 'drv_b')
+        buf_b = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__buf_4'], 'wire_new_b')
+        ff_b1 = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__dfxtp_1'], 'ff_b1')
+        ff_b2 = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__dfxtp_1'], 'ff_b2')
+        nb0, nb1 = db_net_create(blk_f3, 'n_root_b'), db_net_create(blk_f3, 'n_leaf_b')
+        drv_b.findITerm('Q').connect(nb0)
+        buf_b.findITerm('A').connect(nb0)
+        buf_b.findITerm('X').connect(nb1)
+        ff_b1.findITerm('D').connect(nb1)
+        ff_b2.findITerm('D').connect(nb1)
+
+        # Collision cell using old manifest driver name wire5037/X on an unrelated cone
+        drv_u = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__dfxtp_1'], 'drv_u')
+        buf_u = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__buf_2'], 'wire5037')
+        ff_u = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__dfxtp_1'], 'ff_u')
+        nu0, nu1 = db_net_create(blk_f3, 'n_u0'), db_net_create(blk_f3, 'n_u1')
+        drv_u.findITerm('Q').connect(nu0)
+        buf_u.findITerm('A').connect(nu0)
+        buf_u.findITerm('X').connect(nu1)
+        ff_u.findITerm('D').connect(nu1)
+
+        # Renamed clock buffer + clkload dummy cap cell
+        clk_src = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__dfxtp_1'], 'clk_src')
+        clk_buf = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__clkbuf_8'], 'max_length10')
+        clk_ld = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__clkbuf_8'], 'clkload0')
+        ff_c1 = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__dfxtp_1'], 'ff_c1')
+        ff_c2 = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__dfxtp_1'], 'ff_c2')
+        nc0, nc1 = db_net_create(blk_f3, 'n_clk_0'), db_net_create(blk_f3, 'n_clk_1')
+        clk_src.findITerm('Q').connect(nc0)
+        clk_buf.findITerm('A').connect(nc0)
+        clk_buf.findITerm('X').connect(nc1)
+        clk_ld.findITerm('A').connect(nc1)
+        ff_c1.findITerm('CLK').connect(nc1)
+        ff_c2.findITerm('CLK').connect(nc1)
+
+        manifest_f3 = {'nets': [
+            {'net': 'net_d42_a', 'group': 'data_long', 'driver': {'pin': 'wire5100/X'}, 'functional_leaves': ['ff_a1/D', 'ff_a2/D']},
+            {'net': 'net_d42_b', 'group': 'data_long', 'driver': {'pin': 'wire5037/X'}, 'functional_leaves': ['ff_b1/D', 'ff_b2/D']},
+            {'net': 'net6044', 'group': 'clock', 'driver': {'pin': 'max_length6/X'}, 'functional_leaves': ['ff_c1/CLK', 'ff_c2/CLK']},
+        ]}
+        map_fwd = map_by_functional_sinks(blk_f3, manifest_f3)
+        manifest_rev = {'nets': [dict(r, functional_leaves=list(reversed(r['functional_leaves']))) for r in reversed(manifest_f3['nets'])]}
+        blk_f3._insts.reverse()
+        map_rev = map_by_functional_sinks(blk_f3, manifest_rev)
+        by_anc = {r['anchor']: r for r in map_fwd}
+
+        f3_def = tp / 'fix3.def'
+        f3_comps = [
+            ('drv_a', 'sky130_fd_sc_hd__dfxtp_1'), ('wire_new_a', 'sky130_fd_sc_hd__buf_2'),
+            ('wire_new_a1', 'sky130_fd_sc_hd__buf_2'),
+            ('ff_a1', 'sky130_fd_sc_hd__dfxtp_1'), ('ff_a2', 'sky130_fd_sc_hd__dfxtp_1'),
+            ('drv_b', 'sky130_fd_sc_hd__dfxtp_1'), ('wire_new_b', 'sky130_fd_sc_hd__buf_4'),
+            ('ff_b1', 'sky130_fd_sc_hd__dfxtp_1'), ('ff_b2', 'sky130_fd_sc_hd__dfxtp_1'),
+            ('drv_u', 'sky130_fd_sc_hd__dfxtp_1'), ('wire5037', 'sky130_fd_sc_hd__buf_2'),
+            ('ff_u', 'sky130_fd_sc_hd__dfxtp_1'),
+            ('clk_src', 'sky130_fd_sc_hd__dfxtp_1'), ('max_length10', 'sky130_fd_sc_hd__clkbuf_8'),
+            ('clkload0', 'sky130_fd_sc_hd__clkbuf_8'),
+            ('ff_c1', 'sky130_fd_sc_hd__dfxtp_1'), ('ff_c2', 'sky130_fd_sc_hd__dfxtp_1'),
+        ]
+        f3_nets_def = [
+            ('n_root_a', [('drv_a', 'Q'), ('wire_new_a', 'A')]),
+            ('n_branch_a', [('wire_new_a', 'X'), ('ff_a1', 'D'), ('wire_new_a1', 'A')]),
+            ('n_leaf_a2', [('wire_new_a1', 'X'), ('ff_a2', 'D')]),
+            ('n_root_b', [('drv_b', 'Q'), ('wire_new_b', 'A')]),
+            ('n_leaf_b', [('wire_new_b', 'X'), ('ff_b1', 'D'), ('ff_b2', 'D')]),
+            ('n_u0', [('drv_u', 'Q'), ('wire5037', 'A')]),
+            ('n_u1', [('wire5037', 'X'), ('ff_u', 'D')]),
+            ('n_clk_0', [('clk_src', 'Q'), ('max_length10', 'A')]),
+            ('n_clk_1', [('max_length10', 'X'), ('clkload0', 'A'), ('ff_c1', 'CLK'), ('ff_c2', 'CLK')]),
+        ]
+        def _write_test_def(path, comps, nets_list):
+            lines = ['VERSION 5.8 ;', 'DESIGN soc_top ;', f'COMPONENTS {len(comps)} ;']
+            lines += [f'- {i} {m} + PLACED ( 0 0 ) N ;' for i, m in comps]
+            lines += ['END COMPONENTS', f'NETS {len(nets_list)} ;']
+            for nn, pairs in nets_list:
+                lines.append('- ' + nn + ' ' + ' '.join(f'( {i} {p} )' for i, p in pairs) + ' ;')
+            lines += ['END NETS', 'END DESIGN']
+            path.write_text('\n'.join(lines) + '\n')
+        _write_test_def(f3_def, f3_comps, f3_nets_def)
+        def_map_f3 = map_def_sinks(f3_def, manifest_f3)
+        fin_out_f3 = out_mock / 'fin_f3'
+        write(fin_out_f3 / 'initial-state.json', {'odb': str(init_src), 'metrics': {}})
+        write(fin_out_f3 / 'flow-ids.json', {'requested': c600_ids})
+        write(fin_out_f3 / '40-soc-insertchannelwaypoints/insertion.json', {
+            'mapping': map_fwd, 'buffers': [], 'before_partition': {'sha256': 'x'}, 'after_contracted_partition': {'sha256': 'x'},
+        })
+        for aud in ('openroad-repairantennas', 'openroad-resizertimingpostgrt'):
+            write(fin_out_f3 / 'audits' / aud / 'worker.json', {
+                'complete': COMPLETE_MARKER, 'comparisons': {'pg_errors': []}, 'instances': {},
+                'terminal_nets': {}, 'contracted_partition': {'sha256': 'x'}, 'source_hashes': {},
+            })
+        with patch.object(flow_t052, 'Path', map_container_path), \
+             patch.dict(flow_t052.ACTIVE, {'phase': 'C600', 'series': 'r3', 'plan': read(plan_file)['phases']['C600'],
+                                           'out_root': str(fin_out_f3)}, clear=True):
+            flow_t052.finalize_observations('C600')
+        obs_f3 = read(fin_out_f3 / 'observations.json')
+        check('Fix3-1 renamed/reassigned driver DB + clock + order-independence + DEF + observations audit',
+              map_fwd == map_rev and def_map_f3['roots'] == map_fwd and def_map_f3['inferred_count'] == 3 and
+              by_anc['net_d42_a']['branch'] == 'n_branch_a' and by_anc['net_d42_a']['branch_driver'] == 'wire_new_a/X' and
+              by_anc['net_d42_a']['resolution'] == 'inferred_lca:driver_pin_missing' and
+              by_anc['net_d42_b']['branch'] == 'n_leaf_b' and by_anc['net_d42_b']['branch_driver'] == 'wire_new_b/X' and
+              by_anc['net_d42_b']['resolution'] == 'inferred_lca:driver_reassigned' and
+              by_anc['net6044']['branch'] == 'n_clk_1' and by_anc['net6044']['branch_driver'] == 'max_length10/X' and
+              by_anc['net6044']['resolution'] == 'clock_lca:driver_pin_missing' and
+              obs_f3['branch_mapping']['inferred_count'] == 3 and len(obs_f3['branch_mapping']['inferred_roots']) == 3)
+
+        # 8. Fix3-2: Ambiguous / non-unique branch fails closed (extra leaf, duplicate branch, no common ancestor)
+        def _raises_ve(fn):
+            try:
+                fn()
+                return False
+            except ValueError:
+                return True
+        ff_extra = db_inst_create(blk_f3, m_f3['sky130_fd_sc_hd__dfxtp_1'], 'ff_extra')
+        ff_extra.findITerm('D').connect(na1)
+        f3_def_extra = tp / 'fix3_extra.def'
+        _write_test_def(f3_def_extra, f3_comps + [('ff_extra', 'sky130_fd_sc_hd__dfxtp_1')],
+                        [(n, ps + ([('ff_extra', 'D')] if n == 'n_branch_a' else [])) for n, ps in f3_nets_def])
+        extra_fail = (_raises_ve(lambda: map_by_functional_sinks(blk_f3, manifest_f3)) and
+                      _raises_ve(lambda: map_def_sinks(f3_def_extra, manifest_f3)))
+        ff_extra.findITerm('D').disconnect()
+
+        dup_manifest = {'nets': [
+            manifest_f3['nets'][0],
+            {'net': 'net_d42_dup', 'group': 'data_long', 'driver': {'pin': 'wire_new_a/X'}, 'functional_leaves': ['ff_a1/D', 'ff_a2/D']},
+        ]}
+        # Add ff_a3 on n_root_a and point dup_manifest[1] to n_root_a leaves if needed: actually n_root_a == LCA for both if both miss driver!
+        dup_manifest = {'nets': [
+            manifest_f3['nets'][0],
+            {'net': 'net_d42_dup', 'group': 'data_long', 'driver': {'pin': 'wire9999/X'}, 'functional_leaves': ['ff_a1/D', 'ff_a2/D']},
+        ]}
+        dup_fail = (_raises_ve(lambda: map_by_functional_sinks(blk_f3, dup_manifest)) and
+                    _raises_ve(lambda: map_def_sinks(f3_def, dup_manifest)))
+
+        split_manifest = {'nets': [
+            {'net': 'split_net', 'group': 'data_long', 'driver': {'pin': 'missing/X'}, 'functional_leaves': ['ff_a1/D', 'ff_b1/D']},
+        ]}
+        split_fail = (_raises_ve(lambda: map_by_functional_sinks(blk_f3, split_manifest)) and
+                      _raises_ve(lambda: map_def_sinks(f3_def, split_manifest)))
+        check('Fix3-2 ambiguous extra leaf, duplicate live branch, and split cone fail closed in ODB & DEF',
+              extra_fail and dup_fail and split_fail)
+
+        # 9. Fix3-3: Intact root DB keeps direct_driver/clock_lca (inferred=False) and identical DEF/ODB output
+        db_int, blk_int, m_int = make_env([])
+        idrv_l = db_inst_create(blk_int, m_int['sky130_fd_sc_hd__buf_2'], 'wire100')
+        ilf_l = db_inst_create(blk_int, m_int['sky130_fd_sc_hd__dfxtp_1'], 'lf_l')
+        in_l = db_net_create(blk_int, 'intact_long')
+        idrv_l.findITerm('X').connect(in_l)
+        ilf_l.findITerm('D').connect(in_l)
+        idrv_s = db_inst_create(blk_int, m_int['sky130_fd_sc_hd__dfxtp_1'], '_19994_')
+        ilf_s = db_inst_create(blk_int, m_int['sky130_fd_sc_hd__dfxtp_1'], 'lf_s')
+        in_s = db_net_create(blk_int, 'intact_short')
+        idrv_s.findITerm('Q').connect(in_s)
+        ilf_s.findITerm('D').connect(in_s)
+        idrv_m = db_inst_create(blk_int, m_int['sky130_sram_2kbyte_1rw1r_32x512_8'], 'u_mac_i')
+        ilf_m = db_inst_create(blk_int, m_int['sky130_fd_sc_hd__dfxtp_1'], 'lf_m')
+        in_m = db_net_create(blk_int, 'intact_macro')
+        idrv_m.findITerm('dout0[0]').connect(in_m)
+        ilf_m.findITerm('D').connect(in_m)
+        idrv_c = db_inst_create(blk_int, m_int['sky130_fd_sc_hd__clkbuf_8'], 'clkbuf_0')
+        ilf_c = db_inst_create(blk_int, m_int['sky130_fd_sc_hd__dfxtp_1'], 'lf_c')
+        in_c = db_net_create(blk_int, 'intact_clk')
+        idrv_c.findITerm('X').connect(in_c)
+        ilf_c.findITerm('CLK').connect(in_c)
+        manifest_int = {'nets': [
+            {'net': 'intact_clk', 'group': 'clock', 'driver': {'pin': 'clkbuf_0/X'}, 'functional_leaves': ['lf_c/CLK']},
+            {'net': 'intact_long', 'group': 'data_long', 'driver': {'pin': 'wire100/X'}, 'functional_leaves': ['lf_l/D']},
+            {'net': 'intact_macro', 'group': 'macro_output', 'driver': {'pin': 'u_mac_i/dout0[0]'}, 'functional_leaves': ['lf_m/D']},
+            {'net': 'intact_short', 'group': 'data_short', 'driver': {'pin': '_19994_/Q'}, 'functional_leaves': ['lf_s/D']},
+        ]}
+        int_odb = map_by_functional_sinks(blk_int, manifest_int)
+        int_def_p = tp / 'intact.def'
+        _write_test_def(int_def_p, [
+            ('wire100', 'sky130_fd_sc_hd__buf_2'), ('lf_l', 'sky130_fd_sc_hd__dfxtp_1'),
+            ('_19994_', 'sky130_fd_sc_hd__dfxtp_1'), ('lf_s', 'sky130_fd_sc_hd__dfxtp_1'),
+            ('u_mac_i', 'sky130_sram_2kbyte_1rw1r_32x512_8'), ('lf_m', 'sky130_fd_sc_hd__dfxtp_1'),
+            ('clkbuf_0', 'sky130_fd_sc_hd__clkbuf_8'), ('lf_c', 'sky130_fd_sc_hd__dfxtp_1'),
+        ], [
+            ('intact_long', [('wire100', 'X'), ('lf_l', 'D')]),
+            ('intact_short', [('_19994_', 'Q'), ('lf_s', 'D')]),
+            ('intact_macro', [('u_mac_i', 'dout0[0]'), ('lf_m', 'D')]),
+            ('intact_clk', [('clkbuf_0', 'X'), ('lf_c', 'CLK')]),
+        ])
+        int_def = map_def_sinks(int_def_p, manifest_int)
+        check('Fix3-3 intact DB retains direct_driver/clock_lca (inferred=False) identically in ODB & DEF',
+              int_odb == int_def['roots'] and int_def['inferred_count'] == 0 and
+              all(not r['inferred'] and r['branch'] == r['anchor'] for r in int_odb) and
+              {r['resolution'] for r in int_odb} == {'direct_driver', 'clock_lca'})
+
+        # 10. Fix3-4: DEFAULT_SERIES == 'r3', flow_t052 r3 seal resolution, and frozen r2 rejection in flow_t052.main()
+        frozen_plan = tp / 'frozen_r2_plan.json'
+        write(frozen_plan, {
+            **read(plan_file),
+            'active_series': 'r3',
+            'series_registry': {'r2': {'status': 'frozen_historical'}},
+        })
+        r2_flow_blocked = False
+        try:
+            with patch.object(flow_t052, 'Path', map_container_path), \
+                 patch.object(flow_t052, 'report_dir', lambda: work_mock / 'reports/m6-l2/soc-T052'), \
+                 patch.object(sys, 'argv', ['flow_t052.py', '--phase', 'C600', '--series', 'r2',
+                                            '--plan', str(frozen_plan), '--output', '/out']):
+                flow_t052.main()
+        except ValueError:
+            r2_flow_blocked = True
+        c600_r3_sdir = work_mock / 'openlane/soc/runs/soc-T052-C600-r3/36-openroad-repairdesignpostgrt'
+        c600_r3_views = {}
+        for fn, ext in [('odb', 'soc_top.odb'), ('def', 'soc_top.def'), ('nl', 'soc_top.nl.v'), ('pnl', 'soc_top.pnl.v'), ('sdc', 'soc_top.sdc')]:
+            vp = c600_r3_sdir / ext
+            vp.parent.mkdir(parents=True, exist_ok=True)
+            vp.write_text(ext + '\n')
+            c600_r3_views[fn] = '/out/36-openroad-repairdesignpostgrt/' + ext
+        write(c600_r3_sdir / 'config.json', {'meta': {'step': 'OpenROAD.RepairDesignPostGRT'}})
+        c600_r3_ckpt = c600_r3_sdir / 'state_out.json'
+        write(c600_r3_ckpt, {**c600_r3_views, 'metrics': {}})
+        rep_r3 = work_mock / 'reports/m6-l2/soc-T052/C600-r3'
+        write(rep_r3 / 'verdict.json', {'status': 'PASS', 'unknown': 0})
+        smap_r3_p = rep_r3 / 'sink-map.json'
+        write(smap_r3_p, {'unknown': 0, 'roots': []})
+        write(rep_r3 / 'measure.json', {
+            'checkpoint36': 'SoC/openlane/soc/runs/soc-T052-C600-r3/36-openroad-repairdesignpostgrt/state_out.json',
+            'sink_map': 'SoC/reports/m6-l2/soc-T052/C600-r3/sink-map.json',
+        })
+        write(rep_r3 / 'runner-seal.json', {
+            'SoC/openlane/soc/runs/soc-T052-C600-r3/36-openroad-repairdesignpostgrt/state_out.json': sha(c600_r3_ckpt),
+            'SoC/reports/m6-l2/soc-T052/C600-r3/sink-map.json': sha(smap_r3_p),
+        })
+        with patch.object(flow_t052, 'Path', map_container_path), \
+             patch.object(flow_t052, 'report_dir', lambda: work_mock / 'reports/m6-l2/soc-T052'):
+            _gp3, gst_r3 = flow_t052.initial_state('G40', read(plan_file)['phases']['G40'], series='r3')
+        check('Fix3-4 DEFAULT_SERIES is r3, G40 -r3 seal resolves cleanly, and flow_t052 rejects frozen r2 series',
+              DEFAULT_SERIES == 'r3' and flow_t052.DEFAULT_SERIES == 'r3' and r2_flow_blocked and
+              gst_r3['odb'].endswith('/soc-T052-C600-r3/36-openroad-repairdesignpostgrt/soc_top.odb'))
+
     return {'status': 'PASS', 'tests_passed': len(tests), 'tests': tests}
 
 
@@ -1242,9 +1500,11 @@ def main():
     require(args.phase is not None and args.plan is not None and args.output is not None,
             'Specify --self-test or --phase dry --plan ... --output ...')
     require(args.output.resolve() == Path('/out') and Path('/work').is_dir() and Path('/pdk').is_dir(), 'Runner mounts required')
-    plan = read(args.plan)['phases']['dry']
+    from flow_t052 import registered_flow, container_state, source_path, report_dir
+    plan_doc = read(args.plan)
+    guard_frozen_series_dir(report_dir(), 'dry', args.series, plan_doc=plan_doc)
+    plan = plan_doc['phases']['dry']
     require(plan['mode'] == 'capability-probes' and plan['scratch_only'] is True and plan['step_ids'] == [], 'Wrong dry mode')
-    from flow_t052 import registered_flow, container_state, source_path
     cls = registered_flow()
     config = read(Path('/work/openlane/soc/runs/soc-25mhz-T042-d/resolved.json'))
     config['meta'] = {'flow': 'SoCT052'}

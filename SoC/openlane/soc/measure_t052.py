@@ -27,7 +27,7 @@ from unittest.mock import patch
 O = 'SoC/openlane/soc'
 R = 'SoC/reports/m6-l2/soc-T052'
 D = O + '/runs/soc-25mhz-T042-d'
-DEFAULT_SERIES = 'r2'
+DEFAULT_SERIES = 'r3'
 _REPO_ROOT = Path(__file__).resolve().parents[3].resolve()
 
 
@@ -68,27 +68,52 @@ def model_report_rel(series=None):
     return f'{R}/model-324-{s}.json' if s else f'{R}/model-324.json'
 
 
+def guard_frozen_series_dir(rep_dir, phase, series=None, plan_doc=None, is_real_repo=False):
+    """Prevent mutating or reusing frozen r1 or r2 series whenever frozen evidence exists."""
+    rep = Path(rep_dir).resolve()
+    s = normalize_series(series)
+    if s == '':
+        if phase == 'B0':
+            has_r1 = (
+                (rep / 'hashes.json').exists() or
+                (rep / 'B0/verdict.json').exists() or
+                (rep / 'B0/measure.json').exists() or
+                any((rep / p).exists() for p in ('dry', 'BASE', 'C600'))
+            )
+        else:
+            has_r1 = (
+                (rep / 'hashes.json').exists() or
+                any((rep / p).exists() for p in ('B0', 'dry', 'BASE', 'C600'))
+            )
+        if is_real_repo and phase in ('B0', 'dry', 'BASE', 'C600'):
+            has_r1 = True
+        if has_r1:
+            raise ValueError(f'Refusing to mutate or seal frozen r1 evidence for {phase}; pass --series {DEFAULT_SERIES}')
+    elif s == 'r2':
+        if plan_doc is None and (rep / 'plan.json').is_file():
+            try:
+                plan_doc = read(rep / 'plan.json')
+            except (ValueError, OSError):
+                plan_doc = None
+        r2_frozen = (
+            (isinstance(plan_doc, dict) and
+             plan_doc.get('series_registry', {}).get('r2', {}).get('status') == 'frozen_historical') or
+            ((rep / 'BASE-r2/runner-seal.json').is_file() and (rep / 'C600-r2/finished.json').is_file()) or
+            (is_real_repo and phase in ('BASE', 'C600', 'QS', 'QU', 'QC', 'G40'))
+        )
+        if r2_frozen:
+            raise ValueError(f'Refusing to mutate or reuse frozen r2 evidence for {phase}; pass --series {DEFAULT_SERIES}')
+
+
 def _guard_frozen_r1(root, phase, series=None):
-    """Prevent mutating or sealing frozen r1 phases whenever r1 evidence exists under root."""
-    if normalize_series(series) != '':
-        return
-    rep = Path(root).resolve() / R
-    if phase == 'B0':
-        has_r1 = (
-            (rep / 'hashes.json').exists() or
-            (rep / 'B0/verdict.json').exists() or
-            (rep / 'B0/measure.json').exists() or
-            any((rep / p).exists() for p in ('dry', 'BASE', 'C600'))
-        )
-    else:
-        has_r1 = (
-            (rep / 'hashes.json').exists() or
-            any((rep / p).exists() for p in ('B0', 'dry', 'BASE', 'C600'))
-        )
-    if Path(root).resolve() == _REPO_ROOT and phase in ('B0', 'dry', 'BASE', 'C600'):
-        has_r1 = True
-    if has_r1:
-        raise ValueError(f'Refusing to mutate or seal frozen r1 evidence for {phase}; pass --series r2')
+    """Prevent mutating or sealing frozen r1 or r2 phases whenever frozen evidence exists under root."""
+    root_res = Path(root).resolve()
+    guard_frozen_series_dir(
+        root_res / R,
+        phase,
+        series=series,
+        is_real_repo=(root_res == _REPO_ROOT),
+    )
 
 
 def _require_unsealed_phase(root, phase, series=None):
@@ -323,6 +348,8 @@ def checks(path, marker=None):
             section = 'slew' if s == 'max slew' else 'cap'
             sections[section] += 1
             continue
+        if s.startswith('Error:'):
+            raise ValueError('Error in electrical report: ' + line)
         if s.startswith(('max fanout', 'H1_P2_')) or s in COMPLETE_MARKERS:
             section = None
         match = ROW.fullmatch(s) if section else None
@@ -336,7 +363,11 @@ def checks(path, marker=None):
             out[key] = {'limit': limit, 'actual': actual, 'violated': status == 'VIOLATED'}
         elif section and '(VIOLATED)' in line:
             raise ValueError('Unparsed electrical violation: ' + line)
-    require(sections == {'slew': 1, 'cap': 1}, 'Missing electrical sections: ' + str(path))
+    require(all(v <= 1 for v in sections.values()), 'Duplicate electrical sections: ' + str(path))
+    if marker is None:
+        require(sections == {'slew': 1, 'cap': 1}, 'Missing electrical sections: ' + str(path))
+    else:
+        require(set(sections) <= {'slew', 'cap'}, 'Unexpected electrical sections: ' + str(path))
     return out
 
 
@@ -2053,7 +2084,8 @@ def _audit_data_short_upstream_g40(whitelist, terminal_nets, audit_insts, g40_v_
 
 def _check_envelope_for_root(row, mapping_row, root_bufs, root_swaps, terminal_nets, audit_insts,
                              pin_coords, macro_boxes, grt_slew_count, grt_cap_count,
-                             max_span_limit_um, margin=None, g40_seg_by_net=None, g40_guide_by_net=None):
+                             max_span_limit_um, margin=None, g40_seg_by_net=None, g40_guide_by_net=None,
+                             net_to_pins=None, macro_pin_points=None):
     """Check whether a G40 root satisfies its calibrated sample mechanism envelope with GRT->RCX margin."""
     grp = row['group']
     if grp not in ('macro_output', 'data_long', 'clock'):
@@ -2068,33 +2100,18 @@ def _check_envelope_for_root(row, mapping_row, root_bufs, root_swaps, terminal_n
     if margin is None or g40_seg_by_net is None:
         return False, f'{grp}: missing GRT->RCX margin or G40 segment measurements'
 
-    branch_net = norm(mapping_row['branch'])
-    drv_pin = norm(row['driver']['pin'])
-    net_driver_pt = {}
-    branch_drv_pin = None
-    if branch_net == norm(row['net']):
-        if drv_pin not in pin_coords:
-            return False, f'{grp}: missing driver pin coordinate ({drv_pin})'
-        net_driver_pt[branch_net] = pin_coords[drv_pin]
-        branch_drv_pin = drv_pin
-    else:
-        drv_pins = [p for p, n in terminal_nets.items() if n == branch_net and p.endswith(('/X', '/Y', '/Q', '/Z'))]
-        if len(drv_pins) != 1:
-            return False, f'{grp}: missing unique driver pin for branch {branch_net}'
-        branch_drv_pin = drv_pins[0]
-        if branch_drv_pin in pin_coords:
-            net_driver_pt[branch_net] = pin_coords[branch_drv_pin]
-        else:
-            inst_name = branch_drv_pin.rsplit('/', 1)[0]
-            if inst_name not in audit_insts:
-                return False, f'{grp}: missing branch driver location ({branch_drv_pin})'
-            loc = audit_insts[inst_name][1]
-            net_driver_pt[branch_net] = [float(loc[0]), float(loc[1])]
+    if net_to_pins is None:
+        net_to_pins = defaultdict(list)
+        for p, n in terminal_nets.items():
+            if n is not None:
+                net_to_pins[n].append(p)
 
     buf_insts = set()
+    buf_by_inst = {}
     for rec in root_bufs:
         inst = norm(rec['instance'])
         buf_insts.add(inst)
+        buf_by_inst[inst] = rec
         if inst not in audit_insts:
             return False, f'{grp}: buffer missing post-39 audit ({inst})'
         obs = audit_insts[inst]
@@ -2102,7 +2119,6 @@ def _check_envelope_for_root(row, mapping_row, root_bufs, root_swaps, terminal_n
             return False, f'{grp}: buffer moved/resized post-39 ({inst})'
         if terminal_nets.get(inst + '/A') != norm(rec['input_net']) or terminal_nets.get(inst + '/X') != norm(rec['output_net']):
             return False, f'{grp}: buffer connectivity changed ({inst})'
-        net_driver_pt[norm(rec['output_net'])] = _site_center_dbu(rec['site'])
 
     def is_diode_pin(pin_name):
         inst_n = pin_name.rsplit('/', 1)[0]
@@ -2111,21 +2127,54 @@ def _check_envelope_for_root(row, mapping_row, root_bufs, root_swaps, terminal_n
 
     def live_loads_on(net_name, driver_pin_name):
         return sorted(
-            p for p, n in terminal_nets.items()
-            if n == net_name and p != driver_pin_name and not is_diode_pin(p)
+            p for p in net_to_pins.get(net_name, ())
+            if p != driver_pin_name and not is_diode_pin(p)
         )
 
     def resolve_pt(pin_name):
-        if pin_name in pin_coords:
-            return pin_coords[pin_name]
         inst_n = pin_name.rsplit('/', 1)[0]
+        if inst_n in buf_by_inst:
+            return _site_center_dbu(buf_by_inst[inst_n]['site'])
+        if macro_pin_points and pin_name in macro_pin_points:
+            pt = macro_pin_points[pin_name]
+            return [float(pt[0]), float(pt[1])]
+        if pin_name in pin_coords:
+            pt = pin_coords[pin_name]
+            if inst_n in audit_insts and 'sram' not in audit_insts[inst_n][0].lower():
+                loc = audit_insts[inst_n][1]
+                # Guard stale d42 B0 coordinates when post-d29 repair replaced/moved the cell.
+                if abs(pt[0] - loc[0]) + abs(pt[1] - loc[1]) > 15000.0:
+                    return [float(loc[0]), float(loc[1])]
+            return pt
         if inst_n in audit_insts:
-            if inst_n in buf_insts:
-                rec = next(b for b in root_bufs if norm(b['instance']) == inst_n)
-                return _site_center_dbu(rec['site'])
             loc = audit_insts[inst_n][1]
             return [float(loc[0]), float(loc[1])]
         return None
+
+    def is_output_pin_on_live(pin_name):
+        return pin_name.endswith(('/X', '/Y', '/Q', '/Z', '/Q_N', '/HI', '/LO', '/COUT', '/COUT_N', '/SUM')) or 'dout0[' in pin_name
+
+    branch_net = norm(mapping_row['branch'])
+    drv_pin = norm(row['driver']['pin'])
+    if branch_net == norm(row['net']) and terminal_nets.get(drv_pin) == branch_net:
+        branch_drv_pin = drv_pin
+    else:
+        mapped_drv = norm(mapping_row.get('branch_driver') or '')
+        if mapped_drv and terminal_nets.get(mapped_drv) == branch_net:
+            branch_drv_pin = mapped_drv
+        else:
+            drv_pins = [p for p in net_to_pins.get(branch_net, ()) if is_output_pin_on_live(p)]
+            if len(drv_pins) != 1:
+                return False, f'{grp}: missing unique driver pin for branch {branch_net}'
+            branch_drv_pin = drv_pins[0]
+
+    net_driver_pt = {}
+    branch_pt = resolve_pt(branch_drv_pin)
+    if branch_pt is None:
+        return False, f'{grp}: missing driver pin coordinate ({branch_drv_pin})'
+    net_driver_pt[branch_net] = branch_pt
+    for rec in root_bufs:
+        net_driver_pt[norm(rec['output_net'])] = _site_center_dbu(rec['site'])
 
     # Require every non-diode load on branch_net to be one of the inserted buffers (no unbuffered bypass loads).
     branch_loads = live_loads_on(branch_net, branch_drv_pin)
@@ -2133,13 +2182,39 @@ def _check_envelope_for_root(row, mapping_row, root_bufs, root_swaps, terminal_n
     if not branch_loads or set(branch_loads) != expected_branch_buf_pins:
         return False, f'{grp}: unbuffered loads remain on branch {branch_net}'
 
-    # For macro_output and data_long, verify all original functional_loads sit downstream of inserted buffers.
+    # For macro_output and data_long, verify all functional endpoints sit downstream of inserted buffers.
     buf_out_nets = {norm(b['output_net']) for b in root_bufs}
     if grp in ('macro_output', 'data_long'):
-        for fl in row['functional_loads']:
-            fl_pin = norm(fl['pin'])
-            if terminal_nets.get(fl_pin) not in buf_out_nets:
-                return False, f'{grp}: functional load {fl_pin} bypassed inserted buffers'
+        direct_ok = (
+            not mapping_row.get('inferred') and
+            bool(row.get('functional_loads')) and
+            all(terminal_nets.get(norm(fl['pin'])) in buf_out_nets for fl in row['functional_loads'])
+        )
+        if not direct_ok:
+            for raw_leaf in row['functional_leaves']:
+                leaf_pin = norm(raw_leaf)
+                cur_net = terminal_nets.get(leaf_pin)
+                if cur_net is None:
+                    return False, f'{grp}: functional leaf {leaf_pin} disconnected'
+                seen_walk = set()
+                reached_buf = False
+                while cur_net is not None:
+                    if cur_net in buf_out_nets:
+                        reached_buf = True
+                        break
+                    if cur_net == branch_net or cur_net in seen_walk:
+                        break
+                    seen_walk.add(cur_net)
+                    up_drvs = [p for p in net_to_pins.get(cur_net, ()) if is_output_pin_on_live(p)]
+                    if len(up_drvs) != 1:
+                        break
+                    up_inst = up_drvs[0].rsplit('/', 1)[0]
+                    up_obs = audit_insts.get(up_inst)
+                    if not up_obs or not re.search(r'__(?:buf|clkbuf|dlymetal\w*|dlygate\w*)_\d+$', up_obs[0]):
+                        break
+                    cur_net = terminal_nets.get(up_inst + '/A')
+                if not reached_buf:
+                    return False, f'{grp}: functional leaf {leaf_pin} bypassed inserted buffers'
 
     seg_specs = [(branch_net, branch_drv_pin, grp == 'macro_output')]
     for rec in root_bufs:
@@ -2235,6 +2310,11 @@ def model(root, raw, metrics, sources, series=None):
     sources[str(audit_path.relative_to(root))] = sha(audit_path)
     terminal_nets = {norm(k): norm(v) if v is not None else None for k, v in audit_doc['terminal_nets'].items()}
     audit_insts = {norm(k): v for k, v in audit_doc['instances'].items()}
+    macro_pin_points = {norm(k): v for k, v in audit_doc.get('macro_pin_points', {}).items()}
+    net_to_pins = defaultdict(list)
+    for pin_n, net_n in terminal_nets.items():
+        if net_n is not None:
+            net_to_pins[net_n].append(pin_n)
 
     g40_nom_ss_path = raw / 'sta/nom_ss_100C_1v60/checks.rpt'
     g40_nom_ss = checks(g40_nom_ss_path, 'ANY_COMPLETE')
@@ -2387,6 +2467,7 @@ def model(root, raw, metrics, sources, series=None):
                 row, m_row, root_bufs, root_swaps, terminal_nets, audit_insts,
                 pin_coords, macro_boxes, grt_s, grt_c, 680.0,
                 margin=cal['margin'], g40_seg_by_net=g40_seg_by_net, g40_guide_by_net=g40_guide_by_net,
+                net_to_pins=net_to_pins, macro_pin_points=macro_pin_points,
             )
             if env_ok:
                 up_s, up_c, st = 0, 0, 'ENVELOPE_CALIBRATED'
@@ -3595,6 +3676,232 @@ def self_test(real_root):
                 b3_blocked[key] = True
         check('B3 r1 guard blocks collect, seal_phase, & finish on real_root and any worktree with r1 evidence',
               all(b3_blocked.values()) and sha(other_wt / R / 'BASE/measure.json') == other_sha_before)
+
+        # 8. Fix3-M1: checks() accepts omitted 0-violator section with marker, rejects missing section without marker or Error:/duplicates
+        chk_no_cap = froot / 'no_cap.rpt'
+        chk_no_cap.write_text('max slew\n\n_u0_/A 0.750000 0.850000 -0.100000 (VIOLATED)\nT052_COMPLETE\n')
+        parsed_nc = checks(chk_no_cap, 'ANY_COMPLETE')
+        no_cap_no_marker_rejected = False
+        try:
+            checks(chk_no_cap)
+        except ValueError:
+            no_cap_no_marker_rejected = True
+        chk_err = froot / 'err_checks.rpt'
+        chk_err.write_text('max slew\nError: invalid corner\nT052_COMPLETE\n')
+        err_rejected = False
+        try:
+            checks(chk_err, 'ANY_COMPLETE')
+        except ValueError:
+            err_rejected = True
+        chk_dup = froot / 'dup_checks.rpt'
+        chk_dup.write_text('max slew\n\nmax slew\n\nT052_COMPLETE\n')
+        dup_rejected = False
+        try:
+            checks(chk_dup, 'ANY_COMPLETE')
+        except ValueError:
+            dup_rejected = True
+        check('Fix3-M1 checks() allows omitted empty section with marker and rejects unmarkered/Error/duplicate sections',
+              ('slew', '_u0_/A') in parsed_nc and no_cap_no_marker_rejected and err_rejected and dup_rejected)
+
+        # 9. Fix3-M2: _check_envelope_for_root handles inferred LCA + moved post-d29 coords + topology-invariant bypass
+        f3_row = copy.deepcopy(first_long)
+        f3_row['functional_loads'] = [{'pin': 'stale_d42_wire/A', 'master': 'sky130_fd_sc_hd__buf_2'}]
+        f3_leaf = norm(f3_row['functional_leaves'][0])
+        f3_row['functional_leaves'] = [f3_leaf]
+        f3_drv_pin = 'renamed_drv_0/Q'
+        f3_branch = 'renamed_branch_0'
+        f3_buf_out = 'T052_buf_0_out'
+        f3_margin = {'slew_margin_ns': 0.1, 'cap_margin_pf': 0.01, 'cap_ratio': 1.1,
+                     'stub_slew_margin_ns': 0.1, 'stub_cap_margin_pf': 0.01, 'stub_cap_ratio': 1.1}
+        f3_term_nets = {
+            f3_drv_pin: f3_branch,
+            'T052_buf_0/A': f3_branch,
+            'T052_buf_0/X': f3_buf_out,
+            'post_c600_buf/A': f3_buf_out,
+            'post_c600_buf/X': 'leaf_net_0',
+            f3_leaf: 'leaf_net_0',
+            'stale_d42_wire/A': 'unrelated_net',
+        }
+        f3_insts = {
+            'renamed_drv_0': ['sky130_fd_sc_hd__dfxtp_1', [100000, 100000], 'R0', 'PLACED'],
+            'T052_buf_0': ['sky130_fd_sc_hd__clkbuf_8', [120000, 100000], 'R0', 'FIRM'],
+            'post_c600_buf': ['sky130_fd_sc_hd__buf_2', [130000, 100000], 'R0', 'PLACED'],
+            f3_leaf.rsplit('/', 1)[0]: ['sky130_fd_sc_hd__dfxtp_1', [140000, 100000], 'R0', 'PLACED'],
+        }
+        f3_bufs = [{'instance': 'T052_buf_0', 'master': 'sky130_fd_sc_hd__clkbuf_8',
+                    'site': {'x': 120000, 'y': 100000, 'orient': 'R0', 'bbox': [120000, 100000, 126000, 102720]},
+                    'input_net': f3_branch, 'output_net': f3_buf_out}]
+        f3_segs = {
+            f3_branch: {'net': f3_branch, 'wire_pf': 0.02, 'pin_diode_pf': [0.005], 'wire_um': 30.0, 'slew_ss_ns': [0.2], 'liberty_limit_pf': 0.2, 'macro_stub': False},
+            f3_buf_out: {'net': f3_buf_out, 'wire_pf': 0.02, 'pin_diode_pf': [0.005], 'wire_um': 30.0, 'slew_ss_ns': [0.2], 'liberty_limit_pf': 0.2, 'macro_stub': False},
+        }
+        stale_coords = {f3_leaf: [2500000.0, 2500000.0]}
+        env_ok_f3, _ = _check_envelope_for_root(
+            f3_row, {'anchor': f3_row['net'], 'branch': f3_branch, 'branch_driver': f3_drv_pin, 'inferred': True},
+            f3_bufs, [], f3_term_nets, f3_insts, stale_coords, [], 0, 0, 680.0,
+            margin=f3_margin, g40_seg_by_net=f3_segs,
+        )
+        f3_term_nets[f3_leaf] = 'bypass_leaf_net'
+        f3_term_nets['bypass_src/Q'] = 'bypass_leaf_net'
+        f3_insts['bypass_src'] = ['sky130_fd_sc_hd__dfxtp_1', [150000, 100000], 'R0', 'PLACED']
+        env_bad_f3, bad_msg_f3 = _check_envelope_for_root(
+            f3_row, {'anchor': f3_row['net'], 'branch': f3_branch, 'branch_driver': f3_drv_pin, 'inferred': True},
+            f3_bufs, [], f3_term_nets, f3_insts, stale_coords, [], 0, 0, 680.0,
+            margin=f3_margin, g40_seg_by_net=f3_segs,
+        )
+        check('Fix3-M2 _check_envelope_for_root handles stale d42 coords/loads and catches functional_leaf bypass',
+              env_ok_f3 is True and env_bad_f3 is False and 'bypassed' in bad_msg_f3)
+
+        # 10. Fix3-M3: real insert_t052.map_def_sinks inside collect(C600, series='r3') records inferred_roots & fails closed if ambiguous
+        # Restore clean BASE-r3 baseline (B2 test earlier deleted BASE-r3 observations.json and used flat 2.5ns latency)
+        base_r3_raw = froot / O / 'runs/soc-T052-BASE-r3'
+        write(base_r3_raw / 'observations.json', base_obs)
+        for stg, clist in [('d36', ['nom_' + p for p in PVT]), ('d39', ['nom_' + p for p in PVT]), ('d42', CORNERS)]:
+            for c in clist:
+                lat_b = 2.5 if '_tt_' in c else (6.4 if ('_ss_' in c and stg != 'd42') else (6.8 if '_ss_' in c else 1.5))
+                _populate_sta_dir(
+                    base_r3_raw / stg / 'sta' / c, def_fix, sinks,
+                    setup_slack=13.0 if '_tt_' in c else 5.0,
+                    hold_slack=0.22 if '_tt_' in c else (0.05 if '_ff_' in c else 0.50),
+                    latency_base=lat_b, coverage_txt=p1_cov,
+                    cmd_txt='report_checks -through [get_pins {*u_macro/*}]\n',
+                    checks_violations=base_viols if (stg == 'd42' and c == 'max_ss_100C_1v60') else (),
+                )
+        with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
+            collect(froot, 'BASE', series='r3')
+
+        write_lifecycle('C600-r3')
+        c600_r3_raw = froot / O / 'runs/soc-T052-C600-r3'
+        ckpt3_dir = c600_r3_raw / '07-openroad-repairdesignpostgrt'
+        ckpt3_dir.mkdir(parents=True, exist_ok=True)
+        for vname in ('soc_top.odb', 'soc_top.nl.v', 'soc_top.pnl.v', 'soc_top.sdc'):
+            (ckpt3_dir / vname).write_text(vname + '\n')
+        comp_map = {
+            'g_cpu_sram.u_cpu_ram.g_bank[0].u_macro': 'sky130_sram_2kbyte_1rw1r_32x512_8',
+            'conb_p1': 'sky130_fd_sc_hd__conb_1',
+            'cell_0': 'sky130_fd_sc_hd__buf_2',
+        }
+        def_nets_lines = [
+            '- net_p1_const ( conb_p1 HI ) ' + ' '.join(f'( g_cpu_sram.u_cpu_ram.g_bank[0].u_macro addr1[{i}] )' for i in range(9)) + ' ( g_cpu_sram.u_cpu_ram.g_bank[0].u_macro csb1 ) ;',
+            '- g_cpu_sram.u_cpu_ram.g_bank[0].dout1_unused[0] ( g_cpu_sram.u_cpu_ram.g_bank[0].u_macro dout1[0] ) ;',
+        ]
+        # Connect any nested child root drivers in manifest_real on their parent net rather than duplicating leaf pins
+        child_by_parent = {}
+        by_desc_net = {norm(r['net']): r for r in manifest_real['nets']}
+        for mr in manifest_real['nets']:
+            mn = norm(mr['net'])
+            for dn in mr['descendant_nets']:
+                cdn = norm(dn)
+                if cdn in by_desc_net and cdn != mn:
+                    child_by_parent.setdefault(mn, []).append(by_desc_net[cdn])
+        child_nets_owned = {norm(c['net']) for clist in child_by_parent.values() for c in clist}
+        ren_dl = next(r['net'] for r in manifest_real['nets'] if r['group'] == 'data_long' and norm(r['net']) not in child_nets_owned and norm(r['net']) not in child_by_parent)
+        ren_clk = 'net6044'
+        for r_idx, mr in enumerate(manifest_real['nets']):
+            mnet = norm(mr['net'])
+            d_inst, d_pin = norm(mr['driver']['pin']).rsplit('/', 1)
+            d_master = mr['driver']['master']
+            child_list = child_by_parent.get(mnet, [])
+            child_leaf_set = {norm(lp) for c in child_list for lp in c['functional_leaves']}
+            direct_leaves = [
+                (norm(lp).rsplit('/', 1)[0], norm(lp).rsplit('/', 1)[1])
+                for lp in mr['functional_leaves']
+                if norm(lp) not in child_leaf_set
+            ]
+            child_drv_inputs = [(norm(c['driver']['pin']).rsplit('/', 1)[0], 'A') for c in child_list]
+            for li, _lp in direct_leaves:
+                comp_map.setdefault(li, 'sky130_fd_sc_hd__dfxtp_1')
+            if mnet in (ren_dl, ren_clk):
+                orig_d = f'orig_drv_{r_idx}'
+                ren_b = f'ren_buf_{r_idx}'
+                comp_map[orig_d] = 'sky130_fd_sc_hd__dfxtp_1'
+                comp_map[ren_b] = 'sky130_fd_sc_hd__clkbuf_8' if mnet == ren_clk else 'sky130_fd_sc_hd__buf_4'
+                def_nets_lines.append(f'- {mnet}_anc ( {orig_d} Q ) ( {ren_b} A ) ;')
+                def_nets_lines.append(f'- {mnet}_leaf ( {ren_b} X ) ' + ' '.join(f'( {li} {lp} )' for li, lp in direct_leaves + child_drv_inputs) + ' ;')
+            else:
+                comp_map[d_inst] = d_master
+                def_nets_lines.append(f'- {mnet} ( {d_inst} {d_pin} ) ' + ' '.join(f'( {li} {lp} )' for li, lp in direct_leaves + child_drv_inputs) + ' ;')
+        c600_r3_def = ckpt3_dir / 'soc_top.def'
+        c600_r3_def.write_text('\n'.join(
+            ['VERSION 5.8 ;', 'DESIGN soc_top ;', f'COMPONENTS {len(comp_map)} ;'] +
+            [f'- {ci} {cm} + PLACED ( 0 0 ) N ;' for ci, cm in sorted(comp_map.items())] +
+            ['END COMPONENTS', f'NETS {len(def_nets_lines)} ;'] + def_nets_lines + ['END NETS', 'END DESIGN']
+        ) + '\n')
+        write(ckpt3_dir / 'config.json', {'meta': {'step': 'OpenROAD.RepairDesignPostGRT'}})
+        write(ckpt3_dir / 'state_out.json', {
+            'odb': '/out/07-openroad-repairdesignpostgrt/soc_top.odb',
+            'def': str(c600_r3_def),
+            'nl': '/out/07-openroad-repairdesignpostgrt/soc_top.nl.v',
+            'pnl': '/out/07-openroad-repairdesignpostgrt/soc_top.pnl.v',
+            'sdc': '/out/07-openroad-repairdesignpostgrt/soc_top.sdc',
+        })
+        write(c600_r3_raw / '01-openroad-cts/config.json', {'CTS_CLK_MAX_WIRE_LENGTH': 600})
+        write(c600_r3_raw / 'observations.json', {
+            'phase': 'C600', 'complete': 'T052_COMPLETE', 'source_hashes': {},
+            'comparisons': {k: [{'subject': 'x', 'expected': 1, 'observed': 1}] for k in (
+                'flow_id_errors', 'inherited_metrics_used', 'parent_errors', 'placement_errors',
+                'pg_errors', 'topology_errors', 'equivalence_errors', 'waypoint_audit_errors',
+            )},
+        })
+        (c600_r3_raw / '05-openroad-resizertimingpostgrt').mkdir(parents=True, exist_ok=True)
+        (c600_r3_raw / '05-openroad-resizertimingpostgrt/openroad-resizertimingpostgrt.log').write_text(
+            '[INFO GRT-0096] Final congestion report:\nTotal 10 10 10.0% 0 / 0 / 0\n'
+        )
+        for c in ['nom_' + p for p in PVT]:
+            _populate_sta_dir(
+                c600_r3_raw / 'sta' / c, c600_r3_def, sinks,
+                setup_slack=13.0 if '_tt_' in c else 5.0,
+                hold_slack=0.22 if '_tt_' in c else (0.05 if '_ff_' in c else 0.45),
+                resetn_hold_slack=0.45 if '_ss_' in c else None,
+                latency_base=2.55 if '_tt_' in c else (1.55 if '_ff_' in c else 6.50),
+                coverage_txt=p1_cov,
+            )
+        with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
+            c600_r3_res = collect(froot, 'C600', series='r3')
+        v_r3_ok = read(rep_dir / 'C600-r3/verdict.json')
+        smap_r3 = read(rep_dir / 'C600-r3/sink-map.json')
+        # Inject ambiguity (extra FF load on renamed data_long ancestor net) and ensure fail-closed CANNOT-VERIFY
+        amb_comp = dict(comp_map)
+        amb_comp['extra_amb_ff'] = 'sky130_fd_sc_hd__dfxtp_1'
+        amb_nets = [
+            ln.replace(f'- {ren_dl}_leaf ', f'- {ren_dl}_leaf ( extra_amb_ff D ) ')
+            if ln.startswith(f'- {ren_dl}_leaf ') else ln
+            for ln in def_nets_lines
+        ]
+        c600_r3_def.write_text('\n'.join(
+            ['VERSION 5.8 ;', 'DESIGN soc_top ;', f'COMPONENTS {len(amb_comp)} ;'] +
+            [f'- {ci} {cm} + PLACED ( 0 0 ) N ;' for ci, cm in sorted(amb_comp.items())] +
+            ['END COMPONENTS', f'NETS {len(amb_nets)} ;'] + amb_nets + ['END NETS', 'END DESIGN']
+        ) + '\n')
+        with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
+            c600_r3_amb = collect(froot, 'C600', series='r3')
+        v_r3_amb = read(rep_dir / 'C600-r3/verdict.json')
+        check('Fix3-M3 real map_def_sinks inside collect(C600, r3) records 2 inferred_roots & fails closed when ambiguous',
+              c600_r3_res['metrics']['unknown'] == 0 and smap_r3['inferred_count'] == 2 and
+              {x['anchor'] for x in smap_r3['inferred_roots']} == {ren_dl, ren_clk} and
+              v_r3_ok['status'] == 'PASS' and
+              v_r3_amb['status'] == 'CANNOT-VERIFY' and v_r3_amb['unknown'] >= 1 and
+              any('Ambiguous inferred branch' in e for e in c600_r3_amb.get('errors', [])))
+
+        # 11. Fix3-M4: Frozen r2 guard blocks collect/finish/seal_phase on r2 when plan marks r2 frozen_historical while r3 works
+        plan_tmp = read(rep_dir / 'plan.json')
+        plan_tmp['series_registry'] = {'r2': {'status': 'frozen_historical'}}
+        write(rep_dir / 'plan.json', plan_tmp)
+        r2_blocked = {'collect': False, 'finish': False, 'seal': False}
+        for key, fn in [
+            ('collect', lambda: collect(froot, 'QS', series='r2')),
+            ('finish', lambda: finish(froot, 'QS', {}, {}, series='r2')),
+            ('seal', lambda: seal_phase(froot, 'QS', series='r2')),
+        ]:
+            try:
+                fn()
+            except ValueError:
+                r2_blocked[key] = True
+        with patch.dict(os.environ, {'T052_BASELINE_ROOT': str(froot)}):
+            qs_r3_res = setup_sample('QS', cap_max=0.145, series='r3', skip_post_drt_drc=True)
+        check('Fix3-M4 frozen r2 guard blocks collect/finish/seal_phase while r3 passes',
+              all(r2_blocked.values()) and DEFAULT_SERIES == 'r3' and
+              read(rep_dir / 'QS-r3/verdict.json')['status'] == 'PASS' and qs_r3_res['metrics']['drt_drc'] == 0)
 
     return {'status': 'PASS', 'tests_passed': len(tests_run), 'tests': tests_run}
 

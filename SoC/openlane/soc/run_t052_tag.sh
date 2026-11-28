@@ -62,6 +62,7 @@ guard_series_not_frozen_r1() {
   local raw_series="$2"
   local rep_root="$repo_root/SoC/reports/m6-l2/soc-T052"
   python3 - "$rep_root" "$raw_series" <<'PY'
+import json
 from pathlib import Path
 import sys
 
@@ -75,7 +76,24 @@ if raw in ('', 'r1', 'none'):
     if has_r1:
         sys.stderr.write(
             'Refusing unsuffixed/r1 series while frozen r1 evidence exists under '
-            f'{rep}; pass --series r2\n'
+            f'{rep}; pass --series r3\n'
+        )
+        raise SystemExit(64)
+elif raw == 'r2':
+    plan_r2_frozen = False
+    plan_p = rep / 'plan.json'
+    if plan_p.is_file():
+        try:
+            plan_r2_frozen = (
+                json.loads(plan_p.read_text()).get('series_registry', {}).get('r2', {}).get('status') == 'frozen_historical'
+            )
+        except (OSError, ValueError):
+            plan_r2_frozen = False
+    has_r2 = plan_r2_frozen or ((rep / 'BASE-r2/runner-seal.json').is_file() and (rep / 'C600-r2/finished.json').is_file())
+    if has_r2:
+        sys.stderr.write(
+            'Refusing frozen r2 series while frozen r2 evidence exists under '
+            f'{rep}; pass --series r3\n'
         )
         raise SystemExit(64)
 PY
@@ -84,7 +102,7 @@ PY
 
 print_command_argv() {
   local phase="$1"
-  local series="${2:-${T052_SERIES:-r2}}"
+  local series="${2:-${T052_SERIES:-r3}}"
   python3 - "$phase" "$series" <<'PY'
 import json
 import sys
@@ -117,34 +135,34 @@ PY
 usage() {
   cat >&2 <<'EOF'
 Usage:
-  run_t052_tag.sh --print-command [--series <r2|r1>] dry|dry-startup|BASE|C600|QS|QU|QC|G40
-  run_t052_tag.sh --run-startup-probe --scratch-dir <abs_dir> [--series <r2|r1>]
+  run_t052_tag.sh --print-command [--series <r3|r2|r1>] dry|dry-startup|BASE|C600|QS|QU|QC|G40
+  run_t052_tag.sh --run-startup-probe --scratch-dir <abs_dir> [--series <r3|r2|r1>]
   run_t052_tag.sh --self-test
 EOF
   exit 64
 }
 
 run_self_test() {
-  local cmd_r2 cmd_r1 cmd_st tmp
-  cmd_r2="$(print_command_argv C600 r2)"
+  local cmd_r3 cmd_r1 cmd_st tmp
+  cmd_r3="$(print_command_argv C600 r3)"
   cmd_r1="$(print_command_argv C600 r1)"
-  cmd_st="$(print_command_argv dry-startup r2)"
-  python3 - "$cmd_r2" "$cmd_r1" "$cmd_st" <<'PY'
+  cmd_st="$(print_command_argv dry-startup r3)"
+  python3 - "$cmd_r3" "$cmd_r1" "$cmd_st" <<'PY'
 import json, sys
-r2 = json.loads(sys.argv[1])
+r3 = json.loads(sys.argv[1])
 r1 = json.loads(sys.argv[2])
 st = json.loads(sys.argv[3])
-assert r2 == ['python3', '/work/openlane/soc/flow_t052.py', '--phase', 'C600', '--series', 'r2', '--plan', '/work/reports/m6-l2/soc-T052/plan.json', '--output', '/out'], r2
+assert r3 == ['python3', '/work/openlane/soc/flow_t052.py', '--phase', 'C600', '--series', 'r3', '--plan', '/work/reports/m6-l2/soc-T052/plan.json', '--output', '/out'], r3
 assert '--series' not in r1 and '--phase' in r1, r1
-assert '--startup-probe' in st and '/out/scratch/c600-startup' in st and '--series' in st, st
+assert '--startup-probe' in st and '/out/scratch/c600-startup' in st and '--series' in st and 'r3' in st, st
 PY
 
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' RETURN
   mkdir -p "$tmp/SoC/openlane/soc"
-  ensure_ro_mountpoints "$tmp" "soc-T052-C600-r2"
+  ensure_ro_mountpoints "$tmp" "soc-T052-C600-r3"
   test -d "$tmp/SoC/openlane/soc/runs/soc-25mhz-T042-d"
-  test -d "$tmp/SoC/openlane/soc/runs/soc-T052-C600-r2"
+  test -d "$tmp/SoC/openlane/soc/runs/soc-T052-C600-r3"
   cleanup_ro_mountpoints
   test ! -e "$tmp/SoC/openlane/soc/runs"
 
@@ -165,7 +183,15 @@ PY
     echo "Expected guard_series_not_frozen_r1 to block empty series when BASE exists" >&2
     return 1
   fi
-  guard_series_not_frozen_r1 "$tmp" r2
+  guard_series_not_frozen_r1 "$tmp" r3
+  mkdir -p "$tmp/SoC/reports/m6-l2/soc-T052/BASE-r2" "$tmp/SoC/reports/m6-l2/soc-T052/C600-r2"
+  : >"$tmp/SoC/reports/m6-l2/soc-T052/BASE-r2/runner-seal.json"
+  : >"$tmp/SoC/reports/m6-l2/soc-T052/C600-r2/finished.json"
+  if guard_series_not_frozen_r1 "$tmp" r2 2>/dev/null; then
+    echo "Expected guard_series_not_frozen_r1 to block frozen r2 when BASE-r2 sealed & C600-r2 finished" >&2
+    return 1
+  fi
+  guard_series_not_frozen_r1 "$tmp" r3
   rm -rf "$tmp"
   mkdir -p "$tmp/SoC/reports/m6-l2/soc-T052"
   guard_series_not_frozen_r1 "$tmp" r1
@@ -230,7 +256,7 @@ for a in argv:
 PY
 )
 
-  safe_series="$(printf '%s' "${series:-r2}" | tr -cs 'A-Za-z0-9_.-' '-')"
+  safe_series="$(printf '%s' "${series:-r3}" | tr -cs 'A-Za-z0-9_.-' '-')"
   probe_name="t052-startup-probe-${safe_series}-$$"
   docker run --rm --network=none --pull=never --memory=8g --read-only \
     --name "$probe_name" \
@@ -286,7 +312,7 @@ case "$mode" in
     run_self_test
     ;;
   --print-command)
-    series="${T052_SERIES:-r2}"
+    series="${T052_SERIES:-r3}"
     while [ $# -gt 0 ]; do
       case "$1" in
         --series)
@@ -309,7 +335,7 @@ case "$mode" in
     ;;
   --run-startup-probe)
     scratch_dir=""
-    series="${T052_SERIES:-r2}"
+    series="${T052_SERIES:-r3}"
     while [ $# -gt 0 ]; do
       case "$1" in
         --scratch-dir)

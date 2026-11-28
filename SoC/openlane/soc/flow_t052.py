@@ -7,6 +7,7 @@ of this module can implicitly launch a flow. The source SoCT040 stays unchanged.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -15,10 +16,11 @@ import sys
 
 try:
     from measure_t052 import (read, write, sha, require, norm, PVT, CORNERS,
-                              DEFAULT_SERIES, normalize_series, phase_tag, phase_report_dir_name)
+                              DEFAULT_SERIES, normalize_series, phase_tag, phase_report_dir_name,
+                              guard_frozen_series_dir)
 except ModuleNotFoundError:
     from measure_t051 import read, write, sha, require, norm, PVT, CORNERS
-    DEFAULT_SERIES = 'r2'
+    DEFAULT_SERIES = 'r3'
 
     def normalize_series(series=None):
         val = (os.environ.get('T052_SERIES', '') if series is None else str(series)).strip()
@@ -35,6 +37,9 @@ except ModuleNotFoundError:
             return 'B0'
         s = normalize_series(series)
         return f'{phase}-{s}' if s else phase
+
+    def guard_frozen_series_dir(rep_dir, phase, series=None, plan_doc=None):
+        return None
 
 from insert_t052 import COMPLETE_MARKER, spef_signal_topology, compare_odb_and_spef_topology
 
@@ -312,7 +317,26 @@ def finalize_observations(phase):
         source = out_root / 'sta/max_ss_100C_1v60/segments.json'
         require(source.is_file(), 'No measured sample segments')
         shutil.copyfile(source, out_root / 'segments.json')
+    mapping_rows = insertion.get('mapping', [])
+    inferred_rows = [
+        {
+            'anchor': r['anchor'],
+            'group': r['group'],
+            'manifest_driver': r.get('manifest_driver'),
+            'branch': r['branch'],
+            'branch_driver': r.get('branch_driver'),
+            'resolution': r.get('resolution', 'legacy'),
+        }
+        for r in mapping_rows if r.get('inferred')
+    ]
+    branch_mapping = {
+        'root_count': len(mapping_rows),
+        'resolution_counts': dict(sorted(Counter(r.get('resolution', 'legacy') for r in mapping_rows).items())),
+        'inferred_count': len(inferred_rows),
+        'inferred_roots': inferred_rows,
+    }
     write(out_root / 'observations.json', {'phase': phase, 'comparisons': comparisons,
+                                           'branch_mapping': branch_mapping,
                                            'source_hashes': hashes, 'complete': COMPLETE_MARKER})
 
 
@@ -405,7 +429,9 @@ def main():
     else:
         require(out_root == Path('/out'), 'Runner /out mount required')
     series = normalize_series(args.series)
-    plan = read(args.plan)['phases'][args.phase]
+    plan_doc = read(args.plan)
+    guard_frozen_series_dir(report_dir(), args.phase, series, plan_doc=plan_doc)
+    plan = plan_doc['phases'][args.phase]
     if args.phase == 'BASE':
         require(plan['mode'] == 'read-only-sta' and plan['step_ids'] == [], 'Wrong BASE mode')
         run_baseline(plan)
