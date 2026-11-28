@@ -1357,3 +1357,71 @@ Tự kiểm chỉ đọc đã xong, không gọi đó là rà độc lập. Clau
 - Dự báo max/SS180–340 slew/180–310 cap: ngay cận dưới cũng chưa <150; chủ yếu mua thông tin, chưa biết hội tụ.
 - Supervisor setsid/PID/start-time; guardian giữ cùng fd flock tới cleanup owner;
   host regression không chứng minh Docker/container thật. Báo cáo `AI/T045-BAOCAO.md`.
+
+
+## T047 — sàng lọc cấu hình thuần s1/s2, dừng tại B0 (2026-11-20)
+
+- Cấu hình mới chỉ đổi bố cục được cho phép; flow SoCT040 và mọi núm điện giữ nguyên d.
+- Đã chạy khô trong image/PDK ghim; FP_OBSTRUCTIONS là blockage đặt cell trước initialize_floorplan.
+  Hai tag `dry-T047-s1`, `dry-T047-s2` mỗi tag một lần, chỉ tới Yosys.JsonHeader, exit 0; giữ thư mục nháp.
+- Parser DEF/LEF thuần Python tự kiểm d42: 1926/1926 bbox chân, đủ N/FS/FN/S; 51/51 mục macro-geometry khớp.
+  Trên d23/d36, ánh xạ chức năng/hướng/parity đủ 250/250. Lỗi regex khoảng trắng LEF lần đầu đã sửa trong B0, giữ stderr.
+- Điểm chặn: đề dùng tâm bbox chân nhưng cấm mọi phần trong macro. Có 329 lượt terminal (327 chân),
+  làm 196/250 liên kết không có đường hợp lệ; L/N600/vòng/p95 toàn tập là null. Không tự thêm quy tắc thoát macro.
+  Nền d23 HPWL 1523135,4235 µm; clock MST k=10 là 49890,923 µm; straddle 100. Không dùng tập con 54 liên kết để chấm 250.
+- s1/s2 đều CANNOT-VERIFY; B1 chưa đăng ký dự đoán, B2/B3 chưa vào. `soc-T047-s1/s2` chưa dùng (0 lần/tag),
+  0 flow đầy đủ, 0 Magic, không push; hash 8 file nền không đổi. Đề xuất đề riêng sửa định nghĩa/hiệu chuẩn proxy trước khi mở lượt mới.
+- Bằng chứng: `SoC/reports/m6-l2/soc-T047/`; báo cáo đầy đủ `AI/T047-SANGLOC-BAOCAO.md`.
+  Chưa kiểm placement/PDN/route/signoff ứng viên, không kết luận bố cục FAIL vật lý hoặc (e) đạt.
+
+
+## T047 — sàng lọc lần 2 theo Phụ lục A (2026-11-20)
+
+- B0.6 lần1 dừng do terminal trong macro; Phụ lục A đã đăng ký trước ứng viên. Hiệu chuẩn lại PASS250/250, N600250/vòng230.
+- Prediction commit `4a70bb9` UTC11:08:49; giữ số dự đoán, chỉ thêm hậu kiểm. Runner `run_t047_screen.sh` SoCT040 tới RepairDesignPostGRT, đúng image/PDK/mount ro/lock/90m/8g/4jobs.
+- `soc-T047-s1`: started11:11:12Z, finished11:28:07Z, 16.909phút, exit0, không OOM, một lần. Stage23 L245/250 => N600/vòng/p95 null. FAIL G7 HPWL1,029330 (clock0,983129), G9 95 cell chồng hộp (stage36 còn0).
+- `soc-T047-s2`: started11:28:50Z, finished11:46:16Z, 17.425phút, exit0, không OOM, một lần. Stage23 N600217/vòng110/p952777,465µm: FAIL G2/G3/G4; FAIL G7 HPWL1,066518/clock1,010425.
+- G1/G5/G6/G8 PASS ở cả hai; netlist tổng hợp thô cùng SHA d, 16 macro/kết nối1968 chân không đổi, nguồn0 lỗi, overflow34=0; cảnh báo PDN d/s1/s2=35/16/30.
+- Stage36 (chỉ báo cáo): s1 N600203/vòng66/p952747,175; s2 217/110/2772,925; toàn chip net>600/net vòng/buffer d=439/417/9304, s1=171/39/9057, s2=234/193/9525.
+- Lỗi preflight so canonical digest trước khi có container được sửa công khai; collector phụ đọc SITE/wildcard/schema event được sửa offline với bằng chứng, không sửa script ghim/không chạy lại tag.
+- Đã kiểm hồ sơ lượt chạy và hash nền; chưa RTL test mới/DRT/RCX/STA ký duyệt9 góc/LVS/DRC/Magic/rà độc lập lần2; không báo(e) đạt.
+- Dừng sau2 sàng lọc, cả hai FAIL. Giữ T042-d; không mở full. 0 full/0 Magic/không tag khác/không push; ngân sách2 full+1 Magic còn nguyên.
+- Báo cáo `AI/T047-SANGLOC2-BAOCAO.md`; số gốc/nguồn/hash ở `SoC/reports/m6-l2/soc-T047/`, `evidence-manifest2.json`, `execution-audit2.json`, `step-resources.csv`.
+
+## T048 — hook phân cụm cell theo bank, FAIL offline ở B0.3 (2026-11-20)
+
+- Theo `AI/T048-DE.md` mục 6–7: K1 và K2 đều trượt G2/G3/G4/C1/T2, dừng trước B0.4/B0.5/B1.
+  Runner `/home/quanpham071204/t048-sangloc.log` lúc13:34:33Z: gate A=FAIL, gate M=SKIPPED; không mở m1/c1.
+- Hiệu chuẩn bản sao s2-23 không sửa: ánh xạ/L250/250, N600217/vòng110/p952777,465µm/tổng358310,188µm khớp.
+  Xét22718 cell,518 cell chung; K1 gán169, K2 gán226. Cả122 neo flop của nhóm hai bank là cell chung, không dời; vẫn122 L>600.
+- Trần trên bản sao s2-29: K1 N600207/vòng93/p952779,7225µm/HPWL-d291,312171775/toàn chip1167;
+  K2 207/84/2779,7225µm/1,358866361/1223. Ngưỡng lần lượt≤50/25/550/1,080/739; cả hai FAIL.
+  T2=744−0,5×(217−207)=739. Net vòng toàn chip334/333 so s2-29=288 chỉ báo cáo ở B0; không chấm c1 thật.
+- Nguồn tuyệt đối: `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T048/`:
+  `b0-gate.json`, `ideal-K{1,2}{,-allnet,-gates}.json`, `ideal-context-{d29,s2-29}.json`, hai cluster-map và pre/postflight.
+  B0 đã commit `ef3c5cf`; B4 chỉ tổng hợp bằng chứng, không chạy lại phép đo hay EDA. DEF sửa chỉ ở `/home/quanpham071204/t048-scratch/`.
+- Lỗi collector phụ s2-23 exit2: hai tie-cell HI trong macro; chẩn đoán giữ tại `calibration-s2-23-allnet-diagnosis.json`.
+  N600/vòng toàn chip stage23=null/CHƯA KIỂM, không dùng tập con, không chạy lại; C1/T2 dùng stage29 xác định đầy đủ30035 net.
+- Đã kiểm hồ sơ B0, số học cổng và hash17 đầu vào/40 file manifest trước ghi B4. CHƯA KIỂM hiệu chuẩn đầy đủ d29/sáu baseline,
+  builtin-fallback/binding/dryrun/prediction/m1/c1/các cổng ứng viên/điện/signoff/rà độc lập T048; không báo(e) đạt.
+- `dry-T048-c1`, `soc-T048-m1`, `soc-T048-c1` mỗi tag0 lần;0 full/0 Magic/không tag khác/không push.
+  Giữ T042-d; không thêm hook/K3/nới cổng. Ngân sách2 full+1 Magic còn nguyên; quyết định tiếp theo thuộc Claude+Quân.
+- Báo cáo `AI/T048-SANGLOC-BAOCAO.md`; danh sách bằng chứng nhỏ: `SoC/reports/m6-l2/soc-T048/COMMIT-LIST.txt`.
+
+## T050 — PA1, CANNOT-VERIFY tại B0.5; B6 trên dữ liệu đã có (2026-11-20)
+
+- Runner `/home/quanpham071204/t050-sangloc.log` lúc 16:29:56Z: gate A=FAIL, QS=SKIPPED, QU=SKIPPED, QC=SKIPPED; không B5.
+  B0 lưu ở commit `2417acd`; B6 chỉ báo cáo, không Docker/EDA/collector/tag hoặc thêm mẫu.
+- B0.1–B0.4/B0.6 PASS: hash 4/4; max_ss 351/284, hợp 324/giao 68 net, 620 chân; manifest 250/19/51/4.
+  Replay d→d: 2664/0 mới; d→P2: 2563/357 mới/99 chân; clock 15/45 UNKNOWN; phát hiện 46 cặp khóa T045, ba mẫu sạch.
+- B0.5 hình học có 0 đầu mút không xác định, nhưng 18 report clock không có bank[5]/clk0; 18 report hold không có bank 5 ở Startpoint/Endpoint.
+  Latency/skew/hold chuyên biệt bank 5=null/null/null — CHƯA KIỂM. Quota telemetry lúc 16:26:57.340Z còn 2,0%; dừng ranh giới B0.
+  Gate A còn thiếu dryrun/gates.json; không coi đây là FAIL vật lý của PA1 hoặc lỗi binding thực đo.
+- Lỗi DFS `clkload248` đã sửa offline ở B0 theo quy tắc lá output CTS chưa nối, lưu `offline-harness-errors.json`; không retry tag.
+- Đã kiểm B6: tự đếm CSV/nhóm manifest và đối chiếu coverage, băm 160 file nguồn khớp; runner chuỗi giữ nguyên.
+  CHƯA KIỂM B1/binding/runtime/B2, mọi số sau ECO QS/QU/QC, điện/timing/signoff, B5/H7/H9 và rà độc lập T050.
+  Phần dư theo nhóm/toàn chip=null, UNKNOWN mô hình=null — CHƯA KIỂM; không suy đạt H9 ≤60/60 hoặc mức giảm 326/259 cho ≤25/25.
+- dry-T050/QS/QU/QC mỗi tag 0 lần; thời gian/exit/OOM/RAM đỉnh=null — CHƯA KIỂM vì chưa chạy; không tạo started/finished giả.
+  0 flow đầy đủ, 0 Magic, không push. **Chốt T042-d; 10(e) chưa đạt 351/284.** Quyết định tiếp theo thuộc Claude + Quân.
+- Báo cáo `/home/quanpham071204/soc-teleport/AI/T050-BAOCAO.md`; B6 commit cục bộ bốn file tường minh trong
+  `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T050/COMMIT-LIST.txt`.

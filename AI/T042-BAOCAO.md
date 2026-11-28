@@ -746,3 +746,130 @@ Chỉ ghi đầu ra Magic và **nối mục này ở cuối** `AI/T042-BAOCAO.md
 Không sửa `AI/NOTES.md` hay sổ tay; băm trước/sau xác nhận các file đó
 không đổi. Không đọc/sửa worktree H1/H2/H3/G; không sửa GDS/cấu hình,
 không chạy flow OpenLane, không commit/push, không commit log >1 MB.
+
+
+## Thu kết quả Magic DRC GDS lượt d hoàn tất — 2026-11-20, 00:22 +07:00 (Gemini qua agy)
+
+- **Bên thu kết quả:** Gemini qua `agy` (chỉ đọc dữ liệu đã hoàn tất trong `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/`, không chạy lại Magic, không mở container, không sửa dữ liệu trong thư mục đó).
+- **KẾT QUẢ MAGIC DRC TRÊN GDS LƯỢT D (`soc-25mhz-T042-d`):** **HỢP LỆ THEO L54; 0 hộp lỗi ngoài 16 macro SRAM** (cả khi xét theo tâm ô `outside_by_center = 0` lẫn khi xét theo hình chữ nhật đóng nguyên vẹn `outside_including_crossing = 0`, `crossing = 0`); toàn bộ **75.792.909 hộp lỗi** (trên 30 chuỗi tiêu đề luật của Magic, cùng tập luật với lượt 06L; không có `nwell.4`) đều nằm hoàn toàn bên trong 16 macro SRAM (`inside_by_center = 75.792.909`, `inside = 75.792.909`).
+- **Trạng thái chung của T042:** Tiêu chí (a) trên GDS lượt d đạt DRC ngoài macro (KLayout DRC 0; Magic DRC ngoài 16 macro SRAM 0 hộp lỗi). Tổng thể T042 vẫn **KHÔNG ĐẠT** vì tiêu chí (e) còn 351 chân slew ngoài ngoại lệ và 284 chân cap ở góc xấu nhất như đã ghi ở đầu báo cáo.
+
+### 1. Kiểm tính hợp lệ theo L54 trước khi đọc số lỗi
+
+Tất cả điều kiện hoàn tất theo L54 trong `/home/quanpham071204/soc-teleport/SoC/SO-TAY-HOC.md` đã được đối chiếu từ hồ sơ tại `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/`:
+
+1. **Dòng kết thúc `DRC Checking DONE` trong log Magic:**
+   - File `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/magic.log` (80.244 byte, 850 dòng) có đủ các dòng kết thúc ở dòng 846–850, không có `T042_MAGIC_ERROR`:
+     ```text
+     [INFO] COUNT: 75792909
+     [INFO] Should be divided by 3 or 4
+     [INFO] DRC Checking DONE (/out/reports/drc_violations.magic.rpt)
+     [INFO] Saving mag view with DRC errors (/out/views/soc_top.drc.mag)
+     [INFO] Saved
+     ```
+2. **Báo cáo DRC được ghi sau khi bước bắt đầu:**
+   - Container `t042-magic-d-20261119` (ID `74a6f40158f67f7d76b327a42bce09bcacffd70f6c1f117e5c7bbea842ec306a`) khởi chạy lúc `2026-11-19T15:23:52.188219387Z` (`22:23:52.188 +07:00`); tiến trình Magic bắt đầu lúc `2026-11-19T15:23:52.504826+00:00`.
+   - Báo cáo `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/reports/drc_violations.magic.rpt` có kích thước **3.284.066.836 byte** (~3,06 GiB), thời điểm ghi cuối (`mtime`) là **`2026-11-19T17:09:02.855319+00:00`** (`2026-11-20 00:09:02.855318877 +07:00`), tức ghi xong **sau khi bước bắt đầu 6.310,351 giây (~1 giờ 45 phút 10 giây)**, và kết thúc bằng `[INFO] COUNT: 75792909`.
+   - File `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/views/soc_top.drc.mag` (117.579.580 byte) ghi xong lúc `2026-11-19T17:09:12.433743+00:00`.
+3. **Magic tự thoát (`exit`):**
+   - `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/magic-exit.json` ghi nhận tiến trình Magic hoàn tất lúc `2026-11-19T17:09:14.504515+00:00` với `exit_code: 0` (tự thoát qua `exit 0` ở cuối `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/reference-drc.tcl`).
+   - `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/run-result.json` và `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/container-inspect-end.json` ghi nhận container thoát lúc `2026-11-19T17:09:14.821993422Z` với `docker_run_exit: 0`, `container_exit: 0` (`State.Status = "exited"`, `State.ExitCode = 0`), tổng thời gian `elapsed_s = 6496.571` giây (~1 giờ 48 phút 16,571 giây).
+4. **`dmesg` và `docker inspect` không có OOM:**
+   - `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/container-inspect-end.json` và `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/run-result.json` xác nhận `State.OOMKilled = false`, `State.Error = ""`, `State.ExitCode = 0`.
+   - `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/kernel-oom-before.json` (`15:23:51.951873+00:00`) và `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/kernel-oom-after.json` (`17:09:17.276188+00:00`) đều có `exit_code: 0`, `oom_line_count: 0`, `oom_lines: []`.
+   - Phiên Gemini qua `agy` chạy trực tiếp `dmesg --time-format iso` khi thu kết quả cũng cho `exit_code: 0`, `oom_line_count: 0`.
+5. **Bộ giám sát có dừng container hay không và vì ngưỡng nào:**
+   - Bộ giám sát `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/monitor.py` (PID `2635`) đặt ngưỡng dừng kết hợp (`AND`): chỉ dừng container khi **`MemAvailable < 1.048.576 KiB` (1 GiB) VÀ `SwapUsed > 14.680.064 KiB` (14 GiB)**.
+   - Theo `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/run-result.json` và `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/supervise-daemon.log`, trong lượt chạy `MemAvailable` thấp nhất xuống `54.760 KiB` (~53,48 MiB), nhưng `SwapUsed` cao nhất chỉ đạt **`7.952.428 KiB` (~7,584 GiB)** (`SwapFree` thấp nhất `8.824.788 KiB` trên tổng `16.777.216 KiB`), chưa bao giờ vượt ngưỡng `SwapUsed > 14.680.064 KiB`.
+   - Vì vậy **bộ giám sát KHÔNG dừng container** (`resource_stop: null`, không có `resource-stop.json`), để Magic chạy trọn vẹn tới khi tự thoát với mã 0.
+
+### 2. Phân loại hộp lỗi ngoài và trong 16 macro SRAM
+
+Khi container thoát với mã 0, `monitor.py` đã tự động gọi `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/classify.py` (`17:09:17.395482+00:00` → `17:14:09.581864+00:00`) xuất ra `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/classification.json` và `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/classify.log`. Sau khi `monitor.py` kết thúc, phiên Gemini qua `agy` cũng đã thực thi lại chính mã nguồn `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/classify.py` ở **chế độ chỉ đọc trong bộ nhớ** (chặn thao tác ghi file bằng `io.StringIO` và kiểm tra snapshot `size`/`mtime_ns`/`sha256` toàn thư mục trước–sau không đổi). Hai kết quả khớp tuyệt đối từng trường:
+
+- **Tổng số hộp lỗi (`total`, khớp `[INFO] COUNT:`):** `75.792.909` (đơn vị: hộp lỗi của Magic, không phải số lỗi vật lý riêng biệt; so với lượt 06L là `83.620.768`).
+- **Xét theo tâm ô (`by_center`, cùng quy ước với 06L trong `/home/quanpham071204/soc-teleport/SoC/SO-TAY-HOC.md`):**
+  - Ngoài 16 macro SRAM (`outside_by_center`): **`0`**
+  - Trong 16 macro SRAM (`inside_by_center`): **`75.792.909`**
+- **Xét theo hình chữ nhật lỗi đóng nguyên vẹn (`complete closed error rectangle`):**
+  - Ngoài 16 macro SRAM, kể cả cắt biên (`outside_including_crossing`): **`0`**
+  - Cắt biên macro (`crossing`): **`0`**
+  - Nằm hoàn toàn trong một macro SRAM (`inside`): **`75.792.909`**
+- **Mẫu hộp lỗi ngoài macro (`/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/outside-boxes-sample.jsonl`):** `0` mẫu (0 byte).
+
+#### Phân bố theo từng luật (30 chuỗi tiêu đề luật trong báo cáo Magic, sắp giảm dần theo số hộp lỗi)
+
+| Luật trong `drc_violations.magic.rpt` | Tổng hộp lỗi | Trong macro (theo tâm ô) | Ngoài macro (theo tâm ô) | Trong macro (trọn hộp) | Ngoài/cắt biên (trọn hộp) |
+|---|---:|---:|---:|---:|---:|
+| `N-Diffusion spacing to N-well < 0.34um (diff/tap.9)` | 8.253.830 | 8.253.830 | 0 | 8.253.830 | 0 |
+| `Local interconnect width < 0.17um (li.1)` | 6.228.095 | 6.228.095 | 0 | 6.228.095 | 0 |
+| `poly overlap of poly contact < 0.05um (licon.8)` | 5.057.531 | 5.057.531 | 0 | 5.057.531 | 0 |
+| `poly overhang of SRAM core transistor < 0.11um (poly.8)` | 5.006.932 | 5.006.932 | 0 | 5.006.932 | 0 |
+| `Diffusion width < 0.15um (diff/tap.1)` | 4.978.162 | 4.978.162 | 0 | 4.978.162 | 0 |
+| `N-diffusion overlap of N-diffusion contact < 0.04um (licon.5a)` | 4.821.444 | 4.821.444 | 0 | 4.821.444 | 0 |
+| `poly contact spacing to diffusion < 0.19um (licon.14)` | 4.646.165 | 4.646.165 | 0 | 4.646.165 | 0 |
+| `Via1 width < 0.26um (via.1a + 2 * via.4a)` | 4.365.234 | 4.365.234 | 0 | 4.365.234 | 0 |
+| `poly spacing to Diffusion < 0.075um (poly.4)` | 3.664.464 | 3.664.464 | 0 | 3.664.464 | 0 |
+| `N-diffusion contact width < 0.17um (licon.1)` | 2.761.914 | 2.761.914 | 0 | 2.761.914 | 0 |
+| `Local interconnect spacing < 0.17um (li.3)` | 2.525.509 | 2.525.509 | 0 | 2.525.509 | 0 |
+| `N-well overlap of N-tap < 0.18um (diff/tap.10)` | 2.487.647 | 2.487.647 | 0 | 2.487.647 | 0 |
+| `poly contact width        < 0.17um (licon.1)` | 2.453.190 | 2.453.190 | 0 | 2.453.190 | 0 |
+| `Metal1 overlap of local interconnect contact < 0.03um (met1.4)` | 2.300.570 | 2.300.570 | 0 | 2.300.570 | 0 |
+| `poly overlap of poly contact < 0.08um in one direction (licon.8a)` | 1.853.250 | 1.853.250 | 0 | 1.853.250 | 0 |
+| `P-tap overlap of P-tap contact < 0.12um in one direction (licon.7)` | 1.839.220 | 1.839.220 | 0 | 1.839.220 | 0 |
+| `Core local interconnect spacing < 0.14um (li.c2)` | 1.810.744 | 1.810.744 | 0 | 1.810.744 | 0 |
+| `Diffusion contact to SRAM gate < 0.04um (licon.11)` | 1.722.552 | 1.722.552 | 0 | 1.722.552 | 0 |
+| `This layer can't abut or partially overlap between subcells` | 1.363.576 | 1.363.576 | 0 | 1.363.576 | 0 |
+| `P-diffusion overlap of P-diffusion contact < 0.04um (licon.5a)` | 1.358.290 | 1.358.290 | 0 | 1.358.290 | 0 |
+| `nFET cannot abut P-diffusion (diff/tap.3)` | 1.149.170 | 1.149.170 | 0 | 1.149.170 | 0 |
+| `P-diffusion contact width < 0.17um (licon.1)` | 1.135.692 | 1.135.692 | 0 | 1.135.692 | 0 |
+| `Local interconnect overlap of diffusion contact < 0.08um in one direction (li.5)` | 908.332 | 908.332 | 0 | 908.332 | 0 |
+| `P-Transistor in SRAM core width < 0.14um (diff/tap.2)` | 905.372 | 905.372 | 0 | 905.372 | 0 |
+| `poly spacing < 0.21um (poly.2)` | 805.896 | 805.896 | 0 | 805.896 | 0 |
+| `P-tap minimum area < 0.07011um^2 (psd.10b)` | 688.670 | 688.670 | 0 | 688.670 | 0 |
+| `N-tap contact width     < 0.17um (licon.1)` | 678.600 | 678.600 | 0 | 678.600 | 0 |
+| `N-diffusion overlap of N-diffusion contact < 0.06um in one direction (licon.5c)` | 15.020 | 15.020 | 0 | 15.020 | 0 |
+| `N-Diffusion overhang of nFET < 0.25um (poly.7)` | 7.670 | 7.670 | 0 | 7.670 | 0 |
+| `N-well overlap of Deep N-well < 0.4um outside, 1.03um inside (nwell.5a, 7)` | 168 | 168 | 0 | 168 | 0 |
+| **Tổng cộng** | **75.792.909** | **75.792.909** | **0** | **75.792.909** | **0** |
+
+#### Phân bố theo từng macro trong 16 macro SRAM
+
+| Macro instance | Hộp lỗi trong macro (theo tâm ô) | Hộp lỗi trong macro (trọn hộp) |
+|---|---:|---:|
+| `g_cpu_sram.u_cpu_ram.g_bank[0].u_macro` | 5.577.489 | 5.577.489 |
+| `g_cpu_sram.u_cpu_ram.g_bank[1].u_macro` | 5.576.603 | 5.576.603 |
+| `g_cpu_sram.u_cpu_ram.g_bank[2].u_macro` | 5.577.497 | 5.577.497 |
+| `g_cpu_sram.u_cpu_ram.g_bank[3].u_macro` | 5.576.601 | 5.576.601 |
+| `g_cpu_sram.u_cpu_ram.g_bank[4].u_macro` | 5.575.338 | 5.575.338 |
+| `g_cpu_sram.u_cpu_ram.g_bank[5].u_macro` | 5.574.458 | 5.574.458 |
+| `g_cpu_sram.u_cpu_ram.g_bank[6].u_macro` | 5.575.346 | 5.575.346 |
+| `g_cpu_sram.u_cpu_ram.g_bank[7].u_macro` | 5.574.456 | 5.574.456 |
+| `g_tensor_sram.u_tensor_ram.g_bank[0].u_macro` | 3.812.000 | 3.812.000 |
+| `g_tensor_sram.u_tensor_ram.g_bank[1].u_macro` | 3.297.417 | 3.297.417 |
+| `g_tensor_sram.u_tensor_ram.g_bank[2].u_macro` | 3.812.000 | 3.812.000 |
+| `g_tensor_sram.u_tensor_ram.g_bank[3].u_macro` | 4.276.334 | 4.276.334 |
+| `g_tensor_sram.u_tensor_ram.g_bank[4].u_macro` | 3.736.490 | 3.736.490 |
+| `g_tensor_sram.u_tensor_ram.g_bank[5].u_macro` | 4.293.701 | 4.293.701 |
+| `g_tensor_sram.u_tensor_ram.g_bank[6].u_macro` | 3.736.490 | 3.736.490 |
+| `g_tensor_sram.u_tensor_ram.g_bank[7].u_macro` | 4.220.689 | 4.220.689 |
+| **Tổng cộng (16 macro)** | **75.792.909** | **75.792.909** |
+
+### 3. Đã kiểm và chưa kiểm
+
+- **Đã kiểm:**
+  - Đọc `/home/quanpham071204/soc-teleport/AI/AGENTS.md`, L54 và mục 06L trong `/home/quanpham071204/soc-teleport/SoC/SO-TAY-HOC.md`, các mục Magic cuối `/home/quanpham071204/soc-teleport/AI/T042-BAOCAO.md`, và toàn bộ hồ sơ trong `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/`.
+  - Tính trực tiếp SHA-256 trên đĩa và đối chiếu khớp với `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/selected.json`, `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/input-hashes.json`, `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/supporting-input-hashes.json`, `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/macro-outlines.json` cho mọi file trong workspace:
+    - `/home/quanpham071204/soc-teleport/SoC/openlane/soc/runs/soc-25mhz-T042-d/56-klayout-streamout/soc_top.gds`: `074a42300c44b12fdd857fa53f1349654d1cc2ba8408c5732583a7b10965d289` (`92.632.876` byte)
+    - `/home/quanpham071204/soc-teleport/SoC/openlane/soc/runs/soc-25mhz-T042-d/56-klayout-streamout/soc_top.klayout.gds`: `074a42300c44b12fdd857fa53f1349654d1cc2ba8408c5732583a7b10965d289` (`92.632.876` byte)
+    - `/home/quanpham071204/soc-teleport/SoC/openlane/soc/runs/soc-25mhz-T042-d/55-magic-streamout/soc_top.magic.gds`: `3349a6b0e99203509cb7b008acc2af526861e0e2be2f5beb35d287933d4051f5` (`162.795.964` byte)
+    - `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/reference-drc.tcl`: `b251d57c8e90a00a4a7364ba577308a9c579c67291309ff5c121a5789ce41e99`
+    - `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/selected.json`: `f5dd751618fa53915c3d000bd3a03c071031685b3d4d5187787ca7539a13faad`
+    - `/home/quanpham071204/soc-teleport/SoC/openlane/soc/runs/soc-25mhz-T042-d/resolved.json`: `38fd9a2bc75bbcbcfd188362fca823382b672157de470faccff0aed5bbd25b77`
+    - `/home/quanpham071204/soc-teleport/SoC/openlane/soc/runs/soc-25mhz-T042-d/51-odb-cellfrequencytables/soc_top.def`: `1410a4f19d63489816d0141c122b8e1cf7985da5a3ba7e66f242119c8e309bc2`
+  - Kiểm đủ 5 dấu hiệu L54 (dòng `DRC Checking DONE`, kích thước/thời điểm ghi `drc_violations.magic.rpt` sau lúc bắt đầu 1 giờ 45 phút 10 giây, mã thoát 0 của Magic và container, `OOMKilled=false` và `dmesg` 0 dòng OOM trước/sau/hiện tại, `resource_stop=null` với ngưỡng dừng `MemAvailable < 1.048.576 KiB` và `SwapUsed > 14.680.064 KiB`).
+  - Thực thi độc lập `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/classify.py` ở chế độ chỉ đọc trong bộ nhớ, đối chiếu khớp 100% với `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/classification.json` và xác nhận snapshot toàn bộ thư mục `/home/quanpham071204/soc-teleport/SoC/reports/m6-l2/soc-T042/magic-d-20261119/` không thay đổi.
+- **Chưa kiểm:**
+  - Trong sandbox của phiên `agy` không có binary `docker` và không gắn `/home/quanpham071204/m6-pdk`, nên trạng thái `docker inspect`/`docker ps` và hash của 3 file PDK ngoài workspace (`sky130A.magicrc`, `sky130A.tech`, `sky130_sram_2kbyte_1rw1r_32x512_8.lef`) được kiểm qua các file bằng chứng do `monitor.py` đã thu trên host (`container-inspect-start.json`, `container-inspect-running.json`, `container-inspect-end.json`, `docker-ps-before.txt`, `docker-ps-after.txt`, `supporting-input-hashes.json`, `macro-outlines.json`), không gọi lại daemon Docker trực tiếp từ trong sandbox.
+  - Không đối chiếu bộ luật riêng của xưởng cho lõi OpenRAM SRAM (75.792.909 hộp lỗi đều nằm trong 16 macro SRAM); các giới hạn Liberty macro TT-only và 5 rule SRAM bị KLayout loại trừ vẫn giữ nguyên như đặc tả.
+  - Không chạy lại Magic, không mở container, không chạy lại flow OpenLane hay STA/LVS/KLayout/RTL, không sửa `/home/quanpham071204/soc-teleport/SoC/SO-TAY-HOC.md` hay `/home/quanpham071204/soc-teleport/AI/NOTES.md`, không commit, không push.

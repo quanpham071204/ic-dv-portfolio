@@ -1,0 +1,35 @@
+{
+  "phase": "B0",
+  "scope": "offline harness before registration",
+  "issues": [
+    {
+      "issue": "Phép d→d dùng len(vd-vd), chỉ có kiểm equality cache ở trường khác.",
+      "resolution": "So trực tiếp vd với tập cache vc; xuất tập mới/mất và tính len(vc-vd), len(vc). Kiểm thêm tập CSV với report d.",
+      "status": "FIXED"
+    },
+    {
+      "issue": "Kiểm giao khóa bổ sung gặp TypeError vì driver_load_overlap trong forest T045 là số nguyên, không phải tập tên.",
+      "resolution": "Dựng giao drivers/loads, so kích thước với trường số đếm và so tập instance với đủ conflict từ snapshot runtime T045.",
+      "status": "FIXED"
+    },
+    {
+      "issue": "Một lần gọi shell trả về phiên nền nhưng phía thu chỉ giữ output, nên không giữ được mã phiên để lấy traceback.",
+      "resolution": "Kiểm tiến trình đã dừng rồi thu đầy đủ object/session ở lần kiểm offline kế tiếp; không liên quan tag hoặc EDA.",
+      "status": "FIXED"
+    },
+    {
+      "issue": "Harness lỗi có thể để measure/verdict PASS cũ chưa niêm phong.",
+      "resolution": "Entrypoint B0 thay kết quả bằng null/CHƯA KIỂM/CANNOT-VERIFY khi gặp lỗi dữ liệu; chặn chạy lại sau niêm phong hoặc khi tag đã started.",
+      "status": "FIXED"
+    }
+  ],
+  "bank5": {
+    "latency_ns": null,
+    "skew_ns": null,
+    "hold_ns": null,
+    "status": "CHƯA KIỂM",
+    "pending": "B2",
+    "qc": "Giữ QC theo plan, không skip"
+  },
+  "note": "Các lần sửa/kiểm lại đều thuộc harness B0 trước đăng ký; không retry/fallback/tag cứu. Chưa kiểm runtime."
+}

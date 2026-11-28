@@ -1,0 +1,602 @@
+2026-11-20T13:25:24,651609+07:00 Linux version 6.6.87.2-microsoft-standard-WSL2 (root@439a258ad544) (gcc (GCC) 11.2.0, GNU ld (GNU Binutils) 2.37) #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025
+2026-11-20T13:25:24,651609+07:00 Command line: initrd=\initrd.img WSL_ROOT_INIT=1 panic=-1 nr_cpus=8 hv_utils.timesync_implicit=1 console=hvc0 debug pty.legacy_count=0 WSL_ENABLE_CRASH_DUMP=1
+2026-11-20T13:25:24,651609+07:00 KERNEL supported cpus:
+2026-11-20T13:25:24,651609+07:00   Intel GenuineIntel
+2026-11-20T13:25:24,651609+07:00   AMD AuthenticAMD
+2026-11-20T13:25:24,651609+07:00 BIOS-provided physical RAM map:
+2026-11-20T13:25:24,651609+07:00 BIOS-e820: [mem 0x0000000000000000-0x000000000009ffff] usable
+2026-11-20T13:25:24,651609+07:00 BIOS-e820: [mem 0x00000000000e0000-0x00000000000e0fff] reserved
+2026-11-20T13:25:24,651609+07:00 BIOS-e820: [mem 0x0000000000100000-0x00000000001fffff] ACPI data
+2026-11-20T13:25:24,651609+07:00 BIOS-e820: [mem 0x0000000000200000-0x00000000f7ffffff] usable
+2026-11-20T13:25:24,651609+07:00 BIOS-e820: [mem 0x0000000100000000-0x0000000687ffffff] usable
+2026-11-20T13:25:24,651609+07:00 NX (Execute Disable) protection: active
+2026-11-20T13:25:24,651609+07:00 APIC: Static calls initialized
+2026-11-20T13:25:24,651609+07:00 DMI not present or invalid.
+2026-11-20T13:25:24,651609+07:00 Hypervisor detected: Microsoft Hyper-V
+2026-11-20T13:25:24,651609+07:00 Hyper-V: privilege flags low 0xae7f, high 0x3b8030, hints 0x9a4e24, misc 0xe4bed7b6
+2026-11-20T13:25:24,651609+07:00 Hyper-V: Nested features: 0x3e0101
+2026-11-20T13:25:24,651609+07:00 Hyper-V: LAPIC Timer Frequency: 0xc3500
+2026-11-20T13:25:24,651609+07:00 Hyper-V: Using hypercall for remote TLB flush
+2026-11-20T13:25:24,651609+07:00 clocksource: hyperv_clocksource_tsc_page: mask: 0xffffffffffffffff max_cycles: 0x24e6a1710, max_idle_ns: 440795202120 ns
+2026-11-20T13:25:24,651609+07:00 clocksource: hyperv_clocksource_msr: mask: 0xffffffffffffffff max_cycles: 0x24e6a1710, max_idle_ns: 440795202120 ns
+2026-11-20T13:25:24,651609+07:00 tsc: Detected 3302.398 MHz processor
+2026-11-20T13:25:24,651694+07:00 e820: update [mem 0x00000000-0x00000fff] usable ==> reserved
+2026-11-20T13:25:24,651699+07:00 e820: remove [mem 0x000a0000-0x000fffff] usable
+2026-11-20T13:25:24,651703+07:00 last_pfn = 0x688000 max_arch_pfn = 0x400000000
+2026-11-20T13:25:24,651724+07:00 MTRR map: 5 entries (4 fixed + 1 variable; max 20), built from 8 variable MTRRs
+2026-11-20T13:25:24,651727+07:00 x86/PAT: Configuration [0-7]: WB  WC  UC- UC  WB  WP  UC- WT  
+2026-11-20T13:25:24,651765+07:00 last_pfn = 0xf8000 max_arch_pfn = 0x400000000
+2026-11-20T13:25:24,651783+07:00 Using GB pages for direct mapping
+2026-11-20T13:25:24,651887+07:00 RAMDISK: [mem 0x04be4000-0x04e7ffff]
+2026-11-20T13:25:24,651890+07:00 ACPI: Early table checksum verification disabled
+2026-11-20T13:25:24,651894+07:00 ACPI: RSDP 0x00000000000E0000 000024 (v02 VRTUAL)
+2026-11-20T13:25:24,651899+07:00 ACPI: XSDT 0x0000000000100000 000044 (v01 VRTUAL MICROSFT 00000001 MSFT 00000001)
+2026-11-20T13:25:24,651906+07:00 ACPI: FACP 0x0000000000101000 000114 (v06 VRTUAL MICROSFT 00000001 MSFT 00000001)
+2026-11-20T13:25:24,651912+07:00 ACPI: DSDT 0x00000000001011B8 01E11C (v02 MSFTVM DSDT01   00000001 INTL 20230628)
+2026-11-20T13:25:24,651917+07:00 ACPI: FACS 0x0000000000101114 000040
+2026-11-20T13:25:24,651920+07:00 ACPI: OEM0 0x0000000000101154 000064 (v01 VRTUAL MICROSFT 00000001 MSFT 00000001)
+2026-11-20T13:25:24,651924+07:00 ACPI: SRAT 0x000000000011F2D4 000330 (v02 VRTUAL MICROSFT 00000001 MSFT 00000001)
+2026-11-20T13:25:24,651928+07:00 ACPI: APIC 0x000000000011F604 000088 (v04 VRTUAL MICROSFT 00000001 MSFT 00000001)
+2026-11-20T13:25:24,651931+07:00 ACPI: Reserving FACP table memory at [mem 0x101000-0x101113]
+2026-11-20T13:25:24,651933+07:00 ACPI: Reserving DSDT table memory at [mem 0x1011b8-0x11f2d3]
+2026-11-20T13:25:24,651934+07:00 ACPI: Reserving FACS table memory at [mem 0x101114-0x101153]
+2026-11-20T13:25:24,651935+07:00 ACPI: Reserving OEM0 table memory at [mem 0x101154-0x1011b7]
+2026-11-20T13:25:24,651936+07:00 ACPI: Reserving SRAT table memory at [mem 0x11f2d4-0x11f603]
+2026-11-20T13:25:24,651937+07:00 ACPI: Reserving APIC table memory at [mem 0x11f604-0x11f68b]
+2026-11-20T13:25:24,651972+07:00 SRAT: PXM 0 -> APIC 0x00 -> Node 0
+2026-11-20T13:25:24,651973+07:00 SRAT: PXM 0 -> APIC 0x01 -> Node 0
+2026-11-20T13:25:24,651974+07:00 SRAT: PXM 0 -> APIC 0x02 -> Node 0
+2026-11-20T13:25:24,651975+07:00 SRAT: PXM 0 -> APIC 0x03 -> Node 0
+2026-11-20T13:25:24,651975+07:00 SRAT: PXM 0 -> APIC 0x04 -> Node 0
+2026-11-20T13:25:24,651976+07:00 SRAT: PXM 0 -> APIC 0x05 -> Node 0
+2026-11-20T13:25:24,651977+07:00 SRAT: PXM 0 -> APIC 0x06 -> Node 0
+2026-11-20T13:25:24,651978+07:00 SRAT: PXM 0 -> APIC 0x07 -> Node 0
+2026-11-20T13:25:24,651981+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x00000000-0xf7ffffff] hotplug
+2026-11-20T13:25:24,651984+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x100000000-0x687ffffff] hotplug
+2026-11-20T13:25:24,651985+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x688000000-0x9ffdfffff] hotplug
+2026-11-20T13:25:24,651986+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x1000000000-0xffffffffff] hotplug
+2026-11-20T13:25:24,651987+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x10000000000-0x1ffffffffff] hotplug
+2026-11-20T13:25:24,651989+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x20000000000-0x3ffffffffff] hotplug
+2026-11-20T13:25:24,651990+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x40000000000-0x7ffffffffff] hotplug
+2026-11-20T13:25:24,651991+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x80000000000-0xfffffffffff] hotplug
+2026-11-20T13:25:24,651992+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x100000000000-0x1fffffffffff] hotplug
+2026-11-20T13:25:24,651993+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x200000000000-0x3fffffffffff] hotplug
+2026-11-20T13:25:24,651994+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x400000000000-0x7fffffffffff] hotplug
+2026-11-20T13:25:24,651995+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x800000000000-0xffffffffffff] hotplug
+2026-11-20T13:25:24,651996+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x1000000000000-0x1ffffffffffff] hotplug
+2026-11-20T13:25:24,651997+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x2000000000000-0x3ffffffffffff] hotplug
+2026-11-20T13:25:24,651998+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x4000000000000-0x7ffffffffffff] hotplug
+2026-11-20T13:25:24,651999+07:00 ACPI: SRAT: Node 0 PXM 0 [mem 0x8000000000000-0xfffffffffffff] hotplug
+2026-11-20T13:25:24,652003+07:00 NUMA: Node 0 [mem 0x00000000-0xf7ffffff] + [mem 0x100000000-0x687ffffff] -> [mem 0x00000000-0x687ffffff]
+2026-11-20T13:25:24,652011+07:00 NODE_DATA(0) allocated [mem 0x687fde000-0x687ffffff]
+2026-11-20T13:25:24,652178+07:00 Zone ranges:
+2026-11-20T13:25:24,652180+07:00   DMA32    [mem 0x0000000000001000-0x00000000ffffffff]
+2026-11-20T13:25:24,652182+07:00   Normal   [mem 0x0000000100000000-0x0000000687ffffff]
+2026-11-20T13:25:24,652184+07:00   Device   empty
+2026-11-20T13:25:24,652185+07:00 Movable zone start for each node
+2026-11-20T13:25:24,652188+07:00 Early memory node ranges
+2026-11-20T13:25:24,652188+07:00   node   0: [mem 0x0000000000001000-0x000000000009ffff]
+2026-11-20T13:25:24,652190+07:00   node   0: [mem 0x0000000000200000-0x00000000f7ffffff]
+2026-11-20T13:25:24,652192+07:00   node   0: [mem 0x0000000100000000-0x0000000687ffffff]
+2026-11-20T13:25:24,652195+07:00 Initmem setup node 0 [mem 0x0000000000001000-0x0000000687ffffff]
+2026-11-20T13:25:24,652231+07:00 On node 0, zone DMA32: 1 pages in unavailable ranges
+2026-11-20T13:25:24,690060+07:00 On node 0, zone DMA32: 352 pages in unavailable ranges
+2026-11-20T13:25:24,691379+07:00 ACPI: PM-Timer IO Port: 0x408
+2026-11-20T13:25:24,691393+07:00 ACPI: LAPIC_NMI (acpi_id[0x01] dfl dfl lint[0x1])
+2026-11-20T13:25:24,691790+07:00 IOAPIC[0]: apic_id 8, version 17, address 0xfec00000, GSI 0-23
+2026-11-20T13:25:24,691798+07:00 ACPI: INT_SRC_OVR (bus 0 bus_irq 9 global_irq 9 high level)
+2026-11-20T13:25:24,691804+07:00 ACPI: Using ACPI (MADT) for SMP configuration information
+2026-11-20T13:25:24,691806+07:00 TSC deadline timer available
+2026-11-20T13:25:24,691807+07:00 smpboot: Allowing 8 CPUs, 0 hotplug CPUs
+2026-11-20T13:25:24,691820+07:00 PM: hibernation: Registered nosave memory: [mem 0x00000000-0x00000fff]
+2026-11-20T13:25:24,691821+07:00 PM: hibernation: Registered nosave memory: [mem 0x000a0000-0x000dffff]
+2026-11-20T13:25:24,691822+07:00 PM: hibernation: Registered nosave memory: [mem 0x000e0000-0x000e0fff]
+2026-11-20T13:25:24,691823+07:00 PM: hibernation: Registered nosave memory: [mem 0x000e1000-0x000fffff]
+2026-11-20T13:25:24,691824+07:00 PM: hibernation: Registered nosave memory: [mem 0x00100000-0x001fffff]
+2026-11-20T13:25:24,691825+07:00 PM: hibernation: Registered nosave memory: [mem 0xf8000000-0xffffffff]
+2026-11-20T13:25:24,691827+07:00 [mem 0xf8000000-0xffffffff] available for PCI devices
+2026-11-20T13:25:24,691829+07:00 Booting paravirtualized kernel on Hyper-V
+2026-11-20T13:25:24,691832+07:00 clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645519600211568 ns
+2026-11-20T13:25:24,691871+07:00 setup_percpu: NR_CPUS:8192 nr_cpumask_bits:8 nr_cpu_ids:8 nr_node_ids:1
+2026-11-20T13:25:24,693147+07:00 percpu: Embedded 63 pages/cpu s221184 r8192 d28672 u262144
+2026-11-20T13:25:24,693157+07:00 pcpu-alloc: s221184 r8192 d28672 u262144 alloc=1*2097152
+2026-11-20T13:25:24,693160+07:00 pcpu-alloc: [0] 0 1 2 3 4 5 6 7 
+2026-11-20T13:25:24,693183+07:00 Hyper-V: PV spinlocks enabled
+2026-11-20T13:25:24,693185+07:00 PV qspinlock hash table entries: 256 (order: 0, 4096 bytes, linear)
+2026-11-20T13:25:24,693188+07:00 Kernel command line: initrd=\initrd.img WSL_ROOT_INIT=1 panic=-1 nr_cpus=8 hv_utils.timesync_implicit=1 console=hvc0 debug pty.legacy_count=0 WSL_ENABLE_CRASH_DUMP=1
+2026-11-20T13:25:24,693332+07:00 Unknown kernel command line parameters "WSL_ROOT_INIT=1 WSL_ENABLE_CRASH_DUMP=1", will be passed to user space.
+2026-11-20T13:25:24,693350+07:00 random: crng init done
+2026-11-20T13:25:24,713363+07:00 Dentry cache hash table entries: 4194304 (order: 13, 33554432 bytes, linear)
+2026-11-20T13:25:24,721253+07:00 Inode-cache hash table entries: 2097152 (order: 12, 16777216 bytes, linear)
+2026-11-20T13:25:24,721483+07:00 Fallback order for Node 0: 0 
+2026-11-20T13:25:24,721489+07:00 Built 1 zonelists, mobility grouping on.  Total pages: 6708224
+2026-11-20T13:25:24,721491+07:00 Policy zone: Normal
+2026-11-20T13:25:24,721501+07:00 mem auto-init: stack:off, heap alloc:on, heap free:off
+2026-11-20T13:25:24,721508+07:00 software IO TLB: area num 8.
+2026-11-20T13:25:24,788710+07:00 Memory: 4123788K/27261564K available (20480K kernel code, 3457K rwdata, 13496K rodata, 4492K init, 6208K bss, 596224K reserved, 0K cma-reserved)
+2026-11-20T13:25:24,788994+07:00 SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=8, Nodes=1
+2026-11-20T13:25:24,789064+07:00 ftrace: allocating 55808 entries in 218 pages
+2026-11-20T13:25:24,799234+07:00 ftrace: allocated 218 pages with 5 groups
+2026-11-20T13:25:24,800686+07:00 Dynamic Preempt: none
+2026-11-20T13:25:24,800805+07:00 rcu: Preemptible hierarchical RCU implementation.
+2026-11-20T13:25:24,800807+07:00 rcu: 	RCU restricting CPUs from NR_CPUS=8192 to nr_cpu_ids=8.
+2026-11-20T13:25:24,800808+07:00 	Trampoline variant of Tasks RCU enabled.
+2026-11-20T13:25:24,800809+07:00 	Rude variant of Tasks RCU enabled.
+2026-11-20T13:25:24,800809+07:00 	Tracing variant of Tasks RCU enabled.
+2026-11-20T13:25:24,800809+07:00 rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+2026-11-20T13:25:24,800810+07:00 rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=8
+2026-11-20T13:25:24,805574+07:00 Using NULL legacy PIC
+2026-11-20T13:25:24,805577+07:00 NR_IRQS: 524544, nr_irqs: 488, preallocated irqs: 0
+2026-11-20T13:25:24,805666+07:00 rcu: srcu_init: Setting srcu_struct sizes based on contention.
+2026-11-20T13:25:24,806316+07:00 Console: colour dummy device 80x25
+2026-11-20T13:25:24,806342+07:00 ACPI: Core revision 20230628
+2026-11-20T13:25:24,806459+07:00 Failed to register legacy timer interrupt
+2026-11-20T13:25:24,806460+07:00 APIC: Switch to symmetric I/O mode setup
+2026-11-20T13:25:24,808368+07:00 x2apic enabled
+2026-11-20T13:25:24,810328+07:00 APIC: Switched APIC routing to: physical x2apic
+2026-11-20T13:25:24,810334+07:00 Hyper-V: Host Build 10.0.26100.9974-9-0
+2026-11-20T13:25:24,810337+07:00 Hyper-V: enabling crash_kexec_post_notifiers
+2026-11-20T13:25:24,810461+07:00 Hyper-V: Disabling IBT because of Hyper-V bug
+2026-11-20T13:25:24,810463+07:00 Hyper-V: Using IPI hypercalls
+2026-11-20T13:25:24,810467+07:00 APIC: send_IPI() replaced with hv_send_ipi()
+2026-11-20T13:25:24,810474+07:00 APIC: send_IPI_mask() replaced with hv_send_ipi_mask()
+2026-11-20T13:25:24,810476+07:00 APIC: send_IPI_mask_allbutself() replaced with hv_send_ipi_mask_allbutself()
+2026-11-20T13:25:24,810479+07:00 APIC: send_IPI_allbutself() replaced with hv_send_ipi_allbutself()
+2026-11-20T13:25:24,810480+07:00 APIC: send_IPI_all() replaced with hv_send_ipi_all()
+2026-11-20T13:25:24,810482+07:00 APIC: send_IPI_self() replaced with hv_send_ipi_self()
+2026-11-20T13:25:24,810592+07:00 clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x2f9a25be244, max_idle_ns: 440795277658 ns
+2026-11-20T13:25:24,810601+07:00 Calibrating delay loop (skipped), value calculated using timer frequency.. 6604.79 BogoMIPS (lpj=13209592)
+2026-11-20T13:25:24,810687+07:00 x86/cpu: User Mode Instruction Prevention (UMIP) activated
+2026-11-20T13:25:24,810733+07:00 Last level iTLB entries: 4KB 0, 2MB 0, 4MB 0
+2026-11-20T13:25:24,810735+07:00 Last level dTLB entries: 4KB 0, 2MB 0, 4MB 0, 1GB 0
+2026-11-20T13:25:24,810741+07:00 Spectre V1 : Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+2026-11-20T13:25:24,810744+07:00 Spectre V2 : Spectre BHI mitigation: SW BHB clearing on vm exit
+2026-11-20T13:25:24,810745+07:00 Spectre V2 : Spectre BHI mitigation: SW BHB clearing on syscall
+2026-11-20T13:25:24,810745+07:00 Spectre V2 : Mitigation: Enhanced / Automatic IBRS
+2026-11-20T13:25:24,810746+07:00 Spectre V2 : Spectre v2 / SpectreRSB mitigation: Filling RSB on context switch
+2026-11-20T13:25:24,810746+07:00 Spectre V2 : Spectre v2 / PBRSB-eIBRS: Retire a single CALL on VMEXIT
+2026-11-20T13:25:24,810747+07:00 RETBleed: Mitigation: Enhanced IBRS
+2026-11-20T13:25:24,810749+07:00 Spectre V2 : mitigation: Enabling conditional Indirect Branch Prediction Barrier
+2026-11-20T13:25:24,810751+07:00 Speculative Store Bypass: Mitigation: Speculative Store Bypass disabled via prctl
+2026-11-20T13:25:24,810752+07:00 GDS: Unknown: Dependent on hypervisor status
+2026-11-20T13:25:24,810773+07:00 x86/fpu: Supporting XSAVE feature 0x001: 'x87 floating point registers'
+2026-11-20T13:25:24,810775+07:00 x86/fpu: Supporting XSAVE feature 0x002: 'SSE registers'
+2026-11-20T13:25:24,810775+07:00 x86/fpu: Supporting XSAVE feature 0x004: 'AVX registers'
+2026-11-20T13:25:24,810776+07:00 x86/fpu: Supporting XSAVE feature 0x020: 'AVX-512 opmask'
+2026-11-20T13:25:24,810777+07:00 x86/fpu: Supporting XSAVE feature 0x040: 'AVX-512 Hi256'
+2026-11-20T13:25:24,810778+07:00 x86/fpu: Supporting XSAVE feature 0x080: 'AVX-512 ZMM_Hi256'
+2026-11-20T13:25:24,810779+07:00 x86/fpu: Supporting XSAVE feature 0x800: 'Control-flow User registers'
+2026-11-20T13:25:24,810780+07:00 x86/fpu: xstate_offset[2]:  576, xstate_sizes[2]:  256
+2026-11-20T13:25:24,810781+07:00 x86/fpu: xstate_offset[5]:  832, xstate_sizes[5]:   64
+2026-11-20T13:25:24,810782+07:00 x86/fpu: xstate_offset[6]:  896, xstate_sizes[6]:  512
+2026-11-20T13:25:24,810783+07:00 x86/fpu: xstate_offset[7]: 1408, xstate_sizes[7]: 1024
+2026-11-20T13:25:24,810784+07:00 x86/fpu: xstate_offset[11]: 2432, xstate_sizes[11]:   16
+2026-11-20T13:25:24,810785+07:00 x86/fpu: Enabled xstate features 0x8e7, context size is 2448 bytes, using 'compacted' format.
+2026-11-20T13:25:24,814597+07:00 Freeing SMP alternatives memory: 44K
+2026-11-20T13:25:24,814597+07:00 pid_max: default: 32768 minimum: 301
+2026-11-20T13:25:24,814597+07:00 LSM: initializing lsm=capability,landlock,yama,safesetid,selinux,integrity
+2026-11-20T13:25:24,814597+07:00 landlock: Up and running.
+2026-11-20T13:25:24,814597+07:00 Yama: becoming mindful.
+2026-11-20T13:25:24,814597+07:00 SELinux:  Initializing.
+2026-11-20T13:25:24,814597+07:00 Mount-cache hash table entries: 65536 (order: 7, 524288 bytes, linear)
+2026-11-20T13:25:24,814597+07:00 Mountpoint-cache hash table entries: 65536 (order: 7, 524288 bytes, linear)
+2026-11-20T13:25:24,814597+07:00 smpboot: CPU0: 11th Gen Intel(R) Core(TM) i7-11375H @ 3.30GHz (family: 0x6, model: 0x8c, stepping: 0x1)
+2026-11-20T13:25:24,814597+07:00 RCU Tasks: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+2026-11-20T13:25:24,814597+07:00 RCU Tasks Rude: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+2026-11-20T13:25:24,814597+07:00 RCU Tasks Trace: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+2026-11-20T13:25:24,814597+07:00 Performance Events:  AnyThread deprecated, Icelake events, 32-deep LBR, full-width counters, Intel PMU driver.
+2026-11-20T13:25:24,814597+07:00 ... version:                5
+2026-11-20T13:25:24,814597+07:00 ... bit width:              48
+2026-11-20T13:25:24,814597+07:00 ... generic registers:      8
+2026-11-20T13:25:24,814597+07:00 ... value mask:             0000ffffffffffff
+2026-11-20T13:25:24,814597+07:00 ... max period:             00007fffffffffff
+2026-11-20T13:25:24,814597+07:00 ... fixed-purpose events:   4
+2026-11-20T13:25:24,814597+07:00 ... event mask:             0001000f000000ff
+2026-11-20T13:25:24,814597+07:00 signal: max sigframe size: 3632
+2026-11-20T13:25:24,814597+07:00 rcu: Hierarchical SRCU implementation.
+2026-11-20T13:25:24,814597+07:00 rcu: 	Max phase no-delay instances is 1000.
+2026-11-20T13:25:24,814597+07:00 smp: Bringing up secondary CPUs ...
+2026-11-20T13:25:24,814597+07:00 smpboot: x86: Booting SMP configuration:
+2026-11-20T13:25:24,814597+07:00 .... node  #0, CPUs:      #2 #4 #6 #1 #3 #5 #7
+2026-11-20T13:25:24,830784+07:00 smp: Brought up 1 node, 8 CPUs
+2026-11-20T13:25:24,830789+07:00 smpboot: Max logical packages: 1
+2026-11-20T13:25:24,830791+07:00 smpboot: Total of 8 processors activated (52838.36 BogoMIPS)
+2026-11-20T13:25:24,882951+07:00 node 0 deferred pages initialised in 48ms
+2026-11-20T13:25:24,884506+07:00 devtmpfs: initialized
+2026-11-20T13:25:24,884506+07:00 x86/mm: Memory block size: 128MB
+2026-11-20T13:25:24,887307+07:00 clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+2026-11-20T13:25:24,887307+07:00 futex hash table entries: 2048 (order: 5, 131072 bytes, linear)
+2026-11-20T13:25:24,887307+07:00 pinctrl core: initialized pinctrl subsystem
+2026-11-20T13:25:24,888224+07:00 NET: Registered PF_NETLINK/PF_ROUTE protocol family
+2026-11-20T13:25:24,890719+07:00 DMA: preallocated 4096 KiB GFP_KERNEL pool for atomic allocations
+2026-11-20T13:25:24,892413+07:00 DMA: preallocated 4096 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+2026-11-20T13:25:24,892446+07:00 audit: initializing netlink subsys (disabled)
+2026-11-20T13:25:24,892490+07:00 audit: type=2000 audit(1795145284.080:1): state=initialized audit_enabled=0 res=1
+2026-11-20T13:25:24,892490+07:00 thermal_sys: Registered thermal governor 'step_wise'
+2026-11-20T13:25:24,892490+07:00 thermal_sys: Registered thermal governor 'user_space'
+2026-11-20T13:25:24,892490+07:00 cpuidle: using governor ladder
+2026-11-20T13:25:24,892490+07:00 cpuidle: using governor menu
+2026-11-20T13:25:24,892490+07:00 acpiphp: ACPI Hot Plug PCI Controller Driver version: 0.5
+2026-11-20T13:25:24,892490+07:00 dca service started, version 1.12.1
+2026-11-20T13:25:24,892490+07:00 PCI: Fatal: No config space access function found
+2026-11-20T13:25:24,892490+07:00 kprobes: kprobe jump-optimization is enabled. All kprobes are optimized if possible.
+2026-11-20T13:25:24,892490+07:00 HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+2026-11-20T13:25:24,892490+07:00 HugeTLB: 16380 KiB vmemmap can be freed for a 1.00 GiB page
+2026-11-20T13:25:24,892490+07:00 HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+2026-11-20T13:25:24,892490+07:00 HugeTLB: 28 KiB vmemmap can be freed for a 2.00 MiB page
+2026-11-20T13:25:24,894661+07:00 cryptd: max_cpu_qlen set to 1000
+2026-11-20T13:25:24,894863+07:00 ACPI: Added _OSI(Module Device)
+2026-11-20T13:25:24,894863+07:00 ACPI: Added _OSI(Processor Device)
+2026-11-20T13:25:24,894863+07:00 ACPI: Added _OSI(3.0 _SCP Extensions)
+2026-11-20T13:25:24,894863+07:00 ACPI: Added _OSI(Processor Aggregator Device)
+2026-11-20T13:25:24,901100+07:00 ACPI: 1 ACPI AML tables successfully acquired and loaded
+2026-11-20T13:25:24,901955+07:00 ACPI: _OSC evaluation for CPUs failed, trying _PDC
+2026-11-20T13:25:24,902066+07:00 ACPI: Interpreter enabled
+2026-11-20T13:25:24,902076+07:00 ACPI: PM: (supports S0 S5)
+2026-11-20T13:25:24,902077+07:00 ACPI: Using IOAPIC for interrupt routing
+2026-11-20T13:25:24,902093+07:00 PCI: Using host bridge windows from ACPI; if necessary, use "pci=nocrs" and report a bug
+2026-11-20T13:25:24,902094+07:00 PCI: Using E820 reservations for host bridge windows
+2026-11-20T13:25:24,902247+07:00 ACPI: Enabled 2 GPEs in block 00 to 0F
+2026-11-20T13:25:24,904465+07:00 iommu: Default domain type: Translated
+2026-11-20T13:25:24,904467+07:00 iommu: DMA domain TLB invalidation policy: lazy mode
+2026-11-20T13:25:24,904672+07:00 SCSI subsystem initialized
+2026-11-20T13:25:24,904751+07:00 libata version 3.00 loaded.
+2026-11-20T13:25:24,904751+07:00 pps_core: LinuxPPS API ver. 1 registered
+2026-11-20T13:25:24,904751+07:00 pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+2026-11-20T13:25:24,904751+07:00 PTP clock support registered
+2026-11-20T13:25:24,904751+07:00 EDAC MC: Ver: 3.0.0
+2026-11-20T13:25:24,930706+07:00 hv_vmbus: Vmbus version:5.3
+2026-11-20T13:25:24,930932+07:00 hv_vmbus: Unknown GUID: 6e382d18-3336-4f4b-acc4-2b7703d4df4a
+2026-11-20T13:25:24,930957+07:00 hv_vmbus: Unknown GUID: dde9cbc0-5060-4436-9448-ea1254a5d177
+2026-11-20T13:25:24,930981+07:00 NetLabel: Initializing
+2026-11-20T13:25:24,930981+07:00 NetLabel:  domain hash size = 128
+2026-11-20T13:25:24,930981+07:00 NetLabel:  protocols = UNLABELED CIPSOv4 CALIPSO
+2026-11-20T13:25:24,930981+07:00 NetLabel:  unlabeled traffic allowed by default
+2026-11-20T13:25:24,930981+07:00 PCI: Using ACPI for IRQ routing
+2026-11-20T13:25:24,930981+07:00 PCI: System does not support PCI
+2026-11-20T13:25:24,930989+07:00 vgaarb: loaded
+2026-11-20T13:25:24,936066+07:00 clocksource: Switched to clocksource tsc-early
+2026-11-20T13:25:24,936690+07:00 VFS: Disk quotas dquot_6.6.0
+2026-11-20T13:25:24,936704+07:00 VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+2026-11-20T13:25:24,936743+07:00 FS-Cache: Loaded
+2026-11-20T13:25:24,936817+07:00 pnp: PnP ACPI init
+2026-11-20T13:25:24,937353+07:00 pnp: PnP ACPI: found 1 devices
+2026-11-20T13:25:24,953103+07:00 clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+2026-11-20T13:25:24,953188+07:00 NET: Registered PF_INET protocol family
+2026-11-20T13:25:24,954139+07:00 IP idents hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+2026-11-20T13:25:24,957735+07:00 tcp_listen_portaddr_hash hash table entries: 16384 (order: 6, 262144 bytes, linear)
+2026-11-20T13:25:24,957911+07:00 Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+2026-11-20T13:25:24,958790+07:00 TCP established hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+2026-11-20T13:25:24,960261+07:00 TCP bind hash table entries: 65536 (order: 9, 2097152 bytes, linear)
+2026-11-20T13:25:24,960944+07:00 TCP: Hash tables configured (established 262144 bind 65536)
+2026-11-20T13:25:24,961293+07:00 UDP hash table entries: 16384 (order: 7, 524288 bytes, linear)
+2026-11-20T13:25:24,961699+07:00 UDP-Lite hash table entries: 16384 (order: 7, 524288 bytes, linear)
+2026-11-20T13:25:24,961966+07:00 NET: Registered PF_UNIX/PF_LOCAL protocol family
+2026-11-20T13:25:24,961977+07:00 NET: Registered PF_XDP protocol family
+2026-11-20T13:25:24,961982+07:00 PCI: CLS 0 bytes, default 64
+2026-11-20T13:25:24,962027+07:00 PCI-DMA: Using software bounce buffering for IO (SWIOTLB)
+2026-11-20T13:25:24,962028+07:00 software IO TLB: mapped [mem 0x00000000f4000000-0x00000000f8000000] (64MB)
+2026-11-20T13:25:24,962172+07:00 Trying to unpack rootfs image as initramfs...
+2026-11-20T13:25:24,964731+07:00 Freeing initrd memory: 2672K
+2026-11-20T13:25:24,965087+07:00 RAPL PMU: API unit is 2^-32 Joules, 0 fixed counters, 10737418240 ms ovfl timer
+2026-11-20T13:25:24,965106+07:00 clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x2f9a25be244, max_idle_ns: 440795277658 ns
+2026-11-20T13:25:24,966290+07:00 clocksource: Switched to clocksource tsc
+2026-11-20T13:25:24,967470+07:00 Initialise system trusted keyrings
+2026-11-20T13:25:24,967478+07:00 Key type blacklist registered
+2026-11-20T13:25:24,967752+07:00 workingset: timestamp_bits=36 max_order=23 bucket_order=0
+2026-11-20T13:25:24,968306+07:00 squashfs: version 4.0 (2009/01/31) Phillip Lougher
+2026-11-20T13:25:24,968321+07:00 fuse: init (API version 7.39)
+2026-11-20T13:25:24,968561+07:00 SGI XFS with ACLs, security attributes, realtime, verbose warnings, quota, no debug enabled
+2026-11-20T13:25:24,969129+07:00 9p: Installing v9fs 9p2000 file system support
+2026-11-20T13:25:24,980795+07:00 Key type asymmetric registered
+2026-11-20T13:25:24,980801+07:00 Asymmetric key parser 'x509' registered
+2026-11-20T13:25:24,980837+07:00 Block layer SCSI generic (bsg) driver version 0.4 loaded (major 245)
+2026-11-20T13:25:24,981033+07:00 io scheduler mq-deadline registered
+2026-11-20T13:25:24,981034+07:00 io scheduler kyber registered
+2026-11-20T13:25:24,983539+07:00 hv_vmbus: registering driver hv_pci
+2026-11-20T13:25:24,984123+07:00 hv_pci c4b741f5-5582-4c98-8f8b-2e082933c396: PCI VMBus probing: Using version 0x10004
+2026-11-20T13:25:24,984960+07:00 hv_pci c4b741f5-5582-4c98-8f8b-2e082933c396: PCI host bridge to bus 5582:00
+2026-11-20T13:25:24,984962+07:00 pci_bus 5582:00: root bus resource [mem 0x9ffe00000-0x9ffe02fff window]
+2026-11-20T13:25:24,984965+07:00 pci_bus 5582:00: No busn resource found for root bus, will use [bus 00-ff]
+2026-11-20T13:25:24,985658+07:00 pci 5582:00:00.0: [1af4:1043] type 00 class 0x010000
+2026-11-20T13:25:24,986393+07:00 pci 5582:00:00.0: reg 0x10: [mem 0x9ffe00000-0x9ffe00fff 64bit]
+2026-11-20T13:25:24,986779+07:00 pci 5582:00:00.0: reg 0x18: [mem 0x9ffe01000-0x9ffe01fff 64bit]
+2026-11-20T13:25:24,987353+07:00 pci 5582:00:00.0: reg 0x20: [mem 0x9ffe02000-0x9ffe02fff 64bit]
+2026-11-20T13:25:24,990697+07:00 pci_bus 5582:00: busn_res: [bus 00-ff] end is updated to 00
+2026-11-20T13:25:24,990708+07:00 pci 5582:00:00.0: BAR 0: assigned [mem 0x9ffe00000-0x9ffe00fff 64bit]
+2026-11-20T13:25:24,991018+07:00 pci 5582:00:00.0: BAR 2: assigned [mem 0x9ffe01000-0x9ffe01fff 64bit]
+2026-11-20T13:25:24,991396+07:00 pci 5582:00:00.0: BAR 4: assigned [mem 0x9ffe02000-0x9ffe02fff 64bit]
+2026-11-20T13:25:24,992258+07:00 hv_pci bd997f3f-7bd0-4e18-a2f8-4aca0657e8f5: PCI VMBus probing: Using version 0x10004
+2026-11-20T13:25:24,992822+07:00 hv_pci bd997f3f-7bd0-4e18-a2f8-4aca0657e8f5: PCI host bridge to bus 7bd0:00
+2026-11-20T13:25:24,992824+07:00 pci_bus 7bd0:00: No busn resource found for root bus, will use [bus 00-ff]
+2026-11-20T13:25:24,993161+07:00 pci 7bd0:00:00.0: [1414:008e] type 00 class 0x030200
+2026-11-20T13:25:24,997027+07:00 pci_bus 7bd0:00: busn_res: [bus 00-ff] end is updated to 00
+2026-11-20T13:25:24,997633+07:00 ioatdma: Intel(R) QuickData Technology Driver 5.00
+2026-11-20T13:25:24,997847+07:00 virtio-pci 5582:00:00.0: enabling device (0000 -> 0002)
+2026-11-20T13:25:25,000918+07:00 Serial: 8250/16550 driver, 8 ports, IRQ sharing enabled
+2026-11-20T13:25:25,044787+07:00 Linux agpgart interface v0.103
+2026-11-20T13:25:25,044812+07:00 AMD-Vi: AMD IOMMUv2 functionality not available on this system - This is not a bug.
+2026-11-20T13:25:25,044822+07:00 ACPI: bus type drm_connector registered
+2026-11-20T13:25:25,062208+07:00 brd: module loaded
+2026-11-20T13:25:25,062234+07:00 printk: console [hvc0] enabled
+2026-11-20T13:25:25,065410+07:00 loop: module loaded
+2026-11-20T13:25:25,065718+07:00 Loading iSCSI transport class v2.0-870.
+2026-11-20T13:25:25,067220+07:00 rdac: device handler registered
+2026-11-20T13:25:25,067629+07:00 Microchip SmartPQI Driver (v2.1.24-046)
+2026-11-20T13:25:25,068047+07:00 VMware PVSCSI driver - version 1.0.7.0-k
+2026-11-20T13:25:25,068350+07:00 hv_vmbus: registering driver hv_storvsc
+2026-11-20T13:25:25,071917+07:00 PPP generic driver version 2.4.2
+2026-11-20T13:25:25,072477+07:00 VMware vmxnet3 virtual NIC driver - version 1.7.0.0-k-NAPI
+2026-11-20T13:25:25,072866+07:00 hv_vmbus: registering driver hv_netvsc
+2026-11-20T13:25:25,073167+07:00 Fusion MPT base driver 3.04.20
+2026-11-20T13:25:25,073357+07:00 Copyright (c) 1999-2008 LSI Corporation
+2026-11-20T13:25:25,073743+07:00 Fusion MPT SPI Host driver 3.04.20
+2026-11-20T13:25:25,074018+07:00 Fusion MPT SAS Host driver 3.04.20
+2026-11-20T13:25:25,074291+07:00 Fusion MPT misc device (ioctl) driver 3.04.20
+2026-11-20T13:25:25,075166+07:00 mptctl: Registered with Fusion MPT base driver
+2026-11-20T13:25:25,075494+07:00 mptctl: /dev/mptctl @ (major,minor=10,220)
+2026-11-20T13:25:25,075838+07:00 i8042: PNP: No PS/2 controller found.
+2026-11-20T13:25:25,076551+07:00 hv_vmbus: registering driver hyperv_keyboard
+2026-11-20T13:25:25,076945+07:00 rtc_cmos 00:00: RTC can wake from S4
+2026-11-20T13:25:25,080309+07:00 scsi host0: storvsc_host_t
+2026-11-20T13:25:25,082342+07:00 rtc_cmos 00:00: registered as rtc0
+2026-11-20T13:25:25,083740+07:00 rtc_cmos 00:00: setting system clock to 2026-11-20T03:28:04 UTC (1795145284)
+2026-11-20T13:25:25,084697+07:00 rtc_cmos 00:00: alarms up to one month, 114 bytes nvram
+2026-11-20T13:25:25,085184+07:00 device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+2026-11-20T13:25:25,085905+07:00 device-mapper: uevent: version 1.0.3
+2026-11-20T13:25:25,086413+07:00 device-mapper: ioctl: 4.48.0-ioctl (2023-03-01) initialised: dm-devel@redhat.com
+2026-11-20T13:25:25,087640+07:00 intel_pstate: CPU model not supported
+2026-11-20T13:25:25,088440+07:00 hv_utils: Registering HyperV Utility Driver
+2026-11-20T13:25:25,088795+07:00 hv_vmbus: registering driver hv_utils
+2026-11-20T13:25:25,089402+07:00 hv_vmbus: registering driver hv_balloon
+2026-11-20T13:25:25,090018+07:00 hv_vmbus: registering driver dxgkrnl
+2026-11-20T13:25:25,090167+07:00 hv_balloon: Using Dynamic Memory protocol version 2.0
+2026-11-20T13:25:25,094247+07:00 hv_utils: TimeSync IC version 4.0
+2026-11-20T13:25:25,106802+07:00 Free page reporting enabled
+2026-11-20T13:25:25,107791+07:00 hv_balloon: Cold memory discard hint enabled with order 9
+2026-11-20T13:25:25,109287+07:00 drop_monitor: Initializing network drop monitor service
+2026-11-20T13:25:25,135254+07:00 NET: Registered PF_INET6 protocol family
+2026-11-20T13:25:25,136907+07:00 Segment Routing with IPv6
+2026-11-20T13:25:25,137393+07:00 In-situ OAM (IOAM) with IPv6
+2026-11-20T13:25:25,137807+07:00 NET: Registered PF_PACKET protocol family
+2026-11-20T13:25:25,138897+07:00 9pnet: Installing 9P2000 support
+2026-11-20T13:25:25,140108+07:00 NET: Registered PF_VSOCK protocol family
+2026-11-20T13:25:25,140478+07:00 hv_vmbus: registering driver hv_sock
+2026-11-20T13:25:25,141866+07:00 IPI shorthand broadcast: enabled
+2026-11-20T13:25:25,142331+07:00 AVX2 version of gcm_enc/dec engaged.
+2026-11-20T13:25:25,145205+07:00 AES CTR mode by8 optimization enabled
+2026-11-20T13:25:25,150965+07:00 sched_clock: Marking stable (492047750, 4352130)->(553556051, -57156171)
+2026-11-20T13:25:25,154730+07:00 registered taskstats version 1
+2026-11-20T13:25:25,155183+07:00 Loading compiled-in X.509 certificates
+2026-11-20T13:25:25,162076+07:00 ima: No TPM chip found, activating TPM-bypass!
+2026-11-20T13:25:25,163001+07:00 ima: Allocated hash algorithm: sha256
+2026-11-20T13:25:25,163881+07:00 ima: No architecture policies found
+2026-11-20T13:25:25,167039+07:00 hv_vmbus: Unknown GUID: 6e382d18-3336-4f4b-acc4-2b7703d4df4a
+2026-11-20T13:25:25,168156+07:00 hv_pci d7abdbd6-18f9-4b6a-8cbc-b72c6af258d3: PCI VMBus probing: Using version 0x10004
+2026-11-20T13:25:25,170780+07:00 hv_pci d7abdbd6-18f9-4b6a-8cbc-b72c6af258d3: PCI host bridge to bus 18f9:00
+2026-11-20T13:25:25,171688+07:00 pci_bus 18f9:00: No busn resource found for root bus, will use [bus 00-ff]
+2026-11-20T13:25:25,173497+07:00 pci 18f9:00:00.0: [1414:008e] type 00 class 0x030200
+2026-11-20T13:25:25,184725+07:00 pci_bus 18f9:00: busn_res: [bus 00-ff] end is updated to 00
+2026-11-20T13:25:25,259771+07:00 RAS: Correctable Errors collector initialized.
+2026-11-20T13:25:25,260417+07:00 clk: Disabling unused clocks
+2026-11-20T13:25:25,269253+07:00 Freeing unused decrypted memory: 2028K
+2026-11-20T13:25:25,270290+07:00 Freeing unused kernel image (initmem) memory: 4492K
+2026-11-20T13:25:25,270719+07:00 Write protecting the kernel read-only data: 34816k
+2026-11-20T13:25:25,271576+07:00 Freeing unused kernel image (rodata/data gap) memory: 840K
+2026-11-20T13:25:25,271948+07:00 Run /init as init process
+2026-11-20T13:25:25,272230+07:00   with arguments:
+2026-11-20T13:25:25,272450+07:00     /init
+2026-11-20T13:25:25,272568+07:00   with environment:
+2026-11-20T13:25:25,272753+07:00     HOME=/
+2026-11-20T13:25:25,272888+07:00     TERM=linux
+2026-11-20T13:25:25,273011+07:00     WSL_ROOT_INIT=1
+2026-11-20T13:25:25,273231+07:00     WSL_ENABLE_CRASH_DUMP=1
+2026-11-20T13:25:25,293310+07:00 scsi 0:0:0:0: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+2026-11-20T13:25:25,295824+07:00 scsi 0:0:0:1: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+2026-11-20T13:25:25,302735+07:00 sd 0:0:0:0: Attached scsi generic sg0 type 0
+2026-11-20T13:25:25,302911+07:00 sd 0:0:0:0: [sda] 795536 512-byte logical blocks: (407 MB/388 MiB)
+2026-11-20T13:25:25,303646+07:00 sd 0:0:0:1: Attached scsi generic sg1 type 0
+2026-11-20T13:25:25,303901+07:00 sd 0:0:0:1: [sdb] 381016 512-byte logical blocks: (195 MB/186 MiB)
+2026-11-20T13:25:25,303924+07:00 sd 0:0:0:0: [sda] Write Protect is on
+2026-11-20T13:25:25,303938+07:00 sd 0:0:0:0: [sda] Mode Sense: 0f 00 80 00
+2026-11-20T13:25:25,304268+07:00 sd 0:0:0:0: [sda] Write cache: disabled, read cache: enabled, doesn't support DPO or FUA
+2026-11-20T13:25:25,304994+07:00 sd 0:0:0:1: [sdb] Write Protect is on
+2026-11-20T13:25:25,306410+07:00 sd 0:0:0:1: [sdb] Mode Sense: 0f 00 80 00
+2026-11-20T13:25:25,306969+07:00 sd 0:0:0:1: [sdb] Write cache: disabled, read cache: enabled, doesn't support DPO or FUA
+2026-11-20T13:25:25,307454+07:00 sd 0:0:0:0: [sda] Attached SCSI disk
+2026-11-20T13:25:25,309347+07:00 sd 0:0:0:1: [sdb] Attached SCSI disk
+2026-11-20T13:25:25,312352+07:00 scsi 0:0:0:2: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+2026-11-20T13:25:25,324362+07:00 sd 0:0:0:2: Attached scsi generic sg2 type 0
+2026-11-20T13:25:25,324721+07:00 sd 0:0:0:2: [sdc] 33554440 512-byte logical blocks: (17.2 GB/16.0 GiB)
+2026-11-20T13:25:25,325553+07:00 sd 0:0:0:2: [sdc] 4096-byte physical blocks
+2026-11-20T13:25:25,327391+07:00 sd 0:0:0:2: [sdc] Write Protect is off
+2026-11-20T13:25:25,327916+07:00 sd 0:0:0:2: [sdc] Mode Sense: 0f 00 00 00
+2026-11-20T13:25:25,328607+07:00 sd 0:0:0:2: [sdc] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+2026-11-20T13:25:25,334983+07:00 sd 0:0:0:2: [sdc] Attached SCSI disk
+2026-11-20T13:25:25,356964+07:00 EXT4-fs (sda): mounted filesystem 00000000-0000-0000-0000-000000000000 ro without journal. Quota mode: none.
+2026-11-20T13:25:25,367307+07:00 EXT4-fs (sdb): mounted filesystem 00000000-0000-0000-0000-000000000000 ro without journal. Quota mode: none.
+2026-11-20T13:25:25,398244+07:00 tun: Universal TUN/TAP device driver, 1.6
+2026-11-20T13:25:25,444218+07:00 Adding 16777216k swap on /dev/sdc.  Priority:-2 extents:1 across:16777216k 
+2026-11-20T13:25:25,515201+07:00 bridge: filtering via arp/ip/ip6tables is no longer available by default. Update your scripts to load br_netfilter if you need this.
+2026-11-20T13:25:25,521601+07:00 Bridge firewalling registered
+2026-11-20T13:25:27,229713+07:00 hv_pci 66a792e4-fe7b-4277-8e62-3fc038a71735: PCI VMBus probing: Using version 0x10004
+2026-11-20T13:25:27,231825+07:00 hv_pci 66a792e4-fe7b-4277-8e62-3fc038a71735: PCI host bridge to bus fe7b:00
+2026-11-20T13:25:27,232490+07:00 pci_bus fe7b:00: root bus resource [mem 0xc00000000-0xe00001fff window]
+2026-11-20T13:25:27,232958+07:00 pci_bus fe7b:00: No busn resource found for root bus, will use [bus 00-ff]
+2026-11-20T13:25:27,234720+07:00 pci fe7b:00:00.0: [1af4:105a] type 00 class 0x088000
+2026-11-20T13:25:27,235780+07:00 pci fe7b:00:00.0: reg 0x10: [mem 0xe00000000-0xe00000fff 64bit]
+2026-11-20T13:25:27,236812+07:00 pci fe7b:00:00.0: reg 0x18: [mem 0xe00001000-0xe00001fff 64bit]
+2026-11-20T13:25:27,238203+07:00 pci fe7b:00:00.0: reg 0x20: [mem 0xc00000000-0xdffffffff 64bit]
+2026-11-20T13:25:27,243471+07:00 pci_bus fe7b:00: busn_res: [bus 00-ff] end is updated to 00
+2026-11-20T13:25:27,244170+07:00 pci fe7b:00:00.0: BAR 4: assigned [mem 0xc00000000-0xdffffffff 64bit]
+2026-11-20T13:25:27,245136+07:00 pci fe7b:00:00.0: BAR 0: assigned [mem 0xe00000000-0xe00000fff 64bit]
+2026-11-20T13:25:27,245971+07:00 pci fe7b:00:00.0: BAR 2: assigned [mem 0xe00001000-0xe00001fff 64bit]
+2026-11-20T13:25:27,246989+07:00 virtio-pci fe7b:00:00.0: enabling device (0000 -> 0002)
+2026-11-20T13:25:27,269136+07:00 virtiofs virtio1: Cache len: 0x200000000 @ 0xc00000000
+2026-11-20T13:25:27,403272+07:00 scsi 0:0:0:3: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+2026-11-20T13:25:27,409922+07:00 sd 0:0:0:3: Attached scsi generic sg3 type 0
+2026-11-20T13:25:27,410048+07:00 sd 0:0:0:3: [sdd] 2147483648 512-byte logical blocks: (1.10 TB/1.00 TiB)
+2026-11-20T13:25:27,410980+07:00 sd 0:0:0:3: [sdd] 4096-byte physical blocks
+2026-11-20T13:25:27,411376+07:00 sd 0:0:0:3: [sdd] Write Protect is off
+2026-11-20T13:25:27,411722+07:00 sd 0:0:0:3: [sdd] Mode Sense: 0f 00 00 00
+2026-11-20T13:25:27,412302+07:00 sd 0:0:0:3: [sdd] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+2026-11-20T13:25:27,414127+07:00 sd 0:0:0:3: [sdd] Attached SCSI disk
+2026-11-20T13:25:28,791252+07:00 EXT4-fs (sdd): recovery complete
+2026-11-20T13:25:28,792656+07:00 EXT4-fs (sdd): mounted filesystem 1e72d2b6-0a4a-472d-aedf-cf172cebb035 r/w with ordered data mode. Quota mode: none.
+2026-11-20T13:25:29,281390+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:25:29,321557+07:00 pulseaudio[249]: memfd_create() called without MFD_EXEC or MFD_NOEXEC_SEAL set
+2026-11-20T13:25:29,445038+07:00 misc dxg: dxgk: dxgkio_is_feature_enabled: Ioctl failed: -22
+2026-11-20T13:25:29,447894+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+2026-11-20T13:25:29,448584+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+2026-11-20T13:25:29,449058+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+2026-11-20T13:25:29,449726+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -2
+2026-11-20T13:25:29,451197+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+2026-11-20T13:25:29,451727+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+2026-11-20T13:25:29,452236+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+2026-11-20T13:25:29,452799+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -2
+2026-11-20T13:25:29,766478+07:00 systemd-journald[43]: Collecting audit messages is disabled.
+2026-11-20T13:25:29,941989+07:00 systemd-journald[43]: Received client request to flush runtime journal.
+2026-11-20T13:25:29,945564+07:00 systemd-journald[43]: File /var/log/journal/7ea735bd453645d4b7186a9db8e7fa05/system.journal corrupted or uncleanly shut down, renaming and replacing.
+2026-11-20T13:25:30,157831+07:00 misc dxg: dxgk: dxgkio_reserve_gpu_va: Ioctl failed: -75
+2026-11-20T13:25:30,566651+07:00 ACPI: AC: AC Adapter [AC1] (on-line)
+2026-11-20T13:25:30,574545+07:00 ACPI: battery: Slot [BAT1] (battery present)
+2026-11-20T13:25:31,206665+07:00 kvm_intel: Using Hyper-V Enlightened VMCS
+2026-11-20T13:25:31,890154+07:00 intel_rapl_msr: PL4 support detected.
+2026-11-20T13:25:33,338285+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:25:33,344281+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:25:34,303677+07:00 TCP: eth0: Driver has suspect GRO implementation, TCP performance may be compromised.
+2026-11-20T13:25:37,296986+07:00 WSL (217) ERROR: CheckConnection: getaddrinfo() failed: -3
+2026-11-20T13:25:42,325754+07:00 WSL (217) ERROR: CheckConnection: getaddrinfo() failed: -3
+2026-11-20T13:25:54,555556+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:26:13,246703+07:00 hv_balloon: Max. dynamic memory size: 26624 MB
+2026-11-20T13:27:13,035317+07:00 scsi 0:0:0:4: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+2026-11-20T13:27:13,039969+07:00 sd 0:0:0:4: Attached scsi generic sg4 type 0
+2026-11-20T13:27:13,040156+07:00 sd 0:0:0:4: [sde] 2147483648 512-byte logical blocks: (1.10 TB/1.00 TiB)
+2026-11-20T13:27:13,040159+07:00 sd 0:0:0:4: [sde] 4096-byte physical blocks
+2026-11-20T13:27:13,040247+07:00 sd 0:0:0:4: [sde] Write Protect is off
+2026-11-20T13:27:13,040249+07:00 sd 0:0:0:4: [sde] Mode Sense: 0f 00 00 00
+2026-11-20T13:27:13,040368+07:00 sd 0:0:0:4: [sde] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+2026-11-20T13:27:13,046054+07:00 scsi 0:0:0:5: Direct-Access     Msft     Virtual Disk     1.0  PQ: 0 ANSI: 5
+2026-11-20T13:27:13,050313+07:00 sd 0:0:0:5: Attached scsi generic sg5 type 0
+2026-11-20T13:27:13,051509+07:00 sd 0:0:0:5: [sdf] 286720 512-byte logical blocks: (147 MB/140 MiB)
+2026-11-20T13:27:13,051558+07:00 sd 0:0:0:5: [sdf] Write Protect is off
+2026-11-20T13:27:13,051561+07:00 sd 0:0:0:5: [sdf] Mode Sense: 0f 00 00 00
+2026-11-20T13:27:13,051705+07:00 sd 0:0:0:5: [sdf] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+2026-11-20T13:27:13,054034+07:00 sd 0:0:0:5: [sdf] Attached SCSI disk
+2026-11-20T13:27:13,058403+07:00 sd 0:0:0:4: [sde] Attached SCSI disk
+2026-11-20T13:27:13,098433+07:00 EXT4-fs (sdf): recovery complete
+2026-11-20T13:27:13,101600+07:00 EXT4-fs (sdf): mounted filesystem 07772d79-43b8-4a70-a58a-79e0b07ee39b r/w with ordered data mode. Quota mode: none.
+2026-11-20T13:27:13,205281+07:00 WSL (1 - init(docker-desktop)) ERROR: ConfigApplyWindowsLibPath:2058: open /etc/ld.so.conf.d/ld.wsl.conf failed 2
+2026-11-20T13:27:13,221929+07:00 WSL (1 - init(docker-desktop)) WARNING: /usr/share/zoneinfo/Asia/Bangkok not found. Is the tzdata package installed?
+2026-11-20T13:27:13,411668+07:00 misc dxg: dxgk: dxgkio_is_feature_enabled: Ioctl failed: -22
+2026-11-20T13:27:13,413910+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+2026-11-20T13:27:13,414341+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+2026-11-20T13:27:13,414682+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+2026-11-20T13:27:13,415229+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -2
+2026-11-20T13:27:13,416361+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+2026-11-20T13:27:13,416765+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+2026-11-20T13:27:13,417748+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -22
+2026-11-20T13:27:13,419317+07:00 misc dxg: dxgk: dxgkio_query_adapter_info: Ioctl failed: -2
+2026-11-20T13:27:13,469147+07:00 misc dxg: dxgk: dxgkio_reserve_gpu_va: Ioctl failed: -75
+2026-11-20T13:27:15,142267+07:00 EXT4-fs (sde): recovery complete
+2026-11-20T13:27:15,162318+07:00 EXT4-fs (sde): mounted filesystem b249232d-3871-45c5-bfd0-5cf767de345e r/w with ordered data mode. Quota mode: none.
+2026-11-20T13:27:15,277328+07:00 loop0: detected capacity change from 0 to 1622400
+2026-11-20T13:27:15,307289+07:00 ISO 9660 Extensions: Microsoft Joliet Level 3
+2026-11-20T13:27:15,307707+07:00 ISO 9660 Extensions: RRIP_1991A
+2026-11-20T13:27:15,369294+07:00 loop1: detected capacity change from 0 to 1251984
+2026-11-20T13:27:15,369876+07:00 ISO 9660 Extensions: RRIP_1991A
+2026-11-20T13:27:16,309406+07:00 netlink: 'initd-services': attribute type 4 has an invalid length.
+2026-11-20T13:27:16,497247+07:00 virtiofs: Unknown parameter 'negative_dentry_timeout'
+2026-11-20T13:27:16,896259+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:16,985050+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:17,133297+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:17,427463+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:18,731860+07:00 RPC: Registered named UNIX socket transport module.
+2026-11-20T13:27:18,731867+07:00 RPC: Registered udp transport module.
+2026-11-20T13:27:18,731868+07:00 RPC: Registered tcp transport module.
+2026-11-20T13:27:18,731869+07:00 RPC: Registered tcp-with-tls transport module.
+2026-11-20T13:27:18,731869+07:00 RPC: Registered tcp NFSv4.1 backchannel transport module.
+2026-11-20T13:27:19,571715+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:19,716383+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:19,840300+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:19,990446+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:20,141854+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:20,265057+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:20,485347+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:20,958524+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:21,188080+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:21,380376+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:21,559202+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:21,692235+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:22,007002+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:22,123275+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:22,250575+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:22,370925+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:22,504611+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T13:27:27,469582+07:00 Initializing XFRM netlink socket
+2026-11-20T13:34:13,246042+07:00 WSL (217) ERROR: CheckConnection: getaddrinfo() failed: -3
+2026-11-20T13:37:25,778723+07:00 mini_init (201): drop_caches: 1
+2026-11-20T13:44:02,504405+07:00 hv_utils: TimeSync IC version 4.0
+2026-11-20T13:44:20,928729+07:00 WSL (1 - init(docker-desktop)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+2026-11-20T13:44:20,929785+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+2026-11-20T13:44:21,086730+07:00 hv_utils: TimeSync IC version 4.0
+2026-11-20T13:44:26,093929+07:00 WSL (217) ERROR: CheckConnection: getaddrinfo() failed: -3
+2026-11-20T13:44:31,131707+07:00 WSL (217) ERROR: CheckConnection: getaddrinfo() failed: -3
+2026-11-20T13:45:01,810524+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+2026-11-20T13:45:01,810536+07:00 WSL (1 - init(docker-desktop)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+2026-11-20T13:45:02,209581+07:00 hv_utils: TimeSync IC version 4.0
+2026-11-20T13:45:14,946075+07:00 WSL (217) ERROR: CheckConnection: getaddrinfo() failed: -3
+2026-11-20T13:45:19,937959+07:00 WSL (217) ERROR: CheckConnection: getaddrinfo() failed: -3
+2026-11-20T13:52:02,436659+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T14:03:10,986235+07:00 mini_init (201): drop_caches: 1
+2026-11-20T14:21:50,278629+07:00 mini_init (201): drop_caches: 1
+2026-11-20T14:23:47,874567+07:00 mini_init (201): drop_caches: 1
+2026-11-20T15:06:19,831245+07:00 systemd-journald[43]: Time jumped backwards, rotating.
+2026-11-20T15:08:22,786962+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T15:08:29,912217+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T15:08:39,535403+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T15:09:00,960065+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T15:26:01,040986+07:00 mini_init (201): drop_caches: 1
+2026-11-20T15:31:53,365228+07:00 mini_init (201): drop_caches: 1
+2026-11-20T15:33:51,225643+07:00 mini_init (201): drop_caches: 1
+2026-11-20T15:35:49,434617+07:00 mini_init (201): drop_caches: 1
+2026-11-20T15:36:48,400626+07:00 mini_init (201): drop_caches: 1
+2026-11-20T15:41:43,980428+07:00 mini_init (201): drop_caches: 1
+2026-11-20T15:44:12,218252+07:00 mini_init (201): drop_caches: 1
+2026-11-20T15:46:51,738562+07:00 systemd-journald[43]: Time jumped backwards, rotating.
+2026-11-20T15:49:58,179115+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /etc/resolv.conf updating disabled in /etc/wsl.conf
+2026-11-20T15:55:04,584424+07:00 mini_init (201): drop_caches: 1
+2026-11-20T15:56:04,063722+07:00 mini_init (201): drop_caches: 1
+2026-11-20T16:06:26,258496+07:00 systemd-journald[43]: Time jumped backwards, rotating.
+2026-11-20T16:12:47,941414+07:00 mini_init (201): drop_caches: 1
+2026-11-20T16:14:16,445405+07:00 mini_init (201): drop_caches: 1
+2026-11-20T16:16:14,838826+07:00 mini_init (201): drop_caches: 1
+2026-11-20T16:32:52,245458+07:00 systemd-journald[43]: Time jumped backwards, rotating.
+2026-11-20T16:36:59,021813+07:00 mini_init (201): drop_caches: 1
+2026-11-20T16:45:17,320437+07:00 systemd-journald[43]: Time jumped backwards, rotating.
+2026-11-20T16:45:53,413639+07:00 mini_init (201): drop_caches: 1
+2026-11-20T16:51:50,433956+07:00 mini_init (201): drop_caches: 1
+2026-11-20T16:54:48,182717+07:00 mini_init (201): drop_caches: 1
+2026-11-20T16:56:16,924090+07:00 mini_init (201): drop_caches: 1
+2026-11-20T16:57:16,105723+07:00 mini_init (201): drop_caches: 1
+2026-11-20T17:00:22,158314+07:00 hv_utils: TimeSync IC version 4.0
+2026-11-20T17:00:31,965601+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+2026-11-20T17:00:31,967143+07:00 WSL (1 - init(docker-desktop)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+2026-11-20T17:00:35,383550+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+2026-11-20T17:00:35,383576+07:00 WSL (1 - init(docker-desktop)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+2026-11-20T17:00:37,079812+07:00 hv_utils: TimeSync IC version 4.0
+2026-11-20T17:01:13,626852+07:00 mini_init (201): drop_caches: 1
+2026-11-20T17:01:20,953503+07:00 WSL (217) ERROR: CheckConnection: getaddrinfo() failed: -3
+2026-11-20T17:01:21,274369+07:00 WSL (2 - init-systemd(Ubuntu)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+2026-11-20T17:01:21,274659+07:00 WSL (1 - init(docker-desktop)) WARNING: /usr/share/zoneinfo/Asia/Saigon not found. Is the tzdata package installed?
+2026-11-20T17:01:21,438332+07:00 hv_utils: TimeSync IC version 4.0
+2026-11-20T17:01:22,845590+07:00 WSL (217) ERROR: CheckConnection: getaddrinfo() failed: -5
+2026-11-20T17:01:29,773625+07:00 WSL (217) ERROR: CheckConnection: getaddrinfo() failed: -3
+2026-11-20T17:01:34,800615+07:00 WSL (217) ERROR: CheckConnection: getaddrinfo() failed: -3
+2026-11-20T17:01:45,473239+07:00 WSL (217) ERROR: CheckConnection: getaddrinfo() failed: -3
+2026-11-20T17:01:50,480584+07:00 WSL (217) ERROR: CheckConnection: getaddrinfo() failed: -3
+2026-11-20T17:49:07,527722+07:00 mini_init (201): drop_caches: 1
+2026-11-20T17:50:10,472167+07:00 mini_init (201): drop_caches: 1
+2026-11-20T17:51:45,959890+07:00 mini_init (201): drop_caches: 1
+2026-11-20T18:05:04,767914+07:00 mini_init (201): drop_caches: 1
+2026-11-20T18:07:46,479956+07:00 mini_init (201): drop_caches: 1
