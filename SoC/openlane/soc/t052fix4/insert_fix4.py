@@ -634,26 +634,71 @@ def mutate_fix4(request):
     fix_22312 = opts.get('fix_22312', 'swap_default')  # swap_default | noswap_buf4 | noswap_noop | noswap_buf2 | swap_upsize_upstream | swap_buf_upstream
     dl_target = opts.get('data_long_target_um')  # None | 640.0 | 600.0
     dl_mode = opts.get('data_long_mode', 'baseline')  # baseline | analytical | grt_guided_1perseg
+    exclude_clock_roots = bool(opts.get('exclude_clock_roots', False))
+    clone_spec_path = opts.get('clock_clone_spec_path')
 
     tech, design = load_design(request['state'], request['config'], output)
     block, db = design.getBlock(), tech.getDB()
     before = signal_partition(block)
     original_masters = {i.getName(): i.getMaster().getName() for i in block.getInsts()}
+    pre_inst_snapshot = {
+        i.getName(): (
+            i.getMaster().getName(),
+            list(i.getLocation()),
+            str(i.getOrient()),
+            str(i.getPlacementStatus()),
+            bool(i.isDoNotTouch()),
+        )
+        for i in block.getInsts()
+    }
     manifest = read(report_path('manifest-324.json'))
     manifest_by_net = {r['net']: r for r in manifest['nets']}
     whitelist = read(report_path('whitelist.json'))
-    mapping = map_by_functional_sinks(block, manifest)
     plan = request['phase_plan']
+    excluded_clock_roots = sorted(r['net'] for r in manifest['nets'] if r['group'] == 'clock') if exclude_clock_roots else []
+    clock_clone_insts = set()
+    if clone_spec_path:
+        clone_spec = read(clone_spec_path)
+        for cell_rec in clone_spec['cells']:
+            cname = cell_rec['instance']
+            clock_clone_insts.add(cname)
+            inst_obj = block.findInst(cname)
+            require(inst_obj is not None, 'Missing K1 clock cell in ODB: ' + cname)
+            require(inst_obj.getMaster().getName() == cell_rec['master'], 'K1 master mismatch: ' + cname)
+            loc_exp = cell_rec['location']
+            require(list(inst_obj.getLocation()) == [loc_exp['x'], loc_exp['y']], 'K1 location mismatch: ' + cname)
+            require(str(inst_obj.getOrient()) == loc_exp['orient'], 'K1 orient mismatch: ' + cname)
+            require(bbox(inst_obj.getBBox()) == loc_exp['bbox'], 'K1 bbox mismatch: ' + cname)
+            require(str(inst_obj.getPlacementStatus()) == loc_exp['placement_status'], 'K1 status mismatch: ' + cname)
+            in_n = inst_obj.findITerm('A').getNet()
+            out_n = inst_obj.findITerm('X').getNet()
+            require(in_n is not None and norm(in_n.getName()) == norm(cell_rec['parent_net']), 'K1 parent_net mismatch: ' + cname)
+            require(out_n is not None and norm(out_n.getName()) == norm(cell_rec['child_net']), 'K1 child_net mismatch: ' + cname)
+            live_loads = sorted(
+                norm(t.getInst().getName() + '/' + t.getMTerm().getName())
+                for t in out_n.getITerms()
+                if str(t.getIoType()) != 'OUTPUT' and str(t.getSigType()) not in ('POWER', 'GROUND')
+            )
+            require(live_loads == sorted(norm(x) for x in cell_rec['loads']), 'K1 loads mismatch: ' + cname)
+    if exclude_clock_roots:
+        manifest_for_map = {**manifest, 'nets': [r for r in manifest['nets'] if r['group'] != 'clock']}
+        require(len(manifest_for_map['nets']) == 320, f'Expected 320 non-clock roots, got {len(manifest_for_map["nets"])}')
+        require(set(plan['roots']) == {r['net'] for r in manifest_for_map['nets']},
+                'G40 phase_plan roots must match the 320 non-clock roots when exclude_clock_roots=True')
+    else:
+        manifest_for_map = manifest
+    mapping = map_by_functional_sinks(block, manifest_for_map)
     macros = macro_boxes(block)
     ginfo = gcell_grid_info(block)
     site_idx = StaticSiteIndex(block)
 
-    # Protect whitelist logic, delay_preserved, and manifest functional leaf instances from DPL pocket eviction
+    # Protect whitelist logic, delay_preserved, manifest functional leaves, and K1 clock cells from eviction/move
     protected_insts = {w['pin'].rsplit('/', 1)[0] for w in whitelist['logic'] + whitelist['delay_preserved']}
     for row in manifest['nets']:
         protected_insts.add(row['driver']['pin'].rsplit('/', 1)[0])
         for lp in row['functional_leaves']:
             protected_insts.add(lp.rsplit('/', 1)[0])
+    protected_insts.update(clock_clone_insts)
 
     # Track discrete drive choices for xnor2 in DB (verification for Problem 2b)
     xnor2_avail = [m_name for m_name in ('sky130_fd_sc_hd__xnor2_1', 'sky130_fd_sc_hd__xnor2_2', 'sky130_fd_sc_hd__xnor2_3', 'sky130_fd_sc_hd__xnor2_4', 'sky130_fd_sc_hd__xnor2_8') if db.findMaster(m_name) is not None]
@@ -866,6 +911,47 @@ def mutate_fix4(request):
         require(inst is not None and list(inst.getLocation()) == [r['site']['x'], r['site']['y']] and str(inst.getOrient()) == r['site']['orient'],
                 'Inserted FIRM buffer moved: ' + r['instance'])
 
+    # L70 invariant check: 0 changes across K1 clock cells and all non-swapped pre-existing cells
+    swapped_names = {norm(s['instance']) for s in swaps}
+    allowed_swaps = {norm(w['pin'].rsplit('/', 1)[0]) for w in whitelist['logic']}
+    if fix_22312 in ('noswap_buf4', 'noswap_noop', 'noswap_buf2'):
+        allowed_swaps.discard('_22312_')
+    require(swapped_names <= allowed_swaps, 'Disallowed swap instances: ' + str(sorted(swapped_names - allowed_swaps)))
+    l70_diffs = []
+    k1_clock_diffs = []
+    for inst_name, (m0, loc0, ori0, st0, dnt0) in pre_inst_snapshot.items():
+        if norm(inst_name) in swapped_names:
+            continue
+        inst_obj = block.findInst(inst_name)
+        if inst_obj is None:
+            l70_diffs.append({'instance': inst_name, 'reason': 'missing'})
+            continue
+        cur_state = (
+            inst_obj.getMaster().getName(),
+            list(inst_obj.getLocation()),
+            str(inst_obj.getOrient()),
+            str(inst_obj.getPlacementStatus()),
+            bool(inst_obj.isDoNotTouch()),
+        )
+        if cur_state != (m0, loc0, ori0, st0, dnt0):
+            rec = {'instance': inst_name, 'before': [m0, loc0, ori0, st0, dnt0], 'after': list(cur_state)}
+            l70_diffs.append(rec)
+            if inst_name in clock_clone_insts:
+                k1_clock_diffs.append(rec)
+    require(
+        not l70_diffs and not k1_clock_diffs and not evictions,
+        f'L70 invariant violated: diffs={len(l70_diffs)}, k1_diffs={len(k1_clock_diffs)}, evictions={len(evictions)}',
+    )
+    l70_invariant = {
+        'pre_instance_count': len(pre_inst_snapshot),
+        'swapped_count': len(swapped_names),
+        'unchanged_checked_count': len(pre_inst_snapshot) - len(swapped_names),
+        'k1_clock_cells_checked': len(clock_clone_insts),
+        'k1_clock_diffs': len(k1_clock_diffs),
+        'baseline_non_swapped_diffs': len(l70_diffs),
+        'evictions': len(evictions),
+    }
+
     views = export_views(design, request['state'], output)
     reloaded = spawn_worker({
         'mode': 'reload_partition',
@@ -878,6 +964,8 @@ def mutate_fix4(request):
     write(output / 'insertion.json', {
         'phase': request['phase'],
         'fix4_options': opts,
+        'excluded_clock_roots': excluded_clock_roots,
+        'l70_invariant': l70_invariant,
         'gcell_grid': {k: v for k, v in ginfo.items() if k not in ('x_bounds', 'y_bounds')},
         'xnor2_available_masters': xnor2_avail,
         'evictions': evictions,
