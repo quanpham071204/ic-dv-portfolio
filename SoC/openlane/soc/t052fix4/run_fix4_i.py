@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 from pathlib import Path
 import subprocess
@@ -86,7 +87,9 @@ def main():
             IMAGE,
             '-B', '/work/openlane/soc/t052fix4/container_exec_i.py',
         ]
-        res = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        with (home / '.openlane.lock').open('a+') as lock_fh:
+            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+            res = subprocess.run(cmd, capture_output=True, text=True, check=False)
         (run_dir / 'host_stdout.log').write_text(res.stdout or '', encoding='utf-8')
         (run_dir / 'host_stderr.log').write_text(res.stderr or '', encoding='utf-8')
         if res.returncode != 0:

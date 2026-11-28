@@ -140,13 +140,48 @@ def _trace_four_root_leaves(k1_spec: dict, terminal_nets: dict, instances: dict,
     return dict(by_root)
 
 
+def _trace_all_clock_tree_cells(k1_tn: dict, k1_insts: dict, k1_clock_map: dict) -> tuple[set[str], set[str]]:
+    """Trace every clock driver/repeater/load cell reachable from top port clk (including wire*/max_length*)."""
+    net_pins = defaultdict(list)
+    for pn, nn in k1_tn.items():
+        if nn is not None:
+            net_pins[nn].append(pn)
+
+    todo = ['clk']
+    visited_nets = set()
+    traced_cells = set()
+    wire_maxlen_cells = set()
+    while todo:
+        nn = todo.pop()
+        if nn in visited_nets:
+            continue
+        visited_nets.add(nn)
+        for pn in net_pins.get(nn, ()):
+            inst_n, port = pn.rsplit('/', 1)
+            mst = k1_insts.get(inst_n, [''])[0]
+            is_clk_driver = (
+                port == 'A'
+                and bool(re.search(r'(?:clkbuf|clkinv|buf|inv|dly\w*)_\d+$', mst))
+            )
+            if is_clk_driver or inst_n.startswith('clkload') or inst_n in k1_clock_map:
+                traced_cells.add(inst_n)
+                if inst_n.startswith(('wire', 'max_length')):
+                    wire_maxlen_cells.add(inst_n)
+                out_n = k1_tn.get(inst_n + '/X') or k1_tn.get(inst_n + '/Y')
+                if out_n:
+                    todo.append(out_n)
+    return traced_cells, wire_maxlen_cells
+
+
 def _evaluate_l70_and_equiv(run_dir: Path, scratch: Path, k1_aud: dict, k1_ins: dict, k1_spec: dict, ins: dict, aud: dict, whitelist: dict, d36_equiv: dict) -> dict:
-    """Verify L70 placement/orient/status/master invariance across all K1 cells + transitive d36 equivalence."""
+    """Verify L70 placement/orient/status/master invariance across all K1 cells + 971 clock cells + halo + equiv."""
     k1_insts = {m.norm(k): v for k, v in k1_aud['instances'].items()}
     i_insts = {m.norm(k): v for k, v in aud['instances'].items()}
     swapped_map = {m.norm(s['instance']): s for s in ins.get('swaps', [])}
     allowed_swaps = {m.norm(w['pin'].rsplit('/', 1)[0]) for w in whitelist['logic']} - {'_22312_'}
     k1_clock_map = {m.norm(c['instance']): c for c in k1_spec['cells']}
+    k1_tn = {m.norm(k): (m.norm(v) if v is not None else None) for k, v in k1_aud['terminal_nets'].items()}
+    traced_clock_cells, wire_maxlen_clock_cells = _trace_all_clock_tree_cells(k1_tn, k1_insts, k1_clock_map)
 
     new_g40_bufs = {m.norm(b['instance']) for b in ins['buffers']}
     extra_unexpected = sorted(set(i_insts) - set(k1_insts) - new_g40_bufs)
@@ -160,7 +195,10 @@ def _evaluate_l70_and_equiv(run_dir: Path, scratch: Path, k1_aud: dict, k1_ins: 
             i_net_pins[nn].append(pn)
 
     k1_clock_diffs = []
+    traced_clock_tree_diffs = []
     all_clock_diffs = []
+    wire_maxlen_clock_diffs = []
+    all_clock_checked = 0
     non_swapped_diffs = []
 
     for inst_n, k1_val in k1_insts.items():
@@ -170,13 +208,21 @@ def _evaluate_l70_and_equiv(run_dir: Path, scratch: Path, k1_aud: dict, k1_ins: 
         changed = (i_val != k1_val)
         if changed:
             non_swapped_diffs.append({'instance': inst_n, 'k1': k1_val, 'i': i_val})
+        if inst_n in traced_clock_cells and changed:
+            traced_clock_tree_diffs.append({'instance': inst_n, 'k1': k1_val, 'i': i_val})
         is_clk = (
-            inst_n in k1_clock_map
+            inst_n in traced_clock_cells
+            or inst_n in k1_clock_map
             or '__clk' in k1_val[0]
             or inst_n.startswith(('clkbuf_', 'clkinv_', 'clkload', 'T052_clone_'))
         )
+        if is_clk:
+            all_clock_checked += 1
         if is_clk and changed:
-            all_clock_diffs.append({'instance': inst_n, 'k1': k1_val, 'i': i_val})
+            diff_rec = {'instance': inst_n, 'k1': k1_val, 'i': i_val}
+            all_clock_diffs.append(diff_rec)
+            if inst_n in wire_maxlen_clock_cells:
+                wire_maxlen_clock_diffs.append(diff_rec)
         if inst_n in k1_clock_map:
             c_rec = k1_clock_map[inst_n]
             exp_val = [c_rec['master'], [c_rec['location']['x'], c_rec['location']['y']], c_rec['location']['orient'], c_rec['location']['placement_status']]
@@ -204,19 +250,43 @@ def _evaluate_l70_and_equiv(run_dir: Path, scratch: Path, k1_aud: dict, k1_ins: 
             'match': bool(i_val and i_val[0] == sw['after'] and i_val[1] == [sw['site']['x'], sw['site']['y']] and i_val[2] == sw['site']['orient'] and i_val[3] == 'FIRM'),
         })
 
+    # Verify macro halo policy directly from inserted buffer bboxes in live DB/audit vs 16 SRAM macros
+    opts = ins.get('fix4_options', {})
+    exp_macro_halo = float(opts.get('macro_halo_um', 20.0))
+    exp_other_halo = float(opts.get('other_groups_halo_um', 20.0))
+    macro_boxes_aud = []
+    for _mn, mval in i_insts.items():
+        if mval[0] == 'sky130_sram_2kbyte_1rw1r_32x512_8':
+            mx, my = mval[1]
+            macro_boxes_aud.append([mx, my, mx + 683100, my + 416540])
+    macro_clr_list, other_clr_list, halo_violations = [], [], []
+    for b in ins['buffers']:
+        bx0, by0, bx1, by1 = b['site']['bbox']
+        b_inst = m.norm(b['instance'])
+        min_clr_um = min(max(max(mx0 - bx1, 0, bx0 - mx1), max(my0 - by1, 0, by0 - my1)) for mx0, my0, mx1, my1 in macro_boxes_aud) / 1000.0
+        if b.get('root_group') == 'macro_output':
+            macro_clr_list.append(min_clr_um)
+            if min_clr_um < exp_macro_halo - 1e-6:
+                halo_violations.append({'instance': b_inst, 'group': 'macro_output', 'clr_um': min_clr_um, 'limit_um': exp_macro_halo})
+        else:
+            other_clr_list.append(min_clr_um)
+            if min_clr_um < exp_other_halo - 1e-6:
+                halo_violations.append({'instance': b_inst, 'group': b.get('root_group'), 'clr_um': min_clr_um, 'limit_um': exp_other_halo})
+
     eq_vs_k1 = (ins['before_partition'] == ins['after_contracted_partition'] == aud['contracted_partition'])
-    # Note: aud['contracted_partition'] contracts G40 buffers back to K1 raw signal partition == ins['before_partition']
-    # d36_equiv['contracted_partition'] contracts G40 buffers + 11 K1 clock cells back to K1's contracted d36 partition!
     eq_vs_d36 = (d36_equiv['contracted_partition'] == k1_ins['before_partition'] == k1_aud['contracted_partition'])
     l70_internal = ins.get('l70_invariant', {})
 
     l70_pass = (
         not k1_clock_diffs
+        and not traced_clock_tree_diffs
         and not all_clock_diffs
+        and not wire_maxlen_clock_diffs
         and not non_swapped_diffs
         and not extra_unexpected
         and not missing_from_k1
         and not disallowed_swaps
+        and not halo_violations
         and len(ins.get('evictions', ())) == 0
         and all(x['match'] for x in swap_verified)
         and l70_internal.get('k1_clock_diffs') == 0
@@ -236,7 +306,16 @@ def _evaluate_l70_and_equiv(run_dir: Path, scratch: Path, k1_aud: dict, k1_ins: 
         'non_swapped_diffs_count': len(non_swapped_diffs),
         'k1_clock_cells_checked': len(k1_clock_map),
         'k1_clock_diffs_count': len(k1_clock_diffs),
+        'all_clock_cells_checked': all_clock_checked,
+        'traced_clock_tree_cells_count': len(traced_clock_cells),
+        'traced_clock_tree_diffs_count': len(traced_clock_tree_diffs),
+        'wire_max_length_clock_cells_checked': len(wire_maxlen_clock_cells),
+        'wire_max_length_clock_cells': sorted(wire_maxlen_clock_cells),
+        'wire_max_length_clock_diffs_count': len(wire_maxlen_clock_diffs),
         'all_clock_diffs_count': len(all_clock_diffs),
+        'halo_macro_output_min_um': round(min(macro_clr_list), 3) if macro_clr_list else None,
+        'halo_other_buffers_min_um': round(min(other_clr_list), 3) if other_clr_list else None,
+        'halo_violations': halo_violations,
         'extra_unexpected_insts': extra_unexpected,
         'missing_from_k1_insts': missing_from_k1,
         'dont_touch_diffs_internal': l70_internal.get('baseline_non_swapped_diffs'),
@@ -247,7 +326,7 @@ def _evaluate_l70_and_equiv(run_dir: Path, scratch: Path, k1_aud: dict, k1_ins: 
         'i_contracted_to_k1_partition': aud['contracted_partition'],
         'k1_d36_contracted_partition': k1_ins['before_partition'],
         'i_contracted_to_d36_partition': d36_equiv['contracted_partition'],
-        'sample_diffs': (k1_clock_diffs + non_swapped_diffs)[:10],
+        'sample_diffs': (k1_clock_diffs + non_swapped_diffs + wire_maxlen_clock_diffs)[:10],
     }
 
 
@@ -324,12 +403,14 @@ def _evaluate_grt_violations_and_worsened(run_dir: Path, k1_dir: Path, base_d39_
             pre_rows.append({
                 'corner': c, 'kind': kind, 'pin': pin, 'in_exceptions': in_exc,
                 'k1_net': k1_tn.get(pin), 'i_net': i_tn.get(pin),
-                'limit': float(k1_r['limit']), 'k1_actual': round(float(k1_r['actual']), 6),
-                'i_actual': round(float(i_r['actual']), 6), 'delta': round(delta, 6), 'status': st,
+                'limit': float(k1_r['limit']), 'k1_actual': round(float(k1_r['actual']), 9),
+                'i_actual': round(float(i_r['actual']), 9), 'delta': round(delta, 9), 'delta_raw': delta, 'status': st,
             })
 
-    comparable_deltas = [r['delta'] for r in pre_rows if r['delta'] is not None]
-    worsened_sorted = sorted([r for r in pre_rows if r['delta'] is not None], key=lambda r: (-r['delta'], r['pin']))
+    comparable_deltas = [r['delta_raw'] for r in pre_rows if r.get('delta_raw') is not None]
+    worsened_sorted = sorted([r for r in pre_rows if r.get('delta_raw') is not None], key=lambda r: (-r['delta_raw'], r['pin']))
+    worsened_gt_0_list = [r for r in worsened_sorted if r['delta_raw'] > 0]
+    worsened_gt_1e6_list = [r for r in worsened_sorted if r['delta_raw'] > 1e-6]
 
     # Track net9130 and _15276_ wirelength & slews across d36 -> K1 -> I
     i_guide_ss = m.grt_guide_wire_um(run_dir / 'sta/nom_ss_100C_1v60/fresh.guide', {'net9130', '_15276_'})
@@ -352,6 +433,8 @@ def _evaluate_grt_violations_and_worsened(run_dir: Path, k1_dir: Path, base_d39_
             'uncomparable_count': uncomparable,
             'min_delta_ns': round(min(comparable_deltas), 6) if comparable_deltas else None,
             'max_delta_ns': round(max(comparable_deltas), 6) if comparable_deltas else None,
+            'all_worsened_gt_0': worsened_gt_0_list,
+            'all_worsened_gt_1e6': worsened_gt_1e6_list,
             'top15_worsened': worsened_sorted[:15],
         },
         'tracked_nets': {
@@ -396,7 +479,7 @@ def _evaluate_clock_deltas(run_dir: Path, k1_dir: Path, base_r2_leaves: dict, k1
     inside_4 = set().union(*roots_map_i.values())
     outside_4 = universe - inside_4
 
-    lat_d39, skew_d39, lat_k1, skew_k1 = [], [], [], []
+    lat_d39, skew_d39, lat_d36, skew_d36, lat_k1, skew_k1 = [], [], [], [], [], []
     nom_ss_max, ss_3c_max, tt_rise = [], [], []
     per_corner_edge = {}
 
@@ -404,20 +487,27 @@ def _evaluate_clock_deltas(run_dir: Path, k1_dir: Path, base_r2_leaves: dict, k1
     leaf_deltas_inside = []
     leaf_deltas_all_k1 = []
     leaf_deltas_all_d39 = []
+    leaf_deltas_all_d36 = []
 
     base_d39 = base_r2_leaves['d39']
+    base_d36 = base_r2_leaves['d36']
     for c in CORNERS_NOM:
         for edge in ('rise', 'fall'):
             cur = {x['pin']: m.finite(float(x['latency_ns'])) for x in leaves_i[c] if x['edge'] == edge}
             k1m = {x['pin']: m.finite(float(x['latency_ns'])) for x in leaves_k1[c] if x['edge'] == edge}
             d39m = base_d39[c][edge]
-            m.require(set(cur) == set(k1m) == set(d39m) == universe, f'Clock sink set mismatch on {c}/{edge}')
+            d36m = base_d36[c][edge]
+            m.require(set(cur) == set(k1m) == set(d39m) == set(d36m) == universe, f'Clock sink set mismatch on {c}/{edge}')
             ld39 = max(cur.values()) - max(d39m.values())
             sd39 = (max(cur.values()) - min(cur.values())) - (max(d39m.values()) - min(d39m.values()))
+            ld36 = max(cur.values()) - max(d36m.values())
+            sd36 = (max(cur.values()) - min(cur.values())) - (max(d36m.values()) - min(d36m.values()))
             ldk1 = max(cur.values()) - max(k1m.values())
             sdk1 = (max(cur.values()) - min(cur.values())) - (max(k1m.values()) - min(k1m.values()))
             lat_d39.append(ld39)
             skew_d39.append(sd39)
+            lat_d36.append(ld36)
+            skew_d36.append(sd36)
             lat_k1.append(ldk1)
             skew_k1.append(sdk1)
             if '_ss_' in c:
@@ -433,6 +523,8 @@ def _evaluate_clock_deltas(run_dir: Path, k1_dir: Path, base_r2_leaves: dict, k1
                 'cur_min_ns': round(min(cur.values()), 6),
                 'vs_d39_latency_delta_ns': round(ld39, 6),
                 'vs_d39_skew_delta_ns': round(sd39, 6),
+                'vs_d36_latency_delta_ns': round(ld36, 6),
+                'vs_d36_skew_delta_ns': round(sd36, 6),
                 'vs_k1_latency_delta_ns': round(ldk1, 6),
                 'vs_k1_skew_delta_ns': round(sdk1, 6),
                 'outside_4roots_min_max_abs_delta_ns': [round(min(out_diffs), 6), round(max(out_diffs), 6), round(max(abs(d) for d in out_diffs), 6)],
@@ -441,22 +533,25 @@ def _evaluate_clock_deltas(run_dir: Path, k1_dir: Path, base_r2_leaves: dict, k1
             for p in universe:
                 dk1 = cur[p] - k1m[p]
                 dd39 = cur[p] - d39m[p]
+                dd36 = cur[p] - d36m[p]
                 row = {
                     'corner': c, 'edge': edge, 'pin': p, 'net': i_tn.get(p),
                     'in_4_roots': p in inside_4,
                     'root_groups': [rg for rg, ps in roots_map_i.items() if p in ps],
-                    'i_ns': round(cur[p], 6), 'k1_ns': round(k1m[p], 6), 'd39_ns': round(d39m[p], 6),
+                    'i_ns': round(cur[p], 6), 'k1_ns': round(k1m[p], 6), 'd39_ns': round(d39m[p], 6), 'd36_ns': round(d36m[p], 6),
                     'delta_vs_k1_ns': round(dk1, 6), 'abs_delta_vs_k1_ns': round(abs(dk1), 6),
                     'delta_vs_d39_ns': round(dd39, 6), 'abs_delta_vs_d39_ns': round(abs(dd39), 6),
+                    'delta_vs_d36_ns': round(dd36, 6), 'abs_delta_vs_d36_ns': round(abs(dd36), 6),
                 }
                 leaf_deltas_all_k1.append(row)
                 leaf_deltas_all_d39.append(row)
+                leaf_deltas_all_d36.append(row)
                 if p in inside_4:
                     leaf_deltas_inside.append(row)
                 else:
                     leaf_deltas_outside.append(row)
 
-    # Top-10 distinct pins ordered by max |delta| across corners/edges (for K1 and for d39)
+    # Top-10 distinct pins ordered by max |delta| across corners/edges (for K1, d39, and d36)
     def top10_pins(rows, key_field):
         best_by_pin = {}
         for r in rows:
@@ -481,6 +576,8 @@ def _evaluate_clock_deltas(run_dir: Path, k1_dir: Path, base_r2_leaves: dict, k1
         'ss_leaf_latency_max_rcx9_ns': None,
         'latency_delta_max_vs_d39_ns': round(max(lat_d39), 6),
         'skew_delta_max_vs_d39_ns': round(max(skew_d39), 6),
+        'latency_delta_max_vs_d36_ns': round(max(lat_d36), 6),
+        'skew_delta_max_vs_d36_ns': round(max(skew_d36), 6),
         'latency_delta_max_vs_k1_ns': round(max(lat_k1), 6),
         'skew_delta_max_vs_k1_ns': round(max(skew_k1), 6),
         'total_leaves': len(universe),
@@ -494,6 +591,7 @@ def _evaluate_clock_deltas(run_dir: Path, k1_dir: Path, base_r2_leaves: dict, k1
         'top10_leaves_changed_vs_k1_all': top10_pins(leaf_deltas_all_k1, 'abs_delta_vs_k1_ns'),
         'top10_leaves_changed_vs_k1_outside_4roots': top10_pins(leaf_deltas_outside, 'abs_delta_vs_k1_ns'),
         'top10_leaves_changed_vs_d39_all': top10_pins(leaf_deltas_all_d39, 'abs_delta_vs_d39_ns'),
+        'top10_leaves_changed_vs_d36_all': top10_pins(leaf_deltas_all_d36, 'abs_delta_vs_d36_ns'),
     }
 
 
@@ -548,9 +646,22 @@ def _evaluate_zero_margin_residual(run_dir: Path, repo: Path, exceptions: set[st
     env_rows = []
     fail_reasons = defaultdict(Counter)
     macro_stubs_um, macro_caps_pf = [], []
+    macro_group_items = defaultdict(list)
+    buf_by_in = {m.norm(b['input_net']): b for b in buffers}
     dl_max_wl, dl_max_slew, dl_max_cap = 0.0, 0.0, 0.0
     dl_gt680 = dl_gt640 = dl_gt600 = 0
     macro_pass_25 = macro_pass_cap = 0
+
+    def _macro_group_label(anchor: str) -> str:
+        if re.match(r'^g_cpu_sram\.u_cpu_ram\.dout\[[0123]\]\[', anchor):
+            return 'A_cpu_b0_3'
+        if re.match(r'^g_cpu_sram\.u_cpu_ram\.dout\[[4567]\]\[', anchor):
+            return 'B_cpu_b4_7'
+        if re.match(r'^g_tensor_sram\.u_tensor_ram\.dout\[3\]\[', anchor):
+            return 'C_tensor_b3'
+        if re.match(r'^g_tensor_sram\.u_tensor_ram\.dout\[[4567]\]\[', anchor):
+            return 'D_tensor_b4_7'
+        return 'OTHER'
 
     for row in manifest['nets']:
         anchor = row['net']
@@ -623,6 +734,19 @@ def _evaluate_zero_margin_residual(run_dir: Path, repo: Path, exceptions: set[st
                         macro_pass_25 += 1
                     if stub_c <= 0.018:
                         macro_pass_cap += 1
+                b_rec = buf_by_in.get(br_n, {})
+                src_pt = macro_pin_points.get(m.norm(row['driver']['pin']))
+                bb = b_rec.get('site', {}).get('bbox')
+                c_pt = [(bb[0] + bb[2]) / 2.0, (bb[1] + bb[3]) / 2.0] if bb else None
+                env_w = m._segment_wire_estimate_um(src_pt, [c_pt], macro_boxes, stub_w) if (src_pt and c_pt) else stub_w
+                macro_group_items[_macro_group_label(anchor)].append({
+                    'anchor': anchor,
+                    'env_ok': env_ok,
+                    'guide_stub_um': round(stub_w, 3),
+                    'env_stub_um': round(env_w, 3),
+                    'cap_pf': round(stub_c, 6),
+                    'clearance_um': b_rec.get('raw_macro_clearance_um') or b_rec.get('macro_halo_meta', {}).get('macro_clearance_um'),
+                })
             else:
                 for sn in snets:
                     if sn in g40_seg_by_net:
@@ -682,6 +806,19 @@ def _evaluate_zero_margin_residual(run_dir: Path, repo: Path, exceptions: set[st
     serial_fb_s = sum(x.get('serial_fallback_upper_slew', 0) for x in env_rows if x['group'] == 'clock')
     serial_fb_c = sum(x.get('serial_fallback_upper_cap', 0) for x in env_rows if x['group'] == 'clock')
 
+    macro_per_group = {}
+    for gk, items in sorted(macro_group_items.items()):
+        clrs = [x['clearance_um'] for x in items if x['clearance_um'] is not None]
+        macro_per_group[gk] = {
+            'total': len(items),
+            'env_pass': sum(1 for x in items if x['env_ok']),
+            'guide_le_25': sum(1 for x in items if x['guide_stub_um'] <= 25.0),
+            'guide_stub_min_max_um': [min(x['guide_stub_um'] for x in items), max(x['guide_stub_um'] for x in items)],
+            'env_stub_min_max_um': [min(x['env_stub_um'] for x in items), max(x['env_stub_um'] for x in items)],
+            'cap_min_max_pf': [min(x['cap_pf'] for x in items), max(x['cap_pf'] for x in items)],
+            'clearance_min_max_um': [min(clrs), max(clrs)] if clrs else None,
+        }
+
     return {
         'reproduced_slew': len(base_repro_slew),
         'reproduced_cap': len(base_repro_cap),
@@ -704,6 +841,7 @@ def _evaluate_zero_margin_residual(run_dir: Path, repo: Path, exceptions: set[st
             'stub_um_min_max': [round(min(macro_stubs_um), 3), round(max(macro_stubs_um), 3)],
             'cap_pf_min_max': [round(min(macro_caps_pf), 6), round(max(macro_caps_pf), 6)],
         },
+        'macro_per_group': macro_per_group,
         'data_long_summary': {
             'env_pass': groups_out['data_long']['env_pass'],
             'max_wire_um': round(dl_max_wl, 3),
@@ -737,8 +875,17 @@ def _evaluate_zero_margin_residual(run_dir: Path, repo: Path, exceptions: set[st
     }
 
 
-def evaluate_i_run(run_dir: Path, repo: Path, scratch: Path, home: Path) -> dict:
-    """Run complete offline evaluation of K1 + G40_320 integration run."""
+def evaluate_i_run(
+    run_dir: Path,
+    repo: Path,
+    scratch: Path,
+    home: Path,
+    pre_spec_path: Path | None = None,
+    pre_spec_sha_path: Path | None = None,
+    variant_id: str | None = None,
+    out_json_path: Path | None = None,
+) -> dict:
+    """Run complete offline evaluation of K1 + G40_320 integration run (supports I and I2 pre-specs)."""
     run_dir = run_dir.resolve()
     ins = m.read(run_dir / '40-soc-insertchannelwaypoints/insertion.json')
     aud = m.read(run_dir / 'audits/openroad-resizertimingpostgrt/worker.json')
@@ -812,13 +959,32 @@ def evaluate_i_run(run_dir: Path, repo: Path, scratch: Path, home: Path) -> dict
     grt_res = _evaluate_grt_violations_and_worsened(run_dir, k1_dir, base_d39_sta, base_d36_sta, exceptions, aud, k1_aud)
     zm_res = _evaluate_zero_margin_residual(run_dir, repo, exceptions, ins, aud, k1_spec, l70_res)
 
-    # 3. Hash verification
+    # 3. Hash verification & pre-spec matching
     hashes = _verify_all_hashes(home, repo)
-    pre_spec_sha_line = (scratch / 'i_pre_spec.sha256').read_text(encoding='utf-8').split()[0]
-    pre_spec_actual = m.sha(scratch / 'i_pre_spec.json')
-    m.require(pre_spec_actual == pre_spec_sha_line, 'i_pre_spec.json mutated after registration!')
-    pre_spec = m.read(scratch / 'i_pre_spec.json')
-    m.require(ins['fix4_options'] == pre_spec['variant_spec'], 'insertion fix4_options deviates from frozen variant_spec!')
+    ps_path = pre_spec_path or (scratch / 'i_pre_spec.json')
+    ps_sha_path = pre_spec_sha_path or (scratch / 'i_pre_spec.sha256')
+    pre_spec_sha_line = ps_sha_path.read_text(encoding='utf-8').split()[0]
+    pre_spec_actual = m.sha(ps_path)
+    m.require(pre_spec_actual == pre_spec_sha_line, f'{ps_path.name} mutated after registration!')
+    pre_spec = m.read(ps_path)
+    if variant_id is not None:
+        m.require(ins['fix4_options'] == pre_spec['variants'][variant_id], f'insertion fix4_options deviates from {variant_id} pre_spec!')
+        m.require(ins.get('pre_spec_sha256') == pre_spec_actual, 'insertion pre_spec_sha256 mismatch!')
+        m.require(l70_res['traced_clock_tree_cells_count'] == 971, f"Expected 971 clock-tree cells checked, got {l70_res['traced_clock_tree_cells_count']}")
+        m.require(l70_res['wire_max_length_clock_cells_checked'] == 13, f"Expected 13 wire*/max_length* clock cells, got {l70_res['wire_max_length_clock_cells_checked']}")
+    else:
+        m.require(ins['fix4_options'] == pre_spec['variant_spec'], 'insertion fix4_options deviates from frozen variant_spec!')
+
+    # Write full worsened pre-existing list cleanly without truncation
+    worsened_tag = variant_id or 'I'
+    worsened_path = scratch / f'worsened_preexisting_{worsened_tag}.json'
+    m.write(worsened_path, {
+        'variant': worsened_tag,
+        'total_k1_violating_rows': grt_res['k1_preexisting_violations_delta']['total_k1_violating_rows'],
+        'worsened_gt_0_count': grt_res['k1_preexisting_violations_delta']['worsened_gt_0_count'],
+        'worsened_gt_1e6_count': grt_res['k1_preexisting_violations_delta']['worsened_gt_1e6_count'],
+        'all_worsened_gt_0': grt_res['k1_preexisting_violations_delta']['all_worsened_gt_0'],
+    })
 
     # Build explicit G40 gates table separating REAL-MEASURED vs CHUA_KIEM
     g40_metrics = {
@@ -848,6 +1014,8 @@ def evaluate_i_run(run_dir: Path, repo: Path, scratch: Path, home: Path) -> dict
         'ss_leaf_latency_max_ns': None,  # Requires 9-corner RCX; nom_ss_leaf_latency_max_ns reported above
         'latency_delta_max_ns': clk_res['latency_delta_max_vs_d39_ns'],
         'skew_delta_max_ns': clk_res['skew_delta_max_vs_d39_ns'],
+        'latency_delta_max_vs_d36_ns': clk_res['latency_delta_max_vs_d36_ns'],
+        'skew_delta_max_vs_d36_ns': clk_res['skew_delta_max_vs_d36_ns'],
         'model_roots': zm_res['model_roots'],
         'calibrated_sample_phases': None,  # Requires QS/QU/QC 9-corner RCX runs
         'model_unknown': None,             # measure_t052.model() leaves 305 roots UNKNOWN offline
@@ -922,7 +1090,8 @@ def evaluate_i_run(run_dir: Path, repo: Path, scratch: Path, home: Path) -> dict
         },
         'hash_verification': hashes,
     }
-    m.write(scratch / 'fix4_i_evaluation.json', out)
+    out_dest = out_json_path or (scratch / 'fix4_i_evaluation.json')
+    m.write(out_dest, out)
     compact = {
         'overall_offline_pass': out['verdict']['overall_offline_pass'],
         'verdict': out['verdict'],
