@@ -28,6 +28,188 @@ def mapping():
 
 
 class Contracts(unittest.TestCase):
+    def test_normalized_root_lookup_keeps_escapes_and_fails_closed(self):
+        import container_exec_i4b as worker
+
+        def net(name, special=False, signal='SIGNAL'):
+            return Mock(getName=Mock(return_value=name), isSpecial=Mock(return_value=special),
+                        getSigType=Mock(return_value=signal))
+
+        raw = net(r'g_cpu_sram.u_cpu_ram.dout\[0\]\[11\]')
+        branch = 'g_cpu_sram.u_cpu_ram.dout[0][11]'
+        # Anchor and branch intentionally differ: never substitute anchor/root.
+        rows = [{'anchor': 'historical-root', 'branch': branch}]
+        block = Mock(getNets=Mock(return_value=[raw, net('VPWR', signal='POWER')]))
+        self.assertEqual(worker.mapped_root_nets(block, rows), [raw])
+        block.findNet.assert_not_called()
+        for nets, message in (([raw, net(branch)], 'Ambiguous normalized'),
+                              ([], 'historical-root'),
+                              ([net(branch, special=True)], 'disappeared'),
+                              ([net(branch, signal='GROUND')], 'disappeared')):
+            block.getNets.return_value = nets
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                worker.mapped_root_nets(block, rows)
+
+    def test_remap_measures_escaped_roots_without_changing_mapping(self):
+        import container_exec_i4b as worker
+        import insert_t052 as insert
+        import dryrun_t052 as dry
+        rows = mapping()
+        rows[22]['branch'] = 'g_cpu_sram.u_cpu_ram.dout[0][11]'
+        nets = []
+        for row in rows:
+            raw = row['branch'].replace('[', r'\[').replace(']', r'\]')
+            nets.append(Mock(getName=Mock(return_value=raw), isSpecial=Mock(return_value=False),
+                             getSigType=Mock(return_value='SIGNAL'), getITerms=Mock(return_value=[])))
+        block = Mock(getInsts=Mock(return_value=[]), getNets=Mock(return_value=nets))
+        design = Mock(getBlock=Mock(return_value=block))
+        with tempfile.TemporaryDirectory(dir=host.SCRATCH / 'checks') as temp:
+            root = Path(temp)
+            c.write(root / 'k1_base/clock_clone_spec.json', {'cells': []})
+            c.write(root / 'before.json', rows)
+            reader = worker.read
+
+            def read(path):
+                if str(path).endswith('manifest-324.json'):
+                    return {'nets': [{'group': 'data_short'}]}
+                return reader(path)
+
+            with patch.object(worker, 'INPUT', root), patch.object(worker, 'read', side_effect=read), \
+                    patch.object(insert, 'load_design', return_value=(Mock(), design)), \
+                    patch.object(insert, 'map_by_functional_sinks', return_value=rows), \
+                    patch.object(insert, 'signal_partition', return_value={}), \
+                    patch.object(insert, 'contracted', return_value={}), \
+                    patch.object(insert, 'partition_digest', return_value={}), \
+                    patch.object(insert, 'tcl', return_value='0.125') as tcl, \
+                    patch.object(dry, 'configure_grt'):
+                worker.odb_remap({'state': {}, 'config': {}, 'output': str(root / 'remap'),
+                                  'before_mapping': str(root / 'before.json')})
+            self.assertEqual(c.read(root / 'remap/mapping.json'), rows)
+            loads = c.read(root / 'remap/root_loads.json')
+            self.assertEqual(len(loads), 320)
+            self.assertTrue(all(r['pin_including_diode_pf'] == 0.125 for r in loads))
+            names = c.read(root / 'remap/root_net_names.json')
+            self.assertEqual(names[22]['odb_name'], r'g_cpu_sram.u_cpu_ram.dout\[0\]\[11\]')
+            self.assertEqual(tcl.call_count, 320)
+            self.assertIn('[llength $n] != 1', tcl.call_args_list[22].args[1])
+            block.findNet.assert_not_called()
+
+    def test_step_config_creates_writable_design_dir_before_load(self):
+        import container_exec_i4b as worker
+        module = types.ModuleType('openlane.flows.classic')
+        module.Classic = types.SimpleNamespace(gating_config_vars={
+            'Odb.HeuristicDiodeInsertion': ['RUN_HEURISTIC_DIODE_INSERTION']})
+        with tempfile.TemporaryDirectory(dir=host.SCRATCH / 'checks') as temp:
+            root = Path(temp)
+            path = root / 'resolved.json'
+            cfg = {'DESIGN_DIR': '/nonexistent/runtime', 'CTS_CLK_MAX_WIRE_LENGTH': 0,
+                   'RUN_HEURISTIC_DIODE_INSERTION': False}
+            c.write(path, cfg)
+            with patch.object(worker, 'OUT', root / 'output'), \
+                    patch.object(worker, 'STEP_CONFIG_SOURCE', path), \
+                    patch.dict(sys.modules, {'openlane.flows.classic': module}):
+                result = worker.step_config()
+                self.assertTrue(Path(result['DESIGN_DIR']).is_dir())
+                self.assertTrue((Path(result['DESIGN_DIR']) / 'ready.json').is_file())
+                self.assertEqual(result['CTS_CLK_MAX_WIRE_LENGTH'], 600)
+                self.assertEqual(c.read(root / 'output/step_config.json'), result)
+                c.write(path, {**cfg, 'RUN_HEURISTIC_DIODE_INSERTION': True})
+                with self.assertRaisesRegex(ValueError, 'must stay OFF'):
+                    worker.step_config()
+
+    def test_standard_step_rejects_unknown_id_and_existing_output(self):
+        import container_exec_i4b as worker
+        with tempfile.TemporaryDirectory(dir=host.SCRATCH / 'checks') as temp:
+            root = Path(temp)
+            with patch.object(worker, '_run_openlane_step') as run:
+                for step_id in ('OpenROAD.DetailedRouting', c.STEPS[0]):
+                    with self.assertRaises(ValueError):
+                        worker.standard_step(step_id, root / 'state.json', root)
+                run.assert_not_called()
+
+    def failed_attempt(self, root):
+        source = root / 'source.py'
+        source.write_text('original source')
+        doc = {'l70_post_insert_allowlist': [], 'registration_mode': 'execution',
+               'files': [{'host': str(source), 'sha256': c.sha(source)}]}
+        path = root / 'registration/pre_spec.json'
+        c.write(path, doc)
+        digest = c.sha(path)
+        path.with_suffix('.sha256').write_text(digest + '  pre_spec.json\n')
+        c.write(root / 'outputs/K1_39/host_timing.json', {'returncode': 1})
+        c.write(root / 'outputs/K1_39/host_command.json', {'parent_pre_spec_sha256': digest})
+        c.write(root / 'outputs/K1_39/initial/remap/mapping.json', mapping())
+        c.write(root / 'inputs/original.json', {'keep': True})
+        c.write(root / 'errors/k1-39.json', {'stage': 'k1-39'})
+        c.write(root / 'results.json', {'parent_pre_spec_sha256': digest, 'pipeline_complete_valid': False,
+                 'results': {name: {'status': 'CHƯA KIỂM', 'offline_screen_pass': None}
+                             for name in ('K1_39', 'B600', 'B560')}})
+        source.write_text('repaired source')
+        return digest
+
+    def test_archive_preserves_old_spec_logs_and_binds_next_attempt(self):
+        with tempfile.TemporaryDirectory(dir=host.SCRATCH / 'checks') as temp:
+            root = Path(temp)
+            digest = self.failed_attempt(root)
+            old = {str(p.relative_to(root)): c.sha(p) for p in root.rglob('*') if p.is_file()
+                   and p.name != 'source.py'}
+            with patch.object(host, 'SCRATCH', root), patch.object(host, 'REG', root / 'registration'), \
+                    patch.object(host, 'INPUTS', root / 'inputs'):
+                dest = host.archive_failed_attempt('Escaped root lookup failed before step37')
+                self.assertEqual(dest, root / 'attempts/attempt-1')
+                self.assertTrue(all(c.sha(dest / rel) == expected for rel, expected in old.items()))
+                self.assertFalse((root / 'registration').exists())
+                manifest = c.read(dest / 'archive.json')
+                self.assertEqual(manifest['parent_pre_spec_sha256'], digest)
+                self.assertEqual(len(manifest['registered_input_drift']), 1)
+                self.assertEqual(host.prior_attempts()[0]['parent_pre_spec_sha256'], digest)
+                # A new registration and a second failure never overwrite attempt-1.
+                self.failed_attempt(root)
+                second = host.archive_failed_attempt('Another unmeasured failure')
+                self.assertEqual(second.name, 'attempt-2')
+                self.assertEqual(len(host.prior_attempts()), 2)
+                (dest / 'inputs/original.json').write_text('{}')
+                with self.assertRaisesRegex(ValueError, 'Archived attempt changed'):
+                    host.prior_attempts()
+
+    def test_archive_refuses_measurements_success_and_empty_reason(self):
+        with tempfile.TemporaryDirectory(dir=host.SCRATCH / 'checks') as temp:
+            root = Path(temp)
+            self.failed_attempt(root)
+            with patch.object(host, 'SCRATCH', root), patch.object(host, 'REG', root / 'registration'), \
+                    patch.object(host, 'INPUTS', root / 'inputs'):
+                with self.assertRaisesRegex(ValueError, 'reason'):
+                    host.archive_failed_attempt(' ')
+                path = root / 'outputs/K1_39/host_timing.json'
+                c.write(path, {'returncode': 0})
+                with self.assertRaisesRegex(ValueError, 'nonzero'):
+                    host.archive_failed_attempt('reason')
+                c.write(path, {'returncode': 1})
+                for extra in ('outputs/K1_39/37-odb-diodesonports/state_out.json',
+                              'outputs/K1_39/job_done.json', 'outputs/B600/host_command.json',
+                              'inputs/k1_39/seal.json', 'evaluation/current.json',
+                              'outputs/K1_39/initial/remap/root_loads.json'):
+                    c.write(root / extra, {})
+                    with self.subTest(extra=extra), self.assertRaises(ValueError):
+                        host.archive_failed_attempt('reason')
+                    (root / extra).unlink()
+                    # Remove only this fixture's empty parent; no production deletion.
+                    if '37-' in extra or extra.startswith(('outputs/B600', 'inputs/k1_39')):
+                        (root / extra).parent.rmdir()
+                self.assertTrue((root / 'registration/pre_spec.json').is_file())
+                self.assertFalse((root / 'attempts').exists())
+
+    def test_archive_flag_cannot_mutate_dry_run_or_partial_stage(self):
+        for args in (['--dry-run'], ['--stage', 'k1-39'], ['--stage', 'self-test']):
+            with self.subTest(args=args), \
+                    patch.object(sys, 'argv', ['run_fix4_i4b.py', *args, '--archive-failed-attempt', 'reason']), \
+                    patch.object(host, 'archive_failed_attempt') as archive, \
+                    patch.object(sys, 'stderr', Mock()):
+                with self.assertRaises(SystemExit) as exc:
+                    host.main()
+                self.assertEqual(exc.exception.code, 2)
+                archive.assert_not_called()
+
     def test_mapping_live_topology(self):
         original = mapping()
         c.validate_mapping(original, list(reversed(original)))

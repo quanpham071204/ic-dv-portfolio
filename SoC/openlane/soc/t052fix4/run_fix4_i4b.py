@@ -29,10 +29,96 @@ RUN = HOME / 'soc-teleport/SoC/openlane/soc/runs/soc-25mhz-T042-d'
 PDK = HOME / 'm6-pdk'
 EXPECTED_BRANCH = 't052-fix4-I4B/20261129'
 STAGES = ('prepare', 'k1-39', 'freeze-k1-39', 'b600', 'b560', 'evaluate', 'pin-access', 'report')
+ATTEMPT_PATHS = ('registration', 'inputs', 'outputs', 'evaluation', 'pins',
+                 'checks', 'errors', 'dry-run', 'results.json', 'results.md')
 
 
 def utc():
     return datetime.now(timezone.utc).isoformat()
+
+
+def archive_failed_attempt(reason):
+    """Preserve a failed initial-remap attempt; never reset a measured run."""
+    require(bool(reason.strip()), 'An archive reason is required')
+    path = REG / 'pre_spec.json'
+    digest = path.with_suffix('.sha256').read_text().split()[0]
+    doc = guarded_spec(path, digest)
+    require(doc['registration_mode'] == 'execution', 'Only execution attempts may be archived')
+    output = SCRATCH / 'outputs/K1_39'
+    timing = read(output / 'host_timing.json')
+    require(type(timing['returncode']) is int and timing['returncode'] != 0,
+            'Attempt must have a recorded nonzero container exit')
+    require(read(output / 'host_command.json')['parent_pre_spec_sha256'] == digest,
+            'Failed container does not match registration')
+    require(read(SCRATCH / 'errors/k1-39.json')['stage'] == 'k1-39', 'Missing initial-stage error')
+    results = read(SCRATCH / 'results.json')
+    require(results['parent_pre_spec_sha256'] == digest and results['pipeline_complete_valid'] is False,
+            'Attempt result does not match failed registration')
+    require(set(results['results']) == {'K1_39', 'B600', 'B560'}
+            and all(row['status'] in ('CHƯA KIỂM', 'ERROR')
+                and row.get('offline_screen_pass') is None for row in results['results'].values()),
+            'Refuse to archive measured results')
+    require(not (INPUTS / 'k1_39').exists() and not (INPUTS / 'worker_pre_spec.json').exists(),
+            'Refuse to archive a derived control')
+    require({p.name for p in (SCRATCH / 'outputs').iterdir()} == {'K1_39'},
+            'Refuse to archive candidate outputs')
+    # This flag is deliberately narrower than a general retry/reset facility.
+    allowed = {'host_command.json', 'host_timing.json', 'host_stdout.log', 'host_stderr.log',
+               'state_k1.json', 'initial', 'runtime', 'step_config.json'}
+    require({p.name for p in output.iterdir()} <= allowed,
+            'Refuse to archive after standard steps or completed measurements')
+    initial = output / 'initial'
+    require(initial.is_dir() and {p.name for p in initial.iterdir()} == {'remap'}
+            and not (initial / 'remap/root_loads.json').exists(),
+            'Only an incomplete initial remap may be archived')
+    for name in ('pins', 'evaluation'):
+        directory = SCRATCH / name
+        require(not directory.exists() or not any(directory.iterdir()),
+                'Refuse to archive existing ' + name)
+    sources = [SCRATCH / name for name in ATTEMPT_PATHS if (SCRATCH / name).exists()]
+    files = {}
+    for source in sources:
+        require(not source.is_symlink(), 'Symlink in failed attempt: ' + str(source))
+        for item in ([source] if source.is_file() else sorted(source.rglob('*'))):
+            require(not item.is_symlink(), 'Symlink in failed attempt: ' + str(item))
+            if item.is_file():
+                files[str(item.relative_to(SCRATCH))] = sha(item)
+    # Code repairs intentionally invalidate the old input hashes. Record that
+    # drift instead of silently replacing the old registration or its sidecar.
+    drift = []
+    for row in doc['files']:
+        source = Path(row['host'])
+        actual = sha(source) if source.is_file() else None
+        if actual != row['sha256']:
+            drift.append({'host': str(source), 'registered_sha256': row['sha256'], 'current_sha256': actual})
+    attempts = SCRATCH / 'attempts'
+    number = 1
+    while (attempts / f'attempt-{number}').exists():
+        number += 1
+    destination = attempts / f'attempt-{number}'
+    destination.mkdir(parents=True)
+    write(destination / 'archive.json', {'archived_utc': utc(), 'reason': reason,
+          'parent_pre_spec_sha256': digest, 'measurement_status': 'CHƯA KIỂM',
+          'failed_stage': 'initial/remap', 'registered_input_drift': drift, 'files': files})
+    for source in sources:
+        source.rename(destination / source.name)
+    require(all(sha(destination / rel) == expected for rel, expected in files.items()),
+            'Archived attempt hash mismatch')
+    (destination / 'archive.sha256').write_text(sha(destination / 'archive.json') + '  archive.json\n')
+    print(f'ARCHIVED {destination}: {reason}', flush=True)
+    return destination
+
+
+def prior_attempts():
+    rows = []
+    for path in sorted((SCRATCH / 'attempts').glob('attempt-*/archive.json')):
+        require(sha(path) == path.with_suffix('.sha256').read_text().split()[0], 'Archive manifest changed')
+        doc = read(path)
+        require(all(sha(path.parent / rel) == expected for rel, expected in doc['files'].items()),
+                'Archived attempt changed: ' + str(path.parent))
+        rows.append({'path': str(path.parent), 'archive_sha256': sha(path),
+                     'parent_pre_spec_sha256': doc['parent_pre_spec_sha256'], 'reason': doc['reason']})
+    return rows
 
 
 def copy_once(source, destination):
@@ -110,6 +196,7 @@ def host_only_files():
 def verify_host_inputs(doc):
     verify_files(doc['files'])
     verify_files(doc.get('host_only_files', []))
+    require(doc.get('prior_failed_attempts', []) == prior_attempts(), 'Prior attempt provenance changed')
 
 
 def prepare(dry_run=False):
@@ -165,6 +252,7 @@ def prepare(dry_run=False):
                     preserve_clock_routes_mode='openroad_incremental_grt')
         variants[variant] = opts
     doc = {'schema': 'T052-fix4-I4B-pre-spec-v1', 'frozen_utc': utc(),
+           'prior_failed_attempts': prior_attempts(),
            'registration_mode': 'dry-run-preview' if dry_run else 'execution',
            'branch': branch, 'image': IMAGE, 'variants': variants, 'controls': ['K1_39'],
            'l70_post_insert_allowlist': [], 'files': source_files(), 'host_only_files': host_only_files(),
@@ -437,7 +525,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stage', choices=('all', 'self-test', *STAGES), default='all')
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--archive-failed-attempt', metavar='REASON',
+                        help='Archive an unmeasured initial-remap failure before preparing a new pre-spec')
     args = parser.parse_args()
+    if args.archive_failed_attempt is not None and (args.dry_run or args.stage not in ('all', 'prepare')):
+        parser.error('--archive-failed-attempt requires --stage all/prepare without --dry-run')
     SCRATCH.mkdir(exist_ok=True)
     if args.stage == 'self-test':
         from test_fix4_i4b import run_tests
@@ -446,6 +538,8 @@ def main():
     # Serialize preparation, registration, evaluation and output publication as well.
     with (SCRATCH / '.runner.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if args.archive_failed_attempt is not None:
+            archive_failed_attempt(args.archive_failed_attempt)
         if args.dry_run:
             dry_run(args.stage)
             return

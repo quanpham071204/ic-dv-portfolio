@@ -18,6 +18,7 @@ OUT = Path('/out')
 GUARD = Path('/guard/pre_spec.json')
 INPUT = Path('/scratch_in')
 SCRIPT = Path('/work/openlane/soc/t052fix4/container_exec_i4b.py')
+STEP_CONFIG_SOURCE = Path('/t042d/resolved.json')
 
 
 def guard():
@@ -71,15 +72,38 @@ def config():
 
 
 def step_config():
-    cfg = read('/t042d/resolved.json')
-    cfg['DESIGN_DIR'] = '/out/runtime'
+    cfg = read(STEP_CONFIG_SOURCE)
+    runtime = OUT / 'runtime'
+    runtime.mkdir(parents=True, exist_ok=True)
+    # Config.load validates DESIGN_DIR before starting a step. Also prove that
+    # the container UID can write here under the read-only root filesystem.
+    write(runtime / 'ready.json', {'design_dir': str(runtime)})
+    cfg['DESIGN_DIR'] = str(runtime)
     cfg['CTS_CLK_MAX_WIRE_LENGTH'] = 600
-    Path(cfg['DESIGN_DIR']).mkdir(exist_ok=True)
     from openlane.flows.classic import Classic
     gates = Classic.gating_config_vars.get('Odb.HeuristicDiodeInsertion', [])
     require(gates and all(not cfg.get(key) for key in gates), 'Heuristic diode step must stay OFF')
     write(OUT / 'step_config.json', cfg)
     return cfg
+
+
+def mapped_root_nets(block, mapping):
+    """Resolve the mapper's normalized names to unique live OpenDB objects."""
+    from insert_t052 import norm
+    index = {}
+    for net in block.getNets():
+        if net.isSpecial() or str(net.getSigType()) in ('POWER', 'GROUND'):
+            continue
+        name = norm(net.getName())
+        require(name not in index, 'Ambiguous normalized ODB net: ' + name)
+        index[name] = net
+    result = []
+    for row in mapping:
+        name = row['branch']
+        net = index.get(name)
+        require(net is not None, f'Mapped root disappeared: anchor={row["anchor"]} branch={name}')
+        result.append(net)
+    return result
 
 
 def snapshot_read_current(state_path, destination):
@@ -124,20 +148,25 @@ def odb_remap(request):
     manifest = read('/work/reports/m6-l2/soc-T052/manifest-324.json')
     manifest['nets'] = [r for r in manifest['nets'] if r['group'] != 'clock']
     mapping = map_by_functional_sinks(block, manifest)
+    validate_mapping(mapping, mapping)
     if request.get('before_mapping'):
         validate_mapping(read(request['before_mapping']), mapping)
     write(output / 'mapping.json', mapping)
     write(output / 'placement.json', snapshot(block))
     write(output / 'occupancy.json', {i.getName(): bbox(i.getBBox()) for i in block.getInsts()})
     write(output / 'original_masters.json', {i.getName(): i.getMaster().getName() for i in block.getInsts()})
+    nets = mapped_root_nets(block, mapping)
+    write(output / 'root_net_names.json', [
+        {'anchor': row['anchor'], 'branch': row['branch'], 'odb_name': net.getName()}
+        for row, net in zip(mapping, nets)])
     from dryrun_t052 import configure_grt
     configure_grt(tech, design, cfg, 'nom_ss_100C_1v60', output)
     caps = []
     from fix4_i4b_common import number
-    for row in mapping:
-        net = block.findNet(row['branch'])
-        require(net is not None, 'Mapped root disappeared')
+    for row, net in zip(mapping, nets):
+        # OpenSTA uses the normalized spelling; OpenDB retains DEF escapes.
         value = tcl(design, 'set n [get_nets -quiet ' + quote(row['branch']) + ']; '
+                    'if {[llength $n] != 1} {error {Missing/ambiguous STA root net}}; '
                     'set c [sta::find_corner nom_ss_100C_1v60]; '
                     'expr {[$n pin_capacitance $c max]*1e12}', output)
         cap = number(float(value), row['anchor'] + ' pin cap')
@@ -171,6 +200,7 @@ def audit(state, destination):
 
 def standard_step(step_id, state, output):
     require(step_id in (*STEPS, 'OpenROAD.CheckAntennas'), 'Unregistered H-B step')
+    require(not output.exists(), f'Refuse to overwrite standard step: {output}')
     guard()
     result = _run_openlane_step(step_id, OUT / 'step_config.json', state, output)
     guard()
@@ -198,6 +228,7 @@ def measure_control(state, clone):
 
 def k1_39():
     doc, parent_sha = guard()
+    step_config()
     state = {**views(INPUT / 'k1_base'), 'metrics': {},
              'json_h': '/t042d/01-yosys-jsonheader/soc_top.h.json',
              'vh': '/t042d/24-odb-writeverilogheader/soc_top.vh'}
@@ -218,7 +249,6 @@ def k1_39():
                     for c in clone['cells']], 'swaps': [],
         'mapping': read(initial / 'mapping.json')})
     audit(state, OUT / 'audits/k1-read')
-    step_config()
     path = OUT / 'state_k1.json'
     executed = []
     step_overflow = {}
@@ -252,6 +282,7 @@ def k1_39():
 
 def candidate(variant):
     doc, worker_sha = derived_guard()
+    step_config()
     opts = doc['variants'][variant]
     state = views(INPUT / 'k1_39/frozen')
     base = {'phase': 'G40', 'phase_plan': phase_plan(), 'config': config(),
@@ -263,7 +294,6 @@ def candidate(variant):
     call_odb({**base, 'state': state, 'output': str(dest)}, 'insert', 'insert')
     ins = read(dest / 'insertion.json')
     require(ins['mapping'] == read(INPUT / 'k1_39/final/remap/mapping.json'), 'Insertion mapping drift')
-    step_config()
     write(OUT / 'state_insert.json', {**ins['views'], 'metrics': {}})
     # The insertion worker already performed incremental GRT; no repair/resizer follows it.
     ant_path = standard_step('OpenROAD.CheckAntennas', OUT / 'state_insert.json', OUT / 'check-antennas')

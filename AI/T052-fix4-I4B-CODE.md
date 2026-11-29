@@ -42,4 +42,26 @@
 - Metadata chung `.git/{objects,refs}` là rw: dùng `GIT_INDEX_FILE=~/t052-fix4-I4B-scratch/I4B.index`, commit-tree và update-ref đúng nhánh; xuất `I4B.bundle`, `I4B.patch`, `commit-info.json`, không push.
 - Index mặc định worktree còn bị mount ro; Claude đồng bộ bằng `git reset --mixed HEAD` ngoài sandbox (không đổi working tree). Runner không phụ thuộc index mặc định.
 
-DONE-codexB-I4B
+## Lượt 1 lỗi và cách sửa
+
+- Phần trên là hồ sơ bản đầu `d510602`. Claude chạy lúc `2026-11-29T13:14:33Z`, pre-spec `c929a429525973dc329199c17629592b13961b7dc835ad1ae241a2b5633341ef`; container dừng `initial/remap`, chưa chạy37–39/B600/B560, chưa có số đo ứng viên.
+- Mapping đủ320, giống nguyên mapping I (`i_k1_g40_combined`), I2 (`J1/J2/J3`) và I3 (`J3_repro`). DEF K1 có35.003 net;248 branch khớp tên thô,72 chỉ khớp sau `norm`;320/320 duy nhất,0 collision. Cả72 tên có escape còn hiện diện trong nhị phân ODB K1.
+- Mapper trả `branch` chuẩn hóa, còn OpenDB giữ `\[`/`\]`; không sai trường branch/root/anchor. Log `commands.tcl` đã đo22 root đầu đến `_17299_`, rồi `findNet` thất bại ở `g_cpu_sram.u_cpu_ram.dout[0][11]` (root thứ23).
+- Liệt kê đủ72 root bị tra sai; đặt `C=g_cpu_sram.u_cpu_ram`, `T=g_tensor_sram.u_tensor_ram`; mỗi danh sách dưới là chỉ số bit của đúng prefix/bank nêu kèm:
+- `C.dout[0]`:2,6,7,11,13,28; `[2]`:9,10; `[3]`:1,4,8,9,11; `[4]`:3,4,5,6,10,21,22,23,24,25; `[7]`:4,7,9,10.
+- `C.rdata`:3,7,8,9,10,11,13,14,15,16,17,19,20,22,23,24,26,28,29,30,31.
+- `T.dout[3]`:5,21,23; `[4]`:1,3,6,8,18,19,24,28; `[5]`:1,16,18; `[6]`:4,24,27,30; `[7]`:4,5,7,28,29,30.
+- Bằng chứng từng tên normalized/thô, SHA DEF/mapping, so5 mapping: `attempts/attempt-1/checks/fix1-name-evidence.json`; giữ bản mã cũ đúng hash pre-spec trong `checks/fix1-original-sources/` cùng archive.
+- Sửa: tạo chỉ mục net tín hiệu bằng đúng `norm` của mapper, bắt buộc duy nhất/tồn tại, giữ nguyên320 mapping/topology; ghi `root_net_names.json`. Tcl vẫn dùng tên STA chuẩn hóa và bắt buộc đúng1 net; không thử anchor hay bỏ root mất.
+- Đọc nguồn `~/t052-fix4-I4-ref/`: `odb.py:734/750`, `openroad.py:1381/1559/2309`, `common/io.tcl:300`, Tcl repair/resizer/check. ID37/38/39/CheckAntennas đúng;37 bỏ qua khi DIODE_ON_PORTS=none;38 là composite diode+check;39 chạy GRT/DPL theo cấu hình gốc.
+- I4B đã có mkdir runtime từ bản đầu; bổ sung tạo `/out/runtime` và ghi `ready.json` **trước remap/chèn/Step.load** để bắt lỗi quyền ghi sớm. UID host/container1000, chỉ `/out` rw;941 đường dẫn mount tường minh/cấu hình tồn tại; SDC fallback nằm trong image. Giữ API `Step.load` nhận file cấu hình đã lọc; chặn ghi đè step output.
+- B600/B560 tiếp tục dùng nguyên API worker I4/incremental replay, CheckAntennas outputs rỗng không thay ODB; đường dẫn clone-spec/worker SHA/STA/audit đã đối chiếu. Nguồn và giới hạn rà soát lưu ở `attempts/attempt-1/checks/fix1-runtime-audit.json`; binding thật vẫn phải chạy Docker.
+- Cờ mới `--archive-failed-attempt 'REASON'` chỉ dùng với `--stage prepare/all`, không cùng dry-run; đòi exit khác0, đúng SHA cha, chỉ lỗi remap ban đầu, chưa có steps/derived control/candidate/kết quả đo. Giữ file/hash cũ, ghi lý do và drift mã; pre-spec mới liên kết SHA archive; không ghi đè attempt có sẵn.
+- Đã thực thi cờ với `--stage prepare`: giữ nguyên104 file (137MiB) trong `~/t052-fix4-I4B-scratch/attempts/attempt-1/`; gồm registration/inputs/output/log/checks/error/results cũ và bản sao `T052-I4B-run.log`; SHA archive `bbbfeb6bc31d57e63b74f60324b34f8337f70f70256283763cd9a5e21db17152`.
+- Pre-spec execution mới `cce04a48fa0438428b41d49409afdad2f0deed008af43fcf76969d32bbc98ae5`, UTC `2026-11-29T13:23:06.825428Z`. Outputs mới chưa tạo; các số EDA vẫn null. Không cần truyền cờ archive lần nữa cho lượt kế.
+- Đã kiểm thật: self-test I4B23/23, evaluator I4 22/22, worker I4 17/17; dry-run exit0 với1040+86 hash, protected4/4/evidence9/9, đủ5 lệnh; py_compile5/5, git diff --check sạch. Log mới tại `checks/fix1-{selftest,dry-run}.{stdout,stderr}.log`, tổng hợp `checks/fix1-validation.json`.
+- Chưa kiểm: Docker/OpenDB/OpenSTA/OpenLane runtime của bản sửa, số đo K1_39/B600/B560/pin. Bước chuẩn có thể đổi topology hoặc vi phạm L70: vẫn dừng/FAIL, không miễn diode/hold, không nới ngưỡng; không chạy thêm biến thể/DRT/Magic/full.
+- Commit dùng `GIT_INDEX_FILE=~/t052-fix4-I4B-scratch/I4B-FIX1.index` và commit-tree; update-ref từ worktree lỗi `HEAD.lock` ro, nên cập nhật đúng ref qua `git --git-dir=/home/quanpham071204/soc-teleport/.git update-ref`. Không thêm đề I4 untracked. Claude có thể đồng bộ index mặc định bằng `git reset --mixed HEAD` ngoài sandbox; không đổi working tree.
+- Lệnh Claude chạy: `cd /home/quanpham071204/soc-teleport-agy-t052-fix4-I4B && python3 -B SoC/openlane/soc/t052fix4/run_fix4_i4b.py --stage all`. Runner tự flock, kiểm lại pre-spec mới và hash trước EDA; không dùng pre-spec cũ hay cờ archive lần nữa.
+
+DONE-codexB-I4B-FIX1
