@@ -569,3 +569,11 @@
 - Rà downstream audit/STA3góc/evaluate/pin/seal: replay offline đủ657/738 event khớp partition440966/441452 terminal và DEF118433/118514 cell; test production với mock, Tcl8.6 với common/grt.tcl thật,37/37 mới+I4 evaluator22/22+worker17/17+fork17/17, py_compile6/6; smoke adapter dùng riêng fixture I3, không phải số đo I4B.
 - Archive602 file/2444046728 byte vào scratch attempts/attempt-3, manifest8adb134a…b6b44b7, giữ log run3 và31 nguồn cũ đúng hash; giữ attempt1/2. Tái dùng control SHA13bb7884…eed129, cha/seal gốc giữ nguyên, đăng ký mới81cf4386…138403c. Không Docker/socket/EDA/DRT/Magic/tag/full/push hoặc scratch khác; runtime bản sửa, antenna/STA/chấm/pin ứng viên còn null/CHƯA KIỂM.
 - Prepare/freeze offline và dry-run exit0,1043+86 hash/protected4/4/evidence9/9, REUSE K1_39 và4 lệnh gồm2pin điều kiện. Native runtime mới CHƯA KIỂM. Báo cáo mục “Lượt 3” trong AI/T052-fix4-I4B-CODE.md và nguyên lệnh --stage all/log T052-I4B-run4.log; commit dùng index riêng I4B-FIX3.index, không thêm đề untracked.
+
+
+## 2026-11-29 — T052-fix4 I5B (codexB, tiếp H-B)
+
+- Thêm pipeline/evaluator v2 riêng, giữ luật SHA efb08d2c…abcc06d; pre-spec execution b605495c8572dbd27280ba4d7d8d332dc92a3965e2c05ecccacfc2b4b3ba8dcc trước container. Chỉ ghi scratch I5B; không Docker trong phiên.
+- C dùng lại ODB 13bb7884…ed129, dự kiến đo antenna GRT phụ và replay STA no-op cùng wrapper; chấm lại B600/B560 không chèn lại; đăng ký đúng2 AR với diode_2 chỉ trên28/29 net ECO.
+- Self-test23/23, py_compile6/6, dry-run1540+186 hash/protected4/evidence9. Dữ liệu cũ sơ bộ cận54S/0C/WP0; R4/overall v2 và runtime C/AR còn null, chưa có verdict chính thức.
+- Lỗi và cách sửa, hạn chế manual diode, nguồn/API, lệnh Claude và toàn bộ kiểm/chưa kiểm: `AI/T052-fix4-I5B-CODE.md`. Không DRT/Magic/full, giữ xung đột plan.json:529.
