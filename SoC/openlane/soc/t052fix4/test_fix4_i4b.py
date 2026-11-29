@@ -6,6 +6,7 @@ import copy
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -17,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import fix4_i4b_common as c
 import run_fix4_i4b as host
-from evaluate_fix4_i4b import additions, boundary
+from evaluate_fix4_i4b import additions, boundary, verify_antenna_measurement
 
 
 def mapping():
@@ -28,6 +29,236 @@ def mapping():
 
 
 class Contracts(unittest.TestCase):
+    def test_grt_antenna_tcl_routes_then_checks_in_one_interpreter(self):
+        # Exercise the shipped Tcl with the actual OpenLane common/grt.tcl.
+        # Only EDA commands and io/layer setup are stubbed; no EDA is launched.
+        import ctypes
+        import ctypes.util
+        library = ctypes.util.find_library('tcl8.6')
+        if not library:
+            self.skipTest('Tcl 8.6 library unavailable')
+        lib = ctypes.CDLL(library)
+        lib.Tcl_CreateInterp.restype = ctypes.c_void_p
+        lib.Tcl_Eval.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+        lib.Tcl_GetStringResult.argtypes = [ctypes.c_void_p]
+        lib.Tcl_GetStringResult.restype = ctypes.c_char_p
+        lib.Tcl_DeleteInterp.argtypes = [ctypes.c_void_p]
+        interp = lib.Tcl_CreateInterp()
+        preamble = r'''
+set calls {}
+set env(SCRIPTS_DIR) /stub
+set env(STEP_DIR) /auxiliary
+set env(_ANTENNA_REPORT) /auxiliary/reports/antenna.rpt
+set env(GRT_MACRO_EXTENSION) 0
+set env(GRT_OVERFLOW_ITERS) 50
+set env(GRT_ALLOW_CONGESTION) 0
+rename source real_source
+proc source {path} {
+    if {[string match */common/grt.tcl $path]} {
+        uplevel #0 [list real_source $::grt_source]
+    } elseif {![string match */common/* $path]} {error "Unexpected source $path"}
+}
+proc read_current_odb {} {lappend ::calls read}
+proc all_clocks {} {return clk}
+proc set_propagated_clock {clks} {lappend ::calls propagate}
+proc set_macro_extension {extension} {}
+proc global_route {args} {set ::routed 1; lappend ::calls global_route}
+proc write_guide {path} {lappend ::calls guide}
+proc check_antennas {args} {
+    if {![info exists ::routed]} {error {ANT-0008}}
+    lappend ::calls check_antennas
+}
+proc write_views {} {error {Auxiliary check must not export views}}
+rename puts real_puts
+proc puts {args} {}
+'''
+        ref = c.HOME / 't052-fix4-I4-ref/scripts/openroad/common/grt.tcl'
+        self.assertTrue(ref.is_file())
+        script = preamble + '\nset grt_source {' + str(ref) + '}\n'
+        script += (HERE / 'check_grt_antennas_i4b.tcl').read_text() + '\njoin $calls ,'
+        try:
+            rc = lib.Tcl_Eval(interp, script.encode())
+            result = lib.Tcl_GetStringResult(interp).decode()
+            self.assertEqual(rc, 0, result)
+            self.assertEqual(result, 'read,propagate,global_route,guide,check_antennas')
+        finally:
+            lib.Tcl_DeleteInterp(interp)
+
+    def test_auxiliary_antenna_step_preserves_views_and_standard_parser_contract(self):
+        import container_exec_i4b as worker
+        with tempfile.TemporaryDirectory(dir=host.SCRATCH / 'checks') as temp:
+            root = Path(temp)
+            state = c.views(root / 'inserted')
+            for name in state.values():
+                c.write(name, {'fixture': 'view'})
+            c.write(root / 'state.json', {**state, 'metrics': {}})
+            mutation = [None]
+            test = self
+
+            class Base:
+                config_vars = ['GRT_OVERFLOW_ITERS']
+
+                @classmethod
+                def get_all_config_variables(cls):
+                    return [types.SimpleNamespace(name=n) for n in ('PDK_ROOT', 'GRT_OVERFLOW_ITERS')]
+
+                @classmethod
+                def load(cls, config_path, state_path, *, pdk_root):
+                    test.assertEqual(cls.outputs, [])
+                    test.assertEqual(cls.config_vars, Base.config_vars)
+                    test.assertEqual(c.read(config_path), {'PDK_ROOT': '/pdk', 'GRT_OVERFLOW_ITERS': 50})
+                    test.assertTrue(Path(cls().get_script_path()).is_file())
+                    return cls()
+
+                def start(instance, *, step_dir):
+                    dest = Path(step_dir)
+                    after = {**state, 'metrics': {'route__antenna_violation__count': 7}, 'spef': None}
+                    if mutation[0] == 'state':
+                        after['odb'] = '/unexpected.odb'
+                    if mutation[0] == 'input':
+                        Path(state['odb']).write_text('overwritten')
+                    if mutation[0] == 'export':
+                        c.write(dest / 'soc_top.odb', {})
+                    if mutation[0] == 'metric':
+                        after['metrics'] = {}
+                    c.write(dest / 'state_out.json', after)
+                    for rel in ('after_grt.guide', 'reports/antenna.rpt', 'reports/antenna_summary.rpt'):
+                        c.write(dest / rel, {'fixture': 'report'})
+
+            module = types.ModuleType('openlane.steps.openroad')
+            module.CheckAntennas = module.GlobalRouting = Base
+            cfg = {'PDK_ROOT': '/pdk', 'GRT_OVERFLOW_ITERS': 50, 'UNRELATED': 42}
+            with patch.dict(sys.modules, {'openlane.steps.openroad': module}), \
+                    patch.object(worker, 'step_config', return_value=cfg), patch.object(worker, 'guard'):
+                measured = worker.measure_grt_antennas(root / 'state.json', root / 'antenna')
+                self.assertEqual(measured['antenna_count'], 7)
+                self.assertFalse(measured['used_for_sta_clock'])
+                for bad in ('state', 'export', 'metric', 'input'):
+                    mutation[0] = bad
+                    with self.subTest(bad=bad), self.assertRaises((ValueError, KeyError)):
+                        worker.measure_grt_antennas(root / 'state.json', root / bad)
+
+    def test_antenna_evidence_rejects_route_or_source_substitution(self):
+        with tempfile.TemporaryDirectory(dir=host.SCRATCH / 'checks') as temp:
+            root = Path(temp)
+            final = '40-soc-insertchannelwaypoints'
+            for path in c.views(root / final).values():
+                c.write(path, {})
+            measured = {'level': 'GRT', 'routing': 'full_chip_auxiliary', 'step_id': 'T052.CheckGRTAntennas',
+                'antenna_count': 0, 'input_views_unchanged': True, 'exports_design_views': False,
+                'used_for_sta_clock': False, 'replaces_post_DRT_check': False,
+                'source_view_sha256': {k: c.sha(p) for k, p in c.views(root / final).items()}, 'artifacts': {}}
+            for rel in ('after_grt.guide', 'reports/antenna.rpt', 'reports/antenna_summary.rpt'):
+                c.write(root / 'check-antennas' / rel, {})
+                measured['artifacts'][rel] = c.sha(root / 'check-antennas' / rel)
+            c.write(root / 'check-antennas/state_out.json', {'metrics': {'route__antenna_violation__count': 0}})
+            job = {'final_views_dir': final, 'antenna_count': 0, 'antenna_measurement': measured,
+                   'sta_clock_routing': 'K1_39_incremental_eco_replay'}
+            c.write(root / 'check-antennas/measurement.json', measured)
+            verify_antenna_measurement(root, job)
+            for key, value in (('used_for_sta_clock', True), ('replaces_post_DRT_check', True),
+                               ('exports_design_views', True), ('level', 'DRT'), ('antenna_count', 1)):
+                bad = {**measured, key: value}
+                c.write(root / 'check-antennas/measurement.json', bad)
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    verify_antenna_measurement(root, {**job, 'antenna_measurement': bad})
+            c.write(root / 'check-antennas/measurement.json', measured)
+            (root / final / 'soc_top.odb').write_text('changed')
+            with self.assertRaisesRegex(ValueError, 'different design views'):
+                verify_antenna_measurement(root, job)
+
+    def test_incremental_sta_all_corners_emit_evaluator_artifacts(self):
+        """Run the production replay/report writer with mocked OpenDB and Tcl."""
+        import insert_fix4_i4b as worker
+        import clock_clone_worker as clock
+        from evaluate_fix4_i import STA_RPTS
+        with tempfile.TemporaryDirectory(dir=host.SCRATCH / 'checks') as temp:
+            root = Path(temp)
+            state = c.views(root / 'inserted')
+            for path in state.values():
+                c.write(path, {'fixture': 'view'})
+            clone = root / 'clone.json'
+            c.write(clone, {'cells': [], 'parent_nets': []})
+            opts = {'variant_id': 'B600', 'clock_clone_spec_path': str(clone)}
+            spec = {'variants': {'B600': opts}, 'k1_base': {
+                'soc_top_odb_sha256': c.sha(state['odb']), 'clock_clone_spec_sha256': c.sha(clone)}}
+            c.write(root / 'pre_spec.json', spec)
+            digest = c.sha(root / 'pre_spec.json')
+            (root / 'pre_spec.sha256').write_text(digest)
+            c.write(root / 'insertion.json', {'eco_journal': [{'stage': 'pass1', 'op': 'swap',
+                'instance': 'sink', 'after': 'buf2', 'site': {'x': 1, 'y': 2, 'orient': 'R0'}}],
+                'final_raw_partition': {'fixture': 'partition'}})
+            c.write(root / 'audit.json', {'instances': {'sink': ['buf2', [1, 2], 'R0', 'FIRM']}})
+            c.write(root / 'nom.tlef', {})
+            cfg = {'TECH_LEFS': {'nom': str(root / 'nom.tlef')}, 'GRT_OVERFLOW_ITERS': 50}
+
+            def load(*args):
+                inst = Mock()
+                inst.getName.return_value = 'sink'
+                inst.getMaster().getName.return_value = 'buf2'
+                inst.getLocation.return_value = (1, 2)
+                inst.getOrient.return_value = 'R0'
+                inst.getPlacementStatus.return_value = 'FIRM'
+                term = Mock()
+                term.getIoType.return_value = 'INPUT'
+                term.getMTerm().getName.return_value = 'CLK'
+                term.getNet.return_value = None
+                inst.getITerms.return_value = [term]
+                block = Mock()
+                block.getInsts.return_value = [inst]
+                block.findInst.return_value = inst
+                block.getNets.return_value = []
+                block.getDbUnitsPerMicron.return_value = 1000
+                design = Mock(getBlock=Mock(return_value=block))
+                return Mock(), design
+
+            commands = []
+            def tcl(design, command, out):
+                commands.append(command)
+                match = re.search(r' > \{([^}]+)\}$', command)
+                if match:
+                    Path(match[1]).write_text('Startpoint: fixture\n')
+                match = re.search(r'-guide_file \{([^}]+)\}', command)
+                if match:
+                    Path(match[1]).write_text('fixture guide\n')
+                match = re.search(r'set f \[open \{([^}]+)\} w\]', command)
+                if match:
+                    Path(match[1]).write_text('pin\tedge\tclock\tlatency_ns\nsink/CLK\trise\tclk\t1\n')
+                return ''
+
+            with patch.object(worker, 'load_design', side_effect=load), \
+                    patch.object(worker, 'configure_grt'), patch.object(worker, 'terminal_index', return_value={}), \
+                    patch.object(worker, 'partition_digest', return_value={'fixture': 'partition'}), \
+                    patch.object(worker, 'signal_partition'), patch.object(worker, 'tcl', side_effect=tcl), \
+                    patch.object(worker, 'annotation_context', side_effect=lambda d, p: c.write(p / 'annotation-context.json', {})), \
+                    patch.object(worker, 'segment_observations', side_effect=lambda d, r, p: c.write(p / 'segments.json', {})), \
+                    patch.object(clock, '_measure_nets_ss', return_value=([], {})), \
+                    patch.object(worker, 'grt_guide_wire_um', return_value={}), \
+                    patch.dict(os.environ, {'I4B_WORKER_SHA256': digest}):
+                for corner in c.CORNERS:
+                    output = root / 'sta' / corner
+                    request = {'fix4_options': opts, 'expected_pre_spec_sha256': digest,
+                        'pre_spec_path': str(root / 'pre_spec.json'),
+                        'pre_spec_sha_path': str(root / 'pre_spec.sha256'), 'pre_spec_env_key': 'I4B_WORKER_SHA256',
+                        'k1_state': state, 'state': state, 'views': state, 'config': cfg, 'phase': 'G40',
+                        'corner': corner, 'insertion_path': str(root / 'insertion.json'),
+                        'audit_path': str(root / 'audit.json'), 'output': str(output),
+                        'clk_seg_dir': str(root / 'clock_segments_ss')}
+                    worker.sta_incremental_worker(request)
+                    observed = c.read(output / 'worker.json')
+                    self.assertEqual(observed['parasitics'], 'GRT_INCREMENTAL')
+                    self.assertEqual(observed['clock_sink_universe'], ['sink/CLK'])
+                    for name in STA_RPTS:
+                        self.assertEqual((output / (name + '.rpt')).read_text().count('T052_COMPLETE'), 1)
+                    for path, digest_value in observed['source_hashes'].items():
+                        self.assertEqual(c.sha(path), digest_value)
+                    if corner == c.CORNERS[1]:
+                        self.assertIn(str(output / 'segments.json'), observed['source_hashes'])
+                        self.assertTrue((root / 'clock_segments_ss/clock_segments.json').is_file())
+            self.assertEqual(sum(cmd == 'global_route -start_incremental' for cmd in commands), 3)
+            self.assertEqual(sum(cmd.startswith('global_route -end_incremental') for cmd in commands), 3)
+            self.assertFalse(any('check_antennas' in cmd or 'write_db' in cmd for cmd in commands))
+
     def test_functional_groups_keep_all_diodes_without_diode_only_branches(self):
         import insert_fix4_i4b as worker
         def term(name, master, xy):
@@ -174,6 +405,64 @@ class Contracts(unittest.TestCase):
             block.getNets.return_value = nets
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                 worker.mapped_root_nets(block, rows)
+
+    def test_archive_antenna_failure_keeps_insertions_and_nested_control_parent(self):
+        with tempfile.TemporaryDirectory(dir=host.SCRATCH / 'checks') as temp:
+            root = Path(temp)
+            origin_sha = 'a' * 64
+            c.write(root / 'inputs/k1_39/frozen/soc_top.odb', {'fixture': 'control'})
+            files = {'frozen/soc_top.odb': c.sha(root / 'inputs/k1_39/frozen/soc_top.odb')}
+            c.write(root / 'inputs/k1_39/seal.json', {'parent_pre_spec_sha256': origin_sha, 'files': files})
+            (root / 'inputs/k1_39/seal.sha256').write_text(c.sha(root / 'inputs/k1_39/seal.json'))
+            spec = {'registration_mode': 'execution', 'l70_post_insert_allowlist': [], 'files': [],
+                    'variants': {'B600': {'target': 600}, 'B560': {'target': 560}},
+                    'k1_39_derivation': {'source_odb_sha256': c.K1_SHA},
+                    'reused_control': {'parent_pre_spec_sha256': origin_sha,
+                        'odb_sha256': files['frozen/soc_top.odb'],
+                        'seal_sha256': c.sha(root / 'inputs/k1_39/seal.json')}}
+            c.write(root / 'registration/pre_spec.json', spec)
+            digest = c.sha(root / 'registration/pre_spec.json')
+            (root / 'registration/pre_spec.sha256').write_text(digest)
+            worker = {**spec, 'parent_pre_spec_sha256': digest}
+            c.write(root / 'inputs/worker_pre_spec.json', worker)
+            worker_sha = c.sha(root / 'inputs/worker_pre_spec.json')
+            (root / 'inputs/worker_pre_spec.sha256').write_text(worker_sha)
+            c.write(root / 'outputs/K1_39/job_done.json', {'complete': True,
+                'parent_pre_spec_sha256': origin_sha, 'executed_steps': [{'id': x} for x in c.STEPS]})
+            host.output_seal(root / 'outputs/K1_39', origin_sha, create=True)
+            results = {'parent_pre_spec_sha256': digest, 'pipeline_complete_valid': False, 'results': {}}
+            for variant in ('B600', 'B560'):
+                dest = root / 'outputs' / variant
+                c.write(dest / 'host_timing.json', {'returncode': 1})
+                c.write(dest / 'host_command.json', {'parent_pre_spec_sha256': digest})
+                (dest / 'host_stderr.log').write_text('OpenROAD.CheckAntennas: [ANT-0008]')
+                ins_dir = dest / '40-soc-insertchannelwaypoints'
+                for path in c.views(ins_dir).values():
+                    c.write(path, {'fixture': 'insertion'})
+                c.write(ins_dir / 'insertion.json', {'pre_spec_sha256': worker_sha,
+                    'fix4_options': spec['variants'][variant], 'complete': 'T052_COMPLETE',
+                    'views': c.views('/out/40-soc-insertchannelwaypoints')})
+                results['results'][variant] = {'status': 'ERROR', 'offline_screen_pass': None}
+            c.write(root / 'results.json', results)
+            with patch.object(host, 'SCRATCH', root), patch.object(host, 'REG', root / 'registration'), \
+                    patch.object(host, 'INPUTS', root / 'inputs'):
+                ins_file = root / 'outputs/B600/40-soc-insertchannelwaypoints/insertion.json'
+                original = c.read(ins_file)
+                c.write(ins_file, {**original, 'pre_spec_sha256': 'f' * 64})
+                with self.assertRaisesRegex(ValueError, 'insertion provenance'):
+                    host.archive_candidate_failure('fixture')
+                c.write(ins_file, original)
+                expected = c.sha(ins_file)
+                host.archive_candidate_failure('fixture')
+                archive = root / 'attempts/attempt-3'
+                self.assertEqual(c.sha(archive / ins_file.relative_to(root)), expected)
+                host.reuse_control_from_attempt('attempt-3')
+                reused = c.read(root / 'inputs/reused_control.json')
+                self.assertEqual(reused['parent_pre_spec_sha256'], origin_sha)
+                self.assertEqual(reused['archive_pre_spec_sha256'], digest)
+                c.verify_control_seal(root / 'inputs/k1_39', {'reused_control': reused}, 'b' * 64)
+                host.output_seal(root / 'outputs/K1_39', origin_sha)
+                self.assertFalse((root / 'outputs/B600').exists())
 
     def test_remap_measures_escaped_roots_without_changing_mapping(self):
         import container_exec_i4b as worker
@@ -490,6 +779,56 @@ class Contracts(unittest.TestCase):
             with self.assertRaises(ValueError):
                 host.output_seal(root, 'a' * 64)
 
+    def test_successful_container_is_sealed_and_reused_without_launch(self):
+        with tempfile.TemporaryDirectory(dir=host.SCRATCH / 'checks') as temp:
+            root = Path(temp)
+            output = root / 'output'
+            def run(*args, **kwargs):
+                c.write(output / 'job_done.json', {'complete': True})
+                return subprocess.CompletedProcess(['mock-container'], 0)
+            with patch.object(host, 'SCRATCH', root), patch.object(host, 'verify_host_inputs'), \
+                    patch.object(host, 'guarded_spec'), patch.object(host, 'verify_control_seal'), \
+                    patch.object(host, 'docker_command', return_value=(['mock-container'], output)), \
+                    patch.object(host, '_verify_all_hashes', return_value={'protected_ok': True, 'evidence_ok': True}), \
+                    patch.object(subprocess, 'run', side_effect=run) as launch:
+                host.run_container('b600', {}, 'a' * 64, root)
+                host.output_seal(output, 'a' * 64)
+                host.run_container('b600', {}, 'a' * 64, root)
+                self.assertEqual(launch.call_count, 1)
+                (output / 'host_stdout.log').write_text('tampered')
+                with self.assertRaisesRegex(ValueError, 'Completed output changed'):
+                    host.run_container('b600', {}, 'a' * 64, root)
+                self.assertEqual(launch.call_count, 1)
+
+    def test_pin_access_eligibility_report_and_odb_identity(self):
+        with tempfile.TemporaryDirectory(dir=host.SCRATCH / 'checks') as temp:
+            root = Path(temp)
+            output = root / 'outputs/B600'
+            c.write(output / '40-soc-insertchannelwaypoints/soc_top.odb', {'fixture': 'ODB'})
+            host.output_seal(output, 'a' * 64, create=True)
+            results = {'B600': {'offline_screen_pass': True, 'parent_pre_spec_sha256': 'a' * 64},
+                       'B560': {'offline_screen_pass': False}}
+            c.write(root / 'evaluation/current.json', results)
+            good = {'mpin_ap_count': 1, 'mpin_valid_ap_count': 1, 'pref_ap_count': 1}
+            empty = {'mpin_ap_count': 0, 'mpin_valid_ap_count': 0, 'pref_ap_count': 0}
+            report = {'odb_sha256': c.sha(output / '40-soc-insertchannelwaypoints/soc_top.odb'),
+                'macro_output_buffers_count': 51, 'rows': [{'buffer': 'b' + str(n), 'group': 'g',
+                    'sram_driver_pin': 's/dout' + str(n), 'sram_driver_ap': empty,
+                    'pins': {'A': good, 'X': good}} for n in range(51)]}
+            def run(stage, *args):
+                self.assertEqual(stage, 'pin-b600')
+                c.write(root / 'pins/B600/pin-access/pin_access_report.json', report)
+            with patch.object(host, 'SCRATCH', root), patch.object(host, 'run_container', side_effect=run) as launch:
+                host.pin_access({}, 'a' * 64, root)
+                launch.assert_called_once()
+                measured = c.read(root / 'evaluation/current.json')
+                self.assertEqual(measured['B600']['pin_access']['buffer_signal_pins_pass_count'], 102)
+                self.assertIsNone(measured['B600']['pin_access']['sram_driver_access_pass'])
+                self.assertEqual(measured['B560']['pin_access']['status'], 'SKIPPED')
+                report['odb_sha256'] = 'f' * 64
+                with self.assertRaisesRegex(ValueError, 'wrong ODB'):
+                    host.pin_access({}, 'a' * 64, root)
+
     def test_history_additions_do_not_exempt_l70(self):
         before = {'instances': {'clkbuf': ['sky130_fd_sc_hd__clkbuf_8', [0, 0], 'R0', 'FIRM'],
                                 '_19600_': ['sky130_fd_sc_hd__buf_2', [100, 0], 'R0', 'PLACED']},
@@ -619,10 +958,9 @@ class Contracts(unittest.TestCase):
                     (out / 'sta.stdout.log').write_text(
                         '[INFO GRT-0096] Final congestion report:\nTotal 1 1 0.0% 0 / 0 / 0\n')
 
-            def step(step_id, state_path, output):
-                self.assertEqual(step_id, 'OpenROAD.CheckAntennas')
-                c.write(output / 'state_out.json', {'metrics': {'route__antenna_violation__count': 0}})
-                return output / 'state_out.json'
+            def antenna(state_path, output):
+                self.assertEqual(state_path, dest / 'state_insert.json')
+                return {'antenna_count': 0, 'used_for_sta_clock': False}
 
             with patch.object(worker, 'OUT', dest), patch.object(worker, 'INPUT', inp), \
                     patch.object(worker, 'derived_guard', return_value=({'variants': {'B600': {}}}, 'a' * 64)), \
@@ -630,7 +968,8 @@ class Contracts(unittest.TestCase):
                     patch.object(worker, 'phase_plan', return_value={}), \
                     patch.object(worker, 'call_odb', side_effect=odb), \
                     patch.object(worker, 'step_config'), patch.object(worker, 'audit'), \
-                    patch.object(worker, 'standard_step', side_effect=step), \
+                    patch.object(worker, 'standard_step', side_effect=AssertionError('Unexpected repair step')), \
+                    patch.object(worker, 'measure_grt_antennas', side_effect=antenna), \
                     patch.dict(os.environ, {'I4B_PRE_SPEC_SHA256': 'b' * 64}):
                 worker.candidate('B600')
             self.assertEqual(observed, ['insert', 'sta-incremental', 'sta-incremental',

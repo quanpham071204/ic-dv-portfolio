@@ -199,12 +199,58 @@ def audit(state, destination):
 
 
 def standard_step(step_id, state, output):
-    require(step_id in (*STEPS, 'OpenROAD.CheckAntennas'), 'Unregistered H-B step')
+    require(step_id in STEPS, 'Unregistered H-B step')
     require(not output.exists(), f'Refuse to overwrite standard step: {output}')
     guard()
     result = _run_openlane_step(step_id, OUT / 'step_config.json', state, output)
     guard()
     return result
+
+
+def measure_grt_antennas(state_path, destination):
+    """Use the standard antenna parser with a routing-aware, read-only script.
+
+    Full-chip GRT may reroute clocks (L71). Its in-memory design is discarded;
+    neither its routes nor its ODB are passed to incremental STA replay.
+    """
+    from openlane.steps.openroad import CheckAntennas, GlobalRouting
+
+    class GRTAntennas(CheckAntennas):
+        id = 'T052.CheckGRTAntennas'
+        config_vars = GlobalRouting.config_vars
+        outputs = []
+
+        def get_script_path(self):
+            return str(HERE / 'check_grt_antennas_i4b.tcl')
+
+    require(not destination.exists(), 'Refuse to overwrite antenna measurement')
+    guard()
+    before = read(state_path)
+    sources = {key: sha(before[key]) for key in views(destination)}
+    cfg = step_config()
+    allowed = {v.name for v in GRTAntennas.get_all_config_variables()}
+    config_path = destination.parent / 'grt_antenna_config.json'
+    write(config_path, {key: value for key, value in cfg.items() if key in allowed})
+    step = GRTAntennas.load(str(config_path), str(state_path), pdk_root=cfg['PDK_ROOT'])
+    step.start(step_dir=str(destination))
+    path = destination / 'state_out.json'
+    after = read(path)
+    # State.load expands absent formats to null; compare all populated views.
+    require({k: v for k, v in after.items() if k != 'metrics' and v is not None} ==
+            {k: v for k, v in before.items() if k != 'metrics' and v is not None},
+            'Antenna step changed design views')
+    require(sources == {key: sha(before[key]) for key in sources}, 'Antenna step overwrote input views')
+    require(not list(destination.rglob('*.odb')), 'Antenna step must not export an ODB')
+    evidence = ('after_grt.guide', 'reports/antenna.rpt', 'reports/antenna_summary.rpt')
+    require((destination / evidence[0]).stat().st_size > 0, 'Missing auxiliary GRT guide')
+    measurement = {'level': 'GRT', 'routing': 'full_chip_auxiliary', 'step_id': GRTAntennas.id,
+          'antenna_count': antenna_count(after), 'source_view_sha256': sources,
+          'input_views_unchanged': True, 'exports_design_views': False,
+          'used_for_sta_clock': False, 'replaces_post_DRT_check': False,
+          'artifacts': {name: sha(destination / name) for name in evidence}}
+    write(destination / 'measurement.json', measurement)
+    guard()
+    return measurement
 
 
 def measure_control(state, clone):
@@ -295,9 +341,8 @@ def candidate(variant):
     ins = read(dest / 'insertion.json')
     require(ins['mapping'] == read(INPUT / 'k1_39/final/remap/mapping.json'), 'Insertion mapping drift')
     write(OUT / 'state_insert.json', {**ins['views'], 'metrics': {}})
-    # The insertion worker already performed incremental GRT; no repair/resizer follows it.
-    ant_path = standard_step('OpenROAD.CheckAntennas', OUT / 'state_insert.json', OUT / 'check-antennas')
-    antenna = antenna_count(read(ant_path))
+    # Antenna routing lives only in this auxiliary process, never in the STA ODB.
+    antenna = measure_grt_antennas(OUT / 'state_insert.json', OUT / 'check-antennas')
     aud = OUT / 'audits/openroad-resizertimingpostgrt'
     audit(ins['views'], aud)
     overflow = {}
@@ -320,7 +365,8 @@ def candidate(variant):
           'pre_spec_sha256': worker_sha, 'parent_pre_spec_sha256': os.environ['I4B_PRE_SPEC_SHA256'],
           'variant_spec': opts, 'buffers': len(ins['buffers']), 'swaps': len(ins['swaps']),
           'pass2_converged': ins['pass2_converged'], 'pass2_rounds': ins['pass2_rounds'],
-          'final_views_dir': '40-soc-insertchannelwaypoints', 'antenna_count': antenna,
+          'final_views_dir': '40-soc-insertchannelwaypoints', 'antenna_count': antenna['antenna_count'],
+          'antenna_measurement': antenna, 'sta_clock_routing': 'K1_39_incremental_eco_replay',
           'grt_overflow_by_corner': overflow, 'grt_overflow_max': max(overflow.values())})
 
 

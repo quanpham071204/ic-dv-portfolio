@@ -8,7 +8,7 @@ import evaluate_fix4_i4 as i4
 from evaluate_fix4_i import (_evaluate_grt_violations_and_worsened,
                              _trace_all_clock_tree_cells)
 from fix4_i4b_common import (compose_verdict, guarded_spec, number, read, require,
-                             verify_control_seal, write)
+                             sha, verify_control_seal, views, write)
 
 
 def boundary(before, after, clone):
@@ -67,12 +67,39 @@ def history(scratch, parent_sha, *, partial=False):
     return doc
 
 
+def verify_antenna_measurement(root, job):
+    measurement = read(root / 'check-antennas/measurement.json')
+    require(measurement == job['antenna_measurement'], 'Antenna job/measurement mismatch')
+    require(measurement['level'] == 'GRT' and measurement['routing'] == 'full_chip_auxiliary'
+            and measurement['step_id'] == 'T052.CheckGRTAntennas'
+            and measurement['input_views_unchanged'] is True
+            and measurement['exports_design_views'] is False
+            and measurement['used_for_sta_clock'] is False
+            and measurement['replaces_post_DRT_check'] is False,
+            'Invalid auxiliary antenna measurement policy')
+    require(job['sta_clock_routing'] == 'K1_39_incremental_eco_replay', 'STA routing policy drift')
+    require(measurement['source_view_sha256'] ==
+            {key: sha(path) for key, path in views(root / job['final_views_dir']).items()},
+            'Antenna measured different design views')
+    require(set(measurement['artifacts']) ==
+            {'after_grt.guide', 'reports/antenna.rpt', 'reports/antenna_summary.rpt'},
+            'Missing antenna artifacts')
+    for rel, digest in measurement['artifacts'].items():
+        require(sha(root / 'check-antennas' / rel) == digest, 'Antenna artifact hash mismatch')
+    from fix4_i4b_common import antenna_count
+    require(antenna_count(read(root / 'check-antennas/state_out.json')) ==
+            measurement['antenna_count'] == job['antenna_count'], 'Antenna metric mismatch')
+    return measurement
+
+
 def evaluate_candidate(repo, scratch, home, variant, parent_sha):
     inputs = scratch / 'inputs'
     root = scratch / 'outputs' / variant
     dest = scratch / 'evaluation'
     dest.mkdir(exist_ok=True)
     historical = history(scratch, parent_sha)
+    job = read(root / 'job_done.json')
+    antenna_measurement = verify_antenna_measurement(root, job)
     # Keep the complete unchanged I4 score, including original K1 L70 and d39 gates.
     original = i4.evaluate_i4_run(root, repo, dest, home,
               inputs / 'worker_pre_spec.json', inputs / 'worker_pre_spec.sha256',
@@ -103,7 +130,6 @@ def evaluate_candidate(repo, scratch, home, variant, parent_sha):
     macro = original['zero_margin_residual']['macro_summary']
     macro_ok = all(number(macro[key], 'macro ' + key) == 51
                    for key in ('total', 'env_pass', 'stub_le_25', 'cap_le_018'))
-    job = read(root / 'job_done.json')
     formula = compose_verdict(original['verdict'],
               clock['outside_4roots_max_abs_delta_vs_k1_raw_ns'],
               grt['vs_k1']['new_non_exception_count'], historical['strict_l70_original_pass'],
@@ -124,6 +150,8 @@ def evaluate_candidate(repo, scratch, home, variant, parent_sha):
               'l70_k1_39_insertion_pass': insertion_ok,
               'l70_k1_39_to_candidate_delta': delta,
               'macro_51_pass': macro_ok, 'macro_summary': macro, 'antenna_count': job['antenna_count'],
+              'antenna_measurement': antenna_measurement,
+              'sta_clock_routing': job['sta_clock_routing'],
               'control_routing_pass': control_routing_pass,
               'buffers': job['buffers'], 'pass2_converged': job['pass2_converged'],
               'residual_slew_cap': [original['g40_metrics']['zero_margin_residual_upper_slew'],

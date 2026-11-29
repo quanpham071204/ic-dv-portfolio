@@ -19,7 +19,7 @@ REPO = HERE.parents[3]
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 from fix4_i4b_common import (CORNERS, HOME, IMAGE, K1_SHA, SCRATCH, STEPS, guarded_spec,
                              read, require, sha, validate_mapping, verify_files,
-                             verify_seal, verify_control_seal, control_parent_sha, write)
+                             verify_seal, verify_control_seal, control_parent_sha, views, write)
 from evaluate_fix4_i4 import _verify_all_hashes
 from evaluate_fix4_i4b import evaluate_candidate, evaluate_control, history
 
@@ -122,7 +122,7 @@ def prior_attempts():
 
 
 def archive_candidate_failure(reason):
-    """Preserve a completed control and two failed, unmeasured insertions."""
+    """Preserve the two reviewed failure modes without discarding measurements."""
     require(bool(reason.strip()), 'An archive reason is required')
     path = REG / 'pre_spec.json'
     digest = path.with_suffix('.sha256').read_text().split()[0]
@@ -133,6 +133,7 @@ def archive_candidate_failure(reason):
     results = read(SCRATCH / 'results.json')
     require(results['parent_pre_spec_sha256'] == digest and results['pipeline_complete_valid'] is False,
             'Attempt result mismatch')
+    failures = []
     for variant in ('B600', 'B560'):
         root = SCRATCH / 'outputs' / variant
         require(read(root / 'host_timing.json')['returncode'] != 0, 'Candidate did not fail')
@@ -142,8 +143,25 @@ def archive_candidate_failure(reason):
         require(results['results'][variant]['status'] == 'ERROR'
                 and results['results'][variant]['offline_screen_pass'] is None,
                 'Refuse to archive measured candidate')
-        require('Incomplete target net T052_buf_145_out: drvs=1 flds=0' in
-                (root / 'host_stderr.log').read_text(), 'Unexpected insertion failure')
+        stderr = (root / 'host_stderr.log').read_text()
+        if 'Incomplete target net T052_buf_145_out: drvs=1 flds=0' in stderr:
+            failures.append('pass2_round_1')
+        else:
+            require('[ANT-0008]' in stderr and 'OpenROAD.CheckAntennas' in stderr,
+                    'Unexpected candidate failure')
+            ins = read(root / '40-soc-insertchannelwaypoints/insertion.json')
+            worker_path = INPUTS / 'worker_pre_spec.json'
+            worker_sha = worker_path.with_suffix('.sha256').read_text().split()[0]
+            worker = guarded_spec(worker_path, worker_sha)
+            require(worker['parent_pre_spec_sha256'] == digest
+                    and ins['pre_spec_sha256'] == worker_sha
+                    and ins['fix4_options'] == doc['variants'][variant]
+                    and ins['complete'] == 'T052_COMPLETE', 'Incomplete insertion provenance')
+            for key, value in views(root / '40-soc-insertchannelwaypoints').items():
+                require(ins['views'][key] == '/out/40-soc-insertchannelwaypoints/' + Path(value).name
+                        and Path(value).is_file(), 'Missing insertion view')
+            failures.append('CheckAntennas_ANT-0008')
+    require(len(set(failures)) == 1, 'Mixed failure modes require separate review')
     sources = [SCRATCH / name for name in ATTEMPT_PATHS if (SCRATCH / name).exists()]
     files = {}
     for source in sources:
@@ -152,15 +170,17 @@ def archive_candidate_failure(reason):
             require(not item.is_symlink(), 'Symlink in attempt')
             if item.is_file():
                 files[str(item.relative_to(SCRATCH))] = sha(item)
-    destination = SCRATCH / 'attempts/attempt-2'
-    require(not destination.exists(), 'Refuse to overwrite attempt-2')
+    number = 2 if failures[0] == 'pass2_round_1' else 3
+    destination = SCRATCH / 'attempts' / f'attempt-{number}'
+    require(not destination.exists(), f'Refuse to overwrite attempt-{number}')
     destination.mkdir(parents=True)
     drift = [{'host': row['host'], 'registered_sha256': row['sha256'],
               'current_sha256': sha(row['host']) if Path(row['host']).is_file() else None}
              for row in doc['files'] if not Path(row['host']).is_file() or sha(row['host']) != row['sha256']]
     write(destination / 'archive.json', {'archived_utc': utc(), 'reason': reason,
-          'parent_pre_spec_sha256': digest, 'failed_stage': 'B600/B560 pass2_round_1',
-          'measurement_status': 'K1_39 MEASURED; candidates CHƯA KIỂM',
+          'parent_pre_spec_sha256': digest, 'failed_stage': 'B600/B560 ' + failures[0],
+          'measurement_status': ('K1_39 MEASURED; candidates INSERTED, downstream CHƯA KIỂM'
+                                 if number == 3 else 'K1_39 MEASURED; candidates CHƯA KIỂM'),
           'registered_input_drift': drift, 'files': files})
     for source in sources:
         source.rename(destination / source.name)
@@ -170,23 +190,26 @@ def archive_candidate_failure(reason):
 
 
 def reuse_control_from_attempt(name):
-    require(name == 'attempt-2', 'Only the reviewed attempt-2 control may be reused')
+    require(name in ('attempt-2', 'attempt-3'), 'Only reviewed controls may be reused')
     require(not (REG / 'pre_spec.json').exists(), 'Cannot replace existing registration')
     archives = {Path(row['path']).name: row for row in prior_attempts()}
     require(name in archives, 'Missing verified archive')
     archive = SCRATCH / 'attempts' / name
     origin = archives[name]
     old = guarded_spec(archive / 'registration/pre_spec.json', origin['parent_pre_spec_sha256'])
-    seal = verify_seal(archive / 'inputs/k1_39', origin['parent_pre_spec_sha256'])
-    output_seal(archive / 'outputs/K1_39', origin['parent_pre_spec_sha256'])
+    seal = verify_control_seal(archive / 'inputs/k1_39', old, origin['parent_pre_spec_sha256'])
+    control_sha = control_parent_sha(old, origin['parent_pre_spec_sha256'])
+    output_seal(archive / 'outputs/K1_39', control_sha)
     require(old['k1_39_derivation']['source_odb_sha256'] == K1_SHA, 'Reused source K1 changed')
     job = read(archive / 'outputs/K1_39/job_done.json')
-    require(job['complete'] is True and job['parent_pre_spec_sha256'] == origin['parent_pre_spec_sha256']
+    require(job['complete'] is True and job['parent_pre_spec_sha256'] == control_sha
             and [row['id'] for row in job['executed_steps']] == list(STEPS), 'Incomplete control provenance')
     for rel in ('inputs/k1_39', 'outputs/K1_39'):
         require(not (SCRATCH / rel).exists(), 'Refuse to overwrite live control')
         shutil.copytree(archive / rel, SCRATCH / rel)
     write(INPUTS / 'reused_control.json', {**origin,
+          'archive_pre_spec_sha256': origin['parent_pre_spec_sha256'],
+          'parent_pre_spec_sha256': control_sha,
           'seal_sha256': sha(archive / 'inputs/k1_39/seal.json'),
           'odb_sha256': seal['files']['frozen/soc_top.odb'],
           'output_seal_sha256': sha(archive / 'outputs/K1_39/output-seal.json'),
@@ -334,6 +357,10 @@ def prepare(dry_run=False):
                'worker_pre_spec_policy': 'inherit variants; bind parent SHA, seal SHA, K1_39 ODB and clone-spec SHA'},
            'l70_policy': 'empty allowlist; keep every K1->37->38->39 change in original verdict',
            'clock_gate_base': 'immutable original d39; report d36 and K1_39 separately',
+           'sta_clock_routing': 'K1_39_incremental_eco_replay',
+           'antenna_measurement_policy': {'level': 'GRT', 'routing': 'full_chip_auxiliary',
+               'same_process_global_route_and_check': True, 'exports_design_views': False,
+               'used_for_sta_clock': False, 'replaces_post_DRT_check': False},
            'clock_outside_reference': 'K1_39, exactly 3001 leaves, 3 corners x 2 edges, raw <=0.03 ns',
            'pass_rule': old['pass_rule'], 'pin_access_policy': 'both formulas and strict original L70 pass first',
            'plan_compatible': False, 'plan_conflict': 'plan.json:529 requires insertion before 37/38/39',
@@ -565,6 +592,8 @@ def report(digest, errors=None):
             display(raw.get('latency_delta_code_max_vs_d39_ns')) + '/' + display(raw.get('latency_delta_gates918_max_vs_d39_ns')),
             display(raw.get('skew_delta_max_vs_d39_ns')), display(raw.get('outside_4roots_max_abs_delta_vs_k1_ns'))]) + ' |')
     lines += ['', '- Hai công thức latency, float thô, d39/d36/K1_39: xem evaluation/*.json.',
+              '- Antenna ứng viên: GRT toàn chip trong phiên đo phụ, không xuất ODB; không thay kiểm sau DRT.',
+              '- STA/clock: replay ECO incremental từ K1_39; không dùng route của phép đo antenna.',
               '- Delta đầy đủ và diode/hold từng bước (số lượng, net, clock): evaluation/k1_39_history.json.',
               '- Xung đột plan.json:529; chưa tương thích plan; không sửa plan.',
               '- Mô hình hiệu chuẩn, SRAM API rỗng, antenna sau DRT/RCX/Magic: null — CHƯA KIỂM.',
@@ -599,7 +628,7 @@ def dry_run(stage):
     else:
         print('K1_39 SHA: null — CHƯA KIỂM; derive and seal after 37/38/39, before B600/B560')
     print('INNER STEPS: ' + ' -> '.join(STEPS))
-    print('CANDIDATES: insert_fix4_i4b (incremental GRT) -> OpenROAD.CheckAntennas -> STA TT/SS/FF incremental replay')
+    print('CANDIDATES: insert_fix4_i4b (incremental GRT) -> auxiliary T052.CheckGRTAntennas (no ODB export) -> STA TT/SS/FF incremental replay from K1_39')
     write(SCRATCH / 'dry-run/commands.json', {'commands': commands, 'parent_pre_spec_sha256': digest,
           'input_file_count': len(doc['files']), 'host_reference_file_count': len(doc.get('host_only_files', [])),
           'stage': stage, 'docker_started': False})
@@ -613,7 +642,7 @@ def main():
     parser.add_argument('--archive-failed-attempt', metavar='REASON',
                         help='Archive an unmeasured initial-remap failure before preparing a new pre-spec')
     parser.add_argument('--archive-candidate-failure', metavar='REASON')
-    parser.add_argument('--reuse-control-from', choices=('attempt-2',))
+    parser.add_argument('--reuse-control-from', choices=('attempt-2', 'attempt-3'))
     args = parser.parse_args()
     if args.archive_failed_attempt is not None and (args.dry_run or args.stage not in ('all', 'prepare')):
         parser.error('--archive-failed-attempt requires --stage all/prepare without --dry-run')
