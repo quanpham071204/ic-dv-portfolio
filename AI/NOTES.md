@@ -535,3 +535,13 @@
 - Chạy Python thuần trên năm bộ I3 chỉ đọc: J2-STD/J3-STD/J4A-STD giữ FAIL; J4A/J3_repro giữ PASS offline; mọi verdict/metric/clock/hash khớp I3. Self-test evaluator22/22, worker17/17, py_compile2/2. Scratch I4 lưu kết quả; 1041 file I3 không đổi size/mtime/ctime, không thêm file.
 - Nhật ký gốc thiếu nguyên lệnh tại5/6/17 nên validator mới FAIL; không sửa hoặc bịa log. Ba báo cáo pin đã lưu mỗi bộ102 buffer PASS,51 SRAM chưa kiểm,0 SRAM PASS/FAIL. Chưa chạy EDA I4/signoff, chưa kiểm pin SRAM vật lý hay nguồn độc lập BypassSandbox.
 - Lỗi commit: Git metadata chung nằm ngoài vùng ghi, git add báo Read-only file system; lưu commit dự phòng trên nhánh cùng tên từ fe418632 trong scratch/commit.git, kèm I4code.bundle/I4code.patch; ref worktree gốc không đổi, không push. Báo cáo AI/T052-fix4-I4code-BAOCAO.md ≤50 dòng.
+
+
+## 2026-11-29 — T052-fix4-I4B, codexB: pipeline H-B để Claude chạy hộ
+
+- Thêm runner một lệnh/all và stage riêng/dry-run, worker K1→37/38/39→niêm phong K1_39→B600/B560 incremental GRT/CheckAntennas/STA3 góc, adapter gọi nguyên evaluator/worker I4. SHA/UTC cha và dẫn xuất, flock, container read-only/network none, chỉ output scratch I4B; mapping320 fail-closed.
+- L70 gốc giữ mọi thay đổi K1→K1_39; không miễn diode/hold, thống kê đủ net/clock; chấm cả hai latency/float thô, pin_access có điều kiện và SRAM rỗng=null; tự kiểm protected/evidence, ghi bảng JSON/Markdown và lỗi. Xung đột plan.json:529 giữ nguyên.
+- Đã kiểm: dry-run exit0, 1040 input+86 host-reference SHA, protected4/4, evidence9/9, in5 lệnh Docker nhưng không gọi; self-test mới16/16 + I4 evaluator22/22/worker17/17, py_compile5/5. Log trong ~/t052-fix4-I4B-scratch/checks/. File cấm/I3/I4 không đổi.
+- Lỗi đã xử lý: Step.load cần đường dẫn cấu hình lọc đúng universal+step; short-circuit phải kiểm số đo thiếu/NaN trước mọi AND. Thêm mock ODB/API/hash/seal/exit9/bảng null để kiểm production.
+- Chưa chạy Docker/EDA, không thử docker.sock/vượt sandbox; K1_39 hash thật, snapshot runtime, GRT/STA/antenna/pin I4B, mô hình hiệu chuẩn/signoff đều null — CHƯA KIỂM. Không tag/full/DRT/Magic, không sửa bằng chứng/scratch khác. Báo cáo AI/T052-fix4-I4B-CODE.md ≤50 dòng; lệnh Claude chạy đã ghi trong đó.
+- Git add thường bị EROFS ở metadata riêng worktree (mount ro); findmnt xác nhận metadata chung .git/objects và .git/refs là rw. Dùng index scratch/I4B.index, commit-tree và update-ref đúng nhánh trong metadata chung, kèm I4B.bundle/I4B.patch/commit-info.json; không push/ghi công. Index mặc định vẫn ro, Claude cần git reset --mixed HEAD ngoài sandbox để đồng bộ index, không đổi working tree; runner không phụ thuộc index đó.

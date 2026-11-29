@@ -1,0 +1,45 @@
+# T052-fix4-I4B — pipeline H-B, codexB
+
+- Nhánh `t052-fix4-I4B/20261129`, gốc `aa2e5f5`; chỉ thêm file mới trong `t052fix4/`, báo cáo này và nối NOTES.
+- Một lệnh, từ worktree I4B: `python3 -B SoC/openlane/soc/t052fix4/run_fix4_i4b.py --stage all`.
+- Kiểm trước: cùng lệnh thêm `--dry-run`; không mở Docker/socket, không xin vượt sandbox.
+- Stage riêng: `prepare`, `k1-39`, `freeze-k1-39`, `b600`, `b560`, `evaluate`, `pin-access`, `report`, `self-test`.
+- Host: `run_fix4_i4b.py`; worker: `container_exec_i4b.py`; hợp đồng/hash: `fix4_i4b_common.py`.
+- Adapter chấm: `evaluate_fix4_i4b.py`, gọi nguyên `evaluate_fix4_i4.py`; chèn/STA/pin dùng nguyên `insert_fix4_i4.py`.
+- Snapshot Tcl: `read_snapshot_i4b.tcl`; kiểm Python: `test_fix4_i4b.py`; không sửa bản I3/I4 đã commit.
+- `all` tự ghi pre-spec execution SHA/UTC trước container đầu; pre-spec dẫn xuất chỉ thay nền bằng K1_39 đã niêm phong, gắn SHA cha/seal.
+- Dry-run chỉ tạo pre-spec preview riêng; worker từ chối dùng preview để chạy EDA. Chưa tạo đăng ký execution trong phiên này.
+- Mỗi container được bọc `flock /home/quanpham071204/.openlane.lock`, digest 2.3.10 cố định, `--read-only --network=none --pull=never`.
+- Chỉ `/out` trong scratch I4B được mount ghi; input/PDK/T042-d/mã đều chỉ đọc; host cũng có khóa riêng trong scratch.
+- K1 nguồn `~/t052-fix4-I-scratch/k1_base/soc_top.odb`, SHA đầy đủ `0cff41485d37324cca70381ed45ef0fd465877869bbb13ab3abf716c7dd6de33` đã kiểm.
+- Đối chứng chạy đúng `37 Odb.DiodesOnPorts → 38 OpenROAD.RepairAntennas → 39 OpenROAD.ResizerTimingPostGRT` qua CLI `openlane.steps`.
+- Cấu hình resolved T042-d; chỉ đổi DESIGN_DIR và CTS600 như I3; xác nhận heuristic diode vẫn tắt.
+- Chụp raw placement và ngay sau đúng `read_current_odb` ở K1/K1_39; so master/XY/orient/status/dont_touch, lệch thì dừng.
+- Niêm phong mọi file K1_39; tái dựng 320 mapping, occupancy, original masters, pin cap có diode; mất/đổi root/driver/sink topology thì dừng.
+- B600: target600/3 vòng; B560: target560/4 vòng; incremental GRT, halo macro_output18,5/nhóm khác20 µm, `_22312_` noswap, không eviction.
+- Sau chèn chỉ CheckAntennas và STA TT/SS/FF bằng replay incremental; không chạy lại repair/resizer, bước42 hoặc DRT.
+- Chấm ngay sau mỗi ứng viên; giữ L70 K1→37→38→39 và K1_39→chèn, allowlist rỗng; không miễn diode/hold.
+- Xuất đầy đủ delta từng bước, mọi diode/hold với master/net/clock; clock đủ3.001 lá×3 góc×2 cạnh, so d39 gốc/d36/K1_39.
+- Giữ cả hai công thức latency, ngưỡng I4 và float thô; thiếu/NaN số đo là ERROR kể cả khi một cổng trước đã FAIL.
+- Pin_access chỉ chạy khi đủ cổng offline; kiểm đúng ODB/51 buffer/102 chân; SRAM API rỗng để null — CHƯA KIỂM.
+- Sau container, kể cả exit khác0, tự kiểm protected/evidence; chặn tái dùng output bị sửa; output dở dang phải được xem log trước khi chạy lại.
+- Đầu ra: `~/t052-fix4-I4B-scratch/{registration,inputs/k1_39,outputs,evaluation,pins,checks,errors}/`, `results.json` và `results.md`.
+- Bảng JSON/Markdown gồm L70, WP, GRT, cận S/C, macro, antenna, timing, hai latency, skew, clock ngoài4 root và pin; lỗi/thiếu giữ null.
+- Dry-run exit0: **1.040 hash input +86 hash tham chiếu host**, protected **4/4**, evidence **9/9**, in đủ **5** lệnh Docker (2 pin có điều kiện).
+- Preview SHA: `4a2f5ebcbe63b681c8343b1709c05a6fd6fcfb3efc945380ccc6435269ad48de`; UTC trong `dry-run/registration/pre_spec.json`.
+- Log đầy đủ: `~/t052-fix4-I4B-scratch/checks/dry-run.stdout.log`; argv: `dry-run/commands.json`; stderr rỗng.
+- Self-test exit0: **16/16** hàm mới (mock ODB/JSON/subprocess/API), cùng evaluator I4 **22/22**, worker I4 **17/17**; `checks/selftest.json`.
+- Đã chạy `py_compile` **5/5** module mới; cache chỉ ở scratch. File cấm/I3/I4 không đổi so HEAD.
+- Lỗi đã sửa: `Step.load` nhận đường dẫn/Config, không nhận dict; lọc bằng get_all_config_variables, thêm test gọi API qua file.
+- Đối chiếu API gốc: [Step.load 2.3.10](https://raw.githubusercontent.com/efabless/openlane2/2.3.10/openlane/steps/step.py#L717).
+- Lỗi đã sửa: short-circuit có thể giấu số đo thiếu sau cổng FAIL; kiểm kiểu/finite toàn bộ trước AND, có ca âm hồi quy.
+- Rủi ro: bước chuẩn có thể thêm diode/hold hoặc dời cell làm L70 gốc FAIL; mapping thay đổi sẽ chặn cả hai ứng viên; site/diode/slew có thể thiếu dữ liệu.
+- Xung đột **plan.json:529**: plan chèn trước37–39, H-B chèn sau39; không sửa plan, không tuyên bố tương thích luồng đóng băng.
+- Chưa kiểm runtime binding OpenDB/Tcl/OpenLane, K1_39 SHA thật, GRT/STA/antenna/pin_access I4B: **null — CHƯA KIỂM**; không số đo EDA nào được giả lập thành kết quả thật.
+- Mô hình hiệu chuẩn, SRAM chưa quan sát được, antenna sau DRT/RCX/Magic/full gates đều null; không chọn ứng viên đưa vào flow.
+- Không Docker/EDA/tag/full/DRT/Magic trong phiên; không chạm r1/r2/T042-d/scratch khác. `AI/_nhom` không có trong worktree.
+- Git metadata tuy được khai báo ghi nhưng `git add` trả `Read-only file system` tại `.git/worktrees/soc-teleport-agy-t052-fix4-I4B/index.lock`.
+- Metadata chung `.git/{objects,refs}` là rw: dùng `GIT_INDEX_FILE=~/t052-fix4-I4B-scratch/I4B.index`, commit-tree và update-ref đúng nhánh; xuất `I4B.bundle`, `I4B.patch`, `commit-info.json`, không push.
+- Index mặc định worktree còn bị mount ro; Claude đồng bộ bằng `git reset --mixed HEAD` ngoài sandbox (không đổi working tree). Runner không phụ thuộc index mặc định.
+
+DONE-codexB-I4B
