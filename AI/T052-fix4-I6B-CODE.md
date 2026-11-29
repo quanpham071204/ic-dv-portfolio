@@ -41,3 +41,21 @@ python3 -B /home/quanpham071204/soc-teleport-agy-t052-fix4-I4B/SoC/openlane/soc/
 ```
 
 DONE-codexB-I6B
+
+## I6B-FIX1 — parser sau lượt 1 thật
+
+- HEAD nhận việc `1878a30`; lỗi lượt 1 ở `_00482_`: tìm chuỗi con `nan` trên toàn section khớp master `sky130_fd_sc_hd__nand3_1`. C đã chạy `check_antennas`: **186 net / 191 pin vi phạm**, chưa có measurement hoàn chỉnh hay verdict I6B.
+- Chỉ sửa parser I6B và self-test: parse token của từng trường ratio/area bằng `float` rồi `number`/`math.isfinite`; không xét tên net/pin/master/layer. Trường số lỗi, âm, NaN/Inf hoặc overflow vẫn bị từ chối, kể cả trường chưa ghép đủ cặp; section thiếu/rỗng vẫn null.
+- Rà cả parser report/geometry và các guard JSON/number dùng chung: không còn kiểm NaN/Inf trên toàn thân report; geometry chỉ kiểm token tọa độ, JSON/number kiểm giá trị số. Phát hiện thêm bẫy tên master `(VIOLATED)`: chỉ đọc cờ engine từ dòng `Required ratio`, giữ nguyên quyết định trước làm tròn của engine.
+- Ca mới: ba master nand thật; tên `info`/`inf`/`infinity`/`nan` ở cả net/pin/master/layer; NaN/Inf có dấu/hoa thường, overflow `1e999`, token lỗi/âm, trường số rời, số hữu hạn dạng exponent và tên master `VIOLATED`. Các ca âm vẫn FAIL.
+- Đã lưu nguyên lượt 1 vào `~/t052-fix4-I6B-scratch/attempts/attempt-1/`: **47 tệp / 117549235 byte** runtime/registration/checks/results, thêm **107 tệp nguồn** khớp SHA đăng ký và bản sao `T052-I6B-run1.log`. Không xóa bằng chứng cũ; manifest SHA `abf42171e761ae6b89c67d294fc1e0c328517bb2d0aac5edb0d63fdad88d9dc3`.
+- Parse lại **offline** báo cáo C đã lưu: 30134 section, đúng **186 net vi phạm**; before/after.segments bằng nhau từng byte. Có **657 section rỗng** vẫn null, gồm ba tên trong tập C tham khảo (`net9827`, `net9834`, `net9841`). Không tái sử dụng báo cáo cũ thành measurement mới; không suy ra PASS ứng viên.
+- Bắt buộc pre-spec mới do khóa SHA mã: `144fababa04a1bc8a8e5531aa416ffc3bc27b5596012182ee05f1e40e86e4ca1`, UTC `2026-11-29T17:42:06.057899+00:00`. So với lượt 1 chỉ đổi UTC, HEAD lúc đăng ký và SHA **hai tệp mã**. **Toàn bộ khối measurements giữ nguyên byte**, SHA `db5dd86197b6efb7aae04f607e5cbd023b33ec5870348a14e5e8393f5fd06650`; B600=995/B560=1076/C=353, tên/lý do/nguồn/guide/ngưỡng/luật/policy không đổi. Chứng cứ: `checks/fix1-registration-diff.json`.
+- Đã kiểm: self-test **35/35 I6B +23/23 v2**, `py_compile` **5/5**, parse báo cáo thật offline, prepare và **dry-run exit0: 1661 input +191 host hash**, protected4/evidence9 và seal nguồn khớp; in đúng ba lệnh container. Log `checks/fix1-*`; không gọi Docker/EDA/socket. Commit qua `GIT_INDEX_FILE=~/t052-fix4-I6B-scratch/I6B-FIX1.index`, metadata chung, không chạm index mặc định/đề I4 untracked, không push.
+- **CHƯA KIỂM:** runtime parser sửa trong container, measurement mới C/B600/B560 và verdict v3; DRT/RCX/Magic/signoff vẫn chưa kiểm. Giữ FAIL I5B/v2, xung đột plan.json:529 và mọi cổng cũ.
+- **Lệnh chính xác Claude chạy lại** (lượt 1 đã archive, pre-spec mới đã đóng băng; runner sẽ đo lại C rồi B600/B560):
+```bash
+python3 -B /home/quanpham071204/soc-teleport-agy-t052-fix4-I4B/SoC/openlane/soc/t052fix4/run_fix4_i6b.py --stage all
+```
+
+DONE-codexB-I6B-FIX1

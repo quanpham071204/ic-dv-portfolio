@@ -172,6 +172,57 @@ class EvidenceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     c.parse_antenna_report(p)
 
+    def test_numeric_words_in_identifiers_are_not_nonfinite_fields(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / 'report'
+            for name in ('sky130_fd_sc_hd__nand3_1', 'sky130_fd_sc_hd__nand2_1',
+                         'sky130_fd_sc_hd__nand3b_2', 'info', 'inf', 'infinity', 'nan'):
+                for violated in (False, True):
+                    with self.subTest(name=name, violated=violated):
+                        p.write_text(report_text(name, violated).replace('load/A (cell)',
+                            name + '/A (' + name + ')').replace('Layer: met1', 'Layer: ' + name))
+                        self.assertIs(c.parse_antenna_report(p)[name]['violated'], violated)
+
+    def test_nonfinite_numeric_fields_rejected_even_when_unpaired(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / 'report'
+            for token in ('nan', 'NaN', '+nan', '-NaN', 'inf', '+inf', '-inf',
+                          'Infinity', '+Infinity', '-INFINITY', '1e999'):
+                for label in ('Partial area ratio', 'Cumulative area ratio', 'Required ratio',
+                              'Gate area', 'Side area'):
+                    with self.subTest(token=token, label=label):
+                        # Appended fields need not be part of a complete ratio pair.
+                        p.write_text(report_text() + '      ' + label + ': ' + token + '\n')
+                        with self.assertRaisesRegex(ValueError, 'nonfinite'):
+                            c.parse_antenna_report(p)
+
+    def test_paired_nonfinite_ratios_and_invalid_numeric_tokens_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / 'report'
+            for token in ('nan', 'inf', '-inf', 'info', 'nand3', '-1.0'):
+                for label in ('Partial area ratio', 'Cumulative area ratio', 'Required ratio'):
+                    with self.subTest(token=token, label=label):
+                        body = report_text().replace('Partial area ratio', label) if label == \
+                            'Cumulative area ratio' else report_text()
+                        p.write_text(body.replace(label + ': 400.00', label + ': ' + token))
+                        with self.assertRaises(ValueError):
+                            c.parse_antenna_report(p)
+
+    def test_finite_numeric_formats_and_area_fields_accepted(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / 'report'
+            for token in ('0', '-0.0', '+4.00e2', '.5', '4E+2'):
+                with self.subTest(token=token):
+                    p.write_text(report_text().replace('400.00', token) +
+                                 '      Gate area: ' + token + '\n')
+                    self.assertIs(c.parse_antenna_report(p)['eco']['violated'], False)
+
+    def test_violation_word_in_identifier_is_not_engine_flag(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / 'report'
+            p.write_text(report_text('VIOLATED').replace('(cell)', '(VIOLATED)'))
+            self.assertIs(c.parse_antenna_report(p)['VIOLATED']['violated'], False)
+
     def test_missing_native_route_is_not_a_clean_measurement(self):
         self.assertIsNone(c.measurements_for_targets(['eco'], {'eco': {'violated': False}}, {}, {'eco'})['eco'])
 

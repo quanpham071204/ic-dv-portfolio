@@ -577,3 +577,10 @@
 - C dùng lại ODB 13bb7884…ed129, dự kiến đo antenna GRT phụ và replay STA no-op cùng wrapper; chấm lại B600/B560 không chèn lại; đăng ký đúng2 AR với diode_2 chỉ trên28/29 net ECO.
 - Self-test23/23, py_compile6/6, dry-run1540+186 hash/protected4/evidence9. Dữ liệu cũ sơ bộ cận54S/0C/WP0; R4/overall v2 và runtime C/AR còn null, chưa có verdict chính thức.
 - Lỗi và cách sửa, hạn chế manual diode, nguồn/API, lệnh Claude và toàn bộ kiểm/chưa kiểm: `AI/T052-fix4-I5B-CODE.md`. Không DRT/Magic/full, giữ xung đột plan.json:529.
+
+## 2026-11-30 — T052-fix4-I6B-FIX1, codexB
+
+- Lượt 1 C/K1_39 chạy check_antennas xong (186 net/191 pin vi phạm), before/after.segments bằng từng byte; parser báo nonfinite giả do `nan` trong master nand3. Chuyển sang parse/kiểm hữu hạn từng token trường ratio/area, cả trường rời; giữ null cho section thiếu. Rà thêm bẫy tên chứa inf/info và master `(VIOLATED)`, giới hạn cờ engine vào dòng Required ratio; không đổi ngưỡng hoặc tập kiểm.
+- Lưu nguyên 47 tệp/117549235 byte lượt 1 vào scratch I6B `attempts/attempt-1`, kèm 107 nguồn khớp SHA, log ngoài và manifest abf42171…88d9dc3. Parse báo cáo thật offline: 30134 section/186 net vi phạm, 657 section rỗng vẫn null (ba tên thuộc C tham khảo); không công bố measurement/verdict mới từ báo cáo cũ.
+- Self-test35/35 I6B+23/23 v2, py_compile5/5, prepare và dry-run exit0 (1661 input+191 host hash, protected4/evidence9/seal nguồn khớp, ba lệnh container); log `checks/fix1-*`. Pre-spec mới bắt buộc do SHA hai tệp mã: 144fabab…86e4ca1; chỉ đổi UTC/HEAD đăng ký/SHA mã. Toàn bộ khối measurements giữ nguyên byte, SHA db5dd861…5fd06650; B600995/B5601076/C353 và mọi nội dung khác giữ nguyên.
+- Không Docker/EDA/socket/DRT/RCX/Magic/tag/full/push; runtime bản sửa và verdict v3 còn CHƯA KIỂM. Chi tiết, kiểm dry-run cuối và lệnh Claude tại `AI/T052-fix4-I6B-CODE.md`; commit dùng index scratch riêng, giữ đề I4 untracked.

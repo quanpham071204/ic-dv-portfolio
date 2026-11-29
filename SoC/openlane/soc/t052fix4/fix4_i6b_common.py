@@ -165,17 +165,20 @@ def parse_antenna_report(path):
         net = norm(raw)
         require(net not in result, 'Duplicate/aliased antenna net: ' + net)
         pairs = re.findall(r'(?m)^\s*(?:Partial|Cumulative) area ratio:\s*(\S+)\s*\n'
-                           r'\s*Required ratio:\s*(\S+)[^\n]*', body)
-        require('nan' not in body.lower() and not re.search(r'(?i)\binf(?:inity)?\b', body),
-                'Nonfinite antenna report: ' + net)
-        for pair in pairs:
-            for value in pair:
-                require(number(float(value), 'antenna ratio') >= 0, 'Negative antenna ratio')
+                           r'\s*Required ratio:\s*(\S+)([^\n]*)', body)
+        # Inspect numeric fields, including unpaired fields in truncated reports.
+        # Net/pin/master/layer names may legally contain "nan", "inf" or "info".
+        fields = re.findall(r'(?m)^[ \t]*([^:\n]*\b(?:ratio|area)):[ \t]*(\S+)', body)
+        for label, token in fields:
+            require(number(float(token), 'antenna ' + label.strip() + ': ' + net) >= 0,
+                    'Negative antenna ratio/area: ' + net)
         ratio_lines = re.findall(r'(?m)^\s*(?:Partial|Cumulative) area ratio:', body)
         required_lines = re.findall(r'(?m)^\s*Required ratio:', body)
         covered = bool(pairs and len(pairs) == len(ratio_lines) == len(required_lines) and
                        re.search(r'(?m)^\s*Pin:', body) and re.search(r'(?m)^\s*Layer:', body))
-        result[net] = {'violated': '(VIOLATED)' in body if covered else None,
+        # The engine flag belongs to a Required ratio row, never an identifier.
+        violated = any(re.search(r'(?:^|\s)\(VIOLATED\)(?:\s|$)', pair[2]) for pair in pairs)
+        result[net] = {'violated': violated if covered else None,
                        'ratio_pair_count': len(pairs), 'raw_name': raw,
                        'section_sha256': hashlib.sha256(body.encode()).hexdigest()}
     return result
