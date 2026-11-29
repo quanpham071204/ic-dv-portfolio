@@ -114,6 +114,21 @@ def verify_seal(directory, parent_sha):
     return seal
 
 
+def control_parent_sha(spec, parent_sha):
+    origin = spec.get('reused_control')
+    return origin['parent_pre_spec_sha256'] if origin else parent_sha
+
+
+def verify_control_seal(directory, spec, parent_sha):
+    """Verify original bytes without rewriting an old control's provenance."""
+    seal = verify_seal(directory, control_parent_sha(spec, parent_sha))
+    origin = spec.get('reused_control')
+    if origin:
+        require(sha(Path(directory) / 'seal.json') == origin['seal_sha256'], 'Reused control seal drift')
+        require(seal['files']['frozen/soc_top.odb'] == origin['odb_sha256'], 'Reused control ODB drift')
+    return seal
+
+
 def antenna_count(state):
     value = number(state['metrics'].get('route__antenna_violation__count'), 'antenna count')
     require(value >= 0 and int(value) == value, 'Invalid antenna count')

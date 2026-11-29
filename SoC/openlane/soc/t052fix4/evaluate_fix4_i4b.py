@@ -7,7 +7,8 @@ import re
 import evaluate_fix4_i4 as i4
 from evaluate_fix4_i import (_evaluate_grt_violations_and_worsened,
                              _trace_all_clock_tree_cells)
-from fix4_i4b_common import (compose_verdict, number, read, require, verify_seal, write)
+from fix4_i4b_common import (compose_verdict, guarded_spec, number, read, require,
+                             verify_control_seal, write)
 
 
 def boundary(before, after, clone):
@@ -48,7 +49,8 @@ def additions(delta, audit, clone):
 def history(scratch, parent_sha, *, partial=False):
     root = scratch / ('outputs/K1_39' if partial else 'inputs/k1_39')
     if not partial:
-        verify_seal(root, parent_sha)
+        spec = guarded_spec(scratch / 'registration/pre_spec.json', parent_sha)
+        verify_control_seal(root, spec, parent_sha)
     clone = read(scratch / 'inputs/k1_base/clock_clone_spec.json')
     previous = read(root / 'audits/k1-read/worker.json')
     result = {}

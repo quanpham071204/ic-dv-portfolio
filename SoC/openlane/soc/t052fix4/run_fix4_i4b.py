@@ -19,7 +19,7 @@ REPO = HERE.parents[3]
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 from fix4_i4b_common import (CORNERS, HOME, IMAGE, K1_SHA, SCRATCH, STEPS, guarded_spec,
                              read, require, sha, validate_mapping, verify_files,
-                             verify_seal, write)
+                             verify_seal, verify_control_seal, control_parent_sha, write)
 from evaluate_fix4_i4 import _verify_all_hashes
 from evaluate_fix4_i4b import evaluate_candidate, evaluate_control, history
 
@@ -119,6 +119,78 @@ def prior_attempts():
         rows.append({'path': str(path.parent), 'archive_sha256': sha(path),
                      'parent_pre_spec_sha256': doc['parent_pre_spec_sha256'], 'reason': doc['reason']})
     return rows
+
+
+def archive_candidate_failure(reason):
+    """Preserve a completed control and two failed, unmeasured insertions."""
+    require(bool(reason.strip()), 'An archive reason is required')
+    path = REG / 'pre_spec.json'
+    digest = path.with_suffix('.sha256').read_text().split()[0]
+    doc = guarded_spec(path, digest)
+    require(doc['registration_mode'] == 'execution', 'Only execution attempts may be archived')
+    verify_control_seal(INPUTS / 'k1_39', doc, digest)
+    output_seal(SCRATCH / 'outputs/K1_39', control_parent_sha(doc, digest))
+    results = read(SCRATCH / 'results.json')
+    require(results['parent_pre_spec_sha256'] == digest and results['pipeline_complete_valid'] is False,
+            'Attempt result mismatch')
+    for variant in ('B600', 'B560'):
+        root = SCRATCH / 'outputs' / variant
+        require(read(root / 'host_timing.json')['returncode'] != 0, 'Candidate did not fail')
+        require(read(root / 'host_command.json')['parent_pre_spec_sha256'] == digest, 'Candidate parent drift')
+        require(not (root / 'job_done.json').exists() and not (root / 'output-seal.json').exists(),
+                'Refuse to archive completed candidate')
+        require(results['results'][variant]['status'] == 'ERROR'
+                and results['results'][variant]['offline_screen_pass'] is None,
+                'Refuse to archive measured candidate')
+        require('Incomplete target net T052_buf_145_out: drvs=1 flds=0' in
+                (root / 'host_stderr.log').read_text(), 'Unexpected insertion failure')
+    sources = [SCRATCH / name for name in ATTEMPT_PATHS if (SCRATCH / name).exists()]
+    files = {}
+    for source in sources:
+        require(not source.is_symlink(), 'Symlink in attempt')
+        for item in ([source] if source.is_file() else sorted(source.rglob('*'))):
+            require(not item.is_symlink(), 'Symlink in attempt')
+            if item.is_file():
+                files[str(item.relative_to(SCRATCH))] = sha(item)
+    destination = SCRATCH / 'attempts/attempt-2'
+    require(not destination.exists(), 'Refuse to overwrite attempt-2')
+    destination.mkdir(parents=True)
+    drift = [{'host': row['host'], 'registered_sha256': row['sha256'],
+              'current_sha256': sha(row['host']) if Path(row['host']).is_file() else None}
+             for row in doc['files'] if not Path(row['host']).is_file() or sha(row['host']) != row['sha256']]
+    write(destination / 'archive.json', {'archived_utc': utc(), 'reason': reason,
+          'parent_pre_spec_sha256': digest, 'failed_stage': 'B600/B560 pass2_round_1',
+          'measurement_status': 'K1_39 MEASURED; candidates CHƯA KIỂM',
+          'registered_input_drift': drift, 'files': files})
+    for source in sources:
+        source.rename(destination / source.name)
+    require(all(sha(destination / rel) == expected for rel, expected in files.items()), 'Archive hash mismatch')
+    (destination / 'archive.sha256').write_text(sha(destination / 'archive.json') + '  archive.json\n')
+    print(f'ARCHIVED {destination}: {reason}', flush=True)
+
+
+def reuse_control_from_attempt(name):
+    require(name == 'attempt-2', 'Only the reviewed attempt-2 control may be reused')
+    require(not (REG / 'pre_spec.json').exists(), 'Cannot replace existing registration')
+    archives = {Path(row['path']).name: row for row in prior_attempts()}
+    require(name in archives, 'Missing verified archive')
+    archive = SCRATCH / 'attempts' / name
+    origin = archives[name]
+    old = guarded_spec(archive / 'registration/pre_spec.json', origin['parent_pre_spec_sha256'])
+    seal = verify_seal(archive / 'inputs/k1_39', origin['parent_pre_spec_sha256'])
+    output_seal(archive / 'outputs/K1_39', origin['parent_pre_spec_sha256'])
+    require(old['k1_39_derivation']['source_odb_sha256'] == K1_SHA, 'Reused source K1 changed')
+    job = read(archive / 'outputs/K1_39/job_done.json')
+    require(job['complete'] is True and job['parent_pre_spec_sha256'] == origin['parent_pre_spec_sha256']
+            and [row['id'] for row in job['executed_steps']] == list(STEPS), 'Incomplete control provenance')
+    for rel in ('inputs/k1_39', 'outputs/K1_39'):
+        require(not (SCRATCH / rel).exists(), 'Refuse to overwrite live control')
+        shutil.copytree(archive / rel, SCRATCH / rel)
+    write(INPUTS / 'reused_control.json', {**origin,
+          'seal_sha256': sha(archive / 'inputs/k1_39/seal.json'),
+          'odb_sha256': seal['files']['frozen/soc_top.odb'],
+          'output_seal_sha256': sha(archive / 'outputs/K1_39/output-seal.json'),
+          'variants': old['variants']})
 
 
 def copy_once(source, destination):
@@ -267,6 +339,11 @@ def prepare(dry_run=False):
            'plan_compatible': False, 'plan_conflict': 'plan.json:529 requires insertion before 37/38/39',
            'forbidden': ['step42', 'DRT', 'Magic', 'full-flow', 'tag'],
            'unknown_policy': 'missing measurement is an error; calibrated model and post-DRT remain null'}
+    if (INPUTS / 'reused_control.json').exists():
+        origin = read(INPUTS / 'reused_control.json')
+        require(origin['variants'] == variants, 'Cannot change variants while reusing control')
+        doc['reused_control'] = origin
+        verify_control_seal(INPUTS / 'k1_39', doc, '')
     write(path, doc)
     digest = sha(path)
     path.with_suffix('.sha256').write_text(digest + '  pre_spec.json\n')
@@ -313,10 +390,10 @@ def run_container(stage, doc, digest, registration):
     verify_host_inputs(doc)
     guarded_spec(registration / 'pre_spec.json', digest)
     if stage != 'k1-39':
-        verify_seal(INPUTS / 'k1_39', digest)
+        verify_control_seal(INPUTS / 'k1_39', doc, digest)
     cmd, output = docker_command(stage, digest, registration)
     if (output / 'output-seal.json').exists():
-        output_seal(output, digest)
+        output_seal(output, control_parent_sha(doc, digest) if stage == 'k1-39' else digest)
         print(f'REUSE verified {stage}', flush=True)
         return
     require(not output.exists() or not any(output.iterdir()),
@@ -341,13 +418,14 @@ def run_container(stage, doc, digest, registration):
 
 def freeze_k1_39(doc, digest):
     source = SCRATCH / 'outputs/K1_39'
-    output_seal(source, digest)
+    origin_sha = control_parent_sha(doc, digest)
+    output_seal(source, origin_sha)
     job = read(source / 'job_done.json')
-    require(job['complete'] is True and job['parent_pre_spec_sha256'] == digest, 'Incomplete K1_39')
+    require(job['complete'] is True and job['parent_pre_spec_sha256'] == origin_sha, 'Incomplete K1_39')
     require([r['id'] for r in job['executed_steps']] == list(STEPS), 'Wrong K1 step chain')
     destination = INPUTS / 'k1_39'
     if destination.exists():
-        verify_seal(destination, digest)
+        verify_control_seal(destination, doc, digest)
     else:
         shutil.copytree(source, destination)
         copy_once(source / 'final/remap/clock_clone_spec.json', destination / 'clock_clone_spec.json')
@@ -355,7 +433,7 @@ def freeze_k1_39(doc, digest):
                 'files': {str(p.relative_to(destination)): sha(p) for p in sorted(destination.rglob('*')) if p.is_file()}}
         write(destination / 'seal.json', seal)
         (destination / 'seal.sha256').write_text(sha(destination / 'seal.json') + '  seal.json\n')
-    seal = verify_seal(destination, digest)
+    seal = verify_control_seal(destination, doc, digest)
     worker = {**doc, 'schema': 'T052-fix4-I4B-derived-worker-pre-spec-v1',
               'parent_pre_spec_sha256': digest, 'k1_39_seal_sha256': sha(destination / 'seal.json'),
               'derived_frozen_utc': seal['frozen_utc'],
@@ -379,14 +457,16 @@ def save_evaluation(result):
 
 
 def evaluate(digest, reuse=False):
+    doc = guarded_spec(REG / 'pre_spec.json', digest)
     results = {}
     saved = SCRATCH / 'evaluation/current.json'
     current = read(saved) if reuse and saved.exists() else {}
     for variant in ('K1_39', 'B600', 'B560'):
         try:
             if current.get(variant, {}).get('parent_pre_spec_sha256') == digest:
-                verify_seal(INPUTS / 'k1_39', digest)
-                output_seal(SCRATCH / 'outputs' / variant, digest)
+                verify_control_seal(INPUTS / 'k1_39', doc, digest)
+                output_seal(SCRATCH / 'outputs' / variant,
+                            control_parent_sha(doc, digest) if variant == 'K1_39' else digest)
                 results[variant] = current[variant]
             elif variant == 'K1_39':
                 results[variant] = evaluate_control(REPO, SCRATCH, HOME, digest)
@@ -505,16 +585,21 @@ def dry_run(stage):
               (stage,) if stage in ('k1-39', 'b600', 'b560') else ())
     commands = []
     for item in stages:
+        if item == 'k1-39' and doc.get('reused_control'):
+            verify_control_seal(INPUTS / 'k1_39', doc, digest)
+            output_seal(SCRATCH / 'outputs/K1_39', control_parent_sha(doc, digest))
+            print('REUSE verified k1-39: ' + doc['reused_control']['odb_sha256'])
+            continue
         cmd, _ = docker_command(item, digest, registration)
         commands.append(cmd)
         print(('CONDITIONAL eligible: ' if item.startswith('pin-') else '') + shlex.join(cmd))
     if (INPUTS / 'k1_39').exists():
-        seal = verify_seal(INPUTS / 'k1_39', digest)
+        seal = verify_control_seal(INPUTS / 'k1_39', doc, digest)
         print('K1_39 SHA ' + seal['files']['frozen/soc_top.odb'])
     else:
         print('K1_39 SHA: null — CHƯA KIỂM; derive and seal after 37/38/39, before B600/B560')
     print('INNER STEPS: ' + ' -> '.join(STEPS))
-    print('CANDIDATES: insert_fix4_i4 (incremental GRT) -> OpenROAD.CheckAntennas -> STA TT/SS/FF incremental replay')
+    print('CANDIDATES: insert_fix4_i4b (incremental GRT) -> OpenROAD.CheckAntennas -> STA TT/SS/FF incremental replay')
     write(SCRATCH / 'dry-run/commands.json', {'commands': commands, 'parent_pre_spec_sha256': digest,
           'input_file_count': len(doc['files']), 'host_reference_file_count': len(doc.get('host_only_files', [])),
           'stage': stage, 'docker_started': False})
@@ -527,9 +612,15 @@ def main():
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--archive-failed-attempt', metavar='REASON',
                         help='Archive an unmeasured initial-remap failure before preparing a new pre-spec')
+    parser.add_argument('--archive-candidate-failure', metavar='REASON')
+    parser.add_argument('--reuse-control-from', choices=('attempt-2',))
     args = parser.parse_args()
     if args.archive_failed_attempt is not None and (args.dry_run or args.stage not in ('all', 'prepare')):
         parser.error('--archive-failed-attempt requires --stage all/prepare without --dry-run')
+    if (args.archive_candidate_failure or args.reuse_control_from) and (args.dry_run or args.stage not in ('all', 'prepare')):
+        parser.error('Archival/reuse requires --stage all/prepare without --dry-run')
+    if args.archive_candidate_failure and args.archive_failed_attempt:
+        parser.error('Choose one archive operation')
     SCRATCH.mkdir(exist_ok=True)
     if args.stage == 'self-test':
         from test_fix4_i4b import run_tests
@@ -540,6 +631,10 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if args.archive_failed_attempt is not None:
             archive_failed_attempt(args.archive_failed_attempt)
+        if args.archive_candidate_failure:
+            archive_candidate_failure(args.archive_candidate_failure)
+        if args.reuse_control_from:
+            reuse_control_from_attempt(args.reuse_control_from)
         if args.dry_run:
             dry_run(args.stage)
             return

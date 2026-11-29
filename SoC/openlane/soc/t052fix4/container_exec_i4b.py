@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 from fix4_i4b_common import (CORNERS, STEPS, antenna_count, guarded_spec, read,
                              require, sha, snapshot, validate_mapping, verify_files,
-                             verify_seal, views, write)
+                             verify_seal, verify_control_seal, views, write)
 from container_exec_i3 import _parse_grt_overflow_all, _run_openlane_step, _run_or
 
 OUT = Path('/out')
@@ -31,7 +31,7 @@ def guard():
 
 def derived_guard():
     doc, parent_sha = guard()
-    seal = verify_seal(INPUT / 'k1_39', parent_sha)
+    seal = verify_control_seal(INPUT / 'k1_39', doc, parent_sha)
     path = INPUT / 'worker_pre_spec.json'
     worker_sha = path.with_suffix('.sha256').read_text().split()[0]
     worker = guarded_spec(path, worker_sha)
@@ -328,7 +328,7 @@ def odb_dispatch(mode, request):
     guard()
     if mode in ('insert', 'sta-incremental', 'pin-access'):
         derived_guard()
-        import insert_fix4_i4 as worker
+        import insert_fix4_i4b as worker
         {'insert': worker.mutate_i4, 'sta-incremental': worker.sta_incremental_worker,
          'pin-access': worker.pin_access_check_worker}[mode](request)
     elif mode == 'remap':

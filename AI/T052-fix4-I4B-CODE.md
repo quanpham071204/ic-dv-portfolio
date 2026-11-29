@@ -65,3 +65,49 @@
 - Lệnh Claude chạy: `cd /home/quanpham071204/soc-teleport-agy-t052-fix4-I4B && python3 -B SoC/openlane/soc/t052fix4/run_fix4_i4b.py --stage all`. Runner tự flock, kiểm lại pre-spec mới và hash trước EDA; không dùng pre-spec cũ hay cờ archive lần nữa.
 
 DONE-codexB-I4B-FIX1
+
+## Lượt 2
+
+- Claude chạy commit `481df5f`, log `~/soc-teleport-logs/T052-I4B-run2.log`: K1→37→38→39 thành công 14:06:03–14:10:50Z; freeze xong14:11:13Z. B600/B560 đều dừng pass2 vòng1 ở `T052_buf_145_out: drvs=1 flds=0`; chưa có ứng viên hoàn chỉnh.
+- `flds` là **functional loads**: các ITerm tải không phải diode; không phải field. Net lỗi có1 driver và2 diode, không có tải chức năng: `ANTENNA_1786/DIODE`, `ANTENNA_1785/DIODE`.
+- Khôi phục từ810 truy vấn Tcl đã lưu: toàn bộ560 chân A buffer data_long cho phép xác định duy nhất560 tên output theo thứ tự sort, cộng250 root; cả hai bộ có138 nhánh chỉ diode. Danh sách đầy đủ, cách tính, hash nguồn: `attempts/attempt-2/checks/fix2-data-evidence.json` và `fix2-diagnose.py`.
+- Hai diode vốn ở `net10113`, cùng `wire5080/X` (driver), `wire5079/A`, SRAM bank6 `din0[13]` và3 diode khác; guide **trước chèn** của root này dài966µm. Hai hold mới ở `net10847/net10848`, không ở net lỗi. Mapping320/320 giống K1 và I3, không có đổi tên/topology root gây lỗi này.
+- GRT **có route net mới**: `addDirtyNet(old/new)` được gọi cho từng buffer; log reroute945 net, routed34491→35105; kết thúc incremental và estimate_parasitics xong trước truy vấn810 slew. `require_complete_dl_measurements` đã qua, chứng minh có block guide và WL/slew hữu hạn cho net145; không phải thiếu guide key.
+- **Giới hạn chứng cứ:** worker cũ unlink `round.guide` trước vòng split và không lưu số đo. Không còn rectangles/segment, WL hay slew cụ thể của net145, nên các số này=null; không suy ra nó vi phạm do WL hay slew. Không có ODB sau chèn của lượt lỗi.
+- **Nguyên nhân:** `_split_tree_i2` pass1 chia toàn bộ tải, kể cả diode, theo số lượng/khoảng cách; có thể tạo group chỉ diode. Pass2 I4 yêu cầu tải chức năng nên chặn đúng. I3 chèn trên K1 chưa có diode: pass1 có419 output data_long/473 buffer, rồi J3_repro631 buffer hội tụ; K1_39 có2326 diode nên lộ giả định này.
+- **Sửa riêng I4B:** thêm `insert_fix4_i4b.py`, fork worker I4 và splitter pass1 của I2; chia theo tải chức năng, sau đó gắn mỗi diode vào nhóm chức năng gần nhất (tie theo chỉ số ổn định). Không mất/lặp diode; mọi diode vẫn đi qua geometry/cap, journal và replay. Dispatcher I4B dùng bản mới; giữ nguyên các file I3/I4 đã commit.
+- Fail-closed: vẫn đúng1 driver + tải chức năng; còn kiểm thiếu/NaN WL-slew, topology/partition, site/halo, L70, bounds sâu/số buffer; không skip nhánh diode, không zero fallback, không nới vòng/ngưỡng/allowlist. Lưu `pass1.json`, `round.guide`, `measurements.json` và guide post-final để lỗi sau có dữ liệu trực tiếp.
+
+| Biên L70 | Diode thêm (trên clock) | Hold thêm | Cell cũ dịch XY | Đổi orient (chỉ orient) | Đổi status | Tổng cell thay đổi/thêm |
+|---|---:|---:|---:|---:|---:|---:|
+| K1→37 |0 (0)|0|0|0 (0)|0|0|
+|37→38|2326 (18)|0|711|385 (104)|2|3142|
+|38→39|0 (0)|2|0|0 (0)|0|2|
+
+- Tổng2328 cell thêm;0 xóa/resize. Dịch và lật có giao nhau, không cộng hai cột. Bước38 chạm14 cell clock PLACED và2 clone FIRM: `T052_clone_2` R0→MY, FIRM→PLACED, XY giữ; `T052_clone_5` chỉ FIRM→PLACED. Không quy tác nhân cho từng native iteration/DPL/mirroring vì thiếu snapshot giữa chúng. L70 gốc **FAIL**, allowlist vẫn rỗng.
+- Hai hold: `hold1961/hold1962`, master `sky130_fd_sc_hd__dlygate4sd3_1`, đều ngoài clock. Danh sách mọi diode/hold/net/master/clock và delta cell đầy đủ ở `evaluation/k1_39_history.json` (bản lượt2 trong archive, bản live chấm lại cùng dữ liệu).
+- Snapshot `read_current_odb`: PASS ở K1 115463 cell và K1_39 117791 cell, không đổi placement khi nạp. Coverage/annotation/audit lỗi=0; GRT overflow các bước38/39 và3 góc=0; antenna K1_39 còn185.
+
+| Clock K1_39 so nền | max Δlat code (ns) | max Δlat gates918 (ns) | max Δskew (ns) |
+|---|---:|---:|---:|
+|d39 gốc|0.028910207561239076|0.019596768652263563|0.019596768652263563|
+|d36|0.054676929650554484|0.01535815918884964|0.01535815918884964|
+
+- Tính bằng TSV thô đủ3001 lá×3 góc×2 cạnh, không EDA;130 lá trong4 root/2871 ngoài. So K1, max|Δ| ngoài4 root=0.09053779947976182ns; TT rise max2.726495473837076ns, SS max4.753049065442383ns. Đây là đối chứng K1_39, không phải số đo B600/B560.
+- **Dự báo runtime:** B600/B560 còn có thể hết site vì diode, chạm no-progress/depth bound khi diode xa gate, thiếu guide/slew, hoặc lệch journal replay; tất cả dừng. Rà lại trạng thái/mapping, clone-spec sau39, original_masters chứa diode/hold, replay dirty nets, CheckAntennas, contraction về d36 và source-hash STA; API thật của bản sửa=null — CHƯA KIỂM. Chi tiết `checks/fix2-runtime-audit.json`.
+- Evaluate phải giữ FAIL lịch sử dù biên K1_39→chèn có thể PASS; có thể còn antenna/GRT/điện/timing FAIL. Pin-access dự kiến **SKIPPED** do L70 gốc đã FAIL; nếu đủ điều kiện ở lần khác, vẫn đòi đúng SHA ODB,51 buffer/102 chân A-X, SRAM API không quan sát được=null. Không gọi pin_access để vượt gate.
+- **Lưu lượt2, không xóa:**557 file/2175531507 byte tại `~/t052-fix4-I4B-scratch/attempts/attempt-2/`, gồm log run2, pre-spec/derived spec, cả hai bộ lỗi, control, kết quả, nguồn I4B cũ khớp hash và bằng chứng chẩn đoán; archive SHA `a8a614354d6e42468e2d6d23558947009c67fb62e2a78832ed8522610056c048`.
+- K1_39 **được tái dùng khi mọi SHA khớp**: ODB `13bb788457980ec6b315f0fc7890f35e09915cdec15218f51fed420ba0eed129`; kiểm toàn bộ seal/file-set và output-seal, giữ nguyên bytes/UTC/cha cũ `cce04a48…98ae5`, không reparent control hay sửa archive. Pre-spec mới gắn archive SHA/cha/seal/ODB, worker dẫn xuất gắn thêm clone SHA; tham số B600/B560 phải giữ nguyên.
+- Đã chạy archive+reuse với `--stage prepare`, rồi `--stage freeze-k1-39`: cả hai exit0, chỉ sao/kiểm hash/chấm lại offline, **không chạy lại37–39**. Live pre-spec `9616e58f8a30c50dabe0c2127eabb5eb72212512a983a7612527cbaab3d46eba`, UTC `2026-11-29T14:22:22.755844+00:00`; worker SHA `e25c53c794bdf77a35745997a6ad7fe0a56277f95d16f69b8097c13abcc1ccb9`.
+- **Đã kiểm thật:** self-test I4B30/30, evaluator I4 22/22, worker I4 17/17 và fork I4B17/17; có ca regression diode-only, giữ đủ diode, không diode giữ partition cũ, seal sai bị chặn, archive không nhận ứng viên hoàn chỉnh, tái dùng không gọi Docker, cờ archive không đổi dry-run. py_compile6/6, các global symbol của4 hàm production giải được, git diff --check sạch.
+- Dry-run exit0:1042 hash input+86 host, protected4/4/evidence9/9; in **REUSE verified k1-39** và4 lệnh Docker (2 candidate+2 pin có điều kiện). Logs/bằng chứng bản sửa tại `checks/fix2-*`; không Docker/EDA/DRT/tag/full/Magic, không push, không sửa scratch khác. Số ứng viên sau sửa/RCX/SRAM/pin/calibrated model vẫn=null — CHƯA KIỂM.
+- Commit dùng index riêng `GIT_INDEX_FILE=~/t052-fix4-I4B-scratch/I4B-FIX2.index`, commit-tree và update-ref đúng nhánh qua git-dir chung; không thêm đề I4 untracked. Index mặc định ro có thể cần Claude đồng bộ bằng `git reset --mixed HEAD` ngoài sandbox.
+- **Lệnh chính xác Claude chạy tiếp** (không dùng lại cờ archive/reuse):
+```bash
+cd /home/quanpham071204/soc-teleport-agy-t052-fix4-I4B
+set -o pipefail
+python3 -B SoC/openlane/soc/t052fix4/run_fix4_i4b.py --stage all 2>&1 | tee /home/quanpham071204/soc-teleport-logs/T052-I4B-run3.log
+```
+- Runner tự flock và kiểm hash; `k1-39` chỉ xác minh/tái dùng control đã seal, sau đó B600/B560 dùng fork mới. Giữ xung đột plan.json:529 và verdict L70 gốc FAIL; không có ứng viên được chọn vào luồng đóng băng.
+
+DONE-codexB-I4B-FIX2

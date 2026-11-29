@@ -28,6 +28,131 @@ def mapping():
 
 
 class Contracts(unittest.TestCase):
+    def test_functional_groups_keep_all_diodes_without_diode_only_branches(self):
+        import insert_fix4_i4b as worker
+        def term(name, master, xy):
+            return types.SimpleNamespace(getInst=lambda: types.SimpleNamespace(
+                getName=lambda: name, getMaster=lambda: types.SimpleNamespace(getName=lambda: master)),
+                getMTerm=lambda: types.SimpleNamespace(getName=lambda: 'DIODE' if '__diode_' in master else 'A'),
+                xy=xy)
+        gates = [term('left', 'sky130_fd_sc_hd__buf_2', (0, 0)),
+                 term('right', 'sky130_fd_sc_hd__buf_2', (10000000, 0))]
+        diodes = [term('ANTENNA_' + str(n), 'sky130_fd_sc_hd__diode_2',
+                       (n * 100, 0) if n < 15 else (10000000 - n * 100, 0)) for n in range(30)]
+        with patch.object(worker, '_term_anchor_point', side_effect=lambda t: t.xy):
+            groups = worker.functional_load_groups(gates + diodes, [], 1000)
+            self.assertEqual(len(groups), 2)
+            self.assertEqual(sorted(id(t) for g in groups for t in g), sorted(id(t) for t in gates + diodes))
+            self.assertTrue(all(sum(t in gates for t in g) == 1 for g in groups))
+            self.assertEqual(set(id(t) for t in groups[0][1:]), set(id(t) for t in diodes[:15]))
+            self.assertEqual(worker.functional_load_groups(gates + diodes, [], 1000, single=True), [gates + diodes])
+            with self.assertRaisesRegex(ValueError, 'no functional loads'):
+                worker.functional_load_groups(diodes, [], 1000)
+            with self.assertRaisesRegex(ValueError, 'Duplicate'):
+                worker.functional_load_groups(gates + [gates[0]], [], 1000)
+
+    def test_functional_grouping_retains_old_partition_without_diodes(self):
+        import insert_fix4_i4b as worker
+        gates = [Mock() for _ in range(25)]
+        for n, gate in enumerate(gates):
+            gate.getInst().getName.return_value = 'gate' + str(n)
+            gate.getInst().getMaster().getName.return_value = 'sky130_fd_sc_hd__buf_2'
+            gate.getMTerm().getName.return_value = 'A'
+        with patch.object(worker, '_term_anchor_point', side_effect=lambda t: (gates.index(t), 0)):
+            groups = worker.functional_load_groups(gates, [], 1000)
+        self.assertEqual([len(g) for g in groups], [12, 6, 7])
+        self.assertEqual([t for g in groups for t in g], gates)
+
+    def test_reused_control_keeps_original_parent_and_rejects_wrong_sha(self):
+        with tempfile.TemporaryDirectory(dir=host.SCRATCH / 'checks') as temp:
+            root = Path(temp)
+            c.write(root / 'frozen/soc_top.odb', {'mock': 'ODB'})
+            files = {'frozen/soc_top.odb': c.sha(root / 'frozen/soc_top.odb')}
+            c.write(root / 'seal.json', {'parent_pre_spec_sha256': 'a' * 64, 'files': files})
+            (root / 'seal.sha256').write_text(c.sha(root / 'seal.json'))
+            spec = {'reused_control': {'parent_pre_spec_sha256': 'a' * 64,
+                     'seal_sha256': c.sha(root / 'seal.json'), 'odb_sha256': files['frozen/soc_top.odb']}}
+            with self.assertRaises(ValueError):
+                c.verify_seal(root, 'b' * 64)
+            c.verify_control_seal(root, spec, 'b' * 64)
+            spec['reused_control']['odb_sha256'] = 'f' * 64
+            with self.assertRaisesRegex(ValueError, 'ODB drift'):
+                c.verify_control_seal(root, spec, 'b' * 64)
+            spec['reused_control']['seal_sha256'] = 'f' * 64
+            with self.assertRaisesRegex(ValueError, 'seal drift'):
+                c.verify_control_seal(root, spec, 'b' * 64)
+
+    def test_dispatch_uses_i4b_worker(self):
+        import container_exec_i4b as container
+        import insert_fix4_i4b as worker
+        with patch.object(container, 'guard'), patch.object(container, 'derived_guard'), \
+                patch.object(worker, 'mutate_i4') as mutate:
+            container.odb_dispatch('insert', {'test': 'request'})
+            mutate.assert_called_once_with({'test': 'request'})
+
+    def test_reuse_completed_control_never_launches_docker(self):
+        with tempfile.TemporaryDirectory(dir=host.SCRATCH / 'checks') as temp:
+            root = Path(temp)
+            c.write(root / 'output/job_done.json', {'complete': True})
+            host.output_seal(root / 'output', 'a' * 64, create=True)
+            doc = {'reused_control': {'parent_pre_spec_sha256': 'a' * 64}}
+            with patch.object(host, 'verify_host_inputs'), patch.object(host, 'guarded_spec'), \
+                    patch.object(host, 'docker_command', return_value=(['docker'], root / 'output')), \
+                    patch.object(host.subprocess, 'run') as run:
+                host.run_container('k1-39', doc, 'b' * 64, root)
+                run.assert_not_called()
+
+    def test_new_archive_flags_refuse_dry_run_and_partial_stage(self):
+        for flag, value in (('--archive-candidate-failure', 'reason'), ('--reuse-control-from', 'attempt-2')):
+            for args in (['--dry-run'], ['--stage', 'b600']):
+                with patch.object(sys, 'argv', ['run_fix4_i4b.py', flag, value, *args]), \
+                        patch.object(host, 'archive_candidate_failure') as archive, \
+                        patch.object(host, 'reuse_control_from_attempt') as reuse, \
+                        self.assertRaises(SystemExit):
+                    host.main()
+                archive.assert_not_called()
+                reuse.assert_not_called()
+
+    def test_archive_candidate_failure_preserves_and_reuses_control(self):
+        with tempfile.TemporaryDirectory(dir=host.SCRATCH / 'checks') as temp:
+            root = Path(temp)
+            spec = {'registration_mode': 'execution', 'l70_post_insert_allowlist': [], 'files': [],
+                    'variants': {'B600': {'target': 600}, 'B560': {'target': 560}},
+                    'k1_39_derivation': {'source_odb_sha256': c.K1_SHA}}
+            c.write(root / 'registration/pre_spec.json', spec)
+            digest = c.sha(root / 'registration/pre_spec.json')
+            (root / 'registration/pre_spec.sha256').write_text(digest)
+            c.write(root / 'outputs/K1_39/job_done.json', {'complete': True,
+                    'parent_pre_spec_sha256': digest, 'executed_steps': [{'id': x} for x in c.STEPS]})
+            host.output_seal(root / 'outputs/K1_39', digest, create=True)
+            c.write(root / 'inputs/k1_39/frozen/soc_top.odb', {'mock': 'control'})
+            files = {'frozen/soc_top.odb': c.sha(root / 'inputs/k1_39/frozen/soc_top.odb')}
+            c.write(root / 'inputs/k1_39/seal.json', {'parent_pre_spec_sha256': digest, 'files': files})
+            (root / 'inputs/k1_39/seal.sha256').write_text(c.sha(root / 'inputs/k1_39/seal.json'))
+            results = {'parent_pre_spec_sha256': digest, 'pipeline_complete_valid': False, 'results': {}}
+            for variant in ('B600', 'B560'):
+                dest = root / 'outputs' / variant
+                c.write(dest / 'host_timing.json', {'returncode': 1})
+                c.write(dest / 'host_command.json', {'parent_pre_spec_sha256': digest})
+                (dest / 'host_stderr.log').write_text('Incomplete target net T052_buf_145_out: drvs=1 flds=0')
+                results['results'][variant] = {'status': 'ERROR', 'offline_screen_pass': None}
+            c.write(root / 'results.json', results)
+            with patch.object(host, 'SCRATCH', root), patch.object(host, 'REG', root / 'registration'), \
+                    patch.object(host, 'INPUTS', root / 'inputs'):
+                c.write(root / 'outputs/B600/job_done.json', {'unexpected': True})
+                with self.assertRaisesRegex(ValueError, 'completed candidate'):
+                    host.archive_candidate_failure('Test candidate failure')
+                (root / 'outputs/B600/job_done.json').unlink()
+                host.archive_candidate_failure('Test candidate failure')
+                archive = root / 'attempts/attempt-2'
+                before = c.sha(archive / 'inputs/k1_39/seal.json')
+                host.reuse_control_from_attempt('attempt-2')
+                self.assertEqual(c.sha(root / 'inputs/k1_39/seal.json'), before)
+                self.assertEqual(len(host.prior_attempts()), 1)
+                self.assertFalse((root / 'outputs/B600').exists())
+                with self.assertRaises(ValueError):
+                    host.reuse_control_from_attempt('attempt-2')
+
     def test_normalized_root_lookup_keeps_escapes_and_fails_closed(self):
         import container_exec_i4b as worker
 
@@ -521,7 +646,7 @@ def run_tests():
     inherited = {}
     tmp = checks / 'tmp'
     tmp.mkdir(exist_ok=True)
-    for name in ('evaluate_fix4_i4.py', 'insert_fix4_i4.py'):
+    for name in ('evaluate_fix4_i4.py', 'insert_fix4_i4.py', 'insert_fix4_i4b.py'):
         proc = subprocess.run([sys.executable, '-B', str(HERE / name), '--self-test'],
                  capture_output=True, text=True, check=True,
                  env={**os.environ, 'TMPDIR': str(tmp), 'PYTHONDONTWRITEBYTECODE': '1'})
