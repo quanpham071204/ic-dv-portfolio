@@ -195,8 +195,12 @@ rather than fixed:
   are measured directly and are clean at all nine corners.
 - FPGA out-of-context hold is negative at the block boundary under the
   recorded I/O assumptions (see below); internal register timing passes.
-- Level 2 (full SoC with SRAM macros) was not attempted; SPEC v0.8 makes it
-  optional and records why the demo firmware does not fit its 8 KB CPU RAM.
+- Level 2 (full SoC with SRAM macros, optional) was later attempted through
+  T052, which Quân closed with a negative result on 2026-11-30. The kept run
+  is `soc-25mhz-T042-d`; SPEC criterion 10(e) remains unmet (351 max slew
+  violations outside the named exception / 284 max cap). Its reported zero
+  antenna violations exclude SRAM inputs without gate area; see
+  [the closure report](../AI/T052-BAOCAO.md) and SPEC limit (5).
 
 The setup margin is thin (+0.28 ns of 20 ns), and the 50.7 MHz figure is
 derived from that slack, not from a frequency sweep.
@@ -229,9 +233,10 @@ are zero. [FPGA reproduction](fpga/README.md), [full report](../AI/T033-M6-REPOR
 
 - M6 is closed at Level 1 (NNA only, OpenLane/sky130) with the three limits
   listed in the M6 section; details in [openlane/README.md](openlane/README.md).
-  Full-SoC ASIC physical design (Level 2) and silicon measurements have not
-  been performed. OpenLane runs 01-14 and Vivado ran on the author's
-  machine; OpenLane runs 15-26 and the power runs on runs 15, 19 and 22 ran on a
+  Full-SoC ASIC physical design (Level 2) was attempted through T052; criterion
+  10(e) remains unmet on the kept T042-d run (see the closure report above).
+  Silicon measurements have not been performed. OpenLane runs 01-14 and Vivado
+  ran on the author's machine; OpenLane runs 15-26 and the power runs on runs 15, 19 and 22 ran on a
   second (cloud) machine with the same pinned image and PDK version. Vivado
   and the UVM run (Vivado xsim) have not been re-run on a second machine; on 2026-11-14 both were re-run
   on the author's machine at the latest commit and matched every number
