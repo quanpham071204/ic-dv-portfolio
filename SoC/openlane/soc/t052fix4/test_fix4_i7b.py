@@ -18,6 +18,69 @@ import fix4_i7b_common as c
 import evaluate_fix4_i7b as e
 import run_fix4_i7b as runner
 import antenna_meter_i7b as meter
+import repair_eco_i7b as are
+
+
+def proxy_fixture():
+    """Each getNet call returns a distinct SWIG-like proxy for one database net."""
+    class NetProxy:
+        def __init__(self, name):
+            self.name = name
+        def getName(self):
+            return self.name
+        def isSpecial(self):
+            return False
+        def getSigType(self):
+            return 'SIGNAL'
+        def isDoNotTouch(self):
+            return False
+        def setDoNotTouch(self, value):
+            pass
+    class Terminal:
+        def __init__(self, name, net=None):
+            self.name, self.net, self.wrong_pg = name, net, False
+        def getName(self):
+            return self.name
+        def getIoType(self):
+            return 'INPUT'
+        def getSigType(self):
+            return 'POWER' if self.name in ('VPWR', 'VPB') else 'GROUND' if self.name in ('VGND', 'VNB') else 'SIGNAL'
+        def getMTerm(self):
+            return self
+        def getNet(self):
+            return NetProxy('wrong' if self.wrong_pg else self.net) if self.net else None
+        def connect(self, net):
+            self.net = net.getName()
+    gate = Terminal('A', 'T052_buf_119_out')
+    gate.getInst = lambda: SimpleNamespace(getMaster=lambda: SimpleNamespace(isBlock=lambda: False))
+    terms = {n: Terminal(n) for n in ('DIODE', 'VPWR', 'VPB', 'VGND', 'VNB')}
+    master = SimpleNamespace(getMTerms=lambda: list(terms.values()))
+    site = {'x': 0, 'y': 0, 'orient': 'R0', 'bbox': [0, 0, 10, 10]}
+    inst = SimpleNamespace(setOrient=lambda v: None, setLocation=lambda x, y: None,
+        setPlacementStatus=lambda v: None, getBBox=lambda: site['bbox'],
+        getName=lambda: 'T052_ARE_diode_1', findITerm=terms.get)
+    updates, creations = [], []
+    def create(*args):
+        creations.append(args)
+        return inst
+    event = {'op': 'insert_diode', 'master': c.DIODE, 'producer': 'registered_eco_repair_i7b',
+        'instance': 'T052_ARE_diode_1', 'net': 'T052_buf_119_out', 'sink': 'wire5099/A', 'site': site}
+    plan = {'repair_nets': [event['net']], 'gate_anchors': {event['net']: [event['sink']]}}
+    net = NetProxy(event['net'])
+    return SimpleNamespace(event=event, plan=plan, gate=gate, inst=inst, terms=terms,
+        creations=creations, updates=updates, net=net,
+        odb=SimpleNamespace(dbInst=SimpleNamespace(create=create)),
+        db=SimpleNamespace(findMaster=lambda name: master),
+        block=SimpleNamespace(findInst=lambda name: None, findNet=lambda name: NetProxy(name)),
+        index=SimpleNamespace(select_site_exact=lambda *a, **kw: site, units=1000,
+            update_inst=lambda *args: updates.append(args)))
+
+
+def insert_proxy_fixture(f):
+    with patch.dict(sys.modules, {'odb': f.odb}), patch.object(are, 'point', return_value=[0, 0]), \
+            patch.object(are, 'bbox', side_effect=lambda box: box):
+        return are.insert_diode(f.db, f.block, f.event, f.plan, f.index,
+                               {f.event['net']: f.net}, {f.event['sink']: f.gate})
 
 
 def diode_fixture():
@@ -89,6 +152,56 @@ def control_fixture(root):
 
 
 class ARETests(unittest.TestCase):
+    def test_real_first_event_distinct_proxies_complete_insertion_and_pg(self):
+        f = proxy_fixture()
+        self.assertIsNot(f.gate.getNet(), f.net)
+        self.assertNotEqual(f.gate.getNet(), f.net)
+        self.assertIs(insert_proxy_fixture(f), f.inst)
+        self.assertEqual(len(f.creations), 1)
+        self.assertEqual(len(f.updates), 1)
+        self.assertEqual(f.event['pin_manhattan_um'], 0)
+        for pin, net in [('DIODE', f.event['net']), ('VPWR', 'VPWR'), ('VPB', 'VPWR'),
+                         ('VGND', 'VGND'), ('VNB', 'VGND')]:
+            self.assertEqual(f.terms[pin].getNet().getName(), net)
+
+    def test_original_proxy_identity_bug_reproduced_before_cell_creation(self):
+        f = proxy_fixture()
+        with patch.object(are, 'same_net', side_effect=lambda a, b: a == b):
+            with self.assertRaisesRegex(ValueError, r"anchor='wire5099/A'.*same_net"):
+                insert_proxy_fixture(f)
+        self.assertEqual(f.creations, [])
+
+    def test_anchor_failures_name_anchor_and_exact_failed_predicate(self):
+        for predicate in ('exists', 'same_net', 'input', 'non_clock', 'non_block'):
+            f = proxy_fixture()
+            if predicate == 'exists':
+                f.gate = None
+            elif predicate == 'same_net':
+                f.gate.net = 'other'
+            elif predicate == 'input':
+                f.gate.getIoType = lambda: 'OUTPUT'
+            elif predicate == 'non_clock':
+                f.gate.name = 'CLK'
+            else:
+                f.gate.getInst = lambda: SimpleNamespace(getMaster=lambda: SimpleNamespace(isBlock=lambda: True))
+            with self.subTest(predicate=predicate), self.assertRaisesRegex(ValueError,
+                    r"anchor='wire5099/A'.*" + predicate):
+                insert_proxy_fixture(f)
+            self.assertEqual(f.creations, [])
+
+    def test_disconnected_anchor_still_rejected(self):
+        f = proxy_fixture()
+        f.gate.net = None
+        with self.assertRaisesRegex(ValueError, r'wire5099/A.*same_net'):
+            insert_proxy_fixture(f)
+
+    def test_wrong_pg_net_still_rejected_with_anchor_and_supply(self):
+        for pin in ('VPWR', 'VPB', 'VGND', 'VNB'):
+            f = proxy_fixture()
+            f.terms[pin].wrong_pg = True
+            with self.subTest(pin=pin), self.assertRaisesRegex(ValueError, 'wire5099/A.*supply=' + pin):
+                insert_proxy_fixture(f)
+
     def test_exact_baseline_cells_positive(self):
         c.exact_old_cells({'x': ['m', [0, 1], 'R0', 'PLACED', False]},
                          {'x': ['m', [0, 1], 'R0', 'PLACED', False], 'new': []})
@@ -165,7 +278,7 @@ class ARETests(unittest.TestCase):
                                getInst=lambda: SimpleNamespace(getMaster=lambda: SimpleNamespace(isBlock=lambda: False)))
         signal = SimpleNamespace(getName=lambda: 'DIODE', getIoType=lambda: 'INPUT', getSigType=lambda: 'SIGNAL')
         master = SimpleNamespace(getMTerms=lambda: [signal])
-        net = SimpleNamespace(isSpecial=lambda: False, getSigType=lambda: 'SIGNAL')
+        net = SimpleNamespace(getName=lambda: 'background', isSpecial=lambda: False, getSigType=lambda: 'SIGNAL')
         db = SimpleNamespace(findMaster=lambda name: master)
         block = SimpleNamespace(findInst=lambda name: None)
         for no_site in (True, False):
@@ -394,6 +507,72 @@ class ARETests(unittest.TestCase):
         with patch.object(sys, 'argv', ['runner', '--stage', 'all', '--local-check-dir', '/tmp/i7b-no-exec']):
             with self.assertRaises(ValueError):
                 runner.main()
+
+    def test_archive_activation_preserves_all_bytes_and_rejects_overwrite_or_tampering(self):
+        import archive_fix4_i7b_fix1 as archive
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td)
+            scratch, dest = home / 'scratch', home / 'attempt-1'
+            pre = scratch / 'registration/pre_spec.json'
+            c.write(pre, {'plan': {}, 'files': []})
+            parent = c.sha(pre)
+            pre.with_suffix('.sha256').write_text(parent + '  pre_spec.json\n')
+            candidate = scratch / 'outputs/B600-ARE'
+            c.write(candidate / 'host_timing.json', {'returncode': 1})
+            c.write(candidate / 'started.json', {'parent_pre_spec_sha256': parent})
+            (candidate / 'host_stderr.log').write_text('Invalid/clock/non-gate diode anchor\n')
+            c.write(candidate / 'mutation/mutation.request.json', {'parent_pre_spec_sha256': parent, 'plan': {}})
+            c.write(scratch / 'results.json', {'parent_pre_spec_sha256': parent, 'errors': ['mutation'],
+                'pipeline_complete_valid': False, 'results': {'B600-ARE': {'offline_v3_pass': None}}})
+            c.write(scratch / 'outputs/C/job_done.json', {'complete': True})
+            c.output_seal(scratch / 'outputs/C', parent, create=True)
+            (scratch / '.runner.lock').touch()
+            log = home / 'soc-teleport-logs/T052-I7B-run1.log'
+            log.parent.mkdir()
+            log.write_bytes(b'original run1\n')
+            before = c.tree_files(scratch)
+            with patch.object(archive, 'SCRATCH', scratch), patch.object(archive, 'HOME', home), \
+                    patch.object(archive, 'REPO', home / 'repo'), patch.object(archive, 'ATTEMPT1_SHA', parent):
+                archive.archive(dest, activate=True)
+                self.assertFalse(scratch.exists())
+                self.assertEqual(c.tree_files(dest / 'raw'), before)
+                self.assertEqual(c.tree_files(dest / 'original-active'), before)
+                archive.verify_archive(dest)
+                with self.assertRaisesRegex(ValueError, 'already exists'):
+                    archive.archive(dest, activate=True)
+                (dest / 'original-active/results.json').write_text('tampered')
+                with self.assertRaisesRegex(ValueError, 'Relocated attempt'):
+                    archive.verify_archive(dest)
+
+    def test_attempt_archive_lineage_change_is_rejected(self):
+        import archive_fix4_i7b_fix1 as archive
+        parts = {'raw': {'a': 'one'}, 'registered-code': {'b': 'two'}, 'external-log': {'c': 'three'}}
+        doc = {'previous_attempt': {'runtime_archive': '/unused',
+            'raw_tree_sha256': c.digest_object(parts['raw']),
+            'registered_code_tree_sha256': c.digest_object(parts['registered-code']),
+            'external_log_tree_sha256': c.digest_object(parts['external-log'])}}
+        with patch.object(archive, 'verify_archive', return_value={'files': parts}):
+            runner.verify_attempt_archive(doc)
+            for key in ('raw_tree_sha256', 'registered_code_tree_sha256', 'external_log_tree_sha256'):
+                bad = copy.deepcopy(doc)
+                bad['previous_attempt'][key] = '0' * 64
+                with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'lineage changed'):
+                    runner.verify_attempt_archive(bad)
+
+    def test_wrong_attempt_order_cannot_rewrite_old_failure_or_checks(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            scratch, frozen = root / 'scratch', root / 'new-registration'
+            c.write(scratch / 'registration/pre_spec.json', {'attempt': 1})
+            c.write(scratch / 'results.json', {'status': 'original failure'})
+            c.write(frozen / 'pre_spec.json', {'attempt': 2})
+            before = c.tree_files(scratch)
+            with patch.object(runner, 'SCRATCH', scratch), patch.object(runner, 'FROZEN', frozen):
+                for options in (['--stage', 'all'], ['--stage', 'all', '--dry-run'], ['--stage', 'self-test']):
+                    with patch.object(sys, 'argv', ['runner', *options]), self.assertRaisesRegex(ValueError,
+                            'archive it before any output writes'):
+                        runner.main()
+                    self.assertEqual(c.tree_files(scratch), before)
 
     def test_all_module_globals_resolve(self):
         for name in ('repair_eco_i7b', 'container_exec_i7b', 'evaluate_fix4_i7b', 'antenna_meter_i7b'):

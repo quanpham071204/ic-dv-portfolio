@@ -6,12 +6,28 @@ from fix4_i7b_common import (POLICY, DIODE, FINAL, SS, CORNERS, read, write, sha
     require, views, norm, snapshot, exact_old_cells, diode_guard, route_guard,
     routing_commands_guard, parse_geometry, digest_object)
 from insert_t052 import (COMPLETE_MARKER, bbox, contracted, export_views, load_design,
-    partition_digest, signal_partition, quote, tcl, terminal_index, point, topology)
+    partition_digest, signal_partition, quote, tcl, terminal_index, point, topology, same_net)
 from insert_fix4_i2 import ParamHaloSiteIndex
 from insert_fix4_i4b import evaluate_post_final_check, _query_dl_slews_in_design_strict
 from measure_t052 import grt_guide_wire_um
 from dryrun_t052 import (annotation_context, segment_observations, sta_target_groups,
     sta_worker_source_hashes, walk_paths)
+
+
+def checked_anchor(net, name, terms_index):
+    """Compare database identity by name, never Python/SWIG proxy identity."""
+    sink = terms_index.get(name)
+    checks = {
+        'exists': sink is not None,
+        'same_net': sink is not None and same_net(sink.getNet(), net),
+        'input': sink is not None and str(sink.getIoType()) == 'INPUT',
+        'non_clock': sink is not None and sink.getMTerm().getName() not in ('CLK', 'clk0', 'clk1'),
+        'non_block': sink is not None and not sink.getInst().getMaster().isBlock(),
+    }
+    failed = [key for key, value in checks.items() if not value]
+    require(not failed, f'Invalid/clock/non-gate diode anchor: anchor={name!r} '
+            f'net={net.getName() if net is not None else None!r} failed={failed}')
+    return sink
 
 
 def insert_diode(db, block, event, plan, index, net_index, terms_index):
@@ -23,10 +39,7 @@ def insert_diode(db, block, event, plan, index, net_index, terms_index):
     net, master = net_index.get(event['net']), db.findMaster(DIODE)
     require(net is not None and master is not None and not net.isSpecial() and
             str(net.getSigType()) == 'SIGNAL', 'Diode target is not a data signal')
-    sink = terms_index.get(event['sink'])
-    require(sink is not None and sink.getNet() == net and str(sink.getIoType()) == 'INPUT' and
-            sink.getMTerm().getName() not in ('CLK', 'clk0', 'clk1') and
-            not sink.getInst().getMaster().isBlock(), 'Invalid/clock/non-gate diode anchor')
+    sink = checked_anchor(net, event['sink'], terms_index)
     require(block.findInst(event['instance']) is None, 'Duplicate diode instance')
     signals = [t for t in master.getMTerms() if str(t.getSigType()) not in ('POWER', 'GROUND')]
     require(len(signals) == 1 and signals[0].getName() == 'DIODE' and
@@ -47,7 +60,9 @@ def insert_diode(db, block, event, plan, index, net_index, terms_index):
             term, power = inst.findITerm(pin), block.findNet(supply)
             require(term is not None and power is not None, 'Missing diode supply ' + pin)
             term.connect(power)
-            require(term.getNet() == power, 'Diode PG connection failed')
+            require(same_net(term.getNet(), power),
+                    f'Diode PG connection failed: instance={event["instance"]} '
+                    f'anchor={event["sink"]!r} supply={pin}')
     finally:
         net.setDoNotTouch(locked)
     pin = point(inst.findITerm('DIODE'))
@@ -92,7 +107,7 @@ def session(request):
                 if replay is None:
                     master = db.findMaster(DIODE)
                     require(master is not None, 'Missing diode master')
-                    gate = terms_index[sink]
+                    gate = checked_anchor(net_index[net_name], sink, terms_index)
                     event = {'op': 'insert_diode', 'stage': 'i7b_ARE',
                         'instance': 'T052_ARE_diode_' + str(len(records) + 1), 'master': DIODE,
                         'net': net_name, 'sink': sink, 'producer': 'registered_eco_repair_i7b',

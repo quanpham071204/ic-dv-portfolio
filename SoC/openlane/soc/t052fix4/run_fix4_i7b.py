@@ -17,12 +17,13 @@ REPO = HERE.parents[3]
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 from fix4_i7b_common import (HOME, SCRATCH, PRIOR, I5, I6, RULES, RULES_SHA, V2_SHA,
     BASE_HEAD, IMAGE, POLICY, METER, FINAL, SS, CORNERS, NAMES, derive_plan,
-    registration_guard, output_seal, tree_files, read, write, sha, require, utc, views)
+    registration_guard, output_seal, tree_files, read, write, sha, require, utc, views, digest_object)
 from evaluate_fix4_i4 import _verify_all_hashes
 from evaluate_fix4_i7b import evaluate, validate_output
 import run_fix4_i6b as i6runner
 
-FROZEN = REPO / 'AI/T052-fix4-I7B-registration'
+FROZEN = REPO / 'AI/T052-fix4-I7B-FIX1-registration'
+OLD_FROZEN = REPO / 'AI/T052-fix4-I7B-registration'
 STAGES = ('prepare', 'control', 'b600-are', 'evaluate', 'report')
 
 
@@ -36,8 +37,13 @@ def verify_prior():
     return parent
 
 
-def new_registration():
-    """Called only before any I7B execution; never revise a live registration."""
+def new_registration(attempt_archive):
+    """Register attempt 2 separately; the failed attempt 1 remains immutable."""
+    from archive_fix4_i7b_fix1 import verify_archive
+    from diagnose_fix4_i7b_fix1 import ATTEMPT1_SHA, ATTEMPT1_HEAD
+    archive = verify_archive(attempt_archive)
+    require(sha(OLD_FROZEN / 'pre_spec.json') == ATTEMPT1_SHA, 'Attempt 1 pre-spec changed')
+    old = read(OLD_FROZEN / 'pre_spec.json')
     require(REPO == HOME / 'soc-teleport-agy-t052-fix4-I4B', 'Wrong worktree')
     parent = verify_prior()
     hashes = _verify_all_hashes(HOME, REPO)
@@ -75,7 +81,7 @@ def new_registration():
     require(subprocess.run(['git', 'merge-base', '--is-ancestor', BASE_HEAD, head], cwd=REPO).returncode == 0,
             'Wrong base HEAD')
     opts = read(PRIOR / 'outputs/B600' / FINAL / 'insertion.json')['fix4_options']
-    return {'schema': 'T052-fix4-I7B-ARE-v1', 'frozen_utc': utc(), 'registration_mode': 'execution',
+    doc = {'schema': 'T052-fix4-I7B-ARE-v1', 'frozen_utc': utc(), 'registration_mode': 'execution',
         'base_head': BASE_HEAD, 'code_head_at_registration': head, 'image': IMAGE,
         'names': list(NAMES), 'rules_sha256': RULES_SHA, 'v2_rules_sha256': V2_SHA,
         'policy': POLICY, 'meter': METER, 'plan': plan, 'sources': sources,
@@ -111,11 +117,37 @@ def new_registration():
             '196 diodes are a fixed hypothesis, no guarantee of antenna/timing closure',
             'No zero-margin re-interpretation or new short-net meter from I7A in this registration'],
         'plan_compatible': False, 'plan_conflict': 'plan.json:529', 'post_DRT_antenna': None}
+    for path in (OLD_FROZEN / 'pre_spec.json', OLD_FROZEN / 'pre_spec.sha256',
+                 REPO / 'AI/T052-fix4-I7B-FIX1-diagnosis.json', REPO / 'AI/T052-fix4-I7B-FIX1-ANCHORS.tsv'):
+        doc['host_only_files'].append({'host': str(path), 'sha256': sha(path)})
+    doc['attempt'] = 2
+    doc['previous_attempt'] = {'attempt': 1, 'pre_spec_sha256': ATTEMPT1_SHA,
+        'code_head': ATTEMPT1_HEAD, 'status': 'FAIL_MUTATION', 'failure': 'sink.getNet() == net',
+        'first_event': 'T052_ARE_diode_1', 'anchor': 'wire5099/A', 'net': 'T052_buf_119_out',
+        'raw_tree_sha256': digest_object(archive['files']['raw']),
+        'registered_code_tree_sha256': digest_object(archive['files']['registered-code']),
+        'external_log_tree_sha256': digest_object(archive['files']['external-log']),
+        'runtime_archive': str(HOME / 't052-fix4-I7B-attempt-1')}
+    mutable = {'frozen_utc', 'code_head_at_registration', 'files', 'host_only_files'}
+    require(all(doc[k] == v for k, v in old.items() if k not in mutable),
+            'Attempt 2 changed an experiment field outside code/timestamp/lineage')
+    return doc
+
+
+def verify_attempt_archive(doc, check_root=None):
+    from archive_fix4_i7b_fix1 import verify_archive
+    previous = doc['previous_attempt']
+    path = (check_root / 'attempt-1') if check_root else Path(previous['runtime_archive'])
+    archive = verify_archive(path)
+    for key, part in (('raw_tree_sha256', 'raw'), ('registered_code_tree_sha256', 'registered-code'),
+                      ('external_log_tree_sha256', 'external-log')):
+        require(digest_object(archive['files'][part]) == previous[key], 'Attempt 1 archive lineage changed: ' + key)
 
 
 def prepare(check_root=None):
     digest = (FROZEN / 'pre_spec.sha256').read_text().split()[0]
     doc = registration_guard(FROZEN / 'pre_spec.json', digest, execution=True)
+    verify_attempt_archive(doc, check_root)
     verify_prior()
     hashes = _verify_all_hashes(HOME, REPO)
     root = check_root or SCRATCH
@@ -166,6 +198,7 @@ def verify_score(digest):
 def post_hashes(label, reg, digest, check_root=None):
     results, errors = {}, []
     for key, fn in [('inputs', lambda: registration_guard(reg / 'pre_spec.json', digest, execution=True)),
+            ('previous_attempt_archive', lambda: verify_attempt_archive(read(reg / 'pre_spec.json'), check_root)),
             ('protected_evidence', lambda: _verify_all_hashes(HOME, REPO)), ('prior_seals', verify_prior),
             ('published_score', lambda: verify_score(digest))]:
         try:
@@ -262,6 +295,10 @@ def main():
                 'Local checks must stay under /tmp or worktree')
     local = check_root or SCRATCH
     require(SCRATCH.resolve() == SCRATCH, 'Scratch symlink forbidden')
+    active_registration = local / 'registration/pre_spec.json'
+    if active_registration.exists():
+        require(active_registration.read_bytes() == (FROZEN / 'pre_spec.json').read_bytes(),
+                'Active registration belongs to an earlier attempt; archive it before any output writes')
     local.mkdir(parents=True, exist_ok=True)
     if args.stage == 'self-test':
         return subprocess.run([sys.executable, '-B', str(HERE / 'test_fix4_i7b.py'), '--output', str(local)],
