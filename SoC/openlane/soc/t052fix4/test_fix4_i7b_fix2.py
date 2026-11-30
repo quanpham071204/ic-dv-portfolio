@@ -128,7 +128,8 @@ class Fix2Tests(unittest.TestCase):
     def test_selected_route_worker_binds_exact_39_and_rejects_leaked_native_segments(self):
         for leak in (False, True):
             with tempfile.TemporaryDirectory() as td:
-                out = Path(td)
+                out = Path(td) / 'selected-route'
+                out.mkdir()
                 chosen = ['net' + str(i) for i in range(39)]
                 selected = []
                 nets = [SimpleNamespace(getName=lambda n=n: n, isSpecial=lambda: False,
@@ -136,6 +137,7 @@ class Fix2Tests(unittest.TestCase):
                 design = SimpleNamespace(getBlock=lambda: SimpleNamespace(getNets=lambda: nets))
                 source = ''.join(n.getName() + '\n(\n0 0 100 100 met1\n)\n' for n in nets)
                 (out / 'source.guide').write_text(source)
+                (out.parent / 'route-input.odb').write_bytes(b'fixture')
                 def run(design, cmd, output):
                     if cmd.startswith('set i7b_selected '):
                         selected.extend(nets[:39])
@@ -149,10 +151,10 @@ class Fix2Tests(unittest.TestCase):
                         (out / 'selected.segments').write_text(''.join(n + '\n(\n0 0 met1 100 0 met1\n)\n'
                             for n in chosen + (['background'] if leak else [])))
                 request = {'name': 'B600-ARE', 'plan': {'repair_nets': chosen}, 'output': str(out),
-                    'route_views': {'odb': '/out/route-input.odb'}, 'route_odb_sha256': 'hash',
+                    'route_views': {'odb': str(out.parent / 'route-input.odb')}, 'route_odb_sha256': 'hash',
                     'source_guide': str(out / 'source.guide'),
                     'config': {'GRT_OVERFLOW_ITERS': 50}, 'corner': c.SS}
-                with patch.object(are, 'sha', return_value='hash'), patch.object(are, 'load_design', return_value=(None, design)), \
+                with patch.object(are, 'OUT_ROOT', out.parent), patch.object(are, 'sha', return_value='hash'), patch.object(are, 'load_design', return_value=(None, design)), \
                         patch.object(are, 'configure_routes') as configure, patch.object(are, 'tcl', side_effect=run), \
                         patch.object(api, 'tcl', side_effect=run), patch.object(are, 'snapshot', return_value={'old': ['cell']}):
                     if leak:

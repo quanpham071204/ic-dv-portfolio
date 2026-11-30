@@ -73,7 +73,8 @@ def worker(request, mode):
 def end_to_end(request):
     """Execute production mutation AND fresh SS replay in RAM; publish no views.
 
-    The selected child consumes a memfd checkpoint while its parent is alive.
+    The selected child consumes a hashed, transient real checkpoint under /out.
+    Successful handoffs delete it; failures retain it for the probe archive.
     All durable requests, logs, guides and reports stay below /out/probe.
     """
     import repair_eco_i7b as are

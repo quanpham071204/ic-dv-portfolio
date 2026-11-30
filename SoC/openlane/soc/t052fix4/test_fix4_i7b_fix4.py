@@ -97,24 +97,33 @@ class Fix4Tests(unittest.TestCase):
                                               selected, root / 'selected', root / 'embedded')
                 self.assertFalse((root / 'selected').exists())
 
-    def test_memfd_checkpoint_is_readable_by_real_subprocess_and_closed_after_success_or_error(self):
+    def test_real_checkpoint_is_readable_by_subprocess_and_only_success_is_deleted(self):
         for fail in (False, True):
             seen = []
             def write_db(design, command, output):
                 name = command.split('{', 1)[1].split('}', 1)[0]
                 seen.append(name)
-                Path(name).write_bytes(b'RAM checkpoint')
-            with patch.object(are, 'tcl', side_effect=write_db):
+                sidecar = Path(name + '.1')
+                sidecar.write_bytes(b'RAM checkpoint')
+                sidecar.replace(name)
+            with tempfile.TemporaryDirectory() as td, patch.object(are, 'tcl', side_effect=write_db):
+                root = Path(td)
+                out = root / 'probe/mutation'
+                out.mkdir(parents=True)
                 try:
-                    with are.route_input(None, {'output': '/out/probe/mutation', 'probe_ram': True}) as path:
-                        data = subprocess.check_output([sys.executable, '-c',
-                            'import pathlib,sys;sys.stdout.buffer.write(pathlib.Path(sys.argv[1]).read_bytes())', str(path)])
-                        self.assertEqual(data, b'RAM checkpoint')
-                        if fail:
-                            raise RuntimeError('probe stopped')
+                    with patch.object(are, 'OUT_ROOT', root):
+                        with are.route_input(None, {'output': str(out), 'probe_ram': True}) as path:
+                            data = subprocess.check_output([sys.executable, '-c',
+                                'import pathlib,sys;sys.stdout.buffer.write(pathlib.Path(sys.argv[1]).read_bytes())', str(path)])
+                            self.assertEqual(data, b'RAM checkpoint')
+                            if fail:
+                                raise RuntimeError('probe stopped')
                 except RuntimeError:
                     self.assertTrue(fail)
-            self.assertFalse(Path(seen[0]).exists())
+                self.assertEqual(Path(seen[0]).exists(), fail)
+                proof = c.read(out / 'route-input-integrity.json')
+                self.assertEqual(proof['before_sha256'], proof['after_sha256'])
+                self.assertEqual(proof['retained'], fail)
         with self.assertRaisesRegex(ValueError, 'escapes'):
             with are.route_input(None, {'output': '/out/production', 'probe_ram': True}):
                 pass

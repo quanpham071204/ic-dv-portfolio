@@ -1,7 +1,8 @@
 """Direct B600 diode ECO, strictly scoped incremental routing and fresh STA."""
 from pathlib import Path
 from contextlib import contextmanager
-import os
+import shutil
+import tempfile
 from router_api_i7b import select_nets, empty_report
 import re
 
@@ -16,6 +17,23 @@ from insert_fix4_i4b import evaluate_post_final_check, _query_dl_slews_in_design
 from measure_t052 import grt_guide_wire_um
 from dryrun_t052 import (annotation_context, sta_target_groups,
     sta_worker_source_hashes, walk_paths)
+
+OUT_ROOT = Path('/out')
+
+
+def checked_route_db(request):
+    """Bind child reads to real, regular checkpoints in the writable mount."""
+    path, out = Path(request['route_views']['odb']), Path(request['output'])
+    require(path.is_absolute() and path.resolve() == path and path.is_file()
+            and path.is_relative_to(OUT_ROOT), 'Isolated ODB is not a real /out file')
+    if request.get('probe_ram'):
+        require(out.is_relative_to(OUT_ROOT / 'probe') and path.name == 'route-input.odb'
+                and path.parent.parent == out.parent and path.parent.name.startswith('route-checkpoint-'),
+                'Probe checkpoint escapes its session')
+    else:
+        require(path == out.parent / 'route-input.odb', 'Unregistered isolated ODB path')
+    require(sha(path) == request['route_odb_sha256'], 'Unbound isolated ODB')
+    return path
 
 
 def checked_anchor(net, name, terms_index):
@@ -82,19 +100,37 @@ def insert_diode(db, block, event, plan, index, net_index, terms_index):
 @contextmanager
 def route_input(design, request):
     out = Path(request['output'])
-    fd = None
+    probe = request.get('probe_ram') is True
+    if probe:
+        require(out.is_relative_to(OUT_ROOT / 'probe') and out.resolve() == out,
+                'RAM probe output escapes /out/probe')
+        directory = Path(tempfile.mkdtemp(prefix='route-checkpoint-', dir=out))
+        path = directory / 'route-input.odb'
+    else:
+        directory, path = None, out / 'route-input.odb'
+    before, completed = None, False
     try:
-        if request.get('probe_ram'):
-            require(out.is_relative_to(Path('/out/probe')), 'RAM probe output escapes /out/probe')
-            fd = os.memfd_create('i7b-probe-route-input', os.MFD_CLOEXEC)
-            path = Path(f'/proc/{os.getpid()}/fd/{fd}')
-        else:
-            path = out / 'route-input.odb'
+        # OpenROAD writes <path>.1 then renames it: /proc/*/fd cannot support that.
         tcl(design, 'write_db ' + quote(path), out)
+        require(path.resolve() == path and path.is_file(), 'Checkpoint is not a real regular file')
+        before = sha(path)
+        write(out / 'route-input-integrity.json', {'path': str(path), 'before_sha256': before,
+              'after_sha256': None, 'probe': probe, 'retained': True, 'completed': False})
         yield path
+        completed = True
     finally:
-        if fd is not None:
-            os.close(fd)
+        after = sha(path) if path.is_file() else None
+        unchanged = before is not None and before == after and path.resolve() == path
+        # Success removes only the transient probe checkpoint. Failure retains the
+        # checkpoint and any writer sidecar for the normal immutable probe archive.
+        removed = bool(probe and completed and unchanged)
+        if removed:
+            shutil.rmtree(directory)
+        write(out / 'route-input-integrity.json', {'path': str(path), 'before_sha256': before,
+              'after_sha256': after, 'unchanged': unchanged, 'probe': probe,
+              'retained': not removed, 'completed': completed and unchanged})
+        if completed:
+            require(unchanged, 'Route checkpoint changed during child use')
 
 
 def session(request):
@@ -345,11 +381,7 @@ def selected_route(request):
     out = Path(request['output'])
     require(request['name'] == 'B600-ARE' and len(request['plan']['repair_nets']) == 39,
             'Invalid isolated route request')
-    route_db = Path(request['route_views']['odb'])
-    valid_ram = request.get('probe_ram') is True and out.is_relative_to(Path('/out/probe')) and re.fullmatch(r'/proc/[0-9]+/fd/[0-9]+', str(route_db))
-    require((valid_ram or (not request.get('probe_ram') and route_db.is_relative_to(Path('/out'))))
-            and sha(route_db) == request['route_odb_sha256'],
-            'Unbound isolated ODB')
+    route_db = checked_route_db(request)
     tech, design = load_design(request['route_views'], request['config'], out, (request['corner'],))
     configure_routes(tech, design, request['config'], request['corner'], out, None)
     before = snapshot(design.getBlock())

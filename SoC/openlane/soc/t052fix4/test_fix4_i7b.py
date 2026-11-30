@@ -550,6 +550,7 @@ class ARETests(unittest.TestCase):
                     archive.verify_archive(dest)
 
     def test_attempt_archive_lineage_change_is_rejected(self):
+        import archive_fix4_i7b_fix5 as fifth
         import archive_fix4_i7b_fix4 as fourth
         import archive_fix4_i7b_fix3 as archive
         import archive_fix4_i7b_fix2 as second
@@ -561,20 +562,22 @@ class ARETests(unittest.TestCase):
             'external_log_tree_sha256': c.digest_object(parts['external-log'])}
         doc = {'previous_attempt': {**previous, 'previous_attempt': {**previous, 'previous_attempt': copy.deepcopy(previous)}}}
         doc['previous_attempt'] = {**previous, 'previous_attempt': doc['previous_attempt']}
-        with patch.object(fourth, 'verify_archive', return_value={'files': parts}), \
+        doc['previous_attempt'] = {**previous, 'previous_attempt': doc['previous_attempt']}
+        with patch.object(fifth, 'verify_archive', return_value={'files': parts}), \
+                patch.object(fourth, 'verify_archive', return_value={'files': parts}), \
                 patch.object(archive, 'verify_archive', return_value={'files': parts}), \
                 patch.object(second, 'verify_archive', return_value={'files': parts}), \
                 patch.object(first, 'verify_archive', return_value={'files': parts}):
             runner.verify_attempt_archive(doc)
-            for generation in (doc['previous_attempt'], doc['previous_attempt']['previous_attempt'],
-                               doc['previous_attempt']['previous_attempt']['previous_attempt'],
-                               doc['previous_attempt']['previous_attempt']['previous_attempt']['previous_attempt']):
+            generation = doc['previous_attempt']
+            for _ in range(5):
                 for key in ('raw_tree_sha256', 'registered_code_tree_sha256', 'external_log_tree_sha256'):
                     original = generation[key]
                     generation[key] = '0' * 64
                     with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'lineage changed'):
                         runner.verify_attempt_archive(doc)
                     generation[key] = original
+                generation = generation.get('previous_attempt')
 
     def test_wrong_attempt_order_cannot_rewrite_old_failure_or_checks(self):
         with tempfile.TemporaryDirectory() as td:
@@ -625,6 +628,8 @@ def main():
     suites += [('I7B-FIX3', unittest.defaultTestLoader.loadTestsFromModule(tests3))]
     import test_fix4_i7b_fix4 as tests4
     suites += [('I7B-FIX4', unittest.defaultTestLoader.loadTestsFromModule(tests4))]
+    import test_fix4_i7b_fix5 as fix5
+    suites += [('I7B-FIX5', unittest.defaultTestLoader.loadTestsFromModule(fix5))]
     import test_fix4_i6b as tests6
     import test_fix4_i5b as tests5
     suites += [('I6B', unittest.defaultTestLoader.loadTestsFromModule(tests6)),

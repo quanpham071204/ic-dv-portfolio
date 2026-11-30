@@ -22,8 +22,8 @@ from evaluate_fix4_i4 import _verify_all_hashes
 from evaluate_fix4_i7b import evaluate, validate_output
 import run_fix4_i6b as i6runner
 
-FROZEN = REPO / 'AI/T052-fix4-I7B-FIX4-registration'
-OLD_FROZEN = REPO / 'AI/T052-fix4-I7B-FIX3-registration'
+FROZEN = REPO / 'AI/T052-fix4-I7B-FIX5-registration'
+OLD_FROZEN = REPO / 'AI/T052-fix4-I7B-FIX4-registration'
 STAGES = ('prepare', 'control', 'b600-are', 'evaluate', 'report')
 
 
@@ -38,14 +38,14 @@ def verify_prior():
 
 
 def new_registration(attempt_archive):
-    """Bind attempt 5 to the immutable selected-guide scope failure of attempt 4."""
-    from archive_fix4_i7b_fix4 import verify_archive, ATTEMPT4_SHA, ATTEMPT4_HEAD
+    """Bind attempt 6 to probe 5 FAIL and physical attempt 5 NOT_EXECUTED."""
+    from archive_fix4_i7b_fix5 import verify_archive, ATTEMPT5_SHA, ATTEMPT5_HEAD
     import copy
     archive = verify_archive(attempt_archive)
-    require(sha(OLD_FROZEN / 'pre_spec.json') == ATTEMPT4_SHA, 'Attempt 4 pre-spec changed')
+    require(sha(OLD_FROZEN / 'pre_spec.json') == ATTEMPT5_SHA, 'Attempt 5 pre-spec changed')
     doc = copy.deepcopy(read(OLD_FROZEN / 'pre_spec.json'))
     verify_prior()
-    doc.update({'attempt': 5, 'frozen_utc': utc(), 'code_head_at_registration':
+    doc.update({'attempt': 6, 'frozen_utc': utc(), 'code_head_at_registration':
         subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip(),
         'runtime': RUNTIME})
     known = {r['host'] for r in doc['files']}
@@ -57,49 +57,38 @@ def new_registration(attempt_archive):
             doc['files'].append({'host': str(path), 'container': '/work/' + str(path.relative_to(REPO / 'SoC')),
                                  'sha256': sha(path)})
     for path in (OLD_FROZEN / 'pre_spec.json', OLD_FROZEN / 'pre_spec.sha256',
-                 REPO / 'AI/T052-fix4-I7B-FIX4-diagnosis.json'):
+                 REPO / 'AI/T052-fix4-I7B-FIX5-diagnosis.json'):
         doc['host_only_files'].append({'host': str(path), 'sha256': sha(path)})
-    doc['previous_attempt'] = {'attempt': 4, 'pre_spec_sha256': ATTEMPT4_SHA,
-        'code_head': ATTEMPT4_HEAD, 'status': 'FAIL_SELECTED_GUIDE_SCOPE',
-        'failure': 'B600-ARE/mutation/selected-route: raw guide exports all DB guides; exact-set guard failed',
+    doc['previous_attempt'] = {'attempt': 5, 'pre_spec_sha256': ATTEMPT5_SHA,
+        'code_head': ATTEMPT5_HEAD, 'status': 'NOT_EXECUTED', 'probe_status': 'FAIL',
+        'failure': 'probe/end-to-end/mutation/route_input: write_db cannot create /proc/<pid>/fd/N.1',
         'raw_tree_sha256': digest_object(archive['files']['raw']),
         'registered_code_tree_sha256': digest_object(archive['files']['registered-code']),
         'external_log_tree_sha256': digest_object(archive['files']['external-log']),
-        'runtime_archive': str(HOME / 't052-fix4-I7B-attempt-4'),
+        'runtime_archive': str(HOME / 't052-fix4-I7B-attempt-5'),
         'previous_attempt': read(OLD_FROZEN / 'pre_spec.json')['previous_attempt']}
-    doc['routing_parameters']['native_selection'] = 'fresh process; exact Tcl selection x39; native segments exact39; extract exact39 from raw DB-wide guide export before strict splice'
-    doc['binding_protocol'] = {'STL_getters': 'diagnostic probe only; never assumed iterable or empty',
-        'empty_reporting_guard': 'fresh parent, no addDirtyNet, no DB operations between callbacks; reject native rerouting/GRT-0009 or missing full-chip GRT-0096 before ODB export',
-        'clear': 'void Python call, probed on fresh and imported state; does not reset nets_to_route_',
-        'selection': 'Tcl void bridge, exact raw database names, scalar completion count 39; no wildcard get_nets'}
-    doc['probe'] = {'required_before_execution': True, 'output': '/out/probe/',
-        'container_term_s': RUNTIME['probe_timeout_s'], 'hard_max_including_kill_s': 810,
-        'host_max_with_cleanup_s': 900, 'worker_term_s': RUNTIME['probe_worker_timeout_s'],
-        'modes': ['binding', 'end-to-end'],
-        'inputs': 'sealed real B600 ODB/LEF/Liberty/SDC/guide and original insertion metadata',
-        'ECO': '196 diode RAM mutation then independent journal replay',
-        'ODB_export': 'RAM memfd handoff to fresh selected child; no persistent ODB or final views',
-        'STA': SS, 'verdict': False,
-        'guards': 'same production session, extraction, merge, no-op report, cell/terminal/partition, diode, route, deterministic SS replay, STA parsing',
-        'manual_sequence': 'archive -> end-to-end probe -> Claude reviews -> all (never automatic)'}
-    doc['guide_export_protocol'] = {
-        'raw': 'retain DB-wide raw-export.guide and embedded-before.guide; same background DB blocks required',
-        'selection': 'exact39 native segment keys AND exact39 extracted guide blocks',
-        'merge': 'replace exact39; retain all other source blocks byte-for-byte including CRLF and source ordering',
-        'background_usage': 'search isolated; full merged import usage mandatory at R6, never inherit child overflow'}
-    doc['stop_conditions'] += ['Raw DB export must preserve its embedded background; extract exact39 before strict source splice',
-        'Probe must complete real RAM mutation and independent SS replay/STA before physical execution']
+    doc['probe']['ODB_export'] = 'transient real /out/probe checkpoint; SHA before/after child; delete on success, retain on failure for archive; no final views'
+    doc['checkpoint_protocol'] = {
+        'probe_path': '/out/probe/<session>/route-checkpoint-*/route-input.odb',
+        'production_path': '/out/<session>/route-input.odb',
+        'writer': 'real regular file supporting OpenROAD sibling .1 and rename; never fd pseudopaths',
+        'binding': 'request SHA before child read, parent SHA before and after use; mutation is fatal',
+        'success': 'delete transient probe checkpoint directory; retain hash manifest and all requests/logs',
+        'failure': 'retain checkpoint directory including .1, hash manifest and logs for immutable archive',
+        'production': 'retain real checkpoint and hash manifest in normal output archive'}
+    doc['stop_conditions'] += ['Checkpoint must be a real /out file with equal before/after SHA; no fd pseudopath reads or writes']
     return doc
 
 
 def verify_attempt_archive(doc, check_root=None):
+    from archive_fix4_i7b_fix5 import verify_archive as fifth
     from archive_fix4_i7b_fix4 import verify_archive as fourth
     from archive_fix4_i7b_fix3 import verify_archive as third
     from archive_fix4_i7b_fix2 import verify_archive as second
     from archive_fix4_i7b_fix1 import verify_archive as first
     previous = doc['previous_attempt']
-    for number, verify in ((4, fourth), (3, third), (2, second), (1, first)):
-        path = check_root / 'attempt-4' if number == 4 and check_root else Path(previous['runtime_archive'])
+    for number, verify in ((5, fifth), (4, fourth), (3, third), (2, second), (1, first)):
+        path = check_root / 'attempt-5' if number == 5 and check_root else Path(previous['runtime_archive'])
         archive = verify(path)
         for key, part in (('raw_tree_sha256', 'raw'), ('registered_code_tree_sha256', 'registered-code'),
                           ('external_log_tree_sha256', 'external-log')):

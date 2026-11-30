@@ -60,9 +60,7 @@ def dispatch(mode, request):
         expected = common_request(doc, request['name'], request['corner'], request['output'])
         require(all(request.get(k) == v for k, v in expected.items()), 'Unregistered session input')
         if mode == 'selected-route':
-            expected_db = Path(request['route_views']['odb']) if request.get('probe_ram') else Path(request['output']).parent / 'route-input.odb'
-            if request.get('probe_ram'):
-                require(Path(request['output']).is_relative_to(OUT / 'probe'), 'Probe child escapes /out/probe')
+            expected_db = are.checked_route_db(request)
             require(request['route_views'] == {**request['source_views'], 'odb': str(expected_db)},
                     'Unregistered isolated route views')
         {'mutate': are.mutate, 'sta': are.sta_worker, 'selected-route': are.selected_route}[mode](request)
