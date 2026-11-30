@@ -1,5 +1,6 @@
 """Direct B600 diode ECO, strictly scoped incremental routing and fresh STA."""
 from pathlib import Path
+from router_api_i7b import select_nets, empty_report
 import re
 
 from fix4_i7b_common import (POLICY, DIODE, FINAL, SS, CORNERS, read, write, sha,
@@ -132,14 +133,10 @@ def session(request):
     # With no callbacks installed during insertion, this is an EMPTY incremental
     # session. reportCongestion computes FULL imported 3D usage, including all
     # untouched background routes, rather than the isolated child's overflow.
-    require(not list(gr.getDirtyNets()), 'Unexpected dirty net in reporting session')
-    tcl(design, 'global_route -start_incremental', out)
-    tcl(design, 'global_route -end_incremental -allow_congestion -guide_file ' +
-        quote(out / 'fresh.guide') + ' -congestion_iterations ' + str(cfg['GRT_OVERFLOW_ITERS']) + ' -verbose', out)
+    reporting = empty_report(design, out, cfg['GRT_OVERFLOW_ITERS'])
     tcl(design, 'write_global_route_segments ' + quote(out / 'routed.segments'), out)
     after_routes = parse_geometry(out / 'routed.segments', segments=True)
     changed = route_guard(before_routes, after_routes, touched)
-    require(not list(gr.getDirtyNets()), 'Reporting unexpectedly dirtied a net')
     after_cells = snapshot(block)
     exact_old_cells(before_cells, after_cells)
     require(set(after_cells) - set(before_cells) == {r['instance'] for r in records}, 'Unregistered added cell')
@@ -155,7 +152,7 @@ def session(request):
         'existing_terminals_unchanged': True, 'functional_partition_unchanged': True,
         'cells_before': before_cells, 'cells_after': after_cells,
         'topology_before_sha256': digest_object(before_topology), 'changed_routes': changed,
-        'allowed_dirty_nets': touched, 'native_incremental_dirty_nets': [],
+        'allowed_dirty_nets': touched, 'native_incremental_dirty_nets': [], 'empty_reporting_evidence': reporting,
         'routing_protocol': POLICY['routing'], 'diodes': records,
         'source_guide_sha256': sha(request['source_guide']),
         'source_views_sha256': {k: sha(v) for k, v in request['source_views'].items()}})
@@ -333,16 +330,9 @@ def selected_route(request):
     tech, design = load_design(request['route_views'], request['config'], out, (request['corner'],))
     configure_routes(tech, design, request['config'], request['corner'], out, None)
     before = snapshot(design.getBlock())
-    gr = design.getGlobalRouter()
     nets = {norm(n.getName()): n for n in design.getBlock().getNets()}
     selected = request['plan']['repair_nets']
-    require(not list(gr.getNetsToRoute()), 'Router already has a route selection')
-    for name in selected:
-        require(name in nets and not nets[name].isSpecial() and str(nets[name].getSigType()) == 'SIGNAL',
-                'Invalid isolated route net: ' + name)
-        gr.addNetToRoute(nets[name])
-    require(sorted(norm(n.getName()) for n in gr.getNetsToRoute()) == sorted(selected),
-            'Native route selection differs from registered 39 nets')
+    select_nets(design, nets, selected, out)
     tcl(design, 'set_global_routing_random -seed 0 -capacities_perturbation_percentage 0', out)
     tcl(design, 'global_route -allow_congestion -critical_nets_percentage 0 -guide_file ' +
         quote(out / 'selected.guide') + ' -congestion_iterations ' +
@@ -357,32 +347,33 @@ def selected_route(request):
         'no_guide_import': True, 'all_cells_unchanged': True})
 
 
-def configure_routes(tech, design, config, corner, output, guide):
+def configure_routes(tech, design, config, corner, output, guide, *, setup_rc=True):
     """Copy inherited RC/layer setup, then import guides without full GRT."""
     run = lambda c: tcl(design, c, output)
-    paths = [v for k, v in config['TECH_LEFS'].items() if k.startswith('nom')]
-    require(len(paths) == 1, 'No unique source nominal TLEF')
-    path = paths[0]
-    if isinstance(path, list):
-        require(len(path) == 1, 'Ambiguous nominal TLEF'); path = path[0]
-    text = Path(path).read_text()
-    rc = []
-    for name, body in re.findall(r'^LAYER (\S+)\s*\n(.*?)^END \1\s*$', text, re.M | re.S):
-        layer = tech.getDB().getTech().findLayer(name)
-        resistance = re.search(r'RESISTANCE\s+(?:RPERSQ\s+)?([\d.eE+-]+)', body)
-        if layer is None or not resistance:
-            continue
-        r = float(resistance[1]); cap = 0
-        if layer.getRoutingLevel() > 0:
-            width = float(re.search(r'\bWIDTH\s+([\d.eE+-]+)', body)[1])
-            area = float(re.search(r'CAPACITANCE\s+CPERSQDIST\s+([\d.eE+-]+)', body)[1])
-            edge = float(re.search(r'EDGECAPACITANCE\s+([\d.eE+-]+)', body)[1])
-            cap = width*area+2*edge
-            r = r/width*1e6
-        run('rsz::set_layer_rc_cmd [[ord::get_db_tech] findLayer ' + name + '] [sta::find_corner ' + corner + '] ' + str(r) + ' ' + str(cap*1e-6))
-        rc.append({'layer': name, 'r_si': r, 'c_si': cap*1e-6})
-    run('set_wire_rc -signal -corner ' + corner + ' -layers {met1 met2 met3 met4 met5}')
-    run('set_wire_rc -clock -corner ' + corner + ' -layers {met1 met2 met3 met4 met5}')
+    if setup_rc:
+        paths = [v for k, v in config['TECH_LEFS'].items() if k.startswith('nom')]
+        require(len(paths) == 1, 'No unique source nominal TLEF')
+        path = paths[0]
+        if isinstance(path, list):
+            require(len(path) == 1, 'Ambiguous nominal TLEF'); path = path[0]
+        text = Path(path).read_text()
+        rc = []
+        for name, body in re.findall(r'^LAYER (\S+)\s*\n(.*?)^END \1\s*$', text, re.M | re.S):
+            layer = tech.getDB().getTech().findLayer(name)
+            resistance = re.search(r'RESISTANCE\s+(?:RPERSQ\s+)?([\d.eE+-]+)', body)
+            if layer is None or not resistance:
+                continue
+            r = float(resistance[1]); cap = 0
+            if layer.getRoutingLevel() > 0:
+                width = float(re.search(r'\bWIDTH\s+([\d.eE+-]+)', body)[1])
+                area = float(re.search(r'CAPACITANCE\s+CPERSQDIST\s+([\d.eE+-]+)', body)[1])
+                edge = float(re.search(r'EDGECAPACITANCE\s+([\d.eE+-]+)', body)[1])
+                cap = width*area+2*edge
+                r = r/width*1e6
+            run('rsz::set_layer_rc_cmd [[ord::get_db_tech] findLayer ' + name + '] [sta::find_corner ' + corner + '] ' + str(r) + ' ' + str(cap*1e-6))
+            rc.append({'layer': name, 'r_si': r, 'c_si': cap*1e-6})
+        run('set_wire_rc -signal -corner ' + corner + ' -layers {met1 met2 met3 met4 met5}')
+        run('set_wire_rc -clock -corner ' + corner + ' -layers {met1 met2 met3 met4 met5}')
     clock_lo = config['RT_CLOCK_MIN_LAYER'] or config['RT_MIN_LAYER']
     clock_hi = config['RT_CLOCK_MAX_LAYER'] or config['RT_MAX_LAYER']
     run('set_routing_layers -signal ' + config['RT_MIN_LAYER'] + '-' + config['RT_MAX_LAYER'] +

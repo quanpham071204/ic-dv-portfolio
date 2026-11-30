@@ -36,7 +36,8 @@ POLICY = {'method': 'B600_explicit_registered_39_net_ARE', 'master': DIODE,
     'accept_overflow': False, 'max_attempts': 1, 'STA_corners': list(CORNERS)}
 RUNTIME = {'container_timeout_s': 1800, 'worker_timeout_s': 600,
            'kill_grace_s': 10, 'lock_wait_s': 60,
-           'host_watchdog_s': 1890, 'logs': 'direct_file_descriptors_unbuffered_python'}
+           'host_watchdog_s': 1890, 'probe_timeout_s': 290,
+           'probe_worker_timeout_s': 85, 'probe_host_watchdog_s': 380, 'logs': 'direct_file_descriptors_unbuffered_python'}
 
 
 def derive_plan():

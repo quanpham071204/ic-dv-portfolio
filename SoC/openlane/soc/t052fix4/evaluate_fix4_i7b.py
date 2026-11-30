@@ -12,6 +12,7 @@ from fix4_i7b_common import (HOME, PRIOR, I6, FINAL, CORNERS, SS, RULES_SHA, V2_
     read, write, sha, require, diode_guard, exact_old_cells, route_guard,
     routing_commands_guard, parse_geometry, views, norm, POLICY, guide_blocks)
 from antenna_meter_i7b import validate as validate_meter
+from router_api_i7b import empty_report_guard
 
 
 def rule_r2_are(control, candidate, clone, buffers, records, plan):
@@ -74,6 +75,11 @@ def validate_output(root, name, doc, parent):
         routing_commands_guard((dest / 'commands.tcl').read_text().splitlines(), candidate)
         require(proof['native_incremental_dirty_nets'] == [] and proof['routing_protocol'] == POLICY['routing'],
                 'Reporting session was not empty/current protocol')
+        empty_report_guard((dest / 'empty-report.log').read_text())
+        require(proof['empty_reporting_evidence'] == {
+            'method': 'fresh_parent_no_dirty_API_no_DB_operations_between_callbacks',
+            'native_reroute_messages': 0, 'full_chip_congestion_report': True,
+            'log_sha256': sha(dest / 'empty-report.log')}, 'Reporting native log proof differs')
         if candidate:
             child = dest / 'selected-route'
             selection = read(child / 'selection.json')

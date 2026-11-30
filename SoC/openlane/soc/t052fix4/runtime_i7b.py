@@ -18,10 +18,10 @@ def run_logged(argv, output, label, *, seconds, env=None):
     require(rc == 0, f'{label} failed rc={rc} (124/137 means deadline); inspect {output}')
 
 
-def run_openroad(script, request, output, label, mode, digest):
+def run_openroad(script, request, output, label, mode, digest, *, seconds=None):
     env = {**os.environ, 'HOME': '/out', 'TMPDIR': '/out', 'PYTHONDONTWRITEBYTECODE': '1',
            'PYTHONUNBUFFERED': '1', 'T052_REQUEST': str(request), 'I7B_REQUEST_SHA256': digest}
     run_logged(['stdbuf', '-oL', '-eL', 'openroad', '-exit', '-no_splash',
                 '-log', str(Path(output) / (label + '.openroad.log')),
                 '-python', str(script), '--odb-mode', mode], output, label,
-               seconds=RUNTIME['worker_timeout_s'], env=env)
+               seconds=RUNTIME['worker_timeout_s'] if seconds is None else seconds, env=env)

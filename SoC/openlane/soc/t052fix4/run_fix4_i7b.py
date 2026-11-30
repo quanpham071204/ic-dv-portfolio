@@ -22,8 +22,8 @@ from evaluate_fix4_i4 import _verify_all_hashes
 from evaluate_fix4_i7b import evaluate, validate_output
 import run_fix4_i6b as i6runner
 
-FROZEN = REPO / 'AI/T052-fix4-I7B-FIX2-registration'
-OLD_FROZEN = REPO / 'AI/T052-fix4-I7B-FIX1-registration'
+FROZEN = REPO / 'AI/T052-fix4-I7B-FIX3-registration'
+OLD_FROZEN = REPO / 'AI/T052-fix4-I7B-FIX2-registration'
 STAGES = ('prepare', 'control', 'b600-are', 'evaluate', 'report')
 
 
@@ -38,17 +38,16 @@ def verify_prior():
 
 
 def new_registration(attempt_archive):
-    """Bind attempt 3 to the immutable failed attempt 2 and the new route protocol."""
-    from archive_fix4_i7b_fix2 import verify_archive, ATTEMPT2_SHA, ATTEMPT2_HEAD
-    archive = verify_archive(attempt_archive)
-    require(sha(OLD_FROZEN / 'pre_spec.json') == ATTEMPT2_SHA, 'Attempt 2 pre-spec changed')
+    """Bind attempt 4 to the immutable C/STA binding failure of attempt 3."""
+    from archive_fix4_i7b_fix3 import verify_archive, ATTEMPT3_SHA, ATTEMPT3_HEAD
     import copy
+    archive = verify_archive(attempt_archive)
+    require(sha(OLD_FROZEN / 'pre_spec.json') == ATTEMPT3_SHA, 'Attempt 3 pre-spec changed')
     doc = copy.deepcopy(read(OLD_FROZEN / 'pre_spec.json'))
     verify_prior()
-    doc.update({'attempt': 3, 'frozen_utc': utc(), 'code_head_at_registration':
+    doc.update({'attempt': 4, 'frozen_utc': utc(), 'code_head_at_registration':
         subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip(),
-        'policy': POLICY, 'runtime': RUNTIME})
-    # Refresh only hashes of repository code; external sources stay byte-bound.
+        'runtime': RUNTIME})
     known = {r['host'] for r in doc['files']}
     for row in doc['files']:
         if Path(row['host']).is_relative_to(REPO / 'SoC'):
@@ -58,44 +57,46 @@ def new_registration(attempt_archive):
             doc['files'].append({'host': str(path), 'container': '/work/' + str(path.relative_to(REPO / 'SoC')),
                                  'sha256': sha(path)})
     for path in (OLD_FROZEN / 'pre_spec.json', OLD_FROZEN / 'pre_spec.sha256',
-                 REPO / 'AI/T052-fix4-I7B-FIX2-diagnosis.json'):
+                 REPO / 'AI/T052-fix4-I7B-FIX3-API.json'):
         doc['host_only_files'].append({'host': str(path), 'sha256': sha(path)})
-    doc['previous_attempt'] = {'attempt': 2, 'pre_spec_sha256': ATTEMPT2_SHA,
-        'code_head': ATTEMPT2_HEAD, 'status': 'FAIL_INCREMENTAL_GRT', 'failure': 'GRT-0226',
+    doc['previous_attempt'] = {'attempt': 3, 'pre_spec_sha256': ATTEMPT3_SHA,
+        'code_head': ATTEMPT3_HEAD, 'status': 'FAIL_BINDING',
+        'failure': "C/STA: getDirtyNets returned non-iterable SwigPyObject",
         'raw_tree_sha256': digest_object(archive['files']['raw']),
         'registered_code_tree_sha256': digest_object(archive['files']['registered-code']),
         'external_log_tree_sha256': digest_object(archive['files']['external-log']),
-        'runtime_archive': str(HOME / 't052-fix4-I7B-attempt-2'),
+        'runtime_archive': str(HOME / 't052-fix4-I7B-attempt-3'),
         'previous_attempt': read(OLD_FROZEN / 'pre_spec.json')['previous_attempt']}
-    doc['non_antenna'] = 'Fresh 39-net selected GRT child; byte-spliced guides; full-chip import and empty incremental reporting; STA 3 corners'
-    doc['control_protocol'] = 'Unchanged empty incremental session; zero dirty nets and ALL routes invariant'
-    doc['routing_parameters'] = {'native_selection': 'addNetToRoute with exact live dbNet identities',
-        'selection_count': 39, 'seed': 0, 'capacities_perturbation_percentage': 0,
-        'critical_nets_percentage': 0, 'route_searches_per_session': 1,
-        'background': 'original guide blocks retained byte-for-byte; whole-chip native segment guard unchanged',
-        'overflow': 'GRT-0096 from full merged-guide import and zero-dirty reporting, never isolated-only overflow',
-        'selection_congestion': 'isolated search excludes background demand; merged overflow still mandatory FAIL at >0',
-        'reload': 'clear parent router and read merged guide before empty incremental report',
-        'replay': 'repeat deterministic selected child in each STA corner; native segments must equal mutation'}
-    doc['stop_conditions'] += ['Container 1800s / each OpenROAD 600s, TERM then KILL after 10s; lock wait 60s; no retry',
-                               'Any isolated route net outside exact 39, missing guide block, nonempty reporting dirty set: ERROR']
+    doc['routing_parameters']['native_selection'] = 'fresh process; exact Tcl dbBlock.findNet + grt::add_net_to_route x39; output guide/segment exact-set guard'
+    doc['binding_protocol'] = {'STL_getters': 'diagnostic probe only; never assumed iterable or empty',
+        'empty_reporting_guard': 'fresh parent, no addDirtyNet, no DB operations between callbacks; reject native rerouting/GRT-0009 or missing full-chip GRT-0096 before ODB export',
+        'clear': 'void Python call, probed on fresh and imported state; does not reset nets_to_route_',
+        'selection': 'Tcl void bridge, exact raw database names, scalar completion count 39; no wildcard get_nets'}
+    doc['probe'] = {'required_before_execution': True, 'output': '/out/probe/',
+        'container_term_s': RUNTIME['probe_timeout_s'], 'hard_max_including_kill_s': 300,
+        'worker_term_s': RUNTIME['probe_worker_timeout_s'], 'modes': ['binding', 'selection', 'reporting'],
+        'inputs': 'sealed B600 ODB including LEF tech/masters and guide; no Liberty or SDC',
+        'ECO': False, 'ODB_export': False, 'verdict': False,
+        'manual_sequence': 'archive -> probe -> Claude reviews native results -> all (never automatic)'}
+    doc['stop_conditions'] += ['Missing/current-parent-mismatched native probe seal: refuse physical/evaluation stages',
+        'Native reporting reroute message or absent GRT-0096: ERROR before ODB export']
     return doc
 
 
 def verify_attempt_archive(doc, check_root=None):
-    from archive_fix4_i7b_fix2 import verify_archive
-    import archive_fix4_i7b_fix1 as first
+    from archive_fix4_i7b_fix3 import verify_archive as third
+    from archive_fix4_i7b_fix2 import verify_archive as second
+    from archive_fix4_i7b_fix1 import verify_archive as first
     previous = doc['previous_attempt']
-    path = (check_root / 'attempt-2') if check_root else Path(previous['runtime_archive'])
-    archive = verify_archive(path)
-    for key, part in (('raw_tree_sha256', 'raw'), ('registered_code_tree_sha256', 'registered-code'),
-                      ('external_log_tree_sha256', 'external-log')):
-        require(digest_object(archive['files'][part]) == previous[key], 'Attempt 2 archive lineage changed: ' + key)
-    older = previous['previous_attempt']
-    old = first.verify_archive(Path(older['runtime_archive']))
-    for key, part in (('raw_tree_sha256', 'raw'), ('registered_code_tree_sha256', 'registered-code'),
-                      ('external_log_tree_sha256', 'external-log')):
-        require(digest_object(old['files'][part]) == older[key], 'Attempt 1 archive lineage changed: ' + key)
+    for number, verify in ((3, third), (2, second), (1, first)):
+        path = check_root / 'attempt-3' if number == 3 and check_root else Path(previous['runtime_archive'])
+        archive = verify(path)
+        for key, part in (('raw_tree_sha256', 'raw'), ('registered_code_tree_sha256', 'registered-code'),
+                          ('external_log_tree_sha256', 'external-log')):
+            require(digest_object(archive['files'][part]) == previous[key],
+                    f'Attempt {number} archive lineage changed: ' + key)
+        if number > 1:
+            previous = previous['previous_attempt']
 
 
 def prepare(check_root=None):
@@ -119,8 +120,9 @@ def prepare(check_root=None):
 
 
 def docker_command(name, digest, reg):
-    require(name in NAMES, 'Unregistered candidate')
-    output = SCRATCH / 'outputs' / name
+    require(name in (*NAMES, 'probe'), 'Unregistered candidate')
+    probe = name == 'probe'
+    output = SCRATCH / 'probe-container' if probe else SCRATCH / 'outputs' / name
     cmd = ['flock', '-w', str(RUNTIME['lock_wait_s']), str(HOME / '.openlane.lock'), 'docker', 'run', '--rm', '--read-only',
         '--network=none', '--pull=never', '--memory=8g', '--cap-drop=ALL',
         '--security-opt=no-new-privileges', '--pids-limit=256', '--user', f'{os.getuid()}:{os.getgid()}',
@@ -135,8 +137,9 @@ def docker_command(name, digest, reg):
         require(mode == 'ro' or host.is_relative_to(SCRATCH), 'Writable mount escapes I7B scratch')
         cmd.extend(('--mount', 'type=bind,src=' + str(host) + ',dst=' + target + (',readonly' if mode == 'ro' else '')))
     cmd.extend(('--workdir', '/out', '--entrypoint', 'timeout', IMAGE, '--signal=TERM',
-                '--kill-after=' + str(RUNTIME['kill_grace_s']) + 's', str(RUNTIME['container_timeout_s']) + 's', 'python3', '-u', '-B',
-                '/work/openlane/soc/t052fix4/container_exec_i7b.py', '--name', name))
+                '--kill-after=' + str(RUNTIME['kill_grace_s']) + 's', str(RUNTIME['probe_timeout_s'] if probe else RUNTIME['container_timeout_s']) + 's', 'python3', '-u', '-B',
+                '/work/openlane/soc/t052fix4/container_exec_i7b.py'))
+    cmd.extend(('--probe',) if probe else ('--name', name))
     return cmd, output
 
 
@@ -198,6 +201,46 @@ def run_container(name, doc, digest, reg):
     output_seal(output, digest, create=True)
 
 
+def verify_probe(digest):
+    root = SCRATCH / 'probe-container'
+    output_seal(root, digest)
+    complete = read(root / 'probe/complete.json')
+    require(complete['parent_pre_spec_sha256'] == digest and complete['compatibility_complete'] is True and
+            complete['modes'] == ['binding', 'selection', 'reporting'] and
+            all(complete[k] is True for k in ('no_ECO', 'no_ODB_export', 'no_verdict')),
+            'Wrong/incomplete native probe')
+
+
+def run_probe(doc, digest, reg):
+    cmd, output = docker_command('probe', digest, reg)
+    require(not output.exists() or not any(output.iterdir()), 'Probe output exists; refuse overwrite')
+    output.mkdir(parents=True, exist_ok=True)
+    write(output / 'host_command.json', {'argv': cmd, 'utc_before': utc(), 'parent_pre_spec_sha256': digest})
+    rc, started = None, time.monotonic()
+    try:
+        with (output / 'host_stdout.log').open('w') as stdout, (output / 'host_stderr.log').open('w') as stderr:
+            print(shlex.join(cmd), flush=True)
+            try:
+                rc = subprocess.run(cmd, stdout=stdout, stderr=stderr, check=False,
+                    timeout=RUNTIME['probe_host_watchdog_s']).returncode
+            except subprocess.TimeoutExpired:
+                rc = 124
+                subprocess.run(['docker', 'kill', 't052-fix4-i7b-probe'], stdout=stdout, stderr=stderr,
+                               check=False, timeout=20)
+                raise RuntimeError('Probe host deadline exceeded')
+    finally:
+        write(output / 'host_timing.json', {'returncode': rc, 'elapsed_s': time.monotonic() - started, 'utc_after': utc()})
+        post_hashes('probe', reg, digest)
+    require(rc == 0, 'Native probe failed; inspect ' + str(output))
+    complete = read(output / 'probe/complete.json')
+    require(complete['parent_pre_spec_sha256'] == digest and complete['compatibility_complete'] is True,
+            'Incomplete native probe')
+    require(not list(output.rglob('*.odb')), 'Probe exported an ODB')
+    output_seal(output, digest, create=True)
+    verify_probe(digest)
+    print('PROBE COMPLETE: review probe-container/probe before running --stage all; no verdict written', flush=True)
+
+
 def score(doc, digest):
     current = SCRATCH / 'evaluation/current.json'
     if current.exists():
@@ -246,7 +289,7 @@ def report(doc, digest, errors):
 def main():
     global SCRATCH
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--stage', choices=('all', 'self-test', *STAGES), default='all')
+    p.add_argument('--stage', choices=('all', 'self-test', 'probe', *STAGES), default='all')
     p.add_argument('--dry-run', action='store_true')
     p.add_argument('--local-check-dir', type=Path, help='Dry-run/self-test artifacts only; /tmp or this worktree')
     args = p.parse_args()
@@ -273,13 +316,17 @@ def main():
             doc, digest, reg = prepare(check_root)
             if args.dry_run:
                 commands = []
-                for name in NAMES:
+                for name in (('probe',) if args.stage == 'probe' else NAMES):
                     cmd, _out = docker_command(name, digest, reg)
                     commands.append({'name': name, 'argv': cmd})
                     print(shlex.join(cmd), flush=True)
                 write(local / 'dry-run/commands.json', commands)
                 print(f'DRY-RUN OK: {len(doc["files"])} input + {len(doc["host_only_files"])} host hashes; no Docker')
+            elif args.stage == 'probe':
+                run_probe(doc, digest, reg)
             else:
+                if args.stage not in ('prepare', 'report'):
+                    verify_probe(digest)
                 for stage in STAGES if args.stage == 'all' else (args.stage,):
                     if stage in ('control', 'b600-are'):
                         run_container('C' if stage == 'control' else 'B600-ARE', doc, digest, reg)
@@ -287,7 +334,7 @@ def main():
                         score(doc, digest)
         except Exception as exc:
             errors.append(str(exc))
-            write(local / 'errors/pipeline.json', {'error': str(exc), 'traceback': traceback.format_exc()})
+            write(local / ('errors/probe.json' if args.stage == 'probe' else 'errors/pipeline.json'), {'error': str(exc), 'traceback': traceback.format_exc()})
             print('ERROR: ' + str(exc), file=sys.stderr)
         finally:
             if doc:
@@ -295,7 +342,7 @@ def main():
                     post_hashes('pipeline-final', reg, digest, check_root)
                 except Exception as exc:
                     errors.append(str(exc))
-            if not args.dry_run:
+            if not args.dry_run and args.stage != 'probe':
                 report(doc, digest, errors)
         return 1 if errors else 0
 

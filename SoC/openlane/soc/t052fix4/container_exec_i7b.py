@@ -46,7 +46,12 @@ def common_request(doc, name, corner, output):
 def dispatch(mode, request):
     doc, digest = guard()
     require(request.get('parent_pre_spec_sha256', digest) == digest, 'Wrong worker parent')
-    if mode in ('mutate', 'sta', 'selected-route'):
+    if mode.startswith('probe-'):
+        from probe_i7b import worker
+        expected = common_request(doc, 'B600-ARE', SS, request['output'])
+        require(request == expected, 'Unregistered probe input')
+        worker(request, mode.removeprefix('probe-'))
+    elif mode in ('mutate', 'sta', 'selected-route'):
         import repair_eco_i7b as are
         expected = common_request(doc, request['name'], request['corner'], request['output'])
         require(all(request.get(k) == v for k, v in expected.items()), 'Unregistered session input')
@@ -150,7 +155,8 @@ def run(name):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--name', choices=NAMES)
-    p.add_argument('--odb-mode', choices=('mutate', 'sta', 'selected-route', 'meter', 'audit', 'd36-equivalence'))
+    p.add_argument('--probe', action='store_true')
+    p.add_argument('--odb-mode', choices=('mutate', 'sta', 'selected-route', 'meter', 'audit', 'd36-equivalence', 'probe-binding', 'probe-selection', 'probe-reporting'))
     args = p.parse_args()
     base.guard, base.call_odb = guard, call_odb
     guard()
@@ -158,6 +164,10 @@ def main():
         path = Path(os.environ['T052_REQUEST'])
         require(path.is_relative_to(OUT) and sha(path) == os.environ['I7B_REQUEST_SHA256'], 'Request SHA mismatch')
         dispatch(args.odb_mode, read(path))
+    elif args.probe:
+        from probe_i7b import run as probe_run
+        doc, digest = guard()
+        probe_run(doc, digest)
     else:
         version = subprocess.check_output(['openroad', '-version'], text=True).strip()
         require(SOURCE_COMMIT[:8] in version, 'Wrong OpenROAD version: ' + version)

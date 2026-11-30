@@ -20,6 +20,7 @@ import repair_eco_i7b as are
 import container_exec_i7b as container
 import run_fix4_i7b as runner
 import runtime_i7b as runtime
+import router_api_i7b as api
 import test_fix4_i7b as oldtests
 
 
@@ -52,7 +53,7 @@ class Fix2Tests(unittest.TestCase):
     def test_actual_old_session_reaches_0226_mock_new_session_never_reroutes_import(self):
         # Execute byte-bound OLD production Python, not a rewritten version of it.
         # The native response is a model of the captured run2 failure, not an EDA run.
-        spec = c.read(runner.OLD_FROZEN / 'pre_spec.json')
+        spec = c.read(runner.REPO / 'AI/T052-fix4-I7B-FIX1-registration/pre_spec.json')
         rel = str(HERE.relative_to(runner.REPO) / 'repair_eco_i7b.py')
         source = subprocess.check_output(['git', 'show', '27886b60c7d144fd9fd6875fb8f49aa3f8e0fbf6:' + rel], cwd=runner.REPO)
         bound = next(r['sha256'] for r in spec['files'] if r['host'] == str(HERE / 'repair_eco_i7b.py'))
@@ -90,6 +91,7 @@ class Fix2Tests(unittest.TestCase):
                             self.assertEqual(len(events), 196)
                             raise ValueError('Tcl failed: global_route -end_incremental: T052_ERROR:GRT-0226')
                         (out / 'fresh.guide').write_text(guide)
+                        os.write(1, b'[INFO GRT-0096] Final congestion report:\nTotal 100 90 90.00% 0 / 0 / 0\n')
                 def child(request, mode, label):
                     self.assertEqual(mode, 'selected-route')
                     self.assertEqual(len(events), 196)
@@ -108,7 +110,7 @@ class Fix2Tests(unittest.TestCase):
                         patch.object(worker, 'topology', return_value={}), patch.object(worker, 'terminal_index', return_value={}), \
                         patch.object(worker, 'partition_digest', return_value='partition'), patch.object(worker, 'signal_partition'), \
                         patch.object(worker, 'contracted'), patch.object(worker, 'checked_anchor', return_value=object()), \
-                        patch.object(worker, 'point', return_value=[0, 0]), patch.object(worker, 'tcl', side_effect=fake_tcl), \
+                        patch.object(worker, 'point', return_value=[0, 0]), patch.object(worker, 'tcl', side_effect=fake_tcl), patch.object(api, 'tcl', side_effect=fake_tcl), \
                         patch.object(worker, 'insert_diode', side_effect=lambda db, block, event, *a: events.append(event.copy())), \
                         patch.object(worker, 'diode_guard'), patch.object(worker, 'ParamHaloSiteIndex',
                             return_value=SimpleNamespace(select_site_exact=lambda *a, **kw: {})), \
@@ -135,6 +137,9 @@ class Fix2Tests(unittest.TestCase):
                 design = SimpleNamespace(getGlobalRouter=lambda: gr,
                     getBlock=lambda: SimpleNamespace(getNets=lambda: nets))
                 def run(design, cmd, output):
+                    if cmd.startswith('set i7b_selected '):
+                        selected.extend(nets[:39])
+                        return '39'
                     if cmd.startswith('global_route '):
                         self.assertEqual([n.getName() for n in selected], chosen)
                         names = chosen + (['background'] if leak else [])
@@ -145,7 +150,7 @@ class Fix2Tests(unittest.TestCase):
                     'route_views': {'odb': '/out/route-input.odb'}, 'route_odb_sha256': 'hash',
                     'config': {'GRT_OVERFLOW_ITERS': 50}, 'corner': c.SS}
                 with patch.object(are, 'sha', return_value='hash'), patch.object(are, 'load_design', return_value=(None, design)), \
-                        patch.object(are, 'configure_routes') as configure, patch.object(are, 'tcl', side_effect=run), \
+                        patch.object(are, 'configure_routes') as configure, patch.object(are, 'tcl', side_effect=run), patch.object(api, 'tcl', side_effect=run), \
                         patch.object(are, 'snapshot', return_value={'old': ['cell']}):
                     if leak:
                         with self.assertRaisesRegex(ValueError, 'guide scope'):

@@ -136,7 +136,11 @@ def control_fixture(root):
         (dest / 'routed.segments').write_text(native)
         (dest / 'commands.tcl').write_text('global_route -start_incremental\n'
             'global_route -end_incremental -allow_congestion -guide_file fresh.guide -verbose\n')
+        (dest / 'empty-report.log').write_text('[INFO GRT-0096] Final congestion report:\nTotal 100 90 90.00% 0 / 0 / 0\n')
         c.write(dest / 'session-proof.json', {'allowed_dirty_nets': [], 'changed_routes': [], 'diodes': [],
+            'empty_reporting_evidence': {'method': 'fresh_parent_no_dirty_API_no_DB_operations_between_callbacks',
+                'native_reroute_messages': 0, 'full_chip_congestion_report': True,
+                'log_sha256': c.sha(dest / 'empty-report.log')},
             'native_incremental_dirty_nets': [], 'routing_protocol': c.POLICY['routing'],
             'source_views_sha256': source_plan['views_sha256'], 'source_guide_sha256': 'guide',
             'cells_before': {'sink': ['cell', [0, 0], 'R0', 'PLACED', False]},
@@ -546,18 +550,21 @@ class ARETests(unittest.TestCase):
                     archive.verify_archive(dest)
 
     def test_attempt_archive_lineage_change_is_rejected(self):
-        import archive_fix4_i7b_fix2 as archive
+        import archive_fix4_i7b_fix3 as archive
+        import archive_fix4_i7b_fix2 as second
         import archive_fix4_i7b_fix1 as first
         parts = {'raw': {'a': 'one'}, 'registered-code': {'b': 'two'}, 'external-log': {'c': 'three'}}
         previous = {'runtime_archive': '/unused',
             'raw_tree_sha256': c.digest_object(parts['raw']),
             'registered_code_tree_sha256': c.digest_object(parts['registered-code']),
             'external_log_tree_sha256': c.digest_object(parts['external-log'])}
-        doc = {'previous_attempt': {**previous, 'previous_attempt': copy.deepcopy(previous)}}
+        doc = {'previous_attempt': {**previous, 'previous_attempt': {**previous, 'previous_attempt': copy.deepcopy(previous)}}}
         with patch.object(archive, 'verify_archive', return_value={'files': parts}), \
+                patch.object(second, 'verify_archive', return_value={'files': parts}), \
                 patch.object(first, 'verify_archive', return_value={'files': parts}):
             runner.verify_attempt_archive(doc)
-            for generation in (doc['previous_attempt'], doc['previous_attempt']['previous_attempt']):
+            for generation in (doc['previous_attempt'], doc['previous_attempt']['previous_attempt'],
+                               doc['previous_attempt']['previous_attempt']['previous_attempt']):
                 for key in ('raw_tree_sha256', 'registered_code_tree_sha256', 'external_log_tree_sha256'):
                     original = generation[key]
                     generation[key] = '0' * 64
@@ -609,6 +616,8 @@ def main():
     suites = [('I7B', unittest.defaultTestLoader.loadTestsFromTestCase(ARETests))]
     import test_fix4_i7b_fix2 as tests2
     suites += [('I7B-FIX2', unittest.defaultTestLoader.loadTestsFromModule(tests2))]
+    import test_fix4_i7b_fix3 as tests3
+    suites += [('I7B-FIX3', unittest.defaultTestLoader.loadTestsFromModule(tests3))]
     import test_fix4_i6b as tests6
     import test_fix4_i5b as tests5
     suites += [('I6B', unittest.defaultTestLoader.loadTestsFromModule(tests6)),
