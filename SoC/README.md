@@ -17,6 +17,8 @@ mistake found on the way.
 
 ## Architecture
 
+![Default Level 1 RTL: PicoRV32, memories, NNA and UART](docs/architecture.svg)
+
 ```
                  +------------------+
                  |    PicoRV32      |  RV32IM, cycle counter, interrupts
@@ -59,7 +61,23 @@ is `SPEC.md`.
 
 ## Results
 
-All numbers were produced by the command in the same row. M4, M5 results:
+Status against [SPEC section 10](SPEC.md#10-success-criteria). "Met" uses
+archived evidence; it does not mean every tool was re-run for this write-up.
+
+| # | Criterion | Status | Key result | Source |
+|---|---|---|---|---|
+| 1 | UVM output equals C golden model | Met | 9 tests, 278 layers, 0 mismatches | `sim/uvm/run_uvm.sh 1`; [UVM reports](reports/m6/uvm-rerun/) |
+| 2 | Defined functional coverage | Met | 100% | [UVM reports](reports/m6/uvm-rerun/) |
+| 3 | NNA line / branch coverage | Met | statement 99.34% / branch 98.41% on the engine (xcrg reports statement coverage, counted as line; targets 95% / 90%) | [UVM reports](reports/m6/uvm-rerun/) |
+| 4 | Formal properties, with stated scope | Met | 3 unbounded safety tasks; termination uses a written counting step; whole-run depth-80 check is bounded | [Formal scope and commands](formal/README.md); [re-run logs](reports/rerun-2026-11-14/formal/) |
+| 5 | int8 MNIST accuracy | Met | 98.49% on 10,000 images (target 97%) | `make train` |
+| 6 | Whole SoC equals C golden model | Met | 1,000/1,000 NNA images bit-exact; CPU C checked on 20 | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20` |
+| 7 | End-to-end speed-up on the same CPU | Measured | 33.59x vs reference C; 12.17x vs hand-optimised C (target 10x, GCC 13.2) | Same `make soc-mnist` command; measurement conditions below |
+| 8 | NNA GDS: DRC, LVS, timing | Met | Run 22: 50 MHz, nine corners; setup +0.2807 ns / hold +0.0613 ns; DRC/LVS 0 | [Run 22 reports](reports/m6/run-22/) |
+| 9 | Area, cells, frequency, power, FPGA reports | Measured | 92,327.3 µm²; 16,619 instances; 50.7 MHz slack-derived estimate; 3.707254 mW; NNA FPGA 965 LUT / 699 FF | [Run 22](reports/m6/run-22/), [power](reports/m6/power-22/), [FPGA](fpga/README.md); limits below |
+| 10 | Whole-SoC SRAM GDS at 25 MHz | **Not met (10(e))** | T042-d: 351 slew outside exception / 284 cap; (a)–(d) within published limits | [T042 reports](reports/m6-l2/soc-T042/README.md), [SPEC v0.11](SPEC.md); [Level 2 limits below](#m6-level-2-whole-soc-with-sram-macros-not-met) |
+
+Commands and archived reports are the evidence for the numbers below. M4, M5 results:
 Ubuntu 24.04, Verilator 5.020, riscv64-unknown-elf-gcc 13.2. M1 to M3
 results: the author's machine (WSL, Verilator 5.053, Vivado xsim 2025.1,
 SymbiYosys).
@@ -78,7 +96,7 @@ fixed (notebook entries L29 and L30).
 | C model against an independent Python model | `make model-diff` | 300 random layers per seed, all equal |
 | int8 MNIST accuracy, 10,000 test images | `make train` | 98.49 % (target 97 %) |
 | NNA RTL against the C model | `make rtl-test` | 8 test groups, 322 layers, byte-exact |
-| NNA in UVM (xsim) | `sim/uvm/run_uvm.sh 1` | 9 tests, 278 layers, 0 mismatches; functional coverage 100 %; line / branch 99.34 % / 98.41 % on the engine |
+| NNA in UVM (xsim) | `sim/uvm/run_uvm.sh 1` | 9 tests, 278 layers, 0 mismatches; functional coverage 100 %; statement / branch 99.34 % / 98.41 % on the engine (xcrg) |
 | NNA formal (SymbiYosys) | `cd formal && sby -f nna_safety.sby` | 3 unbounded safety tasks pass; whole-run termination is a written argument. The bounded whole-run check (`sby -f nna_run.sby`: dimensions at most 2, depth 80) timed out in earlier runs and passed in 5 minutes on 2026-11-14 with oss-cad-suite 2026-11-14 (why it now finishes is not established); it is a bounded check, not a proof (see `formal/README.md`) |
 | Whole SoC: boot, UART, 16 bus self-test lines | `make soc-test` | PASS |
 | Whole SoC against the C model (criterion 6) | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20` | 1,000 of 1,000 images bit-exact through the NNA (five tensor RAM regions and the printed digit per image); 981 labels correct; plain C on the CPU checked on 20 of those images |
@@ -154,7 +172,7 @@ with `RESULT: PASS  errors=0`. The MNIST data needed for these targets
 soc-mnist` and `make soc-synth` also run in GitHub Actions on every push that
 touches this directory (`.github/workflows/soc.yml`).
 
-## M6 physical-design result (NNA only)
+## M6 Level 1: physical-design result (NNA only)
 
 **Run 22 (current default): PASS under the physical acceptance checks.**
 50 MHz across all nine corners: worst setup +0.2807 ns, hold +0.0613 ns.
@@ -184,8 +202,7 @@ layout if the real-load fanout limit is not required.
 
 **M6 is closed at Level 1** (2026-11-13): SPEC criteria 8 (NNA GDS with DRC,
 LVS and timing clean at 50 MHz) and 9 (area, cell count, frequency, power
-estimate, FPGA utilization) are met for the NNA alone. Three limits are stated
-rather than fixed:
+estimate, FPGA utilization) are met for the NNA alone. The following limits remain:
 
 - Fanout metric. OpenSTA's fanout check still reports 417 drivers over the
   limit of 10, because it counts antenna diodes as loads. No driver has
@@ -195,17 +212,72 @@ rather than fixed:
   are measured directly and are clean at all nine corners.
 - FPGA out-of-context hold is negative at the block boundary under the
   recorded I/O assumptions (see below); internal register timing passes.
-- Level 2 (full SoC with SRAM macros, optional) was later attempted through
-  T052, which Quân closed with a negative result on 2026-11-30. The kept run
-  is `soc-25mhz-T042-d`; SPEC criterion 10(e) remains unmet (351 max slew
-  violations outside the named exception / 284 max cap). Its reported zero
-  antenna violations exclude SRAM inputs without gate area; see
-  [the closure report](../AI/T052-BAOCAO.md) and SPEC limit (5).
 
 The setup margin is thin (+0.28 ns of 20 ns), and the 50.7 MHz figure is
 derived from that slack, not from a frequency sweep.
 No RTL changes; UVM/formal/1,000-image results were not rerun.
 See [OpenLane](openlane/README.md) and ../AI/T031-M6-KETQUA.md.
+
+## M6 Level 2: whole SoC with SRAM macros (not met)
+
+**Criterion 10 is not met: 10(e) still fails.** The kept run is
+`soc-25mhz-T042-d`, at 25 MHz (40 ns). Level 2 uses 16 KB CPU RAM and
+16 KB tensor RAM, each built from eight 2 KB SRAM macros, with reduced
+firmware. These sizes differ from the default RTL shown in Architecture.
+See [SPEC section 9](SPEC.md#9-physical-design-and-synthesis).
+
+Progress from T040 to T042 ([source table](reports/m6-l2/soc-T042/README.md)).
+Slew and cap are worst-corner violation counts; setup and hold are minimum
+slack across the nine corners. Only the named SRAM input slew exception is
+excluded; capacitance has no exception.
+
+| Run (parent) | Slew outside exception | Cap | Setup ns | Hold ns |
+|---|---:|---:|---:|---:|
+| T040 | 1,143 | 560 | +7.018002378 | +0.024446668 |
+| T042-a (T040) | 596 | 377 | +6.917584923 | +0.035065729 |
+| T042-b (a) | 393 | 298 | +5.356316431 | +0.024774405 |
+| T042-c (b) | 329 | 269 | +0.234535953 | +0.012309709 |
+| T042-d (b), kept | 351 | 284 | +4.992063793 | +0.030384363 |
+
+T042-d was kept because it retains **4.99 ns** of setup slack; c has only
+**0.23 ns**, despite its lower slew/cap counts. Compared with T040, d reduces
+slew violations by `(1143 - 351) / 1143 × 100 = 69.29%` (about 69%) and cap
+violations by `(560 - 284) / 560 × 100 = 49.29%` (about 49%). Neither reaches
+the required zero.
+
+T042-d meets (a) KLayout DRC 0 on the final GDS and Magic DRC 0 outside
+SRAM macros, (b) LVS match, (c) nonnegative setup and hold across all nine
+corners, and (d) reported antenna violations 0 within checker coverage.
+The original T042 table predates the Magic check; the later
+[Magic review](../AI/T042-RASOAT-MAGIC.md) and [SPEC v0.11](SPEC.md) record
+completion of (a). These results carry all five limits in SPEC section 10:
+
+- The SRAM timing library is TT-only and is reused at ss/ff; SRAM timing at
+  those corners is not characterised.
+- KLayout excludes five rules inside SRAM cells: `nwell.6`, `nsd.1`, `nsd.2`,
+  `psd.1`, `psd.2`, as shipped in the PDK.
+- Magic does not establish DRC inside the SRAM macros because it does not
+  read some SRAM layers.
+- The slew exception covers only the 208 named `addr0` / `wmask0` macro
+  inputs with a 40 ps library limit; it does not waive capacitance checks.
+- **Antenna limit (5):** the SRAM LEF has no `ANTENNAGATEAREA`, so OpenROAD
+  skips those input pins. Reported zero antenna violations do not cover
+  these SRAM inputs. T052 measured 125 nets missing SRAM gate area on B600;
+  this is not a new measurement on T042-d ([corrected record](../AI/T052-I5I7-DONG.md)).
+
+T043–T052 tried further clock and data ECO chains; none established a result
+that supersedes T042-d under the registered checks. Some offline candidates
+improved partial metrics, but later flow steps, antenna coverage, routing
+measurements or incomplete checks prevented closure. T052 closed with a
+negative result on 2026-11-30, keeping T042-d and leaving 10(e) unmet.
+That result does not prove every future ECO must fail; see the
+[closure report](../AI/T052-BAOCAO.md).
+
+With slew/cap limits exceeded, slow input edges and large loads fall outside
+the characterised library tables, so the affected timing numbers use
+extrapolation. Positive setup slack of 4.99 ns on a 40 ns period is an
+argument for margin, not signoff while those electrical limits remain
+unmet. The TT-only SRAM models further limit the corner claims.
 
 ## MNIST power and Artix-7 reports
 
@@ -218,7 +290,7 @@ of the drop from run 14 is the smaller clock tree. Gate-level outputs match C an
 SAIF excludes glitches, CPU/external RAM and unmodeled physical-cell power;
 this is an estimate for one image, not silicon power. [Method](sim/power/README.md).
 
-| Top | LUT | FF | BRAM36 eq. | DSP | Toàn bộ setup/hold ns | Nội bộ setup/hold ns | Fmax nội bộ ước lượng MHz |
+| Top | LUT | FF | BRAM36 eq. | DSP | Global setup/hold ns | Internal setup/hold ns | Estimated internal Fmax MHz |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | nna | 965 | 699 | 0 | 1 | +5.395 / -1.528 | +6.173 / +0.061 | 72.32 |
 | soc | 2701 | 1603 | 24 | 5 | +6.201 / -1.249 | +6.201 / +0.051 | 72.47 |
@@ -229,34 +301,61 @@ hold under the recorded I/O assumptions**; internal register timing passes
 full-interface operating frequency. Route and DRC pass; all coverage checks
 are zero. [FPGA reproduction](fpga/README.md), [full report](../AI/T033-M6-REPORT.md).
 
+## Lessons
+
+- Use one bit-exact C reference, check it against independent cases and a
+  Python model, and specify intermediate widths before implementing the
+  arithmetic. A rounding addition can overflow even when the final output
+  is only int8. [L08](SO-TAY-HOC.md#l08--phép-cộng-làm-tròn-có-thể-tràn-32-bit).
+- Show that the tests can fail: inject bugs, then check that each stimulus
+  both activates the bug and exposes it at a compared output.
+  [L14–L15](SO-TAY-HOC.md#l14--test-qua-hết-ngay-lần-đầu-chưa-chứng-minh-được-gì).
+- State the software baseline, compiler flags and timing interval beside a
+  speed-up; a faster C implementation changes the ratio.
+  [L28](SO-TAY-HOC.md#l28--nhanh-hơn-336-lần-đúng-theo-đặc-tả-nhưng-dễ-bị-hiểu-quá-mức).
+- Treat zero violations as evidence only after checking tool completion,
+  report timestamps and process exit status. An empty report can mean the
+  tool died. [L54](SO-TAY-HOC.md#l54--công-cụ-chết-giữa-chừng-hiện-ra-như-0-lỗi-magic-drc-của-lượt-04).
+- Freeze construction rules and acceptance checks before measuring; rebuild
+  the input set independently during review. A correct measurement on the
+  wrong candidate does not validate the registered experiment.
+  [L68](SO-TAY-HOC.md#l68--người-làm-thêm-một-luật-ngoài-đăng-ký-vào-phép-dựng-số-đo-đúng-nhưng-không-còn-là-phép-thử-đã-đăng-ký).
+- Check measurement resolution and model coverage before setting thresholds.
+  GCell guides round wire lengths; absent SRAM gate-area data means antenna
+  coverage is unknown, not zero violations.
+  [L77](SO-TAY-HOC.md#l77--đo-bằng-guide-gcell-làm-tròn-chiều-dài-tên-có-escape-gây-lỗi-ba-lần-liên-tiếp-một-pdk-thiếu-model-thì-luật-phải-đo-được-không-thể-đạt).
+- Define when to stop. Local route success does not establish whole-chip
+  closure; repeated failures of the measurement infrastructure justify
+  stopping screening and preserving a negative result.
+  [L78](SO-TAY-HOC.md#l78--route-eco-cô-lập-sạch-không-có-nghĩa-là-chip-sạch-khi-hạ-tầng-đo-offline-liên-tục-phát-sinh-lỗi-mới-thì-đã-đến-lúc-dừng-sàng-lọc).
+
 ## Not done or not re-checked
 
-- M6 is closed at Level 1 (NNA only, OpenLane/sky130) with the three limits
-  listed in the M6 section; details in [openlane/README.md](openlane/README.md).
-  Full-SoC ASIC physical design (Level 2) was attempted through T052; criterion
-  10(e) remains unmet on the kept T042-d run (see the closure report above).
-  Silicon measurements have not been performed. OpenLane runs 01-14 and Vivado
-  ran on the author's machine; OpenLane runs 15-26 and the power runs on runs 15, 19 and 22 ran on a
-  second (cloud) machine with the same pinned image and PDK version. Vivado
-  and the UVM run (Vivado xsim) have not been re-run on a second machine; on 2026-11-14 both were re-run
-  on the author's machine at the latest commit and matched every number
-  ([reports/m6/fpga-soc-rerun](reports/m6/fpga-soc-rerun), `fpga-nna-rerun`, `uvm-rerun`).
-  The five formal tasks and the 1,000-image `make soc-mnist` were re-run
-  there on 2026-11-14 with the same results
-  ([reports/rerun-2026-11-14/](reports/rerun-2026-11-14/)).
-- Setup slack is +0.28 ns at the slow corner. Runs 24-26 tried three flow
-  changes to recover it (antenna repair margin, core utilization, repair
-  slew/cap margins); none did ([EXPERIMENTS.md](openlane/EXPERIMENTS.md)).
-  The worst path runs from the engine's input pointer through the address
-  logic; shortening it needs an RTL change, which was not made.
-- The whole SoC synthesises with Yosys to generic gates (`make soc-synth`:
-  22,751 cells, 1,741 of them flip-flops, RAMs kept as memories). That is a
-  smoke test only: no timing, no area against a real cell library.
+- No silicon measurements. Level 1 scope and remaining physical limits are
+  stated above; [Level 2](#m6-level-2-whole-soc-with-sram-macros-not-met)
+  remains unmet. OpenLane runs 01–14 and Vivado ran on the author's machine;
+  runs 15–26 and power runs on 15, 19 and 22 ran on a second cloud machine
+  with the same pinned image and PDK. Vivado and UVM/xsim have not been
+  re-run on a second machine. Their 2026-11-14 local re-runs matched the
+  recorded numbers ([SoC FPGA](reports/m6/fpga-soc-rerun/),
+  [NNA FPGA](reports/m6/fpga-nna-rerun/), [UVM](reports/m6/uvm-rerun/));
+  the five formal tasks and 1,000-image SoC run also matched
+  ([re-run evidence](reports/rerun-2026-11-14/)). These archived runs are
+  separate from the checks performed for this write-up.
+- Level 1 setup slack is only +0.28 ns at the slow corner. Runs 24–26
+  changed antenna repair margin, core utilization and repair slew/cap
+  margins without recovering it ([experiments](openlane/EXPERIMENTS.md)).
+  The worst path is the engine input pointer through address logic;
+  shortening it needs an RTL change, which was not made.
+- Whole-SoC Yosys synthesis (`make soc-synth`: 22,751 generic cells,
+  including 1,741 flip-flops, RAMs kept as memories) is a smoke test only;
+  it gives no timing or area against a real cell library.
 - PicoRV32 itself is not verified here beyond running this firmware.
-- The hand-optimised C baseline is C only; no assembly tuning and no `-O3` run.
-- The demo firmware is 17 to 20 KB depending on the compiler (GCC 13.2 or
-  16.1), so it does not fit the 8 KB CPU RAM proposed
-  for the full-SoC hardening in SPEC section 9.
+- The hand-optimised C baseline has no assembly tuning or `-O3` run.
+- The full demo firmware is 17–20 KB depending on compiler (GCC 13.2 or
+  16.1), too large for the historical 8 KB CPU RAM proposal in SPEC section
+  9. Level 2 instead uses the reduced firmware and 16 KB CPU RAM described
+  above; the full demo remains outside that reduced configuration.
 
 ## License
 

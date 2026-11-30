@@ -640,3 +640,11 @@
 - Đã kiểm140/140test(42+9+12+11+8+35+23),py_compile21/21,dry-run probe/all exit0,1746input+211host/protected4/evidence9/seal/lineage/finally hashes và diff --check. Lỗi child/writer/SHA bị đổi giữ file; archive activation/tamper/wrong-stage/NOT_EXECUTED được kiểm. Không Docker/socket/EDA/DRT/RCX/Magic/full/tag/push/I7A. Bundle/index/object riêng /tmp, giữ Git chung/đề I4 untracked/pre-spec cũ/luật/protected/evidence; không ghi công AI.
 
 - 2026-11-30 — Theo Quân chọn (iii)/(a), đóng T052 với kết quả âm; 10(e) chưa đạt, giữ T042-d 351 slew/284 cap (d29/d36/d42). Thêm `AI/T052-BAOCAO.md` và mục đóng trong `SoC/openlane/EXPERIMENTS.md`, dẫn hồ sơ họp/đính chính I5–I7 giữ nguyên; công bố khoảng mù 125 chân SRAM của cả nền, stub sau DRT CHƯA KIỂM và H-B không cải thiện clock so d39. Chỉ kiểm hồ sơ/diff/hash, không Docker/EDA/lượt đo mới/commit; bảo toàn plan/gates/prediction/luật/pre-spec/r1/r2, phép đo tương lai cần Quân đồng ý riêng và tính ngân sách.
+
+## 2026-12-01 — M7 viết tổng kết, codexB
+
+- Tạo README gốc giới thiệu SoC/Riscv/CVA6, sáu highlights, giấy phép và dùng AI; thêm hình kiến trúc SVG thuần nền trắng, giữ ASCII trong SoC README. Bảng tiêu chí 1–10 dẫn đúng SPEC section 10 (section 11 là mốc), thêm Level 2 chưa đạt và bảy Lessons, rút gọn hạn chế.
+- T040→T042 a–d dẫn bảng reports, d giữ setup 4,99 ns thay c 0,23 ns; tính giảm slew 69,29%, cap 49,29%. Nêu đủ năm giới hạn SPEC, Magic sau rà bổ sung (a), antenna thiếu gate area; dùng đính chính 125 net trên B600, không gán phép đo này cho T042-d. Không sửa SPEC/reports/sổ/RTL/FW/test/gates/plan.
+- Chạy thật make check lint / rtl-test / soc-test / spec-check: cả bốn exit 0; C 34/34, random diff 300/300, RTL 8 nhóm/322 layers, SoC 2 ảnh NNA/1 ảnh C và RESULT PASS errors=0. XML parse và link-check exit 0: 54 link tương đối có đích trong worktree. Log/script ignored ở SoC/build/m7/, báo cáo AI/M7-BAOCAO.md.
+- Ghi chênh lệch, giữ số README theo đề: soc-test GCC16.1 Sobel/blur 44,56x/42,78x so lịch sử 45,7x/43,9x; C một ảnh 16560432 cycles/34,62x, fast C 5718443/11,95x không thay số trung bình 20 ảnh/GCC13.2. Không công cụ nào thiếu/chặn trong bốn kiểm bắt buộc.
+- Chưa MNIST dài/train/mutation/UVM/formal/soc-synth/EDA/renderer GitHub; không Docker/OpenLane/Vivado/Magic, commit hoặc push. Hướng dẫn nhóm AI/_nhom và ổ D không có tại đây; không gọi agent/CLI khác.
