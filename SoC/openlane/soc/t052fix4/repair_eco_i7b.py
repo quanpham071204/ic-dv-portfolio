@@ -4,7 +4,7 @@ import re
 
 from fix4_i7b_common import (POLICY, DIODE, FINAL, SS, CORNERS, read, write, sha,
     require, views, norm, snapshot, exact_old_cells, diode_guard, route_guard,
-    routing_commands_guard, parse_geometry, digest_object)
+    routing_commands_guard, parse_geometry, digest_object, splice_guides, guide_blocks)
 from insert_t052 import (COMPLETE_MARKER, bbox, contracted, export_views, load_design,
     partition_digest, signal_partition, quote, tcl, terminal_index, point, topology, same_net)
 from insert_fix4_i2 import ParamHaloSiteIndex
@@ -97,11 +97,8 @@ def session(request):
     replay = request.get('records')
     if replay is not None and candidate:
         diode_guard(replay, plan)
-    tcl(design, 'global_route -start_incremental', out)
     gr = design.getGlobalRouter()
     for net_name in touched:
-        # Save original pin positions BEFORE inserting the first new terminal.
-        gr.addDirtyNet(net_index[net_name])
         for sink in plan['gate_anchors'][net_name]:
             for _ in range(POLICY['diodes_per_reported_gate']):
                 if replay is None:
@@ -117,13 +114,32 @@ def session(request):
                     require(event['net'] == net_name and event['sink'] == sink, 'Replay journal order drift')
                 insert_diode(db, block, event, plan, index, net_index, terms_index)
                 records.append(event)
-    # Native updateDirtyRoutes otherwise expands congestion nets and invokes DPL.
-    # Overflow remains a mandatory FAIL after this one bounded routing attempt.
+    if candidate:
+        # Never incrementally reroute read_guides state: initNetlist has already
+        # populated pending FastRoute IDs without a completed run/tree lifecycle.
+        # The child starts from a NEW Design and selects only the registered nets.
+        from container_exec_i7b import call_odb
+        route_db = out / 'route-input.odb'
+        tcl(design, 'write_db ' + quote(route_db), out)
+        route_views = {**request['source_views'], 'odb': str(route_db)}
+        child = {**request, 'output': str(out / 'selected-route'), 'route_views': route_views,
+                 'route_odb_sha256': sha(route_db)}
+        call_odb(child, 'selected-route', 'selected')
+        splice_guides(request['source_guide'], out / 'selected-route/selected.guide',
+                      touched, out / 'merged.guide')
+        gr.clear()
+        tcl(design, 'read_guides ' + quote(out / 'merged.guide'), out)
+    # With no callbacks installed during insertion, this is an EMPTY incremental
+    # session. reportCongestion computes FULL imported 3D usage, including all
+    # untouched background routes, rather than the isolated child's overflow.
+    require(not list(gr.getDirtyNets()), 'Unexpected dirty net in reporting session')
+    tcl(design, 'global_route -start_incremental', out)
     tcl(design, 'global_route -end_incremental -allow_congestion -guide_file ' +
         quote(out / 'fresh.guide') + ' -congestion_iterations ' + str(cfg['GRT_OVERFLOW_ITERS']) + ' -verbose', out)
     tcl(design, 'write_global_route_segments ' + quote(out / 'routed.segments'), out)
     after_routes = parse_geometry(out / 'routed.segments', segments=True)
     changed = route_guard(before_routes, after_routes, touched)
+    require(not list(gr.getDirtyNets()), 'Reporting unexpectedly dirtied a net')
     after_cells = snapshot(block)
     exact_old_cells(before_cells, after_cells)
     require(set(after_cells) - set(before_cells) == {r['instance'] for r in records}, 'Unregistered added cell')
@@ -139,7 +155,8 @@ def session(request):
         'existing_terminals_unchanged': True, 'functional_partition_unchanged': True,
         'cells_before': before_cells, 'cells_after': after_cells,
         'topology_before_sha256': digest_object(before_topology), 'changed_routes': changed,
-        'allowed_dirty_nets': touched, 'diodes': records,
+        'allowed_dirty_nets': touched, 'native_incremental_dirty_nets': [],
+        'routing_protocol': POLICY['routing'], 'diodes': records,
         'source_guide_sha256': sha(request['source_guide']),
         'source_views_sha256': {k: sha(v) for k, v in request['source_views'].items()}})
     return tech, design, records
@@ -305,6 +322,41 @@ def report_sta(tech, design, request):
     })
 
 
+def selected_route(request):
+    """Fresh FastRoute execution with exactly 39 registered nets, no guide import."""
+    out = Path(request['output'])
+    require(request['name'] == 'B600-ARE' and len(request['plan']['repair_nets']) == 39,
+            'Invalid isolated route request')
+    route_db = Path(request['route_views']['odb'])
+    require(route_db.is_relative_to(Path('/out')) and sha(route_db) == request['route_odb_sha256'],
+            'Unbound isolated ODB')
+    tech, design = load_design(request['route_views'], request['config'], out, (request['corner'],))
+    configure_routes(tech, design, request['config'], request['corner'], out, None)
+    before = snapshot(design.getBlock())
+    gr = design.getGlobalRouter()
+    nets = {norm(n.getName()): n for n in design.getBlock().getNets()}
+    selected = request['plan']['repair_nets']
+    require(not list(gr.getNetsToRoute()), 'Router already has a route selection')
+    for name in selected:
+        require(name in nets and not nets[name].isSpecial() and str(nets[name].getSigType()) == 'SIGNAL',
+                'Invalid isolated route net: ' + name)
+        gr.addNetToRoute(nets[name])
+    require(sorted(norm(n.getName()) for n in gr.getNetsToRoute()) == sorted(selected),
+            'Native route selection differs from registered 39 nets')
+    tcl(design, 'set_global_routing_random -seed 0 -capacities_perturbation_percentage 0', out)
+    tcl(design, 'global_route -allow_congestion -critical_nets_percentage 0 -guide_file ' +
+        quote(out / 'selected.guide') + ' -congestion_iterations ' +
+        str(request['config']['GRT_OVERFLOW_ITERS']) + ' -verbose', out)
+    tcl(design, 'write_global_route_segments ' + quote(out / 'selected.segments'), out)
+    require(set(guide_blocks(out / 'selected.guide')) == set(selected), 'Isolated guide scope differs')
+    require(set(parse_geometry(out / 'selected.segments', segments=True)) == set(selected),
+            'Isolated native segment scope differs')
+    exact_old_cells(before, snapshot(design.getBlock()))
+    write(out / 'selection.json', {'selected_nets': selected, 'guide_sha256': sha(out / 'selected.guide'),
+        'segments_sha256': sha(out / 'selected.segments'), 'input_odb_sha256': sha(route_db),
+        'no_guide_import': True, 'all_cells_unchanged': True})
+
+
 def configure_routes(tech, design, config, corner, output, guide):
     """Copy inherited RC/layer setup, then import guides without full GRT."""
     run = lambda c: tcl(design, c, output)
@@ -344,4 +396,5 @@ def configure_routes(tech, design, config, corner, output, guide):
     for layer, value in zip(layers, adjustments):
         run('set_global_routing_layer_adjustment ' + layer.getName() + ' ' + str(value))
     run('set_macro_extension ' + str(config['GRT_MACRO_EXTENSION']))
-    tcl(design, 'read_guides ' + quote(guide), output)
+    if guide is not None:
+        tcl(design, 'read_guides ' + quote(guide), output)

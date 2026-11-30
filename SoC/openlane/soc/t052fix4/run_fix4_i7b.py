@@ -16,14 +16,14 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 from fix4_i7b_common import (HOME, SCRATCH, PRIOR, I5, I6, RULES, RULES_SHA, V2_SHA,
-    BASE_HEAD, IMAGE, POLICY, METER, FINAL, SS, CORNERS, NAMES, derive_plan,
+    BASE_HEAD, IMAGE, POLICY, METER, RUNTIME, FINAL, SS, CORNERS, NAMES, derive_plan,
     registration_guard, output_seal, tree_files, read, write, sha, require, utc, views, digest_object)
 from evaluate_fix4_i4 import _verify_all_hashes
 from evaluate_fix4_i7b import evaluate, validate_output
 import run_fix4_i6b as i6runner
 
-FROZEN = REPO / 'AI/T052-fix4-I7B-FIX1-registration'
-OLD_FROZEN = REPO / 'AI/T052-fix4-I7B-registration'
+FROZEN = REPO / 'AI/T052-fix4-I7B-FIX2-registration'
+OLD_FROZEN = REPO / 'AI/T052-fix4-I7B-FIX1-registration'
 STAGES = ('prepare', 'control', 'b600-are', 'evaluate', 'report')
 
 
@@ -38,110 +38,64 @@ def verify_prior():
 
 
 def new_registration(attempt_archive):
-    """Register attempt 2 separately; the failed attempt 1 remains immutable."""
-    from archive_fix4_i7b_fix1 import verify_archive
-    from diagnose_fix4_i7b_fix1 import ATTEMPT1_SHA, ATTEMPT1_HEAD
+    """Bind attempt 3 to the immutable failed attempt 2 and the new route protocol."""
+    from archive_fix4_i7b_fix2 import verify_archive, ATTEMPT2_SHA, ATTEMPT2_HEAD
     archive = verify_archive(attempt_archive)
-    require(sha(OLD_FROZEN / 'pre_spec.json') == ATTEMPT1_SHA, 'Attempt 1 pre-spec changed')
-    old = read(OLD_FROZEN / 'pre_spec.json')
-    require(REPO == HOME / 'soc-teleport-agy-t052-fix4-I4B', 'Wrong worktree')
-    parent = verify_prior()
-    hashes = _verify_all_hashes(HOME, REPO)
-    plan = derive_plan()
-    files, host_only = i6runner.source_files()
-    known = {r['container'] for r in files}
-    def add(path, target):
-        if target not in known:
-            files.append({'host': str(path), 'container': target, 'sha256': sha(path)})
-            known.add(target)
-    for root, target in ((I6 / 'outputs', '/prior6/outputs'), (I6 / 'evaluation', '/prior6/evaluation'),
-                         (I6 / 'registration', '/prior6/registration')):
-        for rel in tree_files(root):
-            add(root / rel, target + '/' + rel)
-    add(I6 / 'results.json', '/prior6/results.json')
-    add(I6 / 'results.md', '/prior6/results.md')
-    add(HOME / 't052-fix4-rules-v2.md', '/rules/rules-v2.md')
-    sources = {}
-    for name in NAMES:
-        candidate = name == 'B600-ARE'
-        root = PRIOR / 'outputs/B600' if candidate else I5 / 'outputs/C-antenna'
-        prefix = '/prior/outputs/B600' if candidate else '/prior5/outputs/C-antenna'
-        final = FINAL if candidate else 'frozen'
-        sources[name] = {'host_views': views(root / final), 'container_views': views(Path(prefix) / final),
-            'views_sha256': {k: sha(p) for k, p in views(root / final).items()},
-            'host_guide': str(root / 'sta' / SS / 'fresh.guide'),
-            'container_guide': prefix + '/sta/' + SS + '/fresh.guide',
-            'guide_sha256': sha(root / 'sta' / SS / 'fresh.guide'),
-            'host_audit': str(root / 'audits/openroad-resizertimingpostgrt/worker.json'),
-            'container_job': prefix + '/job_done.json',
-            'host_native_segments': str(I6 / 'outputs' / ('B600' if candidate else 'C') / 'before.segments')}
-    from measure_t052 import def_components_and_nets
-    _, cnet, _ = def_components_and_nets(PRIOR / 'inputs/k1_39/frozen/soc_top.def')
-    head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip()
-    require(subprocess.run(['git', 'merge-base', '--is-ancestor', BASE_HEAD, head], cwd=REPO).returncode == 0,
-            'Wrong base HEAD')
-    opts = read(PRIOR / 'outputs/B600' / FINAL / 'insertion.json')['fix4_options']
-    doc = {'schema': 'T052-fix4-I7B-ARE-v1', 'frozen_utc': utc(), 'registration_mode': 'execution',
-        'base_head': BASE_HEAD, 'code_head_at_registration': head, 'image': IMAGE,
-        'names': list(NAMES), 'rules_sha256': RULES_SHA, 'v2_rules_sha256': V2_SHA,
-        'policy': POLICY, 'meter': METER, 'plan': plan, 'sources': sources,
-        'control_targets': sorted(set(plan['target_nets']) & set(cnet)),
-        'source_I6B_pre_spec_sha256': parent, 'files': files, 'host_only_files': host_only,
-        'preflight_protected_evidence': hashes, 'stage_order': list(STAGES),
-        'non_antenna': 'Fresh direct B600/C guide import, one incremental session and STA on all 3 corners',
-        'control_protocol': 'Same empty incremental session; zero dirty nets and ALL routes invariant',
-        'measurement_parameters': {'corner': SS, 'antenna': 'verbose engine VIOLATED bit, finite numeric ratio/area tokens',
-            'coverage': 'every target needs live net, guide-derived native geometry, Pin/Layer and complete ratio pairs',
-            'RC': 'same inherited nominal TLEF RC and layer adjustments as I4B/I5B, no auxiliary GRT',
-            'STA_report_digits': 17, 'data_long_target_um': opts['data_long_target_um'],
-            'data_long_slew_threshold_ns': opts['dl_slew_threshold_ns'],
-            'R3': {'leaves_per_corner_edge': 3001, 'corners': 3, 'edges': 2, 'outside_delta_ns_max': .03,
-                'tt_rise_latency_ns_max': 3.197331, 'ss_leaf_latency_ns_max': 7.5,
-                'skew_delta_vs_d39_ns_max': .25, 'both_latency_delta_vs_d39_ns_max': .50},
-            'R6': {'setup_min_ns': 4, 'hold_min_ns': .02, 'tt_setup_min_ns': 12,
-                'tt_hold_min_ns': .15, 'ff_hold_min_ns': .035, 'ss_resetn_hold_min_ns': .30,
-                'zero_margin_upper_slew_cap_max': [60, 60], 'zero_margin_reduction_slew_cap_min': [150, 150],
-                'macro_total_env_stub_cap_required': 51, 'macro_stub_um_max': 25, 'macro_cap_pf_max': .018,
-                'new_GRT_vs_C_and_d39': 0, 'overflow': 0, 'coverage_hash_topology_errors': 0}},
-        'verdict': {'v2': 'R1-R6 AND; same meter, whole-chip new-violation subset, coverage required',
-            'v3': 'R1-R3,R5,R6 unchanged; R4_prime all 995 original nets, null or violation FAIL',
-            'float_comparison': 'raw finite floats, never rounded display', 'gates_json_pass': None},
-        'stop_conditions': ['Any changed/missing source hash, rule, protected/evidence file: ERROR, invalidate score',
-            'No legal site within bounds, incorrect gate, extra cell/net, existing cell/terminal change: stop',
-            'Native route changes outside 39 nets, or C route changes: stop, retain all output',
-            'Never retry/tune automatically; partial output is refused, not deleted or overwritten',
-            'Overflow, convergence, slew/cap, clock/timing failures: score FAIL without rescue optimization',
-            'Missing antenna target measurement: FAIL, never infer clean; preserve 128 missing baseline names'],
-        'limitations': ['Guide reconstruction is GRT evidence, not DRT/signoff',
-            'read_guides warns about RC; annotation and coverage must validate actual new STA, otherwise FAIL',
-            '196 diodes are a fixed hypothesis, no guarantee of antenna/timing closure',
-            'No zero-margin re-interpretation or new short-net meter from I7A in this registration'],
-        'plan_compatible': False, 'plan_conflict': 'plan.json:529', 'post_DRT_antenna': None}
+    require(sha(OLD_FROZEN / 'pre_spec.json') == ATTEMPT2_SHA, 'Attempt 2 pre-spec changed')
+    import copy
+    doc = copy.deepcopy(read(OLD_FROZEN / 'pre_spec.json'))
+    verify_prior()
+    doc.update({'attempt': 3, 'frozen_utc': utc(), 'code_head_at_registration':
+        subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip(),
+        'policy': POLICY, 'runtime': RUNTIME})
+    # Refresh only hashes of repository code; external sources stay byte-bound.
+    known = {r['host'] for r in doc['files']}
+    for row in doc['files']:
+        if Path(row['host']).is_relative_to(REPO / 'SoC'):
+            row['sha256'] = sha(row['host'])
+    for path in sorted(HERE.glob('*.py')):
+        if str(path) not in known:
+            doc['files'].append({'host': str(path), 'container': '/work/' + str(path.relative_to(REPO / 'SoC')),
+                                 'sha256': sha(path)})
     for path in (OLD_FROZEN / 'pre_spec.json', OLD_FROZEN / 'pre_spec.sha256',
-                 REPO / 'AI/T052-fix4-I7B-FIX1-diagnosis.json', REPO / 'AI/T052-fix4-I7B-FIX1-ANCHORS.tsv'):
+                 REPO / 'AI/T052-fix4-I7B-FIX2-diagnosis.json'):
         doc['host_only_files'].append({'host': str(path), 'sha256': sha(path)})
-    doc['attempt'] = 2
-    doc['previous_attempt'] = {'attempt': 1, 'pre_spec_sha256': ATTEMPT1_SHA,
-        'code_head': ATTEMPT1_HEAD, 'status': 'FAIL_MUTATION', 'failure': 'sink.getNet() == net',
-        'first_event': 'T052_ARE_diode_1', 'anchor': 'wire5099/A', 'net': 'T052_buf_119_out',
+    doc['previous_attempt'] = {'attempt': 2, 'pre_spec_sha256': ATTEMPT2_SHA,
+        'code_head': ATTEMPT2_HEAD, 'status': 'FAIL_INCREMENTAL_GRT', 'failure': 'GRT-0226',
         'raw_tree_sha256': digest_object(archive['files']['raw']),
         'registered_code_tree_sha256': digest_object(archive['files']['registered-code']),
         'external_log_tree_sha256': digest_object(archive['files']['external-log']),
-        'runtime_archive': str(HOME / 't052-fix4-I7B-attempt-1')}
-    mutable = {'frozen_utc', 'code_head_at_registration', 'files', 'host_only_files'}
-    require(all(doc[k] == v for k, v in old.items() if k not in mutable),
-            'Attempt 2 changed an experiment field outside code/timestamp/lineage')
+        'runtime_archive': str(HOME / 't052-fix4-I7B-attempt-2'),
+        'previous_attempt': read(OLD_FROZEN / 'pre_spec.json')['previous_attempt']}
+    doc['non_antenna'] = 'Fresh 39-net selected GRT child; byte-spliced guides; full-chip import and empty incremental reporting; STA 3 corners'
+    doc['control_protocol'] = 'Unchanged empty incremental session; zero dirty nets and ALL routes invariant'
+    doc['routing_parameters'] = {'native_selection': 'addNetToRoute with exact live dbNet identities',
+        'selection_count': 39, 'seed': 0, 'capacities_perturbation_percentage': 0,
+        'critical_nets_percentage': 0, 'route_searches_per_session': 1,
+        'background': 'original guide blocks retained byte-for-byte; whole-chip native segment guard unchanged',
+        'overflow': 'GRT-0096 from full merged-guide import and zero-dirty reporting, never isolated-only overflow',
+        'selection_congestion': 'isolated search excludes background demand; merged overflow still mandatory FAIL at >0',
+        'reload': 'clear parent router and read merged guide before empty incremental report',
+        'replay': 'repeat deterministic selected child in each STA corner; native segments must equal mutation'}
+    doc['stop_conditions'] += ['Container 1800s / each OpenROAD 600s, TERM then KILL after 10s; lock wait 60s; no retry',
+                               'Any isolated route net outside exact 39, missing guide block, nonempty reporting dirty set: ERROR']
     return doc
 
 
 def verify_attempt_archive(doc, check_root=None):
-    from archive_fix4_i7b_fix1 import verify_archive
+    from archive_fix4_i7b_fix2 import verify_archive
+    import archive_fix4_i7b_fix1 as first
     previous = doc['previous_attempt']
-    path = (check_root / 'attempt-1') if check_root else Path(previous['runtime_archive'])
+    path = (check_root / 'attempt-2') if check_root else Path(previous['runtime_archive'])
     archive = verify_archive(path)
     for key, part in (('raw_tree_sha256', 'raw'), ('registered_code_tree_sha256', 'registered-code'),
                       ('external_log_tree_sha256', 'external-log')):
-        require(digest_object(archive['files'][part]) == previous[key], 'Attempt 1 archive lineage changed: ' + key)
+        require(digest_object(archive['files'][part]) == previous[key], 'Attempt 2 archive lineage changed: ' + key)
+    older = previous['previous_attempt']
+    old = first.verify_archive(Path(older['runtime_archive']))
+    for key, part in (('raw_tree_sha256', 'raw'), ('registered_code_tree_sha256', 'registered-code'),
+                      ('external_log_tree_sha256', 'external-log')):
+        require(digest_object(old['files'][part]) == older[key], 'Attempt 1 archive lineage changed: ' + key)
 
 
 def prepare(check_root=None):
@@ -167,11 +121,11 @@ def prepare(check_root=None):
 def docker_command(name, digest, reg):
     require(name in NAMES, 'Unregistered candidate')
     output = SCRATCH / 'outputs' / name
-    cmd = ['flock', str(HOME / '.openlane.lock'), 'docker', 'run', '--rm', '--read-only',
+    cmd = ['flock', '-w', str(RUNTIME['lock_wait_s']), str(HOME / '.openlane.lock'), 'docker', 'run', '--rm', '--read-only',
         '--network=none', '--pull=never', '--memory=8g', '--cap-drop=ALL',
         '--security-opt=no-new-privileges', '--pids-limit=256', '--user', f'{os.getuid()}:{os.getgid()}',
         '--name', 't052-fix4-i7b-' + name.lower(), '-e', 'HOME=/out', '-e', 'TMPDIR=/out',
-        '-e', 'PYTHONDONTWRITEBYTECODE=1', '-e', 'I7B_PRE_SPEC_SHA256=' + digest]
+        '-e', 'PYTHONDONTWRITEBYTECODE=1', '-e', 'PYTHONUNBUFFERED=1', '-e', 'I7B_PRE_SPEC_SHA256=' + digest]
     mounts = [(REPO / 'SoC', '/work', 'ro'), (PRIOR / 'inputs', '/scratch_in', 'ro'),
         (PRIOR, '/prior', 'ro'), (I5, '/prior5', 'ro'), (I6, '/prior6', 'ro'), (reg, '/guard', 'ro'),
         (RULES, '/rules/rules-v3.md', 'ro'), (HOME / 't052-fix4-rules-v2.md', '/rules/rules-v2.md', 'ro'),
@@ -180,7 +134,8 @@ def docker_command(name, digest, reg):
         require(host.resolve() == host, 'Symlink mount forbidden: ' + str(host))
         require(mode == 'ro' or host.is_relative_to(SCRATCH), 'Writable mount escapes I7B scratch')
         cmd.extend(('--mount', 'type=bind,src=' + str(host) + ',dst=' + target + (',readonly' if mode == 'ro' else '')))
-    cmd.extend(('--workdir', '/out', '--entrypoint', 'python3', IMAGE, '-B',
+    cmd.extend(('--workdir', '/out', '--entrypoint', 'timeout', IMAGE, '--signal=TERM',
+                '--kill-after=' + str(RUNTIME['kill_grace_s']) + 's', str(RUNTIME['container_timeout_s']) + 's', 'python3', '-u', '-B',
                 '/work/openlane/soc/t052fix4/container_exec_i7b.py', '--name', name))
     return cmd, output
 
@@ -226,7 +181,15 @@ def run_container(name, doc, digest, reg):
     try:
         with (output / 'host_stdout.log').open('w') as stdout, (output / 'host_stderr.log').open('w') as stderr:
             print(shlex.join(cmd), flush=True)
-            rc = subprocess.run(cmd, stdout=stdout, stderr=stderr, check=False).returncode
+            try:
+                rc = subprocess.run(cmd, stdout=stdout, stderr=stderr, check=False,
+                                    timeout=RUNTIME['host_watchdog_s']).returncode
+            except subprocess.TimeoutExpired:
+                rc = 124
+                # Only this registered container name; bounded cleanup even if Docker is unresponsive.
+                subprocess.run(['docker', 'kill', 't052-fix4-i7b-' + name.lower()],
+                               stdout=stdout, stderr=stderr, check=False, timeout=20)
+                raise RuntimeError('Container host deadline exceeded: ' + name)
     finally:
         write(output / 'host_timing.json', {'returncode': rc, 'elapsed_s': time.monotonic() - started, 'utc_after': utc()})
         post_hashes(name, reg, digest)

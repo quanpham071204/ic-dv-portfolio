@@ -12,7 +12,8 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 from fix4_i7b_common import (FINAL, CORNERS, SS, NAMES, SOURCE_COMMIT, read, write, sha,
     require, views, registration_guard, utc, norm)
-from container_exec_i3 import _run_or, _parse_grt_overflow_all
+from container_exec_i3 import _parse_grt_overflow_all
+from runtime_i7b import run_openroad
 import container_exec_i4b as base
 
 OUT = Path('/out')
@@ -31,8 +32,7 @@ def call_odb(request, mode, label):
     dest.mkdir(parents=True, exist_ok=True)
     path = dest / (label + '.request.json')
     write(path, request)
-    _run_or(SCRIPT, path, dest, label, extra_args=('--odb-mode', mode),
-            extra_env={'I7B_REQUEST_SHA256': sha(path)})
+    run_openroad(SCRIPT, path, dest, label, mode, sha(path))
     guard()
 
 
@@ -46,11 +46,15 @@ def common_request(doc, name, corner, output):
 def dispatch(mode, request):
     doc, digest = guard()
     require(request.get('parent_pre_spec_sha256', digest) == digest, 'Wrong worker parent')
-    if mode in ('mutate', 'sta'):
+    if mode in ('mutate', 'sta', 'selected-route'):
         import repair_eco_i7b as are
         expected = common_request(doc, request['name'], request['corner'], request['output'])
         require(all(request.get(k) == v for k, v in expected.items()), 'Unregistered session input')
-        {'mutate': are.mutate, 'sta': are.sta_worker}[mode](request)
+        if mode == 'selected-route':
+            expected_db = Path(request['output']).parent / 'route-input.odb'
+            require(request['route_views'] == {**request['source_views'], 'odb': str(expected_db)},
+                    'Unregistered isolated route views')
+        {'mutate': are.mutate, 'sta': are.sta_worker, 'selected-route': are.selected_route}[mode](request)
     elif mode == 'meter':
         from insert_t052 import load_design, tcl, quote
         from antenna_meter_i7b import measure
@@ -146,7 +150,7 @@ def run(name):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--name', choices=NAMES)
-    p.add_argument('--odb-mode', choices=('mutate', 'sta', 'meter', 'audit', 'd36-equivalence'))
+    p.add_argument('--odb-mode', choices=('mutate', 'sta', 'selected-route', 'meter', 'audit', 'd36-equivalence'))
     args = p.parse_args()
     base.guard, base.call_odb = guard, call_odb
     guard()

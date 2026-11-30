@@ -31,9 +31,12 @@ POLICY = {'method': 'B600_explicit_registered_39_net_ARE', 'master': DIODE,
     'max_diodes': 196, 'site_radius_um': 40, 'max_pin_manhattan_um': 40,
     'macro_halo_um': 20, 'move_existing_cells': False, 'resize_existing_cells': False,
     'flip_existing_cells': False, 'dpl': False, 'native_repair_antennas': False,
-    'routing': 'read_sealed_SS_guide_then_dirty_only_incremental',
+    'routing': 'fresh_process_selected_39_GRT_then_splice_guides_and_empty_incremental_report',
     'allow_congestion_to_disable_native_expansion_and_DPL': True,
     'accept_overflow': False, 'max_attempts': 1, 'STA_corners': list(CORNERS)}
+RUNTIME = {'container_timeout_s': 1800, 'worker_timeout_s': 600,
+           'kill_grace_s': 10, 'lock_wait_s': 60,
+           'host_watchdog_s': 1890, 'logs': 'direct_file_descriptors_unbuffered_python'}
 
 
 def derive_plan():
@@ -90,6 +93,7 @@ def registration_guard(path, expected, *, container=False, execution=False):
             'Wrong I7B registration')
     require(doc['policy'] == POLICY and doc['meter'] == METER and doc['names'] == list(NAMES),
             'Unregistered policy/meter/variant')
+    require(doc.get('runtime') == RUNTIME, 'Unregistered runtime deadlines/logging')
     require(doc['rules_sha256'] == RULES_SHA and doc['v2_rules_sha256'] == V2_SHA,
             'Rules registration changed')
     for name, value in (('v3', RULES_SHA), ('v2', V2_SHA)):
@@ -149,5 +153,41 @@ def routing_commands_guard(lines, candidate):
     require(len(routes) == 2 and routes[0] == 'global_route -start_incremental' and
             routes[1].startswith('global_route -end_incremental ') and
             '-allow_congestion' in routes[1].split(), 'Unsafe/nonincremental routing command')
-    # C runs the same empty incremental session. Its dirty set must be empty
-    # and every native segment must remain equal (checked separately).
+    # In attempt 3 BOTH sessions are empty; candidate search occurs only in a
+    # separate process with an explicitly nonempty 39-net selection.
+
+
+def guide_blocks(path):
+    """Retain exact bytes of each guide block; reject ambiguity and truncation."""
+    blocks, name, body = {}, None, []
+    for line in Path(path).read_text().splitlines(keepends=True):
+        token = line.strip()
+        if name is None:
+            require(token and token not in ('(', ')') and len(token.split()) == 1,
+                    'Invalid guide net header')
+            name, body = norm(token), [line]
+            require(name not in blocks, 'Duplicate/aliased guide net: ' + name)
+        else:
+            body.append(line)
+            if len(body) == 2:
+                require(token == '(', 'Guide block missing opening parenthesis')
+            elif token == ')':
+                blocks[name] = ''.join(body)
+                name, body = None, []
+            else:
+                fields = token.split()
+                require(len(fields) == 5, 'Invalid guide rectangle')
+                [int(v) for v in fields[:4]]
+    require(name is None and blocks, 'Empty/truncated guide file')
+    return blocks
+
+
+def splice_guides(source, selected, touched, output):
+    old, new = guide_blocks(source), guide_blocks(selected)
+    require(touched and len(touched) == len(set(touched)), 'Empty/duplicate route selection')
+    require(set(new) == set(touched) <= set(old), 'Selected route output is not exactly repair set')
+    Path(output).write_text(''.join(new.get(n, text) for n, text in old.items()))
+    merged = guide_blocks(output)
+    require(set(merged) == set(old) and all(merged[n] == old[n] for n in old if n not in touched),
+            'Background guide bytes changed')
+    return merged

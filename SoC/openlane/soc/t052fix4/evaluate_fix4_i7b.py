@@ -10,7 +10,7 @@ import evaluate_fix4_v2 as v2
 from evaluate_fix4_v3 import rule_r4_prime, combine_rules
 from fix4_i7b_common import (HOME, PRIOR, I6, FINAL, CORNERS, SS, RULES_SHA, V2_SHA,
     read, write, sha, require, diode_guard, exact_old_cells, route_guard,
-    routing_commands_guard, parse_geometry, views, norm, POLICY)
+    routing_commands_guard, parse_geometry, views, norm, POLICY, guide_blocks)
 from antenna_meter_i7b import validate as validate_meter
 
 
@@ -72,6 +72,33 @@ def validate_output(root, name, doc, parent):
         require(all(proof[k] is True for k in ('existing_cells_unchanged',
             'existing_terminals_unchanged', 'functional_partition_unchanged')), 'Incomplete session invariance')
         routing_commands_guard((dest / 'commands.tcl').read_text().splitlines(), candidate)
+        require(proof['native_incremental_dirty_nets'] == [] and proof['routing_protocol'] == POLICY['routing'],
+                'Reporting session was not empty/current protocol')
+        if candidate:
+            child = dest / 'selected-route'
+            selection = read(child / 'selection.json')
+            chosen = set(touched)
+            require(selection['selected_nets'] == touched and selection['no_guide_import'] is True and
+                    selection['all_cells_unchanged'] is True and
+                    selection['input_odb_sha256'] == sha(dest / 'route-input.odb') and
+                    selection['guide_sha256'] == sha(child / 'selected.guide') and
+                    selection['segments_sha256'] == sha(child / 'selected.segments'),
+                    'Isolated route proof/input mismatch')
+            require(set(guide_blocks(child / 'selected.guide')) == chosen and
+                    set(parse_geometry(child / 'selected.segments', segments=True)) == chosen,
+                    'Isolated route artifact scope differs')
+            old_guide, new_guide = guide_blocks(source['host_guide']), guide_blocks(dest / 'merged.guide')
+            require(set(old_guide) == set(new_guide) and all(new_guide[n] == old_guide[n]
+                    for n in old_guide if n not in chosen), 'Background guide block changed')
+            require(all(new_guide[n] == guide_blocks(child / 'selected.guide')[n] for n in chosen),
+                    'Merged repair guide differs from selected route')
+            commands = (child / 'commands.tcl').read_text().splitlines()
+            routes = [s for s in commands if s.startswith('global_route ')]
+            require(len(routes) == 1 and '-critical_nets_percentage 0' in routes[0] and
+                    '-allow_congestion' in routes[0] and 'incremental' not in routes[0] and
+                    not any(s.startswith(('read_guides ', 'read_global_route_segments ', 'repair_',
+                                          'detailed_', 'source ')) for s in commands),
+                    'Unsafe isolated routing command')
         if dest != root / 'mutation' and candidate:
             require(after == parse_geometry(root / 'mutation/routed.segments', segments=True),
                     'Corner STA routed a different design')

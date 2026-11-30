@@ -137,6 +137,7 @@ def control_fixture(root):
         (dest / 'commands.tcl').write_text('global_route -start_incremental\n'
             'global_route -end_incremental -allow_congestion -guide_file fresh.guide -verbose\n')
         c.write(dest / 'session-proof.json', {'allowed_dirty_nets': [], 'changed_routes': [], 'diodes': [],
+            'native_incremental_dirty_nets': [], 'routing_protocol': c.POLICY['routing'],
             'source_views_sha256': source_plan['views_sha256'], 'source_guide_sha256': 'guide',
             'cells_before': {'sink': ['cell', [0, 0], 'R0', 'PLACED', False]},
             'cells_after': {'sink': ['cell', [0, 0], 'R0', 'PLACED', False]},
@@ -417,7 +418,7 @@ class ARETests(unittest.TestCase):
             doc = {'schema': 'T052-fix4-I7B-ARE-v1', 'base_head': c.BASE_HEAD, 'policy': c.POLICY,
                 'meter': c.METER, 'names': list(c.NAMES), 'rules_sha256': c.RULES_SHA, 'v2_rules_sha256': c.V2_SHA,
                 'registration_mode': 'execution', 'files': [{'host': str(input_p), 'sha256': c.sha(input_p)}],
-                'host_only_files': [], 'plan': {}}
+                'host_only_files': [], 'plan': {}, 'runtime': c.RUNTIME}
             def save(d):
                 c.write(p, d)
                 digest = c.sha(p)
@@ -427,7 +428,7 @@ class ARETests(unittest.TestCase):
                 digest = save(doc)
                 c.registration_guard(p, digest, execution=True)
                 for field, value in (('policy', {}), ('meter', {}), ('names', ['C']),
-                                      ('rules_sha256', '0' * 64), ('registration_mode', 'dry-run-preview')):
+                                      ('runtime', {}), ('rules_sha256', '0' * 64), ('registration_mode', 'dry-run-preview')):
                     bad = {**doc, field: value}
                     digest = save(bad)
                     with self.subTest(field=field), self.assertRaises(ValueError):
@@ -442,7 +443,7 @@ class ARETests(unittest.TestCase):
 
     def test_docker_locked_readonly_offline_only_I7B_out_writable(self):
         cmd, out = runner.docker_command('B600-ARE', 'parent', runner.FROZEN)
-        self.assertEqual(cmd[:3], ['flock', str(c.HOME / '.openlane.lock'), 'docker'])
+        self.assertEqual(cmd[:5], ['flock', '-w', str(c.RUNTIME['lock_wait_s']), str(c.HOME / '.openlane.lock'), 'docker'])
         for opt in ('--read-only', '--network=none', '--pull=never'):
             self.assertIn(opt, cmd)
         mounts = [cmd[i + 1] for i, v in enumerate(cmd) if v == '--mount']
@@ -545,19 +546,24 @@ class ARETests(unittest.TestCase):
                     archive.verify_archive(dest)
 
     def test_attempt_archive_lineage_change_is_rejected(self):
-        import archive_fix4_i7b_fix1 as archive
+        import archive_fix4_i7b_fix2 as archive
+        import archive_fix4_i7b_fix1 as first
         parts = {'raw': {'a': 'one'}, 'registered-code': {'b': 'two'}, 'external-log': {'c': 'three'}}
-        doc = {'previous_attempt': {'runtime_archive': '/unused',
+        previous = {'runtime_archive': '/unused',
             'raw_tree_sha256': c.digest_object(parts['raw']),
             'registered_code_tree_sha256': c.digest_object(parts['registered-code']),
-            'external_log_tree_sha256': c.digest_object(parts['external-log'])}}
-        with patch.object(archive, 'verify_archive', return_value={'files': parts}):
+            'external_log_tree_sha256': c.digest_object(parts['external-log'])}
+        doc = {'previous_attempt': {**previous, 'previous_attempt': copy.deepcopy(previous)}}
+        with patch.object(archive, 'verify_archive', return_value={'files': parts}), \
+                patch.object(first, 'verify_archive', return_value={'files': parts}):
             runner.verify_attempt_archive(doc)
-            for key in ('raw_tree_sha256', 'registered_code_tree_sha256', 'external_log_tree_sha256'):
-                bad = copy.deepcopy(doc)
-                bad['previous_attempt'][key] = '0' * 64
-                with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'lineage changed'):
-                    runner.verify_attempt_archive(bad)
+            for generation in (doc['previous_attempt'], doc['previous_attempt']['previous_attempt']):
+                for key in ('raw_tree_sha256', 'registered_code_tree_sha256', 'external_log_tree_sha256'):
+                    original = generation[key]
+                    generation[key] = '0' * 64
+                    with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'lineage changed'):
+                        runner.verify_attempt_archive(doc)
+                    generation[key] = original
 
     def test_wrong_attempt_order_cannot_rewrite_old_failure_or_checks(self):
         with tempfile.TemporaryDirectory() as td:
@@ -601,6 +607,8 @@ def main():
     temp_root.mkdir(parents=True, exist_ok=True)
     tempfile.tempdir = str(temp_root)
     suites = [('I7B', unittest.defaultTestLoader.loadTestsFromTestCase(ARETests))]
+    import test_fix4_i7b_fix2 as tests2
+    suites += [('I7B-FIX2', unittest.defaultTestLoader.loadTestsFromModule(tests2))]
     import test_fix4_i6b as tests6
     import test_fix4_i5b as tests5
     suites += [('I6B', unittest.defaultTestLoader.loadTestsFromModule(tests6)),
