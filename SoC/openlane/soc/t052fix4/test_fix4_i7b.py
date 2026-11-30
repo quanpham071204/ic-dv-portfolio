@@ -550,6 +550,7 @@ class ARETests(unittest.TestCase):
                     archive.verify_archive(dest)
 
     def test_attempt_archive_lineage_change_is_rejected(self):
+        import archive_fix4_i7b_fix4 as fourth
         import archive_fix4_i7b_fix3 as archive
         import archive_fix4_i7b_fix2 as second
         import archive_fix4_i7b_fix1 as first
@@ -559,12 +560,15 @@ class ARETests(unittest.TestCase):
             'registered_code_tree_sha256': c.digest_object(parts['registered-code']),
             'external_log_tree_sha256': c.digest_object(parts['external-log'])}
         doc = {'previous_attempt': {**previous, 'previous_attempt': {**previous, 'previous_attempt': copy.deepcopy(previous)}}}
-        with patch.object(archive, 'verify_archive', return_value={'files': parts}), \
+        doc['previous_attempt'] = {**previous, 'previous_attempt': doc['previous_attempt']}
+        with patch.object(fourth, 'verify_archive', return_value={'files': parts}), \
+                patch.object(archive, 'verify_archive', return_value={'files': parts}), \
                 patch.object(second, 'verify_archive', return_value={'files': parts}), \
                 patch.object(first, 'verify_archive', return_value={'files': parts}):
             runner.verify_attempt_archive(doc)
             for generation in (doc['previous_attempt'], doc['previous_attempt']['previous_attempt'],
-                               doc['previous_attempt']['previous_attempt']['previous_attempt']):
+                               doc['previous_attempt']['previous_attempt']['previous_attempt'],
+                               doc['previous_attempt']['previous_attempt']['previous_attempt']['previous_attempt']):
                 for key in ('raw_tree_sha256', 'registered_code_tree_sha256', 'external_log_tree_sha256'):
                     original = generation[key]
                     generation[key] = '0' * 64
@@ -588,7 +592,8 @@ class ARETests(unittest.TestCase):
                     self.assertEqual(c.tree_files(scratch), before)
 
     def test_all_module_globals_resolve(self):
-        for name in ('repair_eco_i7b', 'container_exec_i7b', 'evaluate_fix4_i7b', 'antenna_meter_i7b'):
+        for name in ('repair_eco_i7b', 'container_exec_i7b', 'evaluate_fix4_i7b', 'antenna_meter_i7b', 'probe_i7b', 'segments_i7b',
+                     'router_api_i7b', 'runtime_i7b', 'archive_fix4_i7b_fix4', 'run_fix4_i7b'):
             source = (HERE / (name + '.py')).read_text()
             table = symtable.symtable(source, name, 'exec')
             defined = {s.get_name() for s in table.get_symbols() if s.is_assigned() or s.is_imported() or s.is_namespace()}
@@ -618,6 +623,8 @@ def main():
     suites += [('I7B-FIX2', unittest.defaultTestLoader.loadTestsFromModule(tests2))]
     import test_fix4_i7b_fix3 as tests3
     suites += [('I7B-FIX3', unittest.defaultTestLoader.loadTestsFromModule(tests3))]
+    import test_fix4_i7b_fix4 as tests4
+    suites += [('I7B-FIX4', unittest.defaultTestLoader.loadTestsFromModule(tests4))]
     import test_fix4_i6b as tests6
     import test_fix4_i5b as tests5
     suites += [('I6B', unittest.defaultTestLoader.loadTestsFromModule(tests6)),

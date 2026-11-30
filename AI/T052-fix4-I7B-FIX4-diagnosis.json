@@ -1,0 +1,66 @@
+{
+  "attempt": 4,
+  "status": "FAIL_SELECTED_GUIDE_SCOPE",
+  "pre_spec_sha256": "2f18d3f5ae597cfef6da727048b2a89560e907663751e38e0b3be08230fa8ddc",
+  "source_blocks": 35133,
+  "raw_export_blocks": 35133,
+  "native_segment_nets": 39,
+  "native_segment_exact_selection": true,
+  "background_blocks": 35094,
+  "background_identical_bytes": 0,
+  "selected_changed": 38,
+  "example": {
+    "name": "T052_buf_100_out",
+    "source": "T052_buf_100_out\n(\n2815200 1987200 2822100 1994100 li1\n2815200 1987200 2822100 1994100 met1\n2815200 1980300 2822100 1994100 met2\n2815200 1980300 2822100 1987200 met1\n2815200 1980300 2967000 1987200 met1\n2960100 1980300 2967000 1987200 li1\n2808300 1987200 2815200 1994100 li1\n2808300 1987200 2822100 1994100 met1\n)\n",
+    "raw_export": "T052_buf_100_out\n(\n2808300 1987200 2822100 1994100 met1\n2808300 1987200 2815200 1994100 li1\n2960100 1980300 2967000 1987200 li1\n2815200 1980300 2967000 1987200 met1\n2815200 1980300 2822100 1987200 met1\n2815200 1980300 2822100 1994100 met2\n2815200 1987200 2822100 1994100 met1\n2815200 1987200 2822100 1994100 li1\n)\n"
+  },
+  "raw_guide_sha256": "fb5d3ecedf0066097883eacf837adbabafed58e6dc0b6fd120c9bf44173d7b5e",
+  "source_guide_sha256": "6ff6d1846155860a428ebc27f7280649a7a1364c22fe1ccdcf80603e8e6a3c9f",
+  "background_rectangle_multisets_equal": 35094,
+  "background_rectangle_sequences_exactly_reversed": 35094,
+  "source_analysis": {
+    "OpenROAD_commit": "edf00dff99f6c40d67a30c0e22a8191c5d2ed9d6",
+    "GlobalRouter.cpp": {
+      "url": "https://github.com/The-OpenROAD-Project/OpenROAD/blob/edf00dff99f6c40d67a30c0e22a8191c5d2ed9d6/src/grt/src/GlobalRouter.cpp",
+      "local_sha256": "2d49edbff3360efd8fe069c1d508b8c859dbef9f886d7d1ee7d529a3858de27c",
+      "symbols": [
+        "clear",
+        "globalRoute",
+        "findNets",
+        "saveGuides",
+        "saveGuidesFromFile",
+        "readGuides",
+        "updateEdgesUsage",
+        "initFastRoute",
+        "readSegments"
+      ]
+    },
+    "Tcl": {
+      "url": "https://github.com/The-OpenROAD-Project/OpenROAD/blob/edf00dff99f6c40d67a30c0e22a8191c5d2ed9d6/src/grt/src/GlobalRouter.tcl",
+      "symbols": [
+        "global_route -> grt::global_route -> write_guides"
+      ]
+    },
+    "FastRoute": {
+      "url": "https://github.com/The-OpenROAD-Project/OpenROAD/blob/edf00dff99f6c40d67a30c0e22a8191c5d2ed9d6/src/grt/src/fastroute/src/FastRoute.cpp",
+      "symbols": [
+        "clear",
+        "initEdges",
+        "incrementEdge3DUsage"
+      ]
+    },
+    "background_origin": "inherited dbGuide in mutated route-input.odb; not new routes_ entries",
+    "geometry_result": "Every background rectangle sequence is exactly reversed; no background rectangle multiset changes",
+    "usage_import": "readGuides updates 3D usage; ordinary globalRoute clear/init discards it; imported incremental tree lifecycle failed in attempt2",
+    "selected_search": "isolated candidate generator; no background usage claim; full merged 3D overflow mandatory at R6"
+  },
+  "captured_C_SS_annotation": {
+    "source": "attempt4 preserved C/sta/nom_ss_100C_1v60; offline parsing only, no remeasurement or result edit",
+    "report_sha256": "3b619c406cfb8c37560ed562127be68d78745f1a39f66daa75fb06eaac9f8ee7",
+    "unannotated_driver_count": 1059,
+    "partially_unannotated_driver_count": 7115,
+    "parsed_unique_driver_names": 8173,
+    "registered_exemptions": 1139,
+    "probe_guard": "rejects annotation incomplete/invalid; does not exempt new drivers or infer a candidate verdict"
+  }
+}

@@ -19,7 +19,8 @@ def run_logged(argv, output, label, *, seconds, env=None):
 
 
 def run_openroad(script, request, output, label, mode, digest, *, seconds=None):
-    env = {**os.environ, 'HOME': '/out', 'TMPDIR': '/out', 'PYTHONDONTWRITEBYTECODE': '1',
+    home = '/out/probe' if Path(output).is_relative_to(Path('/out/probe')) else '/out'
+    env = {**os.environ, 'HOME': home, 'TMPDIR': home, 'PYTHONDONTWRITEBYTECODE': '1',
            'PYTHONUNBUFFERED': '1', 'T052_REQUEST': str(request), 'I7B_REQUEST_SHA256': digest}
     run_logged(['stdbuf', '-oL', '-eL', 'openroad', '-exit', '-no_splash',
                 '-log', str(Path(output) / (label + '.openroad.log')),

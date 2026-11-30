@@ -125,7 +125,7 @@ class Fix2Tests(unittest.TestCase):
                         self.assertEqual(proof['changed_routes'], [])
                         self.assertEqual(len(proof['diodes']), 196)
 
-    def test_selected_route_worker_binds_exact_39_and_rejects_leaked_artifacts(self):
+    def test_selected_route_worker_binds_exact_39_and_rejects_leaked_native_segments(self):
         for leak in (False, True):
             with tempfile.TemporaryDirectory() as td:
                 out = Path(td)
@@ -133,31 +133,35 @@ class Fix2Tests(unittest.TestCase):
                 selected = []
                 nets = [SimpleNamespace(getName=lambda n=n: n, isSpecial=lambda: False,
                         getSigType=lambda: 'SIGNAL') for n in chosen + ['background']]
-                gr = SimpleNamespace(getNetsToRoute=lambda: selected, addNetToRoute=selected.append)
-                design = SimpleNamespace(getGlobalRouter=lambda: gr,
-                    getBlock=lambda: SimpleNamespace(getNets=lambda: nets))
+                design = SimpleNamespace(getBlock=lambda: SimpleNamespace(getNets=lambda: nets))
+                source = ''.join(n.getName() + '\n(\n0 0 100 100 met1\n)\n' for n in nets)
+                (out / 'source.guide').write_text(source)
                 def run(design, cmd, output):
                     if cmd.startswith('set i7b_selected '):
                         selected.extend(nets[:39])
                         return '39'
+                    if cmd.startswith('write_guides '):
+                        (out / 'embedded-before.guide').write_text(source)
                     if cmd.startswith('global_route '):
                         self.assertEqual([n.getName() for n in selected], chosen)
-                        names = chosen + (['background'] if leak else [])
-                        (out / 'selected.guide').write_text(''.join(n + '\n(\n0 0 100 100 met1\n)\n' for n in names))
+                        (out / 'raw-export.guide').write_text(source)
                     if cmd.startswith('write_global_route_segments '):
-                        (out / 'selected.segments').write_text(''.join(n + '\n(\n0 0 met1 100 0 met1\n)\n' for n in chosen))
+                        (out / 'selected.segments').write_text(''.join(n + '\n(\n0 0 met1 100 0 met1\n)\n'
+                            for n in chosen + (['background'] if leak else [])))
                 request = {'name': 'B600-ARE', 'plan': {'repair_nets': chosen}, 'output': str(out),
                     'route_views': {'odb': '/out/route-input.odb'}, 'route_odb_sha256': 'hash',
+                    'source_guide': str(out / 'source.guide'),
                     'config': {'GRT_OVERFLOW_ITERS': 50}, 'corner': c.SS}
                 with patch.object(are, 'sha', return_value='hash'), patch.object(are, 'load_design', return_value=(None, design)), \
-                        patch.object(are, 'configure_routes') as configure, patch.object(are, 'tcl', side_effect=run), patch.object(api, 'tcl', side_effect=run), \
-                        patch.object(are, 'snapshot', return_value={'old': ['cell']}):
+                        patch.object(are, 'configure_routes') as configure, patch.object(are, 'tcl', side_effect=run), \
+                        patch.object(api, 'tcl', side_effect=run), patch.object(are, 'snapshot', return_value={'old': ['cell']}):
                     if leak:
-                        with self.assertRaisesRegex(ValueError, 'guide scope'):
+                        with self.assertRaisesRegex(ValueError, 'native segment scope'):
                             are.selected_route(request)
                     else:
                         are.selected_route(request)
                         self.assertEqual(c.read(out / 'selection.json')['selected_nets'], chosen)
+                        self.assertEqual(set(c.guide_blocks(out / 'selected.guide')), set(chosen))
                     self.assertIsNone(configure.call_args.args[-1])
 
     def test_combined_overflow_does_not_inherit_isolated_zero(self):

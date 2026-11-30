@@ -50,13 +50,19 @@ def dispatch(mode, request):
         from probe_i7b import worker
         expected = common_request(doc, 'B600-ARE', SS, request['output'])
         require(request == expected, 'Unregistered probe input')
-        worker(request, mode.removeprefix('probe-'))
+        if mode == 'probe-end-to-end':
+            from probe_i7b import end_to_end
+            end_to_end(request)
+        else:
+            worker(request, mode.removeprefix('probe-'))
     elif mode in ('mutate', 'sta', 'selected-route'):
         import repair_eco_i7b as are
         expected = common_request(doc, request['name'], request['corner'], request['output'])
         require(all(request.get(k) == v for k, v in expected.items()), 'Unregistered session input')
         if mode == 'selected-route':
-            expected_db = Path(request['output']).parent / 'route-input.odb'
+            expected_db = Path(request['route_views']['odb']) if request.get('probe_ram') else Path(request['output']).parent / 'route-input.odb'
+            if request.get('probe_ram'):
+                require(Path(request['output']).is_relative_to(OUT / 'probe'), 'Probe child escapes /out/probe')
             require(request['route_views'] == {**request['source_views'], 'odb': str(expected_db)},
                     'Unregistered isolated route views')
         {'mutate': are.mutate, 'sta': are.sta_worker, 'selected-route': are.selected_route}[mode](request)
@@ -156,7 +162,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--name', choices=NAMES)
     p.add_argument('--probe', action='store_true')
-    p.add_argument('--odb-mode', choices=('mutate', 'sta', 'selected-route', 'meter', 'audit', 'd36-equivalence', 'probe-binding', 'probe-selection', 'probe-reporting'))
+    p.add_argument('--odb-mode', choices=('mutate', 'sta', 'selected-route', 'meter', 'audit', 'd36-equivalence', 'probe-binding', 'probe-end-to-end'))
     args = p.parse_args()
     base.guard, base.call_odb = guard, call_odb
     guard()

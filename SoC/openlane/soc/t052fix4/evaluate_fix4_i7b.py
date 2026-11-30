@@ -10,7 +10,7 @@ import evaluate_fix4_v2 as v2
 from evaluate_fix4_v3 import rule_r4_prime, combine_rules
 from fix4_i7b_common import (HOME, PRIOR, I6, FINAL, CORNERS, SS, RULES_SHA, V2_SHA,
     read, write, sha, require, diode_guard, exact_old_cells, route_guard,
-    routing_commands_guard, parse_geometry, views, norm, POLICY, guide_blocks)
+    routing_commands_guard, parse_geometry, views, norm, POLICY, guide_blocks, extract_selected_guides)
 from antenna_meter_i7b import validate as validate_meter
 from router_api_i7b import empty_report_guard
 
@@ -93,8 +93,22 @@ def validate_output(root, name, doc, parent):
             require(set(guide_blocks(child / 'selected.guide')) == chosen and
                     set(parse_geometry(child / 'selected.segments', segments=True)) == chosen,
                     'Isolated route artifact scope differs')
+            # Recompute extraction proof without accepting DB-export background as source.
+            raw = guide_blocks(child / 'raw-export.guide')
+            embedded = guide_blocks(child / 'embedded-before.guide')
+            old_source = guide_blocks(source['host_guide'])
+            require(set(raw) == set(embedded) == set(old_source) and
+                    all(raw[n] == embedded[n] for n in raw if n not in chosen) and
+                    all(guide_blocks(child / 'selected.guide')[n] == raw[n] for n in chosen),
+                    'Raw guide extraction/background proof differs')
+            require(selection['extraction'] == {
+                'raw_export_blocks': len(raw), 'selected_blocks': 39,
+                'background_db_guide_blocks_unchanged': len(raw) - 39,
+                'raw_guide_sha256': sha(child / 'raw-export.guide'),
+                'embedded_before_sha256': sha(child / 'embedded-before.guide'),
+                'source_guide_sha256': source['guide_sha256']}, 'Extraction SHA proof differs')
             old_guide, new_guide = guide_blocks(source['host_guide']), guide_blocks(dest / 'merged.guide')
-            require(set(old_guide) == set(new_guide) and all(new_guide[n] == old_guide[n]
+            require(list(old_guide) == list(new_guide) and all(new_guide[n] == old_guide[n]
                     for n in old_guide if n not in chosen), 'Background guide block changed')
             require(all(new_guide[n] == guide_blocks(child / 'selected.guide')[n] for n in chosen),
                     'Merged repair guide differs from selected route')

@@ -150,12 +150,12 @@ class Fix3Tests(unittest.TestCase):
     def test_probe_deadline_includes_kill_and_keeps_RO_network_and_output_scope(self):
         cmd, output = runner.docker_command('probe', 'parent', runner.FROZEN)
         self.assertEqual(output, c.SCRATCH / 'probe-container')
-        for token in ('290s', '--kill-after=10s', '--read-only', '--network=none', '--probe', 'PYTHONUNBUFFERED=1'):
+        for token in ('800s', '--kill-after=10s', '--read-only', '--network=none', '--probe', 'PYTHONUNBUFFERED=1'):
             self.assertIn(token, cmd)
         self.assertNotIn('--name C', ' '.join(cmd))
         mounts = [cmd[i + 1] for i, token in enumerate(cmd) if token == '--mount']
         self.assertEqual(len([x for x in mounts if not x.endswith(',readonly')]), 1)
-        self.assertLessEqual(c.RUNTIME['probe_timeout_s'] + c.RUNTIME['kill_grace_s'], 300)
+        self.assertLessEqual(c.RUNTIME['probe_timeout_s'] + c.RUNTIME['kill_grace_s'], 900)
 
     def test_probe_stage_does_not_run_candidate_score_or_write_verdict_even_on_failure(self):
         for fail in (False, True):
@@ -180,8 +180,8 @@ class Fix3Tests(unittest.TestCase):
                 scratch = Path(td)
                 root = scratch / 'probe-container'
                 complete = {'parent_pre_spec_sha256': 'parent', 'compatibility_complete': True,
-                            'modes': ['binding', 'selection', 'reporting'],
-                            'no_ECO': True, 'no_ODB_export': True, 'no_verdict': True}
+                            'modes': ['binding', 'end-to-end'], 'corner': c.SS,
+                            'RAM_ECO': True, 'no_persisted_ODB': True, 'no_verdict': True, 'end_to_end_complete': True}
                 if change == 'parent':
                     complete['parent_pre_spec_sha256'] = 'other'
                 if change == 'no_verdict':

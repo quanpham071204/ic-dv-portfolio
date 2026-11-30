@@ -36,8 +36,8 @@ POLICY = {'method': 'B600_explicit_registered_39_net_ARE', 'master': DIODE,
     'accept_overflow': False, 'max_attempts': 1, 'STA_corners': list(CORNERS)}
 RUNTIME = {'container_timeout_s': 1800, 'worker_timeout_s': 600,
            'kill_grace_s': 10, 'lock_wait_s': 60,
-           'host_watchdog_s': 1890, 'probe_timeout_s': 290,
-           'probe_worker_timeout_s': 85, 'probe_host_watchdog_s': 380, 'logs': 'direct_file_descriptors_unbuffered_python'}
+           'host_watchdog_s': 1890, 'probe_timeout_s': 800,
+           'probe_worker_timeout_s': 700, 'probe_binding_timeout_s': 45, 'probe_host_watchdog_s': 880, 'logs': 'direct_file_descriptors_unbuffered_python'}
 
 
 def derive_plan():
@@ -161,7 +161,7 @@ def routing_commands_guard(lines, candidate):
 def guide_blocks(path):
     """Retain exact bytes of each guide block; reject ambiguity and truncation."""
     blocks, name, body = {}, None, []
-    for line in Path(path).read_text().splitlines(keepends=True):
+    for line in Path(path).read_bytes().decode('utf-8').splitlines(keepends=True):
         token = line.strip()
         if name is None:
             require(token and token not in ('(', ')') and len(token.split()) == 1,
@@ -187,8 +187,37 @@ def splice_guides(source, selected, touched, output):
     old, new = guide_blocks(source), guide_blocks(selected)
     require(touched and len(touched) == len(set(touched)), 'Empty/duplicate route selection')
     require(set(new) == set(touched) <= set(old), 'Selected route output is not exactly repair set')
-    Path(output).write_text(''.join(new.get(n, text) for n, text in old.items()))
+    Path(output).write_bytes(''.join(new.get(n, text) for n, text in old.items()).encode('utf-8'))
     merged = guide_blocks(output)
-    require(set(merged) == set(old) and all(merged[n] == old[n] for n in old if n not in touched),
+    require(list(merged) == list(old) and all(merged[n] == old[n] for n in old if n not in touched)
+            and all(merged[n] == new[n] for n in touched),
             'Background guide bytes changed')
     return merged
+
+
+def extract_selected_guides(raw, native_segments, source, touched, output, embedded_before):
+    """The DB writer exports all dbGuides; only native routed nets may be new.
+
+    Keep that raw export for inspection, verify its inherited DB background, then
+    create a distinct artifact with exactly the registered fresh blocks. Splicing
+    remains strict and can never fall back to the raw export's background.
+    """
+    chosen = set(touched)
+    require(len(touched) == len(chosen) == 39, 'Expected exact 39-net extraction')
+    native = parse_geometry(native_segments, segments=True)
+    require(set(native) == chosen and all(native[n] for n in chosen),
+            'Isolated native segment scope differs')
+    full, old = guide_blocks(raw), guide_blocks(source)
+    embedded = guide_blocks(embedded_before)
+    require(set(full) == set(embedded) == set(old) and chosen <= set(full),
+            'Raw/embedded guide universe differs from source')
+    require(all(full[n] == embedded[n] for n in full if n not in chosen),
+            'Selected router changed embedded background guides')
+    Path(output).write_bytes(''.join(full[n] for n in full if n in chosen).encode('utf-8'))
+    selected = guide_blocks(output)
+    require(set(selected) == chosen and all(selected[n] == full[n] for n in chosen),
+            'Extracted guide scope/content differs')
+    return {'raw_export_blocks': len(full), 'selected_blocks': len(selected),
+            'background_db_guide_blocks_unchanged': len(full) - len(chosen),
+            'raw_guide_sha256': sha(raw), 'embedded_before_sha256': sha(embedded_before),
+            'source_guide_sha256': sha(source)}

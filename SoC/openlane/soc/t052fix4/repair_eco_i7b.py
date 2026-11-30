@@ -1,17 +1,20 @@
 """Direct B600 diode ECO, strictly scoped incremental routing and fresh STA."""
 from pathlib import Path
+from contextlib import contextmanager
+import os
 from router_api_i7b import select_nets, empty_report
 import re
 
 from fix4_i7b_common import (POLICY, DIODE, FINAL, SS, CORNERS, read, write, sha,
     require, views, norm, snapshot, exact_old_cells, diode_guard, route_guard,
-    routing_commands_guard, parse_geometry, digest_object, splice_guides, guide_blocks)
+    routing_commands_guard, parse_geometry, digest_object, splice_guides, guide_blocks, extract_selected_guides)
 from insert_t052 import (COMPLETE_MARKER, bbox, contracted, export_views, load_design,
     partition_digest, signal_partition, quote, tcl, terminal_index, point, topology, same_net)
 from insert_fix4_i2 import ParamHaloSiteIndex
+from segments_i7b import segment_observations
 from insert_fix4_i4b import evaluate_post_final_check, _query_dl_slews_in_design_strict
 from measure_t052 import grt_guide_wire_um
-from dryrun_t052 import (annotation_context, segment_observations, sta_target_groups,
+from dryrun_t052 import (annotation_context, sta_target_groups,
     sta_worker_source_hashes, walk_paths)
 
 
@@ -76,6 +79,24 @@ def insert_diode(db, block, event, plan, index, net_index, terms_index):
     return inst
 
 
+@contextmanager
+def route_input(design, request):
+    out = Path(request['output'])
+    fd = None
+    try:
+        if request.get('probe_ram'):
+            require(out.is_relative_to(Path('/out/probe')), 'RAM probe output escapes /out/probe')
+            fd = os.memfd_create('i7b-probe-route-input', os.MFD_CLOEXEC)
+            path = Path(f'/proc/{os.getpid()}/fd/{fd}')
+        else:
+            path = out / 'route-input.odb'
+        tcl(design, 'write_db ' + quote(path), out)
+        yield path
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
 def session(request):
     """Always start at sealed B600/C, never replay the earlier 657 data ECOs."""
     out, name = Path(request['output']), request['name']
@@ -120,12 +141,11 @@ def session(request):
         # populated pending FastRoute IDs without a completed run/tree lifecycle.
         # The child starts from a NEW Design and selects only the registered nets.
         from container_exec_i7b import call_odb
-        route_db = out / 'route-input.odb'
-        tcl(design, 'write_db ' + quote(route_db), out)
-        route_views = {**request['source_views'], 'odb': str(route_db)}
-        child = {**request, 'output': str(out / 'selected-route'), 'route_views': route_views,
-                 'route_odb_sha256': sha(route_db)}
-        call_odb(child, 'selected-route', 'selected')
+        with route_input(design, request) as route_db:
+            route_views = {**request['source_views'], 'odb': str(route_db)}
+            child = {**request, 'output': str(out / 'selected-route'), 'route_views': route_views,
+                     'route_odb_sha256': sha(route_db)}
+            call_odb(child, 'selected-route', 'selected')
         splice_guides(request['source_guide'], out / 'selected-route/selected.guide',
                       touched, out / 'merged.guide')
         gr.clear()
@@ -185,7 +205,8 @@ def sta_worker(request):
     require(partition_digest(signal_partition(design.getBlock())) == ins['final_raw_partition'],
             'STA replay/final partition mismatch')
     if request['name'] == 'B600-ARE':
-        reference = Path('/out/mutation/routed.segments')
+        reference = (Path('/out/probe/mutation/routed.segments') if request.get('probe_ram')
+                     else Path('/out/mutation/routed.segments'))
         require(parse_geometry(out / 'routed.segments', segments=True) == parse_geometry(reference, segments=True),
                 'STA replay route differs from mutation (including untouched nets)')
     tcl(design, 'estimate_parasitics -global_routing', out)
@@ -325,26 +346,28 @@ def selected_route(request):
     require(request['name'] == 'B600-ARE' and len(request['plan']['repair_nets']) == 39,
             'Invalid isolated route request')
     route_db = Path(request['route_views']['odb'])
-    require(route_db.is_relative_to(Path('/out')) and sha(route_db) == request['route_odb_sha256'],
+    valid_ram = request.get('probe_ram') is True and out.is_relative_to(Path('/out/probe')) and re.fullmatch(r'/proc/[0-9]+/fd/[0-9]+', str(route_db))
+    require((valid_ram or (not request.get('probe_ram') and route_db.is_relative_to(Path('/out'))))
+            and sha(route_db) == request['route_odb_sha256'],
             'Unbound isolated ODB')
     tech, design = load_design(request['route_views'], request['config'], out, (request['corner'],))
     configure_routes(tech, design, request['config'], request['corner'], out, None)
     before = snapshot(design.getBlock())
     nets = {norm(n.getName()): n for n in design.getBlock().getNets()}
     selected = request['plan']['repair_nets']
+    tcl(design, 'write_guides ' + quote(out / 'embedded-before.guide'), out)
     select_nets(design, nets, selected, out)
     tcl(design, 'set_global_routing_random -seed 0 -capacities_perturbation_percentage 0', out)
     tcl(design, 'global_route -allow_congestion -critical_nets_percentage 0 -guide_file ' +
-        quote(out / 'selected.guide') + ' -congestion_iterations ' +
+        quote(out / 'raw-export.guide') + ' -congestion_iterations ' +
         str(request['config']['GRT_OVERFLOW_ITERS']) + ' -verbose', out)
     tcl(design, 'write_global_route_segments ' + quote(out / 'selected.segments'), out)
-    require(set(guide_blocks(out / 'selected.guide')) == set(selected), 'Isolated guide scope differs')
-    require(set(parse_geometry(out / 'selected.segments', segments=True)) == set(selected),
-            'Isolated native segment scope differs')
+    extraction = extract_selected_guides(out / 'raw-export.guide', out / 'selected.segments',
+        request['source_guide'], selected, out / 'selected.guide', out / 'embedded-before.guide')
     exact_old_cells(before, snapshot(design.getBlock()))
     write(out / 'selection.json', {'selected_nets': selected, 'guide_sha256': sha(out / 'selected.guide'),
         'segments_sha256': sha(out / 'selected.segments'), 'input_odb_sha256': sha(route_db),
-        'no_guide_import': True, 'all_cells_unchanged': True})
+        'no_guide_import': True, 'all_cells_unchanged': True, 'extraction': extraction})
 
 
 def configure_routes(tech, design, config, corner, output, guide, *, setup_rc=True):

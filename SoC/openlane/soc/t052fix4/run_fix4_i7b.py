@@ -22,8 +22,8 @@ from evaluate_fix4_i4 import _verify_all_hashes
 from evaluate_fix4_i7b import evaluate, validate_output
 import run_fix4_i6b as i6runner
 
-FROZEN = REPO / 'AI/T052-fix4-I7B-FIX3-registration'
-OLD_FROZEN = REPO / 'AI/T052-fix4-I7B-FIX2-registration'
+FROZEN = REPO / 'AI/T052-fix4-I7B-FIX4-registration'
+OLD_FROZEN = REPO / 'AI/T052-fix4-I7B-FIX3-registration'
 STAGES = ('prepare', 'control', 'b600-are', 'evaluate', 'report')
 
 
@@ -38,14 +38,14 @@ def verify_prior():
 
 
 def new_registration(attempt_archive):
-    """Bind attempt 4 to the immutable C/STA binding failure of attempt 3."""
-    from archive_fix4_i7b_fix3 import verify_archive, ATTEMPT3_SHA, ATTEMPT3_HEAD
+    """Bind attempt 5 to the immutable selected-guide scope failure of attempt 4."""
+    from archive_fix4_i7b_fix4 import verify_archive, ATTEMPT4_SHA, ATTEMPT4_HEAD
     import copy
     archive = verify_archive(attempt_archive)
-    require(sha(OLD_FROZEN / 'pre_spec.json') == ATTEMPT3_SHA, 'Attempt 3 pre-spec changed')
+    require(sha(OLD_FROZEN / 'pre_spec.json') == ATTEMPT4_SHA, 'Attempt 4 pre-spec changed')
     doc = copy.deepcopy(read(OLD_FROZEN / 'pre_spec.json'))
     verify_prior()
-    doc.update({'attempt': 4, 'frozen_utc': utc(), 'code_head_at_registration':
+    doc.update({'attempt': 5, 'frozen_utc': utc(), 'code_head_at_registration':
         subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip(),
         'runtime': RUNTIME})
     known = {r['host'] for r in doc['files']}
@@ -57,39 +57,49 @@ def new_registration(attempt_archive):
             doc['files'].append({'host': str(path), 'container': '/work/' + str(path.relative_to(REPO / 'SoC')),
                                  'sha256': sha(path)})
     for path in (OLD_FROZEN / 'pre_spec.json', OLD_FROZEN / 'pre_spec.sha256',
-                 REPO / 'AI/T052-fix4-I7B-FIX3-API.json'):
+                 REPO / 'AI/T052-fix4-I7B-FIX4-diagnosis.json'):
         doc['host_only_files'].append({'host': str(path), 'sha256': sha(path)})
-    doc['previous_attempt'] = {'attempt': 3, 'pre_spec_sha256': ATTEMPT3_SHA,
-        'code_head': ATTEMPT3_HEAD, 'status': 'FAIL_BINDING',
-        'failure': "C/STA: getDirtyNets returned non-iterable SwigPyObject",
+    doc['previous_attempt'] = {'attempt': 4, 'pre_spec_sha256': ATTEMPT4_SHA,
+        'code_head': ATTEMPT4_HEAD, 'status': 'FAIL_SELECTED_GUIDE_SCOPE',
+        'failure': 'B600-ARE/mutation/selected-route: raw guide exports all DB guides; exact-set guard failed',
         'raw_tree_sha256': digest_object(archive['files']['raw']),
         'registered_code_tree_sha256': digest_object(archive['files']['registered-code']),
         'external_log_tree_sha256': digest_object(archive['files']['external-log']),
-        'runtime_archive': str(HOME / 't052-fix4-I7B-attempt-3'),
+        'runtime_archive': str(HOME / 't052-fix4-I7B-attempt-4'),
         'previous_attempt': read(OLD_FROZEN / 'pre_spec.json')['previous_attempt']}
-    doc['routing_parameters']['native_selection'] = 'fresh process; exact Tcl dbBlock.findNet + grt::add_net_to_route x39; output guide/segment exact-set guard'
+    doc['routing_parameters']['native_selection'] = 'fresh process; exact Tcl selection x39; native segments exact39; extract exact39 from raw DB-wide guide export before strict splice'
     doc['binding_protocol'] = {'STL_getters': 'diagnostic probe only; never assumed iterable or empty',
         'empty_reporting_guard': 'fresh parent, no addDirtyNet, no DB operations between callbacks; reject native rerouting/GRT-0009 or missing full-chip GRT-0096 before ODB export',
         'clear': 'void Python call, probed on fresh and imported state; does not reset nets_to_route_',
         'selection': 'Tcl void bridge, exact raw database names, scalar completion count 39; no wildcard get_nets'}
     doc['probe'] = {'required_before_execution': True, 'output': '/out/probe/',
-        'container_term_s': RUNTIME['probe_timeout_s'], 'hard_max_including_kill_s': 300,
-        'worker_term_s': RUNTIME['probe_worker_timeout_s'], 'modes': ['binding', 'selection', 'reporting'],
-        'inputs': 'sealed B600 ODB including LEF tech/masters and guide; no Liberty or SDC',
-        'ECO': False, 'ODB_export': False, 'verdict': False,
-        'manual_sequence': 'archive -> probe -> Claude reviews native results -> all (never automatic)'}
-    doc['stop_conditions'] += ['Missing/current-parent-mismatched native probe seal: refuse physical/evaluation stages',
-        'Native reporting reroute message or absent GRT-0096: ERROR before ODB export']
+        'container_term_s': RUNTIME['probe_timeout_s'], 'hard_max_including_kill_s': 810,
+        'host_max_with_cleanup_s': 900, 'worker_term_s': RUNTIME['probe_worker_timeout_s'],
+        'modes': ['binding', 'end-to-end'],
+        'inputs': 'sealed real B600 ODB/LEF/Liberty/SDC/guide and original insertion metadata',
+        'ECO': '196 diode RAM mutation then independent journal replay',
+        'ODB_export': 'RAM memfd handoff to fresh selected child; no persistent ODB or final views',
+        'STA': SS, 'verdict': False,
+        'guards': 'same production session, extraction, merge, no-op report, cell/terminal/partition, diode, route, deterministic SS replay, STA parsing',
+        'manual_sequence': 'archive -> end-to-end probe -> Claude reviews -> all (never automatic)'}
+    doc['guide_export_protocol'] = {
+        'raw': 'retain DB-wide raw-export.guide and embedded-before.guide; same background DB blocks required',
+        'selection': 'exact39 native segment keys AND exact39 extracted guide blocks',
+        'merge': 'replace exact39; retain all other source blocks byte-for-byte including CRLF and source ordering',
+        'background_usage': 'search isolated; full merged import usage mandatory at R6, never inherit child overflow'}
+    doc['stop_conditions'] += ['Raw DB export must preserve its embedded background; extract exact39 before strict source splice',
+        'Probe must complete real RAM mutation and independent SS replay/STA before physical execution']
     return doc
 
 
 def verify_attempt_archive(doc, check_root=None):
+    from archive_fix4_i7b_fix4 import verify_archive as fourth
     from archive_fix4_i7b_fix3 import verify_archive as third
     from archive_fix4_i7b_fix2 import verify_archive as second
     from archive_fix4_i7b_fix1 import verify_archive as first
     previous = doc['previous_attempt']
-    for number, verify in ((3, third), (2, second), (1, first)):
-        path = check_root / 'attempt-3' if number == 3 and check_root else Path(previous['runtime_archive'])
+    for number, verify in ((4, fourth), (3, third), (2, second), (1, first)):
+        path = check_root / 'attempt-4' if number == 4 and check_root else Path(previous['runtime_archive'])
         archive = verify(path)
         for key, part in (('raw_tree_sha256', 'raw'), ('registered_code_tree_sha256', 'registered-code'),
                           ('external_log_tree_sha256', 'external-log')):
@@ -126,7 +136,8 @@ def docker_command(name, digest, reg):
     cmd = ['flock', '-w', str(RUNTIME['lock_wait_s']), str(HOME / '.openlane.lock'), 'docker', 'run', '--rm', '--read-only',
         '--network=none', '--pull=never', '--memory=8g', '--cap-drop=ALL',
         '--security-opt=no-new-privileges', '--pids-limit=256', '--user', f'{os.getuid()}:{os.getgid()}',
-        '--name', 't052-fix4-i7b-' + name.lower(), '-e', 'HOME=/out', '-e', 'TMPDIR=/out',
+        '--name', 't052-fix4-i7b-' + name.lower(), '-e', 'HOME=' + ('/out/probe' if probe else '/out'),
+        '-e', 'TMPDIR=' + ('/out/probe' if probe else '/out'),
         '-e', 'PYTHONDONTWRITEBYTECODE=1', '-e', 'PYTHONUNBUFFERED=1', '-e', 'I7B_PRE_SPEC_SHA256=' + digest]
     mounts = [(REPO / 'SoC', '/work', 'ro'), (PRIOR / 'inputs', '/scratch_in', 'ro'),
         (PRIOR, '/prior', 'ro'), (I5, '/prior5', 'ro'), (I6, '/prior6', 'ro'), (reg, '/guard', 'ro'),
@@ -206,8 +217,8 @@ def verify_probe(digest):
     output_seal(root, digest)
     complete = read(root / 'probe/complete.json')
     require(complete['parent_pre_spec_sha256'] == digest and complete['compatibility_complete'] is True and
-            complete['modes'] == ['binding', 'selection', 'reporting'] and
-            all(complete[k] is True for k in ('no_ECO', 'no_ODB_export', 'no_verdict')),
+            complete['modes'] == ['binding', 'end-to-end'] and complete['corner'] == SS and
+            all(complete[k] is True for k in ('RAM_ECO', 'no_persisted_ODB', 'no_verdict', 'end_to_end_complete')),
             'Wrong/incomplete native probe')
 
 
@@ -235,7 +246,9 @@ def run_probe(doc, digest, reg):
     complete = read(output / 'probe/complete.json')
     require(complete['parent_pre_spec_sha256'] == digest and complete['compatibility_complete'] is True,
             'Incomplete native probe')
-    require(not list(output.rglob('*.odb')), 'Probe exported an ODB')
+    require(not list(output.rglob('*.odb')), 'Probe persisted an ODB')
+    require(not any(p.name in ('results.json', 'results.md', 'current.json', 'job_done.json')
+                    for p in output.rglob('*')), 'Probe wrote a verdict/production completion')
     output_seal(output, digest, create=True)
     verify_probe(digest)
     print('PROBE COMPLETE: review probe-container/probe before running --stage all; no verdict written', flush=True)
