@@ -22,9 +22,8 @@ v0.8 (2026-11-13). Records three decisions made during SoC
 integration (M4) and approved by Quân: behaviour of unmapped addresses, the
 exact PicoRV32 configuration, and synchronous RAM timing (all in section 4).
 Also records the measured firmware size against the Level 2 memories
-(section 9) and that M6 closed at Level 1 on 2026-11-13, before the
-subsequent Level 2 attempts recorded in v0.11 (section 11).
-No accelerator behaviour changes.
+(section 9) and that M6 closed at Level 1 without a Level 2 attempt
+(section 11). No accelerator behaviour changes.
 v0.7 (2026-11-13). The formal scope for termination changed after
 measuring what the tools can do (section 8); proposed by GPT/Codex, reviewed
 and accepted by Claude.
