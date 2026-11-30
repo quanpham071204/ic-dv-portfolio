@@ -476,3 +476,13 @@ variation, and switching would invalidate the run-22 power figure, which
 needs Verilator >= 5.0xx with SAIF to re-measure. None of the three flow
 changes recovers setup; the remaining lever is the RTL path from
 u_engine.in_ptr through the address logic, which M6 Level 1 does not touch.
+
+## T052 closure (2026-11-30)
+
+Quan chose to close T052 as a negative result: criterion 10(e) was not met.
+Keep `soc-25mhz-T042-d` (351 slew / 284 cap; d29, d36 and d42) as the M6
+result. Its reported zero antenna violations exclude 125 SRAM pins without
+gate-area models. No new DRT measurement run was authorized; the frozen
+contracts and historical results remain unchanged. See
+[the closure report](../../AI/T052-BAOCAO.md) for the I5–I7 verdicts,
+measurement limits and the separate registration required for future work.
