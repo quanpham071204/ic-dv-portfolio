@@ -1,5 +1,9 @@
 # Whole-SoC OpenLane runs (M6 Level 2, step 4)
 
+> Note (2026-12-01): only `reports/m6-l2/soc-T042/` (the kept run) stays on
+> `main`. The report folders of the other runs and attempts named below moved
+> to the [`archive/dev-logs-20261201`](https://github.com/quanpham071204/ic-dv-portfolio/tree/archive/dev-logs-20261201/SoC/reports/m6-l2) branch, at the same paths.
+
 Same image and PDK as the NNA runs (OpenLane 2.3.10, sky130A 0fe599b),
 cloud machine. Configuration: `config.json`; each run's input configuration
 is kept in `../../reports/m6-l2/soc-NN/`.

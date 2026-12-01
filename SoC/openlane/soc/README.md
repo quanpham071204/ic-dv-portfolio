@@ -1,5 +1,9 @@
 # OpenLane cho cả SoC (M6 Level 2, bước 4)
 
+> Ghi chú (2026-12-01): trên `main` chỉ giữ `reports/m6-l2/soc-T042/` (lượt được giữ).
+> Thư mục báo cáo của các lượt và thử nghiệm khác đã chuyển sang nhánh lưu trữ
+> [`archive/dev-logs-20261201`](https://github.com/quanpham071204/ic-dv-portfolio/tree/archive/dev-logs-20261201/SoC/reports/m6-l2), cùng đường dẫn.
+
 Cấu hình `config.json`: top `soc_top` với `USE_SRAM_MACROS=1`, RAM CPU và RAM
 tensor mỗi cái 16 KB = 8 macro `sky130_sram_2kbyte_1rw1r_32x512_8` (blackbox
 cho tổng hợp: `sram_blackbox.v`; LEF/GDS/LIB lấy từ PDK). Khuôn 3300 × 3100 µm,

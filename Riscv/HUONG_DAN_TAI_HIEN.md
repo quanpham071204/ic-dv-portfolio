@@ -1,6 +1,6 @@
 # Hướng dẫn tái hiện trên WSL
 
-> Lưu ý: file `0001-ZfbfminD.patch` đã được gỡ khỏi nhánh `main` (chứa email cá nhân trong phần tác giả). Bản gốc còn ở nhánh lưu trữ: [zfbfmind/0001-ZfbfminD.patch](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/Riscv/zfbfmind/0001-ZfbfminD.patch).
+> Lưu ý: file `0001-ZfbfminD.patch` đã được gỡ khỏi nhánh `main`. Bản đầy đủ ở nhánh lưu trữ: [zfbfmind/0001-ZfbfminD.patch](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/Riscv/zfbfmind/0001-ZfbfminD.patch).
 
 Cập nhật: 24/10/2026. Làm trong terminal Ubuntu (WSL) trên máy bạn. Mỗi bước có phần **Hiểu gì**: đọc kỹ phần này, vì đó là thứ người phỏng vấn sẽ hỏi.
 
