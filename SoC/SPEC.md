@@ -8,8 +8,8 @@ corners; (d) reported antenna violations 0 within checker coverage,
 excluding SRAM inputs without gate area (limit (5) below); (e) not met,
 with 351 max slew violations outside the named exception and 284 max cap
 violations. Criterion 10 remains unmet. Sources: `reports/m6-l2/soc-T042/README.md`
-and `../AI/T042-RASOAT-MAGIC.md`. Quân chose to close T052 with a negative
-result; see `../AI/T052-BAOCAO.md`. No design behaviour changes.
+and [`../AI/T042-RASOAT-MAGIC.md`](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T042-RASOAT-MAGIC.md). Quân chose to close T052 with a negative
+result; see [`../AI/T052-BAOCAO.md`](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T052-BAOCAO.md). No design behaviour changes.
 v0.10 (2026-11-15). Adds success criterion 10 for Level 2 (the
 whole SoC with SRAM macros), with its named exceptions; approved by Quân
 after layout runs 01 to 07 and 06L. No design behaviour changes.
@@ -436,7 +436,7 @@ Lint and the Verilator system tests also run in GitHub Actions.
   work through T052. On 2026-11-30 Quân closed T052 with a negative result,
   keeping `soc-25mhz-T042-d`; criterion 10(e) remains unmet (351 max slew
   violations outside the named exception and 284 max cap violations).
-  See `../AI/T052-BAOCAO.md` and the v0.11 status above for (a)–(d).
+  See [`../AI/T052-BAOCAO.md`](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T052-BAOCAO.md) and the v0.11 status above for (a)–(d).
 - Timing is signed off at 50 MHz across the standard OpenLane corners; the
   typical corner is `tt_025C_1v80`. Power is estimated from the switching
   activity of one MNIST inference.
@@ -484,7 +484,7 @@ in the macro library, which no run has met at any corner. (5) The LEF for
 OpenROAD's antenna checker skips input pins without gate area. The reported
 0 antenna violations in (d) therefore do not cover these SRAM input pins.
 T052 measured 125 nets missing SRAM gate area on B600 (not a new measurement
-on T042-d); see `../AI/T052-I5I7-DONG.md`, section 2 and its correction.
+on T042-d); see [`../AI/T052-I5I7-DONG.md`](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T052-I5I7-DONG.md), section 2 and its correction.
 This is a coverage limit, not a change to any criterion or threshold. 50 MHz for
 Level 2 is a further target, not part of criterion 10.
 
@@ -502,8 +502,8 @@ inconclusive whole-run check) are stated next to the result.
 | M3 | NNA verification | Criteria 1 to 4 met |
 | M4 | SoC integration | PicoRV32 boots, UART prints, MNIST runs through the NNA; criterion 6 met |
 | M5 | Measurements and second workload | Criterion 7 measured; image filter demo runs |
-| M6 | Physical design | Criteria 8 and 9 met for Level 1 (closed 2026-11-13). Level 2 was attempted; criterion 10 remains unmet (10(e)). Keep `soc-25mhz-T042-d` (351 max slew / 284 max cap); Quân closed T052 with a negative result on 2026-11-30. See `../AI/T052-BAOCAO.md` |
-| M7 | Write-up | README with architecture figure, results table and reproduction steps (closed 2026-12-01). See `../AI/M7-BAOCAO.md` |
+| M6 | Physical design | Criteria 8 and 9 met for Level 1 (closed 2026-11-13). Level 2 was attempted; criterion 10 remains unmet (10(e)). Keep `soc-25mhz-T042-d` (351 max slew / 284 max cap); Quân closed T052 with a negative result on 2026-11-30. See [`../AI/T052-BAOCAO.md`](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T052-BAOCAO.md) |
+| M7 | Write-up | README with architecture figure, results table and reproduction steps (closed 2026-12-01). See [`../AI/M7-BAOCAO.md`](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/M7-BAOCAO.md) |
 
 Rough effort: 6 to 8 weeks at a steady pace. M3 and M6 carry the most risk.
 
