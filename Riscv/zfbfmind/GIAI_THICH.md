@@ -1,6 +1,6 @@
 # ZfbfminD: giải thích bản nháp (làm trên cloud, 24/10/2026)
 
-> Lưu ý: file `0001-ZfbfminD.patch` đã được gỡ khỏi nhánh `main` (chứa email cá nhân trong phần tác giả). Bản gốc còn ở nhánh lưu trữ: [zfbfmind/0001-ZfbfminD.patch](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/Riscv/zfbfmind/0001-ZfbfminD.patch).
+> Lưu ý: file `0001-ZfbfminD.patch` đã được gỡ khỏi nhánh `main`. Bản đầy đủ ở nhánh lưu trữ: [zfbfmind/0001-ZfbfminD.patch](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/Riscv/zfbfmind/0001-ZfbfminD.patch).
 
 Bản nháp nằm trong `0001-ZfbfminD.patch` (cùng thư mục). Một commit trên nhánh `act4` (gốc `ac1923b`).
 
