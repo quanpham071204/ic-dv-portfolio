@@ -3559,6 +3559,193 @@ Lỗi không làm sai số đo nào trên DEF đã lưu, chỉ làm DEF đó kh�
 đứng nếu có một lập luận không phụ thuộc phần sai (ở đây: 122 liên kết giữ neo ở mọi K nên G2 trượt). (4) Khi viết đề, liệt kê rõ ca biên của luật gán
 (cell chung, cell kề cell chung) để người làm khỏi phải tự quyết.
 
+### L69 — Thêm một tầng đệm clock cho một nhóm lá thì độ trễ tầng đó cộng thẳng vào skew: tính ngân sách trước khi đề xuất
+
+- **Phát hiện bởi:** agy (T052-fix4-A, offline, 0 tag), Claude duyệt 2026-11-28. **Loại:** giả thuyết của Claude bị luật đăng ký trước bác bỏ.
+
+**Hiện tượng.** Claude đề xuất bỏ C600 (`CTS=600`, lệch `+0.8106 / +0.4299 ns` so với trần `0.50 / 0.25`), giữ cây `CTS=1000` của d36 và chỉ chèn
+clkbuf tại chỗ trên 4 root clock và các net clock dài. Cả 6/6 biến thể đều FAIL. Biến thể gần nhất là V4 (17 `clkbuf_16`, chia ở điểm giữa route):
+`latency_delta +0.5753`, `skew_delta +0.5333`, `ff_hold -0.0140 ns`. Phân rã G40 trên C600 cho thấy phần tăng `+0.2511 ns` cũng có cùng cơ chế:
+5 `clkbuf_8` chèn trên 4 root clock làm 130 lá chậm thêm `+0.14..+0.26 ns`, còn 2871 lá kia gần như đứng yên.
+
+**Nguyên nhân.** Cổng đo `(max-min)` của độ trễ lá so với BASE. Chèn một tầng đệm vào nhánh chỉ có một nhóm lá (ở đây là chân clk của macro SRAM)
+thì làm chậm đúng nhóm đó thêm khoảng độ trễ một tầng ở góc ss. Con số này đã sát hoặc vượt trần skew 0.25 ns, và khoản giảm trễ dây không bù được.
+Nhánh bị chậm thêm còn làm phía capture trễ hơn, nên hold ở góc ff âm.
+
+**Bài học.** (1) Trước khi đề xuất sửa clock bằng cách thêm tầng đệm cho một nhóm lá, phải ước lượng độ trễ một tầng ở góc xấu nhất rồi so với trần skew.
+Nếu vượt, cách sửa phải giữ nguyên số tầng (tăng cỡ driver, đổi luật đi dây) hoặc cân lại cả cây. (2) Luật chọn ghi trước khi đo (hash `185c654c…`,
+ghi lúc 19:25, trước biến thể đầu tiên lúc 19:55) làm kết quả "không biến thể nào đạt" đáng tin. Không nới luật sau khi thấy số. (3) Khi giao việc cho agy:
+lệnh `agy -p` phải chạy ở dấu nhắc bash, không dán vào ô chat của một phiên TUI agy đang mở. Nếu terminal đặt `HOME` riêng cho agy, dùng đường dẫn
+tuyệt đối thay cho `~`.
+
+### L70 — ECO "chỉ chèn vài cell" vẫn có thể sửa cả chip: phải kiểm bất biến của mọi cell không được phép đổi
+
+- **Phát hiện bởi:** agy (T052-fix4-A3, chẩn đoán offline), 2026-11-29. Cả bên rà mã (codexA) lẫn Claude đều đã bỏ sót. **Loại:** tác dụng phụ của công cụ.
+
+**Hiện tượng.** A2 nhân bản 4 driver clock (thêm 7 cell). Số clock rất đẹp (`lat_Δ −0.0212`, `skew_Δ −0.0055`), nhưng cả 6 biến thể đều dính cùng 3 slew data mới
+`0.7945 > 0.75`, trên một net không liên quan tới clock. Chẩn đoán A3: không cell baseline nào bị dời, nhưng **16.201/115.452 cell bị đổi hướng**
+(FN→N 8139, S→FS 8062). `_33893_` đổi FN→N làm chân B dịch 1.655 µm qua mép GCell, dây dài thêm 6.9 µm và slew tăng 0.047 ns. A3 khóa mọi cell baseline
+(0 dời, 0 đổi hướng) thì cả 3 slew biến mất, còn số clock gần như giữ nguyên (`lat_Δ −0.0228`, `skew_Δ +0.0025`).
+
+**Nguyên nhân.** Worker A2 gọi `detailed_placement` trên toàn khối để hợp lệ hóa vài clone. Bước này được phép lật hướng cell trong cùng hàng, và audit
+của A2 chỉ đếm cell bị **dời** chứ không đếm cell bị **đổi hướng**. Bên rà mã đọc đúng logic đo clock nhưng không hỏi "bước này còn đụng vào cái gì khác".
+
+**Bài học.** (1) Sau mọi ECO, so cả bố cục với nền: vị trí, hướng, trạng thái và master của **mọi** cell không thuộc danh sách được sửa, và đòi
+đúng bằng 0. (2) Khi một lỗi lạ xuất hiện giống hệt nhau ở mọi biến thể, nó thường đến từ khung chung (worker, legalize), không đến từ biến số đang thử.
+(3) Không gọi một kết quả là đạt khi chưa giải thích được tác dụng phụ của nó, kể cả khi số chính rất đẹp.
+
+### L71 — Hai cách sửa đúng khi đo riêng có thể trượt khi ghép: GRT toàn chip làm số đo của nền này không mang sang nền khác
+
+- **Phát hiện bởi:** agy (T052-fix4-I, offline), codexB rà lại và khớp, 2026-11-29. **Loại:** giả định "cộng được" của Claude bị số đo bác bỏ.
+
+**Hiện tượng.** Đo riêng thì từng phần đều tốt:
+- Bộ sửa dữ liệu của B trên d36 cho cận zero-margin `55S/42C`, trong đó data_long chỉ `1S/5C`.
+- Clone clock K1 trên d36 đạt mọi cổng số học C600.
+
+Ghép K1 rồi chạy G40 của B (320 root) thì cận thành `70S/46C`: data_long tăng lên `16S/9C`, với 9 đoạn dài hơn 680 µm. Timing clock vẫn đạt
+`gates.json` (`lat_Δ 0.046`, `skew_Δ 0.022` so d39), nhưng lá ngoài 4 root lệch tới `0.058 ns` so với K1, vượt mức `0.03` đã đăng ký.
+
+**Nguyên nhân.** Mỗi bước gọi lại `global_route` cho toàn chip. Bản thân K1 đã làm đổi guide của khoảng 3.782 net dữ liệu (codexA), ví dụ `net9130`
+931.5 → 1186.8 µm. Pass-2 của B chỉ tách một lần dựa trên guide **trước** khi chèn. Sau khi chèn 556 buffer, GRT chạy lại, một số đoạn giãn qua 680 µm,
+và trunk clock cũng đổi tuyến.
+
+**Bài học.** (1) Số đo sau GRT là của đúng nền đó. Đổi nền (thêm vài cell clock) là phải đo lại, không cộng kết quả hai lần đo riêng. (2) Cách sửa dựa
+trên guide phải lặp tới khi hội tụ: chèn, chạy GRT lại, kiểm lại, với số vòng tối đa đăng ký trước. Một lượt là chưa đủ. (3) Muốn các bước không ảnh hưởng
+lẫn nhau thì cần cơ chế giữ tuyến, ví dụ chỉ route lại các net bị sửa, chứ không chỉ khóa cell.
+
+### L72 — "Bất khả thi" tính bằng tay vẫn cần một phép chạy: nhóm C hóa ra làm được
+
+- **Phát hiện bởi:** agy (T052-fix4-H, offline), codexA rà và khớp số stub, 2026-11-29. **Loại:** kết luận bất khả thi sớm của hai bên phân tích.
+
+**Hiện tượng.** B và codexB đều tính rằng 3 root nhóm C (tensor bank 3) bất khả thi kể cả khi đổi halo, vì chân met4 trùm sang GCell 371.
+H chạy thật với halo 18.5 µm chỉ cho buffer macro_output. Kết quả: hàng `Y=2537.76` hướng MX lấn halo 0.96 µm, đưa chân A vào GCell 368, guide còn 20.7 µm.
+Cả **51/51** root đạt `stub ≤ 25`, và cận zero-margin trên d36 giảm từ `55S/42C` xuống `55S/5C`. Không có overflow, setup còn tăng 0.22 ns.
+
+**Nguyên nhân.** Phép tính tay chỉ xét một cách đặt hướng mỗi hàng và một cách đếm GCell nguồn. Hướng thật của hàng và GCell mà GRT chọn cho chân khác với giả định.
+
+**Bài học.** Như L67: một phép tính hình học trên một giả định cụ thể chỉ cho cận của giả định đó. Muốn ghi "bất khả thi" phải nêu rõ giả định và,
+nếu rẻ, chạy thử. Lần này đổi halo được tách thành một nghiên cứu offline riêng, không sửa gì đã đóng băng; dùng nó trong r4 hay không vẫn do Quân quyết.
+
+### L73 — Lặp tới hội tụ chỉ có nghĩa khi bước sửa không làm xáo phần đã ổn; PASS "đẹp nhất" có thể nhờ một cơ chế ngoài flow chuẩn
+
+- **Phát hiện bởi:** agy (T052-fix4-I2, offline), codexA rà và tính lại khớp JSON, 2026-11-29. **Loại:** vòng sửa phá phần đã đạt; kết quả phụ thuộc cơ chế thử nghiệm.
+
+**Hiện tượng.** Trên nền K1, với halo 18.5 µm cho macro_output và Pass-2 lặp tối đa 3 vòng:
+- J1 (tách khi > 600 µm, GRT toàn chip lại mỗi vòng) không hội tụ: chèn 87/29/13 buffer, đoạn dài nhất cuối vòng vẫn 745 µm, clock Δ ngoài 4 root 0.049 ns. FAIL.
+- J2 (ngưỡng 560 µm) cũng không hội tụ, nhưng dư biên đủ để PASS: 704 buffer, cận zero-margin `54S/0C`, clock Δ 0.026 ns.
+- J3 (ngưỡng 600 µm, GRT tăng dần, giữ nguyên tuyến clock) hội tụ sau 157/1/0 buffer. Kết quả `54S/0C`, clock Δ đúng 0, và không chân vi phạm cũ nào xấu thêm.
+
+**Nguyên nhân.** Mỗi lần GRT toàn chip chạy lại, nó định tuyến lại cả những net không bị sửa. Vì vậy đoạn vừa tách đạt ngưỡng lại bị giãn ra, và tuyến clock cũng đổi (L71).
+Khi nhiễu do định tuyến lại lớn ngang khoảng dư biên (600 so với 680 µm), vòng lặp không thể hội tụ. Có hai cách thoát: tăng khoảng dư (J2), hoặc bỏ nhiễu đi (J3).
+
+**Xung đột.** J3 thắng theo luật chọn, nhưng sạch được là nhờ `openroad_incremental_grt`. Cơ chế này chưa từng được tái lập trên flow chuẩn 38→39→40, mà flow chuẩn chạy GRT toàn chip, tức hành xử như J2.
+codexA còn chỉ ra hai điểm:
+- Kiểm hội tụ coi số đo bị thiếu là 0 (`.get(nn, 0.0)`), nên có thể báo hội tụ giả.
+- Ngưỡng clock bị so sau khi làm tròn 6 chữ số.
+Cả hai chưa làm sai kết quả lần này.
+
+**Bài học.** Báo PASS phải kèm cơ chế tạo ra nó. Nếu cơ chế đó nằm ngoài flow sẽ chạy thật, phải ghi thêm một phương án dự phòng đã PASS bằng cơ chế chuẩn; ở đây là J2.
+Kiểm hội tụ phải coi dữ liệu thiếu là lỗi, không phải "sạch". So ngưỡng phải dùng giá trị thô, chỉ làm tròn khi in ra.
+
+### L74 — ECO đặt trước các bước chuẩn sẽ bị chính các bước đó sửa lại: phải đo ở điểm mà flow thật đi qua
+
+- **Phát hiện bởi:** agy (T052-fix4-I3, offline, chạy từng step OpenLane 2.3.10 bằng `openlane.steps run`), 2026-11-29. **Loại:** sàng lọc đo ở điểm không phải điểm cuối của flow.
+
+**Hiện tượng.** Ngay sau khi chèn (trước các bước chuẩn), J2, J3 và J4A đều PASS: `54S/0C`, L70 bằng 0, và J3/J4A có clock Δ = 0.
+Sau đó chạy tiếp đúng các bước chuẩn của T042-d sau d36: DiodesOnPorts, RepairAntennas, ResizerTimingPostGRT, rồi STA 3 góc. Kết quả: mọi biến thể đều FAIL.
+- Cận zero-margin lên 74–86S, 20–33C.
+- Clock Δ ngoài 4 root lên 0.048–0.084 ns.
+- Có 57–78 cell FIRM bị mở khóa, dịch hoặc lật, gồm cả `T052_clone_5`.
+
+**Nguyên nhân.** Thủ phạm không phải repair timing: ResizerTimingPostGRT chỉ thêm 2 cell hold. Thủ phạm là `RepairAntennas`.
+Bước này chèn khoảng 1.450 `diode_2`, rồi chạy `dpl.tcl` và `optimize_mirroring` để hợp lệ hóa vị trí. Việc đó dịch khoảng 450 cell và lật khoảng 290 cell, kéo theo buffer vừa chèn và cell clock, nên tuyến clock đổi theo.
+
+**Xung đột.** Mọi phép sàng lọc trước đó (A..I2) đều đo ngay sau khi chèn, tức là trước bước mà flow thật chắc chắn đi qua. J3 "sạch tuyệt đối" chỉ đúng tại điểm đó.
+
+**Bài học.**
+- Sàng lọc một ECO phải chạy tới đúng điểm sẽ đo thật, tức là qua mọi bước chuẩn nằm sau vị trí chèn. Nếu không, kết quả chỉ là cận cho một flow không tồn tại (cùng họ với L70, L71).
+- Có hai cách sửa, cả hai đều phải chứng minh offline trước:
+  - khóa `FIXED`/`dont_touch` các cell ECO và cây clock trước RepairAntennas, rồi kiểm dpl có tôn trọng các cell đã khóa;
+  - dời điểm chèn ra sau bước 39, để chỉ còn DRT phía sau.
+- Pin access cho 51 buffer halo 18.5 đã sạch (`pin_access`, 0 chân không có access point). Đây là bằng chứng mới, nhưng chưa thay được DRT.
+
+### L75 — Một bất biến không có đối chứng có thể bất khả thi ngay từ đầu: hãy chạy nền qua cùng chuỗi bước trước
+
+- **Phát hiện bởi:** codexA và codexB (T052-fix4-I4A/I4B; codex viết pipeline, Claude chạy container), 2026-11-29. **Loại:** luật kiểm không tách được tác động của flow khỏi tác động của ECO.
+
+**Hiện tượng.**
+- **H-A** (khóa mọi cell, rồi gọi `repair_antennas` mỗi lần 1 vòng): biến thể đã đăng ký FAIL thật, nhưng do lỗi của wrapper chứ không phải giới hạn bản chất của H-A.
+  - Wrapper đổi trạng thái của 81.085 cell từ `LOCKED` sang `FIRM`. `remove_fillers` chỉ miễn cell còn `LOCKED`, nên đã xóa 7.414 endcap mỗi ca. Guard bắt đúng lỗi này.
+  - Cùng 2–3 net bị chèn thêm diode qua 8 vòng (1→8 diode mỗi net). Ratio và layer không được lưu nên chưa biết vì sao; chỉ chắc rằng vi phạm vẫn còn đến đầu vòng 8.
+  - codexB đánh giá bản sửa (giữ `LOCKED` theo trạng thái gốc, chỉ nâng `PLACED`→`FIRM`) vẫn đáng thử. Tuy vậy 1.300–2.000 diode mới vẫn làm L70 FAIL nếu allowlist rỗng.
+- **H-B, đối chứng:** chỉ chạy K1 (chưa có data ECO) qua các bước chuẩn 37→38→39. Kết quả: thêm 2.326 diode (18 cái trên clock) và 2 hold cell, dịch 711 cell, lật 385 cell. Như vậy L70 theo nghĩa "cell nền không đổi" đã FAIL trước khi chèn bất cứ thứ gì.
+
+**Nguyên nhân.** L70 (L70) được viết như thể flow không chạm vào nền. Thực tế mọi run thật, kể cả T042-d, đều đi qua RepairAntennas và DPL, nên luôn có diode mới và cell bị dịch.
+H-A cố ép flow chuẩn tuân theo bất biến đó và làm hỏng chính flow. H-B cho thấy luật này không thể đạt được với bất kỳ ứng viên nào nếu không có đối chứng.
+
+**Bài học.**
+- Trước khi dùng một bất biến để loại ứng viên, chạy **nền đối chứng qua đúng chuỗi bước** và kiểm bất biến trên nền đó. Nếu nền cũng FAIL thì luật đang đo flow, không đo ECO.
+- Muốn đo đúng tác động ECO, phải viết lại luật theo kiểu so ứng viên với đối chứng đã đi cùng chuỗi bước. Đổi luật như vậy là đổi định nghĩa, nên cần Quân duyệt trước khi chạy, không được sửa sau khi đã thấy số.
+- Khóa toàn bộ placement để chống bước chuẩn là sai hướng: nó chặn luôn những gì bước đó cần làm hợp lệ (diode, filler, endcap).
+
+### L76 — Khóa và đo phải hiểu đúng thứ mình chặn: dont_touch chặn cả việc nối dây, net chỉ có via đo ra 0, diode khớp theo tên không phải là "cùng một cell"
+
+- **Phát hiện bởi:** codexA (T052-fix4-I5A FIX1–FIX3; codex sửa, Claude chạy container), 2026-11-30. **Loại:** lỗi hiện thực wrapper và bộ chấm; không đổi luật.
+
+**Hiện tượng.**
+- Lượt 2 của H-A2: Resizer dừng ở cả 4 ca với lỗi `ODB-0370 Attempt to disconnect iterm of dont_touch instance _41477_`.
+  - Wrapper đặt `dont_touch` lên khoảng 117 nghìn cell để chống resize. Nhưng sửa hold cần chèn buffer trước chân D, tức là phải ngắt một chân của cell đó, và `dont_touch` cấm luôn thao tác này.
+  - H-B (bước 39 chuẩn) cũng gặp đúng 2 endpoint hold này và chèn 2 buffer mà không resize cell nào.
+  - Cách sửa: chỉ khóa vị trí (LOCKED/FIRM), rồi kiểm master/XY/orient sau từng lệnh.
+- Lượt 3: bộ chấm dừng cả ca vì có 10 net ECO dài 0 µm (`T052_buf_37/39/…/265_out`).
+  - Guide của các net này là một ô vuông 6,9 µm, segment GRT chỉ là một via tại chỗ. Cách cộng chiều dài thì bỏ qua ô vuông, nên ra 0.
+  - Sửa: phép đo thiếu thì gate đó ghi CHƯA KIỂM, ứng viên không được PASS, nhưng các rule khác vẫn được chấm. Không thay số 0 bằng số ước lượng.
+- R1 của A600/A560 báo khoảng 2.010 khác biệt so với đối chứng. Khi tách ra thì tất cả là diode `ANTENNA_*` do repair thêm: cùng tên nhưng là cell khác ở chỗ khác, hoặc chỉ có trong C. Chỉ có 15 khác biệt trên cell logic, và đó là đúng 15 swap trong whitelist.
+
+**Bài học.**
+- Cờ khóa của công cụ thường chặn rộng hơn mình nghĩ. `dont_touch` chặn cả nối hoặc ngắt pin, không chỉ resize. Muốn bảo toàn thì khóa đúng thuộc tính cần giữ, và kiểm lại sau mỗi lệnh.
+- Một phép đo bằng 0 có thể có nghĩa là "chưa đo được", không phải "bằng không". Bộ chấm phải ghi null và FAIL, không được dừng cả lượt, cũng không được coi là đạt.
+- So hai bản layout theo tên cell chỉ có nghĩa với cell có từ trước. Cell do flow sinh ra với tên đánh số tuần tự (`ANTENNA_n`) không phải "cùng một cell" giữa hai lượt chạy. Theo câu chữ, R1 v2 vẫn FAIL; diễn giải lại thì phải là luật mới và Quân duyệt trước khi chấm.
+
+### L77 — Đo bằng guide GCell làm tròn chiều dài; tên có escape gây lỗi ba lần liên tiếp; một PDK thiếu model thì luật "phải đo được" không thể đạt
+
+- **Phát hiện bởi:** codexA và codexB (T052-fix4-I7A/I7B; codex viết, Claude chạy container), 2026-11-30. **Loại:** giới hạn phép đo và lỗi hiện thực, không đổi luật.
+
+**Hiện tượng.**
+- 125/128 net "chưa đo" của B600 không phải stub ngắn. Đó là các net đi vào chân input của SRAM. LEF `sky130_sram_2kbyte_1rw1r_32x512_8` (cả bản VLSIDA, efabless lẫn fossi) không có `ANTENNAGATEAREA`, nên `check_antennas` không có gate nào để tính. Vì vậy R4′ v3 không thể PASS với bất kỳ ứng viên H-B nào.
+- Lỗi tên có escape (`rdata\[3\]`, `dout\[0\]\[11\]`) xảy ra ba lần: calibration I7A attempt 1, cận zero-margin I7A attempt 3, và trước đó là tie cell ở I5A. Mỗi lần, guard đều bắt được, nhưng đã tốn một lượt chạy.
+- Ba net ECO đo ra 0 µm theo guide. Đo bằng local DRT thì được 2,665 / 5,065 / 4,88 µm. Trước đó bộ chấm cũ đã tự ước 2,91 / 6,21 µm, mà không ghi rõ đó là số ước lượng.
+- Chiều dài theo guide bị làm tròn theo GCell 6,9 µm: cả 51 nhánh macro_output đều ra 20,7 µm. Khi đo bằng dbWire, các nhánh này dài 21,4–32,4 µm, và **35/51 nhánh vượt stub 25 µm**. Cận zero-margin đổi từ 54S/0C thành 54S/35C.
+- Local DRT ở attempt 2 chạy 3 giờ không ra kết quả vì vẫn xử lý guide toàn chip. Attempt 3 xóa tạm guide của các net ngoài subset, và mỗi ca chỉ còn 87 giây.
+- Binding SWIG lệch với test giả lập hai lần: phép so `==` giữa hai proxy net, và `getDirtyNets()` trả về đối tượng không lặp được.
+
+**Bài học.**
+- Trước khi đặt luật "mọi net phải đo được", kiểm xem PDK có đủ dữ liệu để đo không. Thiếu model là giới hạn của dữ liệu, không phải lỗi của ứng viên.
+- Một phép đo có độ phân giải thô (GCell 6,9 µm) không dùng được để kiểm ngưỡng mịn (25 µm) khi số đo nằm sát ngưỡng. Phải đo bằng hình học thật.
+- Chuẩn hóa tên ngay ở biên giữa OpenDB và dữ liệu kế hoạch, bằng một hàm dùng chung. Thêm vào test fixture tên bus một chiều và hai chiều lấy từ dữ liệu thật.
+- Với API native mới, chạy một probe ngắn trên image thật trước, rồi mới chạy cả lượt. Test giả lập không chứng minh được binding.
+- Mọi job EDA phải có deadline cứng và log ghi ra theo thời gian thực. Không có hai thứ này thì không phân biệt được "đang chạy chậm" với "đang kẹt".
+
+### L78 — Route ECO cô lập sạch không có nghĩa là chip sạch; khi hạ tầng đo offline liên tục phát sinh lỗi mới thì đã đến lúc dừng sàng lọc
+
+- **Phát hiện bởi:** codexB viết báo cáo đóng I5–I7, codexA rà soát, Claude kiểm lại số (T052-fix4), 2026-11-30. **Loại:** giới hạn phép đo, quyết định quy trình.
+
+**Hiện tượng.**
+- B600-ARE route riêng 39 net được chọn. Phiên route đó báo overflow 0, nhưng demand chỉ 0,06%, vì phiên này không thấy tải của các net nền.
+- Sau khi ghép kết quả vào guide toàn chip, overflow lên **720** (met1 521, met2 199). R6 yêu cầu overflow bằng 0.
+- File guide export ra có đủ 35.133 block, dù router chỉ xử lý 39 net. Phần nền có hình học y hệt, chỉ khác thứ tự các khối.
+- STA dựng từ guide báo 1059 driver không được gán ký sinh và 7504 driver chỉ được gán một phần. Đối chứng C, dù đã chạy xong, cũng bị gần như vậy (1059/7115).
+- `write_db` ghi vào memfd thì hỏng. Lý do: writer tạo một file `.1` bên cạnh rồi rename, mà memfd không làm được việc đó.
+- I7B mất 5 vòng sửa (FIX1–FIX5). Vòng nào cũng lộ ra một lỗi hạ tầng mới (binding, GRT, scope của guide, filesystem, annotation), chưa vòng nào cho ra verdict.
+
+**Bài học.**
+- Kiểm congestion của ECO phải làm trên toàn chip sau khi ghép. Con số của phiên route cô lập không thay được.
+- Router xử lý tập nào và file export chứa tập nào là hai chuyện khác nhau. Phải kiểm riêng từng thứ.
+- Đối chứng chạy xong không có nghĩa là bộ đo hợp lệ. Phải kiểm độ phủ ký sinh trên cả C trước khi diễn giải chênh lệch timing.
+- File tạm phải đáp ứng đúng cách ghi của công cụ, ví dụ tạo file cạnh rồi rename. Ghi được byte vào đó chưa đủ.
+- Khi mỗi vòng sửa chỉ làm lộ thêm một giới hạn đo, mà kiểm cuối vẫn là lượt chạy thật, thì nên dừng sàng lọc offline. Viết báo cáo kết quả âm, rồi đưa quyết định về plan cho người chủ dự án. Đừng làm thêm ứng viên.
+- Sửa plan sau khi đã thấy kết quả phải ghi rõ là amendment sau quan sát. Không được trình bày nó như dự đoán trước khi chạy.
+
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
 - [ ] Tài nguyên dùng chung: đã liệt kê mọi bên dùng, kể cả stack? (L01)

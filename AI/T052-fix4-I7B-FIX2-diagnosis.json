@@ -1,0 +1,87 @@
+{
+  "attempt": 2,
+  "pre_spec_sha256": "03dee78dbbb03080dcb5d90bdb06bccfa5084d28a8be2a473c51315056753f35",
+  "status": "FAIL_INCREMENTAL_GRT",
+  "observed_error": "GRT-0226: Type2 ripup not type L.",
+  "native_reported_dirty_net_count": 39,
+  "classification": {
+    "primary": "(a) imported guides are not a completed FastRoute incremental checkpoint",
+    "configuration": "(b) no evidence of incorrect net count, diode design or congestion option; the pipeline violated a router-state precondition",
+    "code": "(c) upstream API permits this incompatible lifecycle; duplicate pending net IDs follow directly from readGuides/initNetlist + incremental initNetlist before any run cleanup",
+    "confidence_limit": "No native backtrace or memory probe. Exact failing net/edge and newRipupType2 body not acquired; assigning this precise error to duplicate IDs is a source-supported inference."
+  },
+  "evidence": {
+    "files": {
+      "/tmp/t052-fix4-I7B-FIX2-checks/attempt-2/raw/outputs/B600-ARE/mutation/mutation.stdout.log": "f914952520a8b3b7f765ae3cf0b3dc82a7ced9be29a28d8354a0da141b55482f",
+      "/tmp/t052-fix4-I7B-FIX2-checks/attempt-2/raw/outputs/B600-ARE/mutation/mutation.stderr.log": "0dd997872f7b32c5c58989598ac36ba18fd23089f7b1d0f586f1927fd90e8194",
+      "/tmp/t052-fix4-I7B-FIX2-checks/attempt-2/raw/outputs/B600-ARE/mutation/commands.tcl": "2501bc7cb7c1a429e2dd9e18a3d14c12eafcd230dcdf7326e6d05d70f685fd11",
+      "/tmp/t052-fix4-I7B-FIX2-checks/attempt-2/raw/outputs/C/started.json": "2358bff58f08d1303378746aeff94cdd878e94a6e8bce0ca028297cd54be7210",
+      "/tmp/t052-fix4-I7B-FIX2-checks/attempt-2/raw/outputs/C/job_done.json": "5fce5b4468cf98ff00a4a06f04bb168339cbe0e0beb4dfbc288df7583de88393",
+      "/home/quanpham071204/t052-fix4-I4A-scratch/attempts/attempt-2/fix2-analysis/sources/GlobalRouter.cpp": "2d49edbff3360efd8fe069c1d508b8c859dbef9f886d7d1ee7d529a3858de27c"
+    },
+    "upstream_sources": [
+      {
+        "url": "https://github.com/The-OpenROAD-Project/OpenROAD/blob/edf00dff99f6c40d67a30c0e22a8191c5d2ed9d6/src/grt/src/GlobalRouter.cpp",
+        "provenance": "exact-commit upstream, read via web; not a dump of installed binary"
+      },
+      {
+        "url": "https://github.com/The-OpenROAD-Project/OpenROAD/blob/edf00dff99f6c40d67a30c0e22a8191c5d2ed9d6/src/grt/src/fastroute/src/FastRoute.cpp",
+        "provenance": "exact-commit upstream, read via web; not a dump of installed binary"
+      },
+      {
+        "url": "https://github.com/The-OpenROAD-Project/OpenROAD/blob/edf00dff99f6c40d67a30c0e22a8191c5d2ed9d6/src/grt/src/fastroute/include/FastRoute.h",
+        "provenance": "exact-commit upstream, read via web; not a dump of installed binary"
+      },
+      {
+        "url": "https://github.com/The-OpenROAD-Project/OpenROAD/blob/edf00dff99f6c40d67a30c0e22a8191c5d2ed9d6/src/grt/src/GlobalRouter.tcl",
+        "provenance": "exact-commit upstream, read via web; not a dump of installed binary"
+      },
+      {
+        "url": "https://github.com/The-OpenROAD-Project/OpenROAD/blob/edf00dff99f6c40d67a30c0e22a8191c5d2ed9d6/src/grt/include/grt/GlobalRouter.h",
+        "provenance": "exact-commit upstream, read via web; not a dump of installed binary"
+      }
+    ],
+    "symbols": {
+      "GlobalRouter.cpp": [
+        "initGridAndNets -> initNetlist",
+        "readGuides -> boxToGlobalRouting, updateEdgesUsage; no FastRoute::run",
+        "updateDirtyRoutes -> initFastRouteIncr -> initNetlist -> findRouting",
+        "findNets selects nets_to_route_ when nonempty",
+        "reportCongestion -> computeCongestionInformation"
+      ],
+      "FastRoute.cpp": [
+        "addNet appends netID even when exists",
+        "run clears net_ids_ only at completion",
+        "incrementEdge3DUsage updates usage without reconstructing tree"
+      ],
+      "FastRoute.h": [
+        "newRipupType2 is private, takes TreeEdge and TreeNode state"
+      ]
+    },
+    "control_timing": {
+      "host_elapsed_s": 10890.151086605008,
+      "native_started_utc": "2026-11-30T11:40:00.270015+00:00",
+      "native_finished_utc": "2026-11-30T11:43:39.661496+00:00"
+    }
+  },
+  "attempt_3": {
+    "feasible_protocol": "fresh process, exact 39-net native selection, isolated GRT, splice only selected guide blocks, clear and import merged guide, empty incremental full-chip congestion report",
+    "unchanged_plan_sha256": "bdc0fcf9ca6b393dfc37e934126d92ebdc6be45a9585beb75a82260cab5fd56f",
+    "net_count": 39,
+    "gate_count": 49,
+    "diodes": 196,
+    "per_gate": 4,
+    "radius_um": 40,
+    "limitations": [
+      "No background demand in isolated search; merged full-chip overflow remains a mandatory R6 check",
+      "No guarantee of zero overflow, convergence or closure",
+      "No local Docker/OpenROAD, new native API bindings and runtime unverified"
+    ]
+  },
+  "archive": {
+    "manifest_sha256": "f65ac783b706aa85a45e3c28ee8da2c23000dcdea293817dc4d3f3fd18869988",
+    "raw_files": 126,
+    "raw_bytes": 866737131,
+    "registered_code_files": 116
+  }
+}
