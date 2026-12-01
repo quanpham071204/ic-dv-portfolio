@@ -484,5 +484,5 @@ Keep `soc-25mhz-T042-d` (351 slew / 284 cap; d29, d36 and d42) as the M6
 result. Its reported zero antenna violations exclude 125 SRAM pins without
 gate-area models. No new DRT measurement run was authorized; the frozen
 contracts and historical results remain unchanged. See
-[the closure report](../../AI/T052-BAOCAO.md) for the I5–I7 verdicts,
+[the closure report](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T052-BAOCAO.md) for the I5–I7 verdicts,
 measurement limits and the separate registration required for future work.

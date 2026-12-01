@@ -68,7 +68,7 @@ Các mục bên dưới (mục tiêu đóng góp, việc cần làm tiếp) là 
 
 ## Trạng thái 24/10/2026 chiều (sau khi máy local hết quota)
 - **F S6:** đã được PR #2616 sửa. Thay bằng lỗi thật còn lại: `Vx.yaml` dòng 2808 `Vx16_vrgatherei16_vv_cg/cr_vl_lmul_sew16` (nên là `cr_vl_lmul_e16_sew16`). Kiểm tra lại trên `act4` @ `6da7a898d`: vẫn còn. Chi tiết: `research_notes/act4_F_S6.md`.
-- **ZfbfminD:** patch `zfbfmind/0001-ZfbfminD.patch` xong, áp sạch lên `act4` @ `6da7a898d`. Sail/Spike 12/12 PASS, mutation test bắt 2/2 lỗi. Chi tiết: `zfbfmind/TIEN_DO_bosung.md`.
+- **ZfbfminD:** patch `zfbfmind/0001-ZfbfminD.patch` (đã gỡ khỏi `main`, còn ở [nhánh lưu trữ](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/Riscv/zfbfmind/0001-ZfbfminD.patch)) xong, áp sạch lên `act4` @ `6da7a898d`. Sail/Spike 12/12 PASS, mutation test bắt 2/2 lỗi. Chi tiết: `zfbfmind/TIEN_DO_bosung.md`.
 - **D S4:** nghiên cứu xong, prototype ở `~/work/act4-r-dS4` (11 file sửa, Spike rv32/rv64-max PASS), Spike mutant đã build ở `~/work/spike-mut-dS4`. Chi tiết: `d_s4/TIEN_DO_snippet.md`.
 - ⚠️ Upstream vừa merge #2962 "Remove support for Spike as a reference model". Cần kiểm tra Spike còn chạy được ở vai DUT không trước khi làm Bước 4 của `HUONG_DAN_TAI_HIEN.md`.
 - Repo `~/work/riscv-arch-test` đang chậm hơn `origin/act4` 17 commit.

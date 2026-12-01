@@ -552,7 +552,7 @@ process), while the database total was 2864. Before the main run reaches
 the custom step, the final metric was changed to publish the actual total.
 
 Selected evidence: `../../reports/m6-l2/soc-T040/`; report
-`../../../AI/T040-BAOCAO.md`. Source paths and exact OpenROAD-commit C++
+[`../../../AI/T040-BAOCAO.md`](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T040-BAOCAO.md). Source paths and exact OpenROAD-commit C++
 excerpts are recorded with the evidence; C++ was fetched from upstream,
 not claimed to be installed in the image.
 

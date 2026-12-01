@@ -216,7 +216,7 @@ estimate, FPGA utilization) are met for the NNA alone. The following limits rema
 The setup margin is thin (+0.28 ns of 20 ns), and the 50.7 MHz figure is
 derived from that slack, not from a frequency sweep.
 No RTL changes; UVM/formal/1,000-image results were not rerun.
-See [OpenLane](openlane/README.md) and ../AI/T031-M6-KETQUA.md.
+See [OpenLane](openlane/README.md) and [AI/T031-M6-KETQUA.md](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T031-M6-KETQUA.md).
 
 ## M6 Level 2: whole SoC with SRAM macros (not met)
 
@@ -249,7 +249,7 @@ T042-d meets (a) KLayout DRC 0 on the final GDS and Magic DRC 0 outside
 SRAM macros, (b) LVS match, (c) nonnegative setup and hold across all nine
 corners, and (d) reported antenna violations 0 within checker coverage.
 The original T042 table predates the Magic check; the later
-[Magic review](../AI/T042-RASOAT-MAGIC.md) and [SPEC v0.11](SPEC.md) record
+[Magic review](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T042-RASOAT-MAGIC.md) and [SPEC v0.11](SPEC.md) record
 completion of (a). These results carry all five limits in SPEC section 10:
 
 - The SRAM timing library is TT-only and is reused at ss/ff; SRAM timing at
@@ -263,7 +263,7 @@ completion of (a). These results carry all five limits in SPEC section 10:
 - **Antenna limit (5):** the SRAM LEF has no `ANTENNAGATEAREA`, so OpenROAD
   skips those input pins. Reported zero antenna violations do not cover
   these SRAM inputs. T052 measured 125 nets missing SRAM gate area on B600;
-  this is not a new measurement on T042-d ([corrected record](../AI/T052-I5I7-DONG.md)).
+  this is not a new measurement on T042-d ([corrected record](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T052-I5I7-DONG.md)).
 
 T043–T052 tried further clock and data ECO chains; none established a result
 that supersedes T042-d under the registered checks. Some offline candidates
@@ -271,7 +271,7 @@ improved partial metrics, but later flow steps, antenna coverage, routing
 measurements or incomplete checks prevented closure. T052 closed with a
 negative result on 2026-11-30, keeping T042-d and leaving 10(e) unmet.
 That result does not prove every future ECO must fail; see the
-[closure report](../AI/T052-BAOCAO.md).
+[closure report](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T052-BAOCAO.md).
 
 With slew/cap limits exceeded, slow input edges and large loads fall outside
 the characterised library tables, so the affected timing numbers use
@@ -299,7 +299,7 @@ Vivado2025.1, xc7a100tcsg324-1, out-of-context. **Global FPGA timing FAILS
 hold under the recorded I/O assumptions**; internal register timing passes
 50 MHz. Fmax is an internal setup-based estimate, not a frequency sweep or
 full-interface operating frequency. Route and DRC pass; all coverage checks
-are zero. [FPGA reproduction](fpga/README.md), [full report](../AI/T033-M6-REPORT.md).
+are zero. [FPGA reproduction](fpga/README.md), [full report](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T033-M6-REPORT.md).
 
 ## Lessons
 

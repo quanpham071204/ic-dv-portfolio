@@ -74,7 +74,7 @@ Chạy từ `SoC/`: `bash openlane/run_variant.sh TAG` (mặc định đọc `nn
 | 14 | +0.3638 | +0.0455 | 0/0 | 0/0 | 91874.4 | 0 |
 
 Bộ kiểm vật lý 14: **PASS**. Cấu hình 14 là mặc định đến 2026-11-14, sau đó được lượt 19 thay.
-Chi tiết: `../../AI/T031-M6-KETQUA.md`.
+Chi tiết: [`../../AI/T031-M6-KETQUA.md`](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T031-M6-KETQUA.md).
 
 ## Chạy một biến thể và kiểm kết quả
 
