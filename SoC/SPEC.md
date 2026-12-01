@@ -503,7 +503,7 @@ inconclusive whole-run check) are stated next to the result.
 | M4 | SoC integration | PicoRV32 boots, UART prints, MNIST runs through the NNA; criterion 6 met |
 | M5 | Measurements and second workload | Criterion 7 measured; image filter demo runs |
 | M6 | Physical design | Criteria 8 and 9 met for Level 1 (closed 2026-11-13). Level 2 was attempted; criterion 10 remains unmet (10(e)). Keep `soc-25mhz-T042-d` (351 max slew / 284 max cap); Quân closed T052 with a negative result on 2026-11-30. See `../AI/T052-BAOCAO.md` |
-| M7 | Write-up | README with architecture figure, results table and reproduction steps |
+| M7 | Write-up | README with architecture figure, results table and reproduction steps (closed 2026-12-01). See `../AI/M7-BAOCAO.md` |
 
 Rough effort: 6 to 8 weeks at a steady pace. M3 and M6 carry the most risk.
 
