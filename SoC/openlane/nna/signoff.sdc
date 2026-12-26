@@ -1,5 +1,7 @@
-# Signoff constraints for the NNA (OpenLane SIGNOFF_SDC_FILE): an unmodified
-# copy of OpenLane 2.3.10 scripts/base.sdc (Apache-2.0, Efabless). It exists
+# Signoff constraints for the NNA (OpenLane SIGNOFF_SDC_FILE): a copy of
+# OpenLane 2.3.10 scripts/base.sdc (Apache-2.0, Efabless) with one fix: the
+# timing derate divides by 100.0, because 5 / 100 is 0 in Tcl (fixed upstream
+# in LibreLane 3.0.7). It exists
 # because, when only PNR_SDC_FILE is given, OpenLane 2.3.10 also uses that
 # file for signoff (seen in run 09: the signoff slew limit became 0.60 ns).
 set clock_port __VIRTUAL_CLK__
@@ -73,8 +75,8 @@ puts "\[INFO] Setting clock transition to: $::env(CLOCK_TRANSITION_CONSTRAINT)"
 set_clock_transition $::env(CLOCK_TRANSITION_CONSTRAINT) $clocks
 
 puts "\[INFO] Setting timing derate to: $::env(TIME_DERATING_CONSTRAINT)%"
-set_timing_derate -early [expr 1-[expr $::env(TIME_DERATING_CONSTRAINT) / 100]]
-set_timing_derate -late [expr 1+[expr $::env(TIME_DERATING_CONSTRAINT) / 100]]
+set_timing_derate -early [expr 1-[expr $::env(TIME_DERATING_CONSTRAINT) / 100.0]]
+set_timing_derate -late [expr 1+[expr $::env(TIME_DERATING_CONSTRAINT) / 100.0]]
 
 if { [info exists ::env(OPENLANE_SDC_IDEAL_CLOCKS)] && $::env(OPENLANE_SDC_IDEAL_CLOCKS) } {
     unset_propagated_clock [all_clocks]
