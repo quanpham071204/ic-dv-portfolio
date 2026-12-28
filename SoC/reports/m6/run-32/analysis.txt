@@ -1,0 +1,18 @@
+RUN m6-50mhz-32
+  metrics from : openlane/nna/runs/m6-50mhz-32/final/metrics.json
+  final/ dir   : yes   exit code: 0
+  deferred errors in console log: none
+  worst setup slack +1.2893 ns, worst hold slack +0.0674 ns
+  area 76558.4 um2, 14944 instances
+  signoff metrics: setup_vio=0, hold_vio=0, max_slew_violation=0, max_cap_violation=0, antenna__violating__nets=1, antenna__violating__pins=1, magic__drc_error=0, klayout__drc_error=0, route__drc_errors=0, lvs_error=0
+
+MAX SLEW: 0 net(s) over the limit
+
+MAX CAPACITANCE: 0 net(s) over the limit
+
+MAX FANOUT: 255 pin(s) over the limit (informational: the flow has no fanout checker)
+
+ANTENNA: 1 net(s) with violations after detailed routing
+  net u_engine.row_stride[14]  ratio 1.04 (partial 417.56 / required 400.00), layer met1, pin(s): _13566_/A0
+
+VERDICT: NOT CLEAN: antenna__violating__nets = 1; antenna__violating__pins = 1; antenna: 1 net(s)

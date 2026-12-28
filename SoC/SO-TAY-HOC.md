@@ -129,7 +129,7 @@ bảng kết quả hoặc file report được dẫn; mục này chỉ gom lại
 | M3 | Kiểm chứng NNA | UVM 9 test, functional coverage 100%; code coverage engine 99,34% dòng / 98,41% nhánh; formal an toàn không giới hạn chu kỳ; 33/33 lỗi tiêm có phản ví dụ | Mục 7.10–7.12; L18–L24 |
 | M4 | Ghép SoC | 1.000/1.000 ảnh khớp từng bit qua firmware thật; 47 lỗi tiêm: 39 bắt, 2 tương đương, 6 lỗi build | Mục 7.13–7.19; L25–L27, L29, L30 |
 | M5 | Đo tăng tốc | 33,59 lần so với mô hình chuẩn; 12,17 lần so với C tối ưu tay; Sobel 45,7 và blur 43,9 lần | Mục 7.20; L28 |
-| M6 | Thiết kế vật lý, Level 1 | NNA ra GDS trên sky130, 50 MHz; sạch ở lượt 14, tái lập ở lượt 15, bản mặc định hiện tại là lượt 22; công suất và FPGA đã đo; ba giới hạn bên dưới | Mục 7.20b–7.27; L31–L49 |
+| M6 | Thiết kế vật lý, Level 1 | NNA ra GDS trên sky130, 50 MHz; sạch ở lượt 14, tái lập ở lượt 15, bản mặc định hiện tại là lượt 35 (có derate 5%, L79); công suất và FPGA đã đo; ba giới hạn bên dưới | Mục 7.20b–7.27; L31–L49 |
 | M7 | README | Có hình kiến trúc, bảng kết quả, bước tái hiện | `README.md` |
 
 **Số của M6 (chỉ riêng khối NNA, không gồm CPU và RAM).**
@@ -137,20 +137,20 @@ bảng kết quả hoặc file report được dẫn; mục này chỉ gom lại
 | Chỉ số | Giá trị | Nguồn |
 |---|---|---|
 | Công nghệ, clock | sky130A, thư viện `sky130_fd_sc_hd`, chu kỳ 20 ns (50 MHz), 9 góc | `openlane/nna/config.json` |
-| Lượt mặc định | Lượt 22 (từ 2026-11-14); trước đó lượt 19, và lượt 14 | `openlane/nna/config.json`; mục 7.24b |
-| Setup / hold xấu nhất | +0,2807 ns / +0,0613 ns (lượt 19: +0,4594 / +0,0618; lượt 14: +0,3638 / +0,0455) | `reports/m6/run-22/timing-summary.rpt` |
-| Slew, cap, antenna, DRC, LVS | 0 vi phạm | `reports/m6/run-22/metrics.json` |
-| Diện tích cell / lõi / die | 92.327,3 / 208.940 / 224.595 µm² (lượt 19: cell 90.813,3; lượt 14: 91.874,4) | `reports/m6/run-22/summary.json` |
-| Số instance theo metric của flow | 16.619 | cùng file |
-| Tần số ước lượng từ slack | 50,71 MHz (không phải quét tần số) | cùng file; mục 7.22 |
-| Fanout | Không dây nào có hơn 10 tải thật (lượt 19: 4; lượt 14: 23). Metric của flow vẫn ghi 417 vì đếm cả diode | netlist cuối; `reports/m6/run-22/analysis.txt`; mục 7.25 |
-| Công suất, một ảnh MNIST | 3,707254 mW ở tt/25°C/1,8 V; 27,8459 µJ mỗi ảnh (lượt 19: 3,650224 mW; lượt 14: 4,091753 mW) | `reports/m6/power-22/summary.json`; mục 7.26 |
+| Lượt mặc định | Lượt 35 (từ 2026-12-28); trước đó lượt 22, 19 và 14 | `openlane/nna/config.json`; L79 |
+| Setup / hold xấu nhất | +1,2762 ns / +0,0769 ns, có derate 5% (lượt 22 tính lại với derate: **−0,7987** / +0,0465; số cũ khi chưa có derate: lượt 22 +0,2807 / +0,0613, lượt 19 +0,4594 / +0,0618, lượt 14 +0,3638 / +0,0455) | `reports/m6/run-35/timing-summary.rpt`; `reports/m6/run-22-derate/` |
+| Slew, cap, antenna, DRC, LVS | 0 vi phạm | `reports/m6/run-35/metrics.json` |
+| Diện tích cell / lõi / die | 76.636,0 / 197.419 / 213.494 µm² (cell lượt 22: 92.327,3; lượt 19: 90.813,3; lượt 14: 91.874,4) | `reports/m6/run-35/summary.json` |
+| Số instance theo metric của flow | 14.975 | cùng file |
+| Tần số ước lượng từ slack | 53,41 MHz (không phải quét tần số) | cùng file; mục 7.22 |
+| Fanout | Không dây nào có hơn 10 tải thật (lượt 19: 4; lượt 14: 23). Metric của flow vẫn ghi 255 vì đếm cả diode | netlist cuối; `reports/m6/run-35/analysis.txt`; mục 7.25 |
+| Công suất, một ảnh MNIST | 3,251341 mW ở tt/25°C/1,8 V; 24,4215 µJ mỗi ảnh (lượt 22: 3,707254 mW; lượt 19: 3,650224 mW; lượt 14: 4,091753 mW) | `reports/m6/power-35/summary.json`; mục 7.26 |
 | FPGA Artix-7, cả SoC | 2.701 LUT, 1.603 FF, 24 BRAM36 tương đương, 5 DSP | `reports/m6/fpga-soc-v2/`; mục 7.27 |
 | FPGA, timing nội bộ | Đạt 50 MHz; ước lượng 72,47 MHz | cùng thư mục |
 
 **Ba giới hạn nêu công khai.** (1) Fanout: không còn dây nào vượt 10 tải
-thật, nhưng metric của flow vẫn ghi 417 vì đếm cả diode antenna; phải giải
-thích con số này khi bị hỏi (mục 7.25, L47). Biên setup chỉ còn +0,28 ns. (2) Trên FPGA, hold âm ở biên khối khi
+thật, nhưng metric của flow vẫn ghi 255 vì đếm cả diode antenna; phải giải
+thích con số này khi bị hỏi (mục 7.25, L47). Biên hold nhỏ, +0,077 ns. (2) Trên FPGA, hold âm ở biên khối khi
 chạy out-of-context: NNA −1,528 ns, SoC −1,249 ns (mục 7.27). (3) Level 2,
 tức làm layout cả SoC với SRAM macro, đang làm (mở 2026-11-14; lượt 01–03 ở mục nhật ký "Level 2 bước 4"); đặc tả coi là tùy chọn.
 
@@ -174,9 +174,8 @@ trên lượt 15, 19, 22: Claude trên cloud, theo yêu cầu "sửa fanout" r�
 một lần nhưng không để lại thay đổi nào trên đĩa (L37). Quân quyết định
 cho chạy lượt 14 và quyết định đóng M6 ở Level 1.
 
-**Việc còn có thể làm, không bắt buộc.** Lấy lại biên setup (lượt 19 có
-+0,46 ns, lượt 22 còn +0,28 ns): ba núm của flow đã thử ở lượt 24–26 đều
-không được (L50), đòn bẩy còn lại là sửa RTL đường địa chỉ của engine;
+**Việc còn có thể làm, không bắt buộc.** Biên setup đã lấy lại
+ở lượt 35 bằng cách đổi chiến lược tổng hợp (L79), không cần sửa RTL;
 chạy lại Vivado và UVM trên máy có Vivado; quét tần
 số thật thay cho ước lượng; thử Level 2 với CPU RAM 32 KB; đo bản C với
 `-O3`; đặt tên repo (đã xong: `ic-dv-portfolio`, 2026-11-14).
@@ -3748,6 +3747,30 @@ H-A cố ép flow chuẩn tuân theo bất biến đó và làm hỏng chính fl
 - Khi mỗi vòng sửa chỉ làm lộ thêm một giới hạn đo, mà kiểm cuối vẫn là lượt chạy thật, thì nên dừng sàng lọc offline. Viết báo cáo kết quả âm, rồi đưa quyết định về plan cho người chủ dự án. Đừng làm thêm ứng viên.
 - Sửa plan sau khi đã thấy kết quả phải ghi rõ là amendment sau quan sát. Không được trình bày nó như dự đoán trước khi chạy.
 
+### L79 — `5 / 100` trong Tcl bằng 0: derate 5% bị mất mà log vẫn in "5%"
+
+- **Phát hiện bởi:** một phiên Claude đối chiếu phép tính timing tự viết với báo cáo lượt 22, 2026-12-26. **Loại:** lỗi ràng buộc, kiểm timing thiếu bi quan.
+
+**Hiện tượng.** Log ghi `Setting timing derate to: 5%`, nhưng `clkbuf_0_clk` có
+cùng trễ 0,376 ns ở nhánh launch lẫn capture, và CRPR bằng 0. Có derate thì hai
+nhánh phải lệch nhau (sau khi sửa: 0,395 và 0,358 ns).
+
+**Vì sao.** `expr 5 / 100` chia hai số nguyên nên ra 0. Derate late và early đều
+thành 1,00. Lỗi có sẵn trong `base.sdc` của OpenLane 2.3.10; LibreLane sửa ở 3.0.7.
+
+**Ảnh hưởng.** Cùng layout lượt 22, setup từ +0,2807 thành −0,7987 ns.
+
+**Cách sửa.** Đổi thành `/ 100.0`. Chỉ sửa ràng buộc rồi chạy lại (lượt 27) còn
+xấu hơn: −1,1489 ns. Quét chín chiến lược tổng hợp cho thấy `DELAY 0` là lựa
+chọn kém với khối này: −0,65 ns, so với +4,29 ns của `AREA 3`. Lượt 35 dùng
+`AREA 3` và sạch.
+
+**Bài học.**
+- Dòng log in tham số đầu vào không chứng minh tham số đã có tác dụng. Hãy kiểm
+  kết quả: `set_timing_derate` trong SDC cuối, hoặc trễ launch/capture của cùng cell.
+- Tên `DELAY` không bảo đảm nhanh hơn `AREA`. Quét tổng hợp mất khoảng hai phút,
+  nên làm trước khi chỉnh các bước sau.
+
 ## 5. Điều cần tránh (danh sách kiểm nhanh)
 
 - [ ] Tài nguyên dùng chung: đã liệt kê mọi bên dùng, kể cả stack? (L01)
@@ -4913,8 +4936,9 @@ Kết quả, lấy từ `reports/m6/power/summary.json`, góc tt/25°C/1,8 V, 50
 | Leakage | 52,98 nW | 53,66 nW |
 | Tổng | 4,091753 mW | 3,137402 mW |
 
-Bảng trên là của netlist lượt 14. Trên netlist lượt 22 (mặc định hiện tại),
-cùng cách đo: tổng 3,707254 mW, 27,8459 µJ mỗi ảnh. Trên netlist lượt 19,
+Bảng trên là của netlist lượt 14. Trên netlist lượt 35 (mặc định hiện tại),
+cùng cách đo: tổng 3,251341 mW, 24,4215 µJ mỗi ảnh; theo hoạt động mặc định
+2,698398 mW. Trên netlist lượt 22: tổng 3,707254 mW, 27,8459 µJ mỗi ảnh. Trên netlist lượt 19,
 cùng cách đo: internal 2,246771 mW, switching 1,403400 mW, tổng 3,650224 mW,
 27,4176 µJ mỗi ảnh; theo hoạt động mặc định 2,692646 mW. Thấp hơn lượt 14
 10,8%, phần lớn nhờ cây clock nhỏ hơn: số chân clock trong bảng độ phủ giảm
@@ -5124,11 +5148,14 @@ Phần này viết song ngữ: tiếng Việt để hiểu, tiếng Anh để t�
   trong netlist thì 338 dây chỉ vượt vì diode antenna bị đếm là tải; 23 dây
   vượt thật đều ở cây clock. Chỉnh cách gom cụm cây clock còn 4; bốn cái
   cuối nằm ở chỗ công cụ không cho chỉnh, nên tôi viết một bước nhân bản bộ
-  đệm clock sau CTS. Bản cuối: không dây nào kéo quá 10 tải thật, setup dư
-  0,28 ns, hold dư 0,06 ns, slew, cap, antenna, DRC, LVS đều 0, diện tích
-  cell khoảng 0,092 mm². Giới hạn tôi nêu thẳng: biên setup mỏng và đã mất
-  0,18 ns vì bước nhân bản, tần số 50,7 MHz là suy từ slack chứ chưa quét,
-  và tôi chưa làm layout cả SoC.
+  đệm clock sau CTS. Sau đó tôi phát hiện file ràng buộc chia số nguyên
+  `5 / 100` ra 0, nên các lượt trước chưa hề có derate 5%; tính đúng thì bản
+  đang dùng trượt setup 0,80 ns. Tôi sửa ràng buộc, quét chín chiến lược tổng
+  hợp và đổi chiến lược. Bản cuối, có derate 5%: không dây nào kéo quá 10 tải
+  thật, setup dư 1,28 ns, hold dư 0,077 ns, slew, cap, antenna, DRC, LVS đều
+  0, diện tích cell khoảng 0,077 mm². Giới hạn tôi nêu thẳng: biên hold nhỏ,
+  setup xấu nhất nằm ở chân ra nên phụ thuộc giả định trễ I/O 20%, tần số
+  53,4 MHz là suy từ slack chứ chưa quét, và layout cả SoC chưa đạt.
 - *English:* I took the accelerator alone through OpenLane on sky130 at a
   50 MHz target. The first fourteen runs got it clean: the first missed
   setup, later ones met timing but still had slew, capacitance and antenna
@@ -5140,12 +5167,16 @@ Phần này viết song ngữ: tiếng Việt để hiểu, tiếng Anh để t�
   antenna diodes are counted as loads; the 23 real ones were all in the
   clock tree. Changing the clock clustering left 4, in a place the tool
   does not let you tune, so I wrote a step that clones clock buffers right
-  after CTS. The final layout has no net with more than 10 real loads,
-  0.28 ns of setup slack, 0.06 ns of hold slack, zero slew, capacitance,
-  antenna, DRC and LVS violations, and about 0.092 mm² of cell area. The
-  limits I state openly: the setup margin is thin and the cloning cost
-  0.18 ns of it, the 50.7 MHz figure is derived from slack rather than
-  swept, and the full SoC was not laid out.
+  after CTS. Later I found that the constraint file computed 5 / 100 as an
+  integer, so none of those runs had the 5% timing derate; with it, the
+  layout I was using failed setup by 0.80 ns. I fixed the constraint, swept
+  nine synthesis strategies and switched to a better one. The final layout,
+  with the 5% derate, has no net with more than 10 real loads, 1.28 ns of
+  setup slack, 0.077 ns of hold slack, zero slew, capacitance, antenna, DRC
+  and LVS violations, and about 0.077 mm² of cell area. The limits I state
+  openly: the hold margin is small, the worst setup path is an output that
+  depends on an assumed 20% I/O delay, the 53.4 MHz figure is derived from
+  slack rather than swept, and the full-SoC layout does not meet its criteria.
 
 **Q13 — câu trả lời mẫu** (nhãn: *đã chạy, có report*)
 
@@ -5153,20 +5184,20 @@ Phần này viết song ngữ: tiếng Việt để hiểu, tiếng Anh để t�
   định tỉ lệ đổi mức chung chứ không phải của bài toán. Tôi mô phỏng
   netlist sau đặt dây chạy một ảnh MNIST, kiểm kết quả khớp mô hình C, ghi
   hoạt động từng tín hiệu ra file SAIF, rồi cho OpenSTA tính với điện dung
-  dây thật. Trên bản layout cuối (lượt 22), kết quả 3,71 mW ở góc điển hình,
-  50 MHz, tức khoảng 27,8 µJ mỗi ảnh; con số mặc định là 2,75 mW, thấp hơn
-  26%. Trên bản layout trước (lượt 14) cùng cách đo cho 4,09 mW; phần lớn
-  chênh lệch đến từ cây clock nhỏ hơn. Đây là ước lượng: mô phỏng
+  dây thật. Trên bản layout cuối (lượt 35), kết quả 3,25 mW ở góc điển hình,
+  50 MHz, tức khoảng 24,4 µJ mỗi ảnh; con số mặc định là 2,70 mW, thấp hơn
+  17%. Trên bản layout trước (lượt 14) cùng cách đo cho 4,09 mW; bản mới
+  có cây clock và tổng diện tích cell nhỏ hơn. Đây là ước lượng: mô phỏng
   không trễ nên bỏ glitch, chỉ một ảnh, chỉ riêng bộ tăng tốc.
 - *English:* I did not use the tool's default power figure, because it
   assumes a generic toggle rate rather than my workload. I simulated the
   post-route netlist on one MNIST image, checked the outputs against the C
   model, dumped per-signal activity to a SAIF file, and had OpenSTA compute
-  power with the extracted wire capacitance. On the final layout (run 22)
-  the result is 3.71 mW at the typical corner and 50 MHz, about 27.8 µJ per
-  image; the default figure was 2.75 mW, 26% lower. The earlier layout (run
-  14) gave 4.09 mW with the same method; most of the difference is the
-  smaller clock tree. It is an estimate: zero-delay simulation ignores
+  power with the extracted wire capacitance. On the final layout (run 35)
+  the result is 3.25 mW at the typical corner and 50 MHz, about 24.4 µJ per
+  image; the default figure was 2.70 mW, 17% lower. The earlier layout (run
+  14) gave 4.09 mW with the same method; the new one has a smaller clock tree
+  and less total cell area. It is an estimate: zero-delay simulation ignores
   glitches, it covers one image, and only the accelerator.
 
 **Q14 — câu trả lời mẫu** (nhãn: *đã chạy, có report*)

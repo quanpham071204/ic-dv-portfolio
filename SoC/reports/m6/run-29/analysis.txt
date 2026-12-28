@@ -1,0 +1,18 @@
+RUN m6-50mhz-29
+  metrics from : openlane/nna/runs/m6-50mhz-29/77-misc-reportmanufacturability/state_out.json
+  final/ dir   : NO   exit code: 2
+  deferred errors in console log: Setup violations found in the following | corners: | * max_ss_100C_1v60
+  worst setup slack -0.1147 ns, worst hold slack +0.0517 ns
+  area 85186.7 um2, 15436 instances
+  signoff metrics: setup_vio=1, hold_vio=0, max_slew_violation=0, max_cap_violation=0, antenna__violating__nets=1, antenna__violating__pins=1, magic__drc_error=0, klayout__drc_error=0, route__drc_errors=0, lvs_error=0
+
+MAX SLEW: 0 net(s) over the limit
+
+MAX CAPACITANCE: 0 net(s) over the limit
+
+MAX FANOUT: 346 pin(s) over the limit (informational: the flow has no fanout checker)
+
+ANTENNA: 1 net(s) with violations after detailed routing
+  net net791  ratio 1.04 (partial 416.42 / required 400.00), layer met3, pin(s): _11311_/B2
+
+VERDICT: NOT CLEAN: timing__setup_vio__count = 1; antenna__violating__nets = 1; antenna__violating__pins = 1; timing__setup__ws violates: max_ss_100C_1v60; timing__setup_vio__count violates: max_ss_100C_1v60; antenna: 1 net(s); flow produced no final/ directory; flow exit code 2

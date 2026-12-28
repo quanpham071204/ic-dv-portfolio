@@ -1,0 +1,29 @@
+RUN m6-50mhz-30
+  metrics from : openlane/nna/runs/m6-50mhz-30/77-misc-reportmanufacturability/state_out.json
+  final/ dir   : NO   exit code: 2
+  deferred errors in console log: Max Slew violations found in the following | corners: | * max_ss_100C_1v60 | * nom_ss_100C_1v60
+  worst setup slack +1.1724 ns, worst hold slack +0.0717 ns
+  area 77627 um2, 15371 instances
+  signoff metrics: setup_vio=0, hold_vio=0, max_slew_violation=37, max_cap_violation=0, antenna__violating__nets=0, antenna__violating__pins=0, magic__drc_error=0, klayout__drc_error=0, route__drc_errors=0, lvs_error=0
+
+MAX SLEW: 3 net(s) over the limit
+  net _01164_  worst 0.7988 ns (limit 0.75, +6.5%), 21 violating pin(s)
+      driver _07757_ (and3_1), 20 load(s): and4_2, diode_2 x19
+      corners: max_ss_100C_1v60 0.7988, nom_ss_100C_1v60 0.7569
+      before routing (45-openroad-stamidpnr-3): 0.6294 ns against limit 0.5
+  net _01125_  worst 0.7791 ns (limit 0.75, +3.9%), 14 violating pin(s)
+      driver _07718_ (and3_1), 13 load(s): and4_1, diode_2 x12
+      corners: max_ss_100C_1v60 0.7791
+      before routing (45-openroad-stamidpnr-3): 0.5508 ns against limit 0.5
+  net _04809_  worst 0.7628 ns (limit 0.75, +1.7%), 2 violating pin(s)
+      driver _11739_ (nor2_1), 1 load(s): clkbuf_2
+      corners: max_ss_100C_1v60 0.7628
+      before routing (45-openroad-stamidpnr-3): not listed as a violator
+
+MAX CAPACITANCE: 0 net(s) over the limit
+
+MAX FANOUT: 287 pin(s) over the limit (informational: the flow has no fanout checker)
+
+ANTENNA: 0 net(s) with violations after detailed routing
+
+VERDICT: NOT CLEAN: design__max_slew_violation__count = 37; max slew violations in report: nom_ss_100C_1v60; design__max_slew_violation__count violates: nom_ss_100C_1v60; max slew violations in report: max_ss_100C_1v60; design__max_slew_violation__count violates: max_ss_100C_1v60; max slew: 3 net(s); flow produced no final/ directory; flow exit code 2

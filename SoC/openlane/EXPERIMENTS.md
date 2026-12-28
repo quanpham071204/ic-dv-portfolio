@@ -477,6 +477,77 @@ needs Verilator >= 5.0xx with SAIF to re-measure. None of the three flow
 changes recovers setup; the remaining lever is the RTL path from
 u_engine.in_ptr through the address logic, which M6 Level 1 does not touch.
 
+## Re-optimising at 50 MHz with the derate applied (2026-12-28, Claude, cloud)
+
+Finding (2026-12-26): both SDC files computed 5 / 100 as an integer, so runs
+03-26 used no timing derate. STA on the identical run-22 layout with 5% gives
+setup -0.7987 ns, hold +0.0465 ns (reports/m6/run-22-derate/).
+27: run 22 with ONE change, the corrected derate in pnr.sdc and signoff.sdc.
+Prediction: setup better than -0.80 because the resizer now sees the derate,
+but probably still negative at max_ss; hold positive; the critical path stays
+u_engine.in_ptr through the address logic.
+28 (started before 27 finished): 27 + PL_RESIZER_SETUP_SLACK_MARGIN 0.05 ->
+1.0, so the post-CTS resizer also works past zero slack. Prediction: better
+setup than 27, slightly more area.
+Synthesis sweep (run_nna.sh --flow SynthesisExploration, derate applied, no
+layout), worst setup ns: DELAY 0 (used so far) -0.65, DELAY 1 -0.61, DELAY 2
++0.20, DELAY 3 -2.54, DELAY 4 +2.96, AREA 0 -2.99, AREA 1 +0.00, AREA 2
+-7.72, AREA 3 +4.29.
+29: 27 + SYNTH_STRATEGY DELAY 4. 30: 27 + SYNTH_STRATEGY AREA 3.
+Prediction: both beat 27 and close setup at all nine corners; antenna or slew
+may need re-tuning because the netlist is new.
+
+28 stopped by hand in detailed routing: its netlist and DEF after step 44 have
+the same sha256 as 27, so the margin had no effect (step 36 logs "No setup
+violations found").
+Results so far: 27 setup -1.1489 ns, 47 slew: worse than -0.80, prediction
+wrong. 29 setup -0.1147 ns, 1 antenna net. 30 setup +1.1724 ns at all nine
+corners (reg-to-reg +5.3574), hold +0.0717 ns, area 77627 um2, but 37 slew pins
+on 3 nets, worst 0.7988 ns (limit 0.75); two are and3_1 driving 12-19 diodes.
+Three runs from 30, ONE change each:
+31: exclude and3_1. Prediction: the two and3_1 nets pass; _04809_ may remain.
+32: GRT_ANTENNA_MARGIN 80 -> 60. Prediction: fewer diodes, less slew; risk:
+an antenna net returns.
+33: PNR max transition 0.50 -> 0.45 ns. Prediction: all three nets pass, more
+buffers. Accept only a CLEAN analyzer verdict.
+
+31: setup +1.3716, 6 slew pins on one new net (nor2_1, 0.8343 ns), 1 antenna
+net. 32: setup +1.2893, hold +0.0674, slew/cap/DRC/LVS 0, flow exit 0, but 1
+antenna net (u_engine.row_stride[14], ratio 1.04). 33: setup +1.1140, antenna
+0, 28 slew pins, both nets driven by and3_1. None is CLEAN; 33's prediction
+was wrong for the and3_1 nets.
+34: 30 + GRT_ANTENNA_MARGIN 70. 35: 30 + GRT_ANTENNA_MARGIN 65. Prediction:
+between 30 (80: antenna 0, slew 37) and 32 (60: slew 0, antenna 1); at least
+one of them clean.
+36: 33 + exclude and3_1, the driver of both nets left in 33. Prediction: clean,
+largest area of the three.
+
+| Run | Change | Setup ns | Hold ns | Cell um2 | Slew pins | Antenna nets | Clean |
+|---|---|---:|---:|---:|---:|---:|---|
+| 22 | old layout, STA with 5% derate | -0.7987 | +0.0465 | 92327.3 | 0 | 0 | no |
+| 27 | derate also in place and route | -1.1489 | +0.0636 | 94609.5 | 47 | 1 | no |
+| 29 | 27 + DELAY 4 | -0.1147 | +0.0517 | 85186.7 | 0 | 1 | no |
+| 30 | 27 + AREA 3 | +1.1724 | +0.0717 | 77627.0 | 37 | 0 | no |
+| 31 | 30 + no and3_1 | +1.3716 | +0.0781 | 77768.3 | 6 | 1 | no |
+| 32 | 30 + antenna margin 60 | +1.2893 | +0.0674 | 76558.4 | 0 | 1 | no |
+| 33 | 30 + PNR slew 0.45 ns | +1.1140 | +0.0729 | 79358.6 | 28 | 0 | no |
+| 34 | 30 + antenna margin 70 | +1.2762 | +0.0761 | 76791.1 | 12 | 1 | no |
+| **35** | **30 + antenna margin 65** | **+1.2762** | **+0.0769** | **76636.0** | **0** | **0** | **yes** |
+| 36 | 33 + no and3_1 | +0.8433 | +0.0562 | 79402.4 | 2 | 2 | no |
+
+Prediction check: 34/35 as predicted (one of the two clean); 36 wrong.
+Every run built on AREA 3 meets setup and hold at all nine corners, so timing
+closure does not depend on one lucky run. Slew and antenna do: margins 60, 65
+and 70 differ by one or two marginal nets each, so 35 is the clean one of
+several tries, not proof that margin 65 is better in general.
+Run 35 checks: 5% derate printed at all nine corners and present in
+final/sdc/nna.sdc; no net above 10 non-diode loads; gate-level MNIST image 0
+matches the C model (375458 cycles, as run 22); 3.251341 mW
+(reports/m6/power-35/, Verilator 5.048).
+Decision (Claude, 2026-12-28, on Quan's request to re-optimise at 50 MHz):
+config.json now equals variant-35. Run 22 needs its archived input-config.json,
+pnr.sdc and signoff.sdc to be reproduced.
+
 ## T052 closure (2026-11-30)
 
 Quan chose to close T052 as a negative result: criterion 10(e) was not met.

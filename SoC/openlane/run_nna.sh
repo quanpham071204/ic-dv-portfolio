@@ -9,8 +9,8 @@ mkdir -p "$pdk_root"
 # config.json because OpenLane resolves "dir::" paths and the runs/ directory
 # from the configuration file's directory.
 config=${NNA_CONFIG:-openlane/nna/config.json}
-# The CTS overlay (on by default from 2026-11-14, run 22 is the default
-# configuration) mounts openlane/nna/cts.tcl over the image's CTS script. It
+# The CTS overlay (on by default from 2026-11-14, run 35 is the current
+# default configuration) mounts openlane/nna/cts.tcl over the image's CTS script. It
 # is OpenLane's own cts.tcl plus one call that clones clock buffers with more
 # than 10 loads (openlane/nna/cts_split.tcl). Runs 01-20 were made without
 # it: reproduce them with NNA_CTS_OVERLAY=0.

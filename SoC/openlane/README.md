@@ -47,7 +47,15 @@ không tự có GDS, phải chạy lại flow. `resolved.json` giữ cấu hình
 `input-config.json` (nếu có) giữ cấu hình đầu vào ngắn. Nhật ký thử:
 [EXPERIMENTS.md](EXPERIMENTS.md); bảng số liệu: [comparison.md](../reports/m6/comparison.md).
 
-## Kết quả mới nhất — lượt 22 (mặc định từ 2026-11-14)
+## Kết quả mới nhất — lượt 35 (mặc định từ 2026-12-28)
+
+Lượt 35 = lượt 22 + sửa derate 5% trong `nna/pnr.sdc`, `nna/signoff.sdc` +
+`SYNTH_STRATEGY` `AREA 3` + `GRT_ANTENNA_MARGIN` 65. Sạch, có derate 5%:
+setup +1.2762 ns, hold +0.0769 ns, slew/cap/antenna/DRC/LVS 0, cell
+76636.0 µm². Các lượt 03–26 chạy với derate 0% do lỗi chia số nguyên; tính
+đúng derate thì lượt 22 trượt setup −0.7987 ns (`reports/m6/run-22-derate/`).
+
+## Lượt 22 (mặc định 2026-11-14 đến 2026-12-28, chưa có derate)
 
 Lượt 22 = cách gom cụm cây clock của lượt 19 (`CTS_SINK_CLUSTERING_SIZE` 9,
 `CTS_SINK_CLUSTERING_MAX_DIAMETER` 100) + nhân bản bộ đệm clock sau CTS

@@ -437,7 +437,8 @@ Lint and the Verilator system tests also run in GitHub Actions.
   keeping `soc-25mhz-T042-d`; criterion 10(e) remains unmet (351 max slew
   violations outside the named exception and 284 max cap violations).
   See [`../AI/T052-BAOCAO.md`](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T052-BAOCAO.md) and the v0.11 status above for (a)–(d).
-- Timing is signed off at 50 MHz across the standard OpenLane corners; the
+- Timing is signed off at 50 MHz across the standard OpenLane corners with a
+  5% timing derate; the
   typical corner is `tt_025C_1v80`. Power is estimated from the switching
   activity of one MNIST inference.
 - Vivado out-of-context synthesis and implementation for an Artix-7 part,

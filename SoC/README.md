@@ -73,8 +73,8 @@ archived evidence; it does not mean every tool was re-run for this write-up.
 | 5 | int8 MNIST accuracy | Met | 98.49% on 10,000 images (target 97%) | `make train` |
 | 6 | Whole SoC equals C golden model | Met | 1,000/1,000 NNA images bit-exact; CPU C checked on 20 | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20` |
 | 7 | End-to-end speed-up on the same CPU | Measured | 33.59x vs reference C; 12.17x vs hand-optimised C (target 10x, GCC 13.2) | Same `make soc-mnist` command; measurement conditions below |
-| 8 | NNA GDS: DRC, LVS, timing | Met | Run 22: 50 MHz, nine corners; setup +0.2807 ns / hold +0.0613 ns; DRC/LVS 0 | [Run 22 reports](reports/m6/run-22/) |
-| 9 | Area, cells, frequency, power, FPGA reports | Measured | 92,327.3 µm²; 16,619 instances; 50.7 MHz slack-derived estimate; 3.707254 mW; NNA FPGA 965 LUT / 699 FF | [Run 22](reports/m6/run-22/), [power](reports/m6/power-22/), [FPGA](fpga/README.md); limits below |
+| 8 | NNA GDS: DRC, LVS, timing | Met | Run 35: 50 MHz, nine corners, 5% derate; setup +1.2762 ns / hold +0.0769 ns; DRC/LVS 0 | [Run 35 reports](reports/m6/run-35/) |
+| 9 | Area, cells, frequency, power, FPGA reports | Measured | 76,636.0 µm²; 14,975 instances; 53.4 MHz slack-derived estimate; 3.251341 mW; NNA FPGA 965 LUT / 699 FF | [Run 35](reports/m6/run-35/), [power](reports/m6/power-35/), [FPGA](fpga/README.md); limits below |
 | 10 | Whole-SoC SRAM GDS at 25 MHz | **Not met (10(e))** | T042-d: 351 slew outside exception / 284 cap; (a)–(d) within published limits | [T042 reports](reports/m6-l2/soc-T042/README.md), [SPEC v0.11](SPEC.md); [Level 2 limits below](#m6-level-2-whole-soc-with-sram-macros-not-met) |
 
 Commands and archived reports are the evidence for the numbers below. M4, M5 results:
@@ -174,15 +174,23 @@ touches this directory (`.github/workflows/soc.yml`).
 
 ## M6 Level 1: physical-design result (NNA only)
 
-**Run 22 (current default): PASS under the physical acceptance checks.**
-50 MHz across all nine corners: worst setup +0.2807 ns, hold +0.0613 ns.
+**Run 35 (current default): PASS under the physical acceptance checks.**
+50 MHz across all nine corners with a 5% timing derate: worst setup
++1.2762 ns, hold +0.0769 ns.
 Slew/cap violations: 0/0; antenna: 0 nets/0 pins.
 DRC Magic/KLayout/routing and LVS: [0, 0, 0, 0]; flow exit 0.
-Cell area: 92327.3 µm²; 16,619 instances. Full evidence: reports/m6/run-22/.
+Cell area: 76636.0 µm²; 14,975 instances. Full evidence: reports/m6/run-35/.
 No net drives more than 10 real (non-diode) loads.
 
-How it got there (runs 15-23, details in
-[openlane/EXPERIMENTS.md](openlane/EXPERIMENTS.md)):
+**Correction (2026-12-28).** Runs 03-26 were checked without the 5% derate
+they were configured for: the SDC computed `5 / 100` as an integer, which is 0
+in Tcl. With the derate applied, the earlier default, run 22, fails setup at
+-0.7987 ns ([STA rerun](reports/m6/run-22-derate/)). Run 35 fixes the SDC,
+changes the synthesis strategy from `DELAY 0` to `AREA 3` and the antenna
+repair margin from 80% to 65%.
+
+How it got there (details in [openlane/EXPERIMENTS.md](openlane/EXPERIMENTS.md));
+slacks of runs 14-22 are as reported then, without the derate:
 
 | Run | Change | Setup ns | Hold ns | Cell µm² | Nets > 10 real loads |
 |---|---|---:|---:|---:|---:|
@@ -190,8 +198,10 @@ How it got there (runs 15-23, details in
 | 15 | unchanged repeat of 14 on a second machine | identical | identical | identical | 23 |
 | 19 | clock clustering: size 9, diameter 100 µm | +0.4594 | +0.0618 | 90813.3 | 4 |
 | 22 | 19 + clock-buffer cloning + antenna margin 80% | +0.2807 | +0.0613 | 92327.3 | 0 |
+| 22, 5% derate | same layout, corrected STA | -0.7987 | +0.0465 | 92327.3 | 0 |
+| 35, 5% derate | 22 + `AREA 3` synthesis + antenna margin 65% | +1.2762 | +0.0769 | 76636.0 | 0 |
 
-The last four were level-3 clock buffers. This OpenROAD build stops
+The last four in run 19 were level-3 clock buffers. This OpenROAD build stops
 splitting the clock H-tree at 15 sinks per region and has no option for
 it, so `openlane/nna/cts_split.tcl` clones any clock buffer with more than
 10 loads right after CTS (same cell, same input net, half of the loads
@@ -204,7 +214,7 @@ layout if the real-load fanout limit is not required.
 LVS and timing clean at 50 MHz) and 9 (area, cell count, frequency, power
 estimate, FPGA utilization) are met for the NNA alone. The following limits remain:
 
-- Fanout metric. OpenSTA's fanout check still reports 417 drivers over the
+- Fanout metric. OpenSTA's fanout check still reports 255 drivers over the
   limit of 10, because it counts antenna diodes as loads. No driver has
   more than 10 real (non-diode) loads. A sky130 diode pin has 0.000878 pF,
   0.5 to 0.6 of an ordinary gate input (0.001462 pF for and2_1/A, 0.001678
@@ -213,8 +223,10 @@ estimate, FPGA utilization) are met for the NNA alone. The following limits rema
 - FPGA out-of-context hold is negative at the block boundary under the
   recorded I/O assumptions (see below); internal register timing passes.
 
-The setup margin is thin (+0.28 ns of 20 ns), and the 50.7 MHz figure is
-derived from that slack, not from a frequency sweep.
+The worst setup path ends at an output port (`mem_addr[31]`) and depends on the
+assumed 20% I/O delay; the worst register-to-register setup slack is
++5.4757 ns. The 53.4 MHz figure is derived from the worst slack, not from a
+frequency sweep. The hold margin is small (+0.0769 ns).
 No RTL changes; UVM/formal/1,000-image results were not rerun.
 See [OpenLane](openlane/README.md) and [AI/T031-M6-KETQUA.md](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T031-M6-KETQUA.md).
 
@@ -281,12 +293,12 @@ unmet. The TT-only SRAM models further limit the corner claims.
 
 ## MNIST power and Artix-7 reports
 
-NNA functional activity estimate on the run-22 netlist: **3.707254 mW**,
+NNA functional activity estimate on the run-35 netlist: **3.251341 mW**,
 TT/25°C/1.8 V, 50 MHz, selected MNIST image0; 375,560-cycle window
-(7.5112 ms), **27.8459 µJ** (`reports/m6/power-22/`). Same method on other
-netlists: run 19 3.650224 mW (`power-19/`); run 14 4.091753 mW and 30.7340
+(7.5112 ms), **24.4215 µJ** (`reports/m6/power-35/`). Same method on other
+netlists: run 22 3.707254 mW (`power-22/`); run 19 3.650224 mW (`power-19/`); run 14 4.091753 mW and 30.7340
 µJ (`power/`), reproduced exactly on the run-15 netlist (`power-15/`). Most
-of the drop from run 14 is the smaller clock tree. Gate-level outputs match C and exported logits. Zero-delay
+of the drop from run 14 to 22 is the smaller clock tree. Gate-level outputs match C and exported logits. Zero-delay
 SAIF excludes glitches, CPU/external RAM and unmodeled physical-cell power;
 this is an estimate for one image, not silicon power. [Method](sim/power/README.md).
 
@@ -342,11 +354,11 @@ are zero. [FPGA reproduction](fpga/README.md), [full report](https://github.com/
   the five formal tasks and 1,000-image SoC run also matched
   ([re-run evidence](reports/rerun-2026-11-14/)). These archived runs are
   separate from the checks performed for this write-up.
-- Level 1 setup slack is only +0.28 ns at the slow corner. Runs 24–26
-  changed antenna repair margin, core utilization and repair slew/cap
-  margins without recovering it ([experiments](openlane/EXPERIMENTS.md)).
-  The worst path is the engine input pointer through address logic;
-  shortening it needs an RTL change, which was not made.
+- Level 1 hold slack is small (+0.0769 ns at the fast corner), and the worst
+  setup path is an output port that depends on the assumed 20% I/O delay.
+- The kept Level 2 run uses the stock OpenLane 2.3.10 SDC, which has the same
+  integer division, so its setup and hold figures were reported without the
+  configured 5% derate. They have not been recomputed.
 - Whole-SoC Yosys synthesis (`make soc-synth`: 22,751 generic cells,
   including 1,741 flip-flops, RAMs kept as memories) is a smoke test only;
   it gives no timing or area against a real cell library.

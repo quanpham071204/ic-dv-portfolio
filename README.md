@@ -94,7 +94,7 @@ negative results are stated explicitly.
 | What | Recorded result | Evidence |
 |---|---|---|
 | Speed-up on PicoRV32 | 33.59x vs reference C; 12.17x vs hand-optimised C, GCC 13.2, including register writes and polling | Same `make soc-mnist` command; compiler dependence in the SoC README |
-| M6 Level 1, NNA only | Run 22 at 50 MHz across nine corners; setup +0.2807 ns / hold +0.0613 ns; cell area 92,327.3 µm² | [Run 22 reports](SoC/reports/m6/run-22/) |
+| M6 Level 1, NNA only | Run 35 at 50 MHz across nine corners with a 5% timing derate; setup +1.2762 ns / hold +0.0769 ns; cell area 76,636.0 µm² | [Run 35 reports](SoC/reports/m6/run-35/) |
 
 ## Status and limits
 

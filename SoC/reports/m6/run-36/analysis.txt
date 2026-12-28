@@ -1,0 +1,23 @@
+RUN m6-50mhz-36
+  metrics from : openlane/nna/runs/m6-50mhz-36/77-misc-reportmanufacturability/state_out.json
+  final/ dir   : NO   exit code: 2
+  deferred errors in console log: Max Slew violations found in the following | corners: | * max_ss_100C_1v60
+  worst setup slack +0.8433 ns, worst hold slack +0.0562 ns
+  area 79402.4 um2, 15778 instances
+  signoff metrics: setup_vio=0, hold_vio=0, max_slew_violation=2, max_cap_violation=0, antenna__violating__nets=2, antenna__violating__pins=2, magic__drc_error=0, klayout__drc_error=0, route__drc_errors=0, lvs_error=0
+
+MAX SLEW: 1 net(s) over the limit
+  net _02857_  worst 0.7504 ns (limit 0.75, +0.1%), 2 violating pin(s)
+      driver _09746_ (a211oi_1), 1 load(s): a31o_1
+      corners: max_ss_100C_1v60 0.7504
+      before routing (45-openroad-stamidpnr-3): 0.5147 ns against limit 0.45
+
+MAX CAPACITANCE: 0 net(s) over the limit
+
+MAX FANOUT: 292 pin(s) over the limit (informational: the flow has no fanout checker)
+
+ANTENNA: 2 net(s) with violations after detailed routing
+  net _07081_  ratio 1.43 (partial 570.75 / required 400.00), layer met1, pin(s): _14301_/A
+  net net156  ratio 1.30 (partial 518.59 / required 400.00), layer met3, pin(s): output156/A
+
+VERDICT: NOT CLEAN: design__max_slew_violation__count = 2; antenna__violating__nets = 2; antenna__violating__pins = 2; max slew violations in report: max_ss_100C_1v60; design__max_slew_violation__count violates: max_ss_100C_1v60; max slew: 1 net(s); antenna: 2 net(s); flow produced no final/ directory; flow exit code 2
