@@ -80,6 +80,11 @@ Các mục bên dưới (mục tiêu đóng góp, việc cần làm tiếp) là 
 - Đã đăng review lên PR #3592 (2 comment). Sửa comment cũ trong config `cv64a6_study4` (commit `ef8150df0`, chỉ comment).
 - Chi tiết: `CVA6/study5/README.md`. Việc tiếp theo: chờ tác giả #3592; Quân tự viết fix #3173.
 
+## 27–28/10/2026: Study 6 (sửa #3173 FS dirty)
+- Dựng `~/work/cva6-fs3173`, nhánh `fix-3173-fs-dirty` tạo từ `fbeefd0e8`. Tái hiện được bug: S_F-00 và Sm_F-00 FAIL ở test 155.
+- Bản sửa bảo thủ của Quân (thêm `csr_write_fflags_i` vào điều kiện set FS = Dirty): list_fs 2/2, F/D 200/200, priv 83/91. Không có regression.
+- Chi tiết: `CVA6/study6/README.md`. Việc tiếp theo: chọn bản bảo thủ hay bản "bit cờ mới", rồi Quân tự viết PR lên CVA6.
+
 ## Việc cần làm tiếp
 1. Đọc spec: chương D, mục NaN-boxing (https://docs.riscv.org/reference/isa/v20260120/unpriv/d-st-ext.html#nanboxing)
 2. Đọc issue #2644 và PR #2618
