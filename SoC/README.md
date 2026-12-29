@@ -74,7 +74,7 @@ archived evidence; it does not mean every tool was re-run for this write-up.
 | 6 | Whole SoC equals C golden model | Met | 1,000/1,000 NNA images bit-exact; CPU C checked on 20 | `make soc-mnist SOC_IMAGES=1000 SOC_CIMAGES=20` |
 | 7 | End-to-end speed-up on the same CPU | Measured | 33.59x vs reference C; 12.17x vs hand-optimised C (target 10x, GCC 13.2) | Same `make soc-mnist` command; measurement conditions below |
 | 8 | NNA GDS: DRC, LVS, timing | Met | Run 35: 50 MHz, nine corners, 5% derate; setup +1.2762 ns / hold +0.0769 ns; DRC/LVS 0 | [Run 35 reports](reports/m6/run-35/) |
-| 9 | Area, cells, frequency, power, FPGA reports | Measured | 76,636.0 µm²; 14,975 instances; 53.4 MHz slack-derived estimate; 3.251341 mW; NNA FPGA 965 LUT / 699 FF | [Run 35](reports/m6/run-35/), [power](reports/m6/power-35/), [FPGA](fpga/README.md); limits below |
+| 9 | Area, cells, frequency, power, FPGA reports | Measured | 76,636.0 µm²; 14,975 instances; 53.4 MHz slack-derived estimate (fixed 4 ns I/O delay); 3.251341 mW; NNA FPGA 965 LUT / 699 FF | [Run 35](reports/m6/run-35/), [power](reports/m6/power-35/), [FPGA](fpga/README.md); limits below |
 | 10 | Whole-SoC SRAM GDS at 25 MHz | **Not met (10(e))** | T042-d: 351 slew outside exception / 284 cap; (a)–(d) within published limits | [T042 reports](reports/m6-l2/soc-T042/README.md), [SPEC v0.11](SPEC.md); [Level 2 limits below](#m6-level-2-whole-soc-with-sram-macros-not-met) |
 
 Commands and archived reports are the evidence for the numbers below. M4, M5 results:
@@ -210,7 +210,9 @@ default; `NNA_CTS_OVERLAY=0` reproduces runs 01-20. The price against run
 19: 0.18 ns of setup slack and 1.7% more cell area. Run 19 is the better
 layout if the real-load fanout limit is not required.
 
-**M6 is closed at Level 1** (2026-11-13): SPEC criteria 8 (NNA GDS with DRC,
+**M6 is closed at Level 1.** It was first closed on 2026-11-13 with a timing
+derate that was 0% by mistake; run 35 (2026-12-28) meets the same criteria with
+the intended 5%. SPEC criteria 8 (NNA GDS with DRC,
 LVS and timing clean at 50 MHz) and 9 (area, cell count, frequency, power
 estimate, FPGA utilization) are met for the NNA alone. The following limits remain:
 
@@ -225,8 +227,8 @@ estimate, FPGA utilization) are met for the NNA alone. The following limits rema
 
 The worst setup path ends at an output port (`mem_addr[31]`) and depends on the
 assumed 20% I/O delay; the worst register-to-register setup slack is
-+5.4757 ns. The 53.4 MHz figure is derived from the worst slack, not from a
-frequency sweep. The hold margin is small (+0.0769 ns).
++5.4757 ns. The 53.4 MHz figure is derived from the worst slack with the I/O
+delay held at 4 ns, not from a frequency sweep. The hold margin is small (+0.0769 ns).
 No RTL changes; UVM/formal/1,000-image results were not rerun.
 See [OpenLane](openlane/README.md) and [AI/T031-M6-KETQUA.md](https://github.com/quanpham071204/ic-dv-portfolio/blob/archive/dev-logs-20261201/AI/T031-M6-KETQUA.md).
 

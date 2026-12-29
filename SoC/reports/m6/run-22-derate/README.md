@@ -21,3 +21,8 @@ giữ nguyên.
 | 21 ns (47,62 MHz) | sửa, derate 5% | +0,2013 ns | +0,0465 ns | 0 |
 
 Hai dòng 20,8 và 21 ns chỉ đổi chu kỳ trong STA; layout không tối ưu lại.
+
+Lưu ý: SDC ở đây còn tính I/O delay bằng `/ 100` số nguyên. Ở 21 ns, I/O delay
+thật là 4,0 ns, không phải 4,2 ns (đường vào-ra xấu nhất ở nom_tt đi
+7,9054 → 8,3854 → 8,9054 ns). Kết luận không đổi: ở 20,8 ns, I/O delay đúng
+4,16 ns và mọi đường đã đạt. Ở 20 ns, kể cả run 35, giá trị 4,0 ns là đúng.
